@@ -16,14 +16,15 @@ import { Failure } from '@/shell/states';
 import './sheet/sheet.css';
 
 /**
- * The fan's sheet beside the conversation (« ok maquette », Charles, 24/12): what he is worth, what the team noted,
- * what he buys, what is known of him, then his limits; who answers him stays at its foot. What must be known before
+ * The fan's sheet beside the conversation (« ok maquette », Charles, 24/12 and 25/12): who he is and what is known of
+ * him, facing what he is worth, then what the team noted, what he buys and his limits; who answers him stays at its foot. What must be known before
  * writing to him is not here but above the thread (`FanAlerts`). Where the screen has no room for it, it opens over
  * the conversation (`onClose`).
  */
 export function FanSheet({
   creatorId,
   fanId,
+  fanName,
   conversationId,
   standing,
   desire,
@@ -35,6 +36,8 @@ export function FanSheet({
 }: {
   creatorId: string;
   fanId: string;
+  /** His name on the platform. */
+  fanName: string;
   conversationId: string;
   standing: FanStanding | null;
   desire: ConversationDesire | null;
@@ -52,6 +55,10 @@ export function FanSheet({
   const read = useFanSales(creatorId, fanId, canDecide);
   const sales = read.data ?? null;
   const tip = useFloatingTip();
+  const desireLine =
+    desire === null ? null : (
+      <DesireSheet creatorId={creatorId} conversationId={conversationId} desire={desire} />
+    );
   const closeRef = useRef<HTMLButtonElement>(null);
   const over = onClose !== undefined;
   useEffect(() => {
@@ -101,24 +108,30 @@ export function FanSheet({
         onScroll={measure}
       >
         <div className="fs-in">
-          {standing === null && desire === null ? null : (
-            <section className="fs-part" aria-label="Ce qu’il vaut">
-              {standing === null || !canDecide ? null : <Money standing={standing} sales={sales} tip={tip} />}
-              <DesireSheet creatorId={creatorId} conversationId={conversationId} desire={desire} />
-            </section>
-          )}
+          {canDecide ? (
+            <FanCard
+              creatorId={creatorId}
+              fanId={fanId}
+              fanName={fanName}
+              side={standing === null ? null : <Money standing={standing} />}
+            />
+          ) : null}
           {canDecide ? <Notes creatorId={creatorId} fanId={fanId} /> : null}
           {sales === null ? (
             canDecide && read.isError ? (
               <section className="fs-part">
                 <h3 className="nv-h3 fs-title">Ses ventes</h3>
                 <Failure inline onRetry={() => void read.refetch()} />
+                {desireLine}
               </section>
-            ) : null
+            ) : desireLine === null ? null : (
+              <section className="fs-part" aria-label="Son désir">
+                {desireLine}
+              </section>
+            )
           ) : (
-            <Sales sales={sales} standing={standing} tip={tip} />
+            <Sales sales={sales} standing={standing} desire={desireLine} tip={tip} />
           )}
-          {canDecide ? <FanCard creatorId={creatorId} fanId={fanId} /> : null}
           <section className="fs-part fs-limits">
             <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
             {age}

@@ -1,4 +1,4 @@
-import { responderOf, type Responder } from '@impera/contracts';
+import { fanChecksCount, fanSheetOf, responderOf, type Responder } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -27,7 +27,6 @@ import {
   type Decision,
 } from './api';
 import { useFanCard } from './card/api';
-import { toCheckCount, toCheckWords } from './card/model';
 import { ageStateOf } from './flags-model';
 import {
   draftsOf,
@@ -370,7 +369,15 @@ function Loaded({
     };
   }, [sheetOver]);
   const card = useFanCard(creatorId, detail.fanId, canDecide);
-  const toCheck = card.data === undefined ? 0 : toCheckCount(card.data.fields);
+  // Who he is, as his sheet says it: his first name once known, then what a chatter must have in mind.
+  const known =
+    card.data === undefined ? null : fanSheetOf(card.data, { flags: flags.data?.flags ?? null, now });
+  const called = known?.name ?? name;
+  const pseudo = called.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr') ? null : name;
+  const facts = [known?.age, known?.city, known?.rows.find((row) => row.field === 'job')?.text]
+    .filter((fact) => fact != null)
+    .join(', ');
+  const toCheck = card.data === undefined ? 0 : fanChecksCount(card.data.fields);
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
   const grave = isHuman ? graveHandoffOf(read) : null;
   const [confirming, setConfirming] = useState(false);
@@ -641,11 +648,11 @@ function Loaded({
             <Icon name="back" size={20} />
           </button>
           <span className="nv-avatar" aria-hidden="true">
-            {initialOf(name)}
+            {initialOf(called)}
           </span>
           <span className="tr-reader__who">
             <h2 className="nv-h3">
-              <span className="tr-reader__name">{name}</span>
+              <span className="tr-reader__name">{called}</span>
               {/* Beside his sheet, the sheet says it. */}
               {beside || !canDecide || spent === 0 ? null : (
                 <span className="tr-reader__spent nv-num">
@@ -664,16 +671,23 @@ function Loaded({
                 </span>
               ) : (
                 <span className="tr-reader__answers" data-who={responder}>
-                  {creatorName === undefined ? (
-                    answers.charAt(0).toLocaleUpperCase('fr') + answers.slice(1)
-                  ) : (
+                  {/* Two fans of one first name are told apart, and found in Reveal, by their name there. */}
+                  {pseudo}
+                  {creatorName === undefined ? null : (
                     <>
-                      {creatorName}, {answers}
+                      {pseudo === null ? null : ', '}
+                      {creatorName}
                     </>
                   )}
+                  <span className="tr-reader__by" data-below={foot === null ? undefined : 'true'}>
+                    {pseudo === null && creatorName === undefined
+                      ? answers.charAt(0).toLocaleUpperCase('fr') + answers.slice(1)
+                      : `, ${answers}`}
+                  </span>
                 </span>
               )}
             </span>
+            {beside || facts === '' ? null : <span className="tr-reader__facts nv-num">{facts}</span>}
           </span>
           {canDecide && !isHuman && !fanWaits && !muted ? aiSwitch : null}
           {beside ? null : (
@@ -690,7 +704,7 @@ function Loaded({
               {toCheck === 0 ? null : (
                 <>
                   <span className="tr-reader__check" aria-hidden="true" />
-                  <span className="sr-only">, {toCheckWords(toCheck)}</span>
+                  <span className="sr-only">, {`${String(toCheck)} à vérifier`}</span>
                 </>
               )}
             </button>
@@ -750,6 +764,7 @@ function Loaded({
         fanId={detail.fanId}
         canDecide={canDecide}
         canSetLimits={canDecide && !selfScope}
+        sheetOpen={beside}
       />
       <div
         className="tr-reader__body"
@@ -855,6 +870,7 @@ function Loaded({
           <FanSheet
             creatorId={creatorId}
             fanId={detail.fanId}
+            fanName={name}
             conversationId={detail.id}
             standing={detail.standing}
             desire={detail.desire}

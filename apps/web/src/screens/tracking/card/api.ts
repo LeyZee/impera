@@ -1,4 +1,5 @@
 import {
+  fanCardError,
   FanCardViewSchema,
   type FanCardField,
   type FanCardView,
@@ -6,8 +7,6 @@ import {
   type SetFanCardFieldBody,
 } from '@impera/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-
-import { cardError } from './model';
 
 /** The card fills as the AI reads his messages: read again now and then, like the rest of the sheet. */
 const REFRESH_MS = 30_000;
@@ -64,11 +63,11 @@ export async function setFanCardField(
     });
     if (!response.ok) {
       const answer: unknown = await response.json().catch(() => null);
-      return { ok: false, message: cardError(response.status, answer) };
+      return { ok: false, message: fanCardError(response.status, answer) };
     }
     return { ok: true, view: FanCardViewSchema.parse(await response.json()) };
   } catch {
-    return { ok: false, message: cardError(0, null) };
+    return { ok: false, message: fanCardError(0, null) };
   }
 }
 
@@ -93,10 +92,10 @@ export async function retractFanCardOther(
     );
     if (!response.ok) {
       const answer: unknown = await response.json().catch(() => null);
-      return { ok: false, message: cardError(response.status, answer) };
+      return { ok: false, message: fanCardError(response.status, answer) };
     }
     return { ok: true, view: FanCardViewSchema.parse(await response.json()) };
   } catch {
-    return { ok: false, message: cardError(0, null) };
+    return { ok: false, message: fanCardError(0, null) };
   }
 }

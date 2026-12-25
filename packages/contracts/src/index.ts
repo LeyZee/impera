@@ -56,6 +56,7 @@ export * from './fan-availability';
 export * from './fan-insights';
 export * from './fan-list';
 export * from './fan-card';
+export * from './fan-sheet';
 export * from './fan-sales';
 export * from './fan-memory';
 export * from './fan-wishes';

@@ -7,11 +7,13 @@ import {
   type FanCardEntry,
   type FanCardValue,
   type FanCardView,
+  type FanFlags,
   type FanStanding,
 } from '@impera/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { NextFan } from '../../lib/copilot/next';
+import { SHEET_AT_REST, type SheetForm, type SheetState } from '../../lib/copilot/sheet-desk';
 import type { Sold } from '../../lib/copilot/sold';
 import { standingOf, type Standing } from '../../lib/copilot/standing';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
@@ -19,13 +21,11 @@ import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 import {
   lengthWords,
   moneyWords,
-  panelTabs,
   render,
   type AgeDoubtStep,
   type DraftPart,
   type PanelActions,
   type PanelScreen,
-  type PanelTab,
 } from './view';
 
 /* An invented fan (ADR 0010). */
@@ -57,8 +57,23 @@ function card(entries: Partial<Record<FanCardEntry['field'], Omit<FanCardEntry, 
 function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions } {
   const actions: PanelActions = {
     openCrm: vi.fn(),
-    pickTab: vi.fn(),
-    toggleDiscover: vi.fn(),
+    sheet: {
+      toggleWhole: vi.fn(),
+      toggleNotes: vi.fn(),
+      choose: vi.fn(),
+      undo: vi.fn(),
+      edit: vi.fn(),
+      fill: vi.fn(),
+      fillAll: vi.fn(),
+      putBack: vi.fn(),
+      save: vi.fn(),
+      startNote: vi.fn(),
+      typeNote: vi.fn(),
+      saveNote: vi.fn(),
+      leave: vi.fn(),
+      escape: vi.fn(),
+    },
+    toggleSale: vi.fn(),
     toggleCams: vi.fn(),
     toggleTranslation: vi.fn(),
     place: vi.fn(),
@@ -82,7 +97,6 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
 
 const onCard = (
   view: FanCardView,
-  open: readonly PanelTab[] = [],
   patch: {
     draft?: DraftPart;
     standing?: PanelScreenStanding;
@@ -91,7 +105,9 @@ const onCard = (
     newSince?: string | null;
     now?: Date;
     assist?: CopilotAssist | null;
-    discoverOpen?: boolean;
+    flags?: FanFlags | null;
+    sheet?: Partial<SheetState>;
+    saleOpen?: boolean;
     sold?: Sold | null;
     next?: NextFan | null;
     nextOpen?: boolean;
@@ -108,11 +124,12 @@ const onCard = (
   cardOn: true,
   opensCreators: true,
   card: view,
-  tab: open[0] ?? 'essentials',
+  flags: patch.flags === undefined ? {} : patch.flags,
+  sheet: { ...SHEET_AT_REST, ...patch.sheet },
   newSince: patch.newSince ?? null,
   draft: patch.draft ?? { kind: 'hidden' },
   assist: patch.assist ?? null,
-  discoverOpen: patch.discoverOpen ?? false,
+  saleOpen: patch.saleOpen ?? false,
   sold: patch.sold ?? null,
   next: patch.next ?? null,
   nextOpen: patch.nextOpen ?? false,
@@ -169,11 +186,38 @@ const said = (root: ParentNode): [string | undefined, string | null][] =>
 const text = (root: ParentNode, selector: string): string | null | undefined =>
   root.querySelector(selector)?.textContent;
 
-/** What stands between the header and « Ensuite », top to bottom. */
+/** What scrolls, top to bottom. */
 const sheet = (root: ParentNode): (string | undefined)[] =>
   [...(root.querySelector('.cp-scroll')?.children ?? [])].map(
-    (node) => (node instanceof HTMLElement ? node.dataset['group'] : undefined) ?? node.className,
+    (node) =>
+      (node instanceof HTMLElement ? node.dataset['group'] : undefined) ?? node.className.split(' ')[0],
   );
+
+/** The gesture, held at the foot of a low window. */
+const gesture = (root: ParentNode): string[] =>
+  [...(root.querySelector('.cp-act')?.children ?? [])].map((node) => node.className);
+
+/** His sheet, line by line: the label, then the value. */
+const lines = (root: ParentNode): [string | undefined, string | null, string | null | undefined][] =>
+  [...root.querySelectorAll<HTMLElement>('.cp-sheet .nv-fan__row')].map((row) => [
+    row.dataset['field'],
+    row.querySelector('dt')?.textContent ?? null,
+    row.querySelector('dd')?.textContent,
+  ]);
+
+const marc = card({
+  first_name: { current: value(['Marc']), toCheck: [] },
+  age: { current: value(['34']), toCheck: [] },
+  location: { current: value(['Lyon']), toCheck: [] },
+  job: {
+    current: value(['cuisinier']),
+    toCheck: [value(['serveur'], { source: 'inferred', sourceQuote: '<b>je sers</b> le soir' })],
+  },
+  limits: { current: value(['les vocaux', 'les appels']), toCheck: [] },
+  desires: { current: value(['qu’elle décide'], { source: 'inferred' }), toCheck: [] },
+  outfits: { current: value(['le rouge']), toCheck: [] },
+});
+const contestedAge = standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, null);
 
 describe('the copilot side panel (ADR 0086, lot b)', () => {
   it.each([
@@ -191,164 +235,208 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(actions.openCrm).toHaveBeenCalledOnce();
   });
 
-  it('puts the essentials on top, read in three seconds, his words as text', () => {
-    const { root } = draw(
-      onCard(
-        card({
-          first_name: { current: value(['Marc']), toCheck: [] },
-          location: { current: value(['Lyon'], { source: 'noted', notedByName: 'Inès' }), toCheck: [] },
-          desires: {
-            current: value(['qu’elle le domine'], {
-              source: 'inferred',
-              sourceQuote: '<b>j’adore</b> quand tu décides',
-            }),
-            toCheck: [],
-          },
-        }),
-      ),
-    );
-    const essentials = [...root.querySelectorAll('.cp-pane > .cp-fields > .cp-field')].map((n) =>
-      n.getAttribute('data-field'),
-    );
-    // Only what is known (Design 16/11, lot 0141-3): no « Pas encore su » line in the brief.
-    expect(essentials).toEqual(['identity', 'desires']);
-    const quote = root.querySelector('[data-field="desires"] q');
-    expect(quote?.textContent).toBe('<b>j’adore</b> quand tu décides');
-    expect(quote?.querySelector('b')).toBeNull();
-    expect(text(root, '.cp-pane')).not.toContain('Pas encore');
-    // The label on the left, the value and what it is worth on the right.
-    expect(text(root, '[data-field="desires"] .cp-field__value')).toBe('Qu’elle le domine');
-    expect(text(root, '[data-field="desires"] .cp-field__source')).toBe('deviné');
-    // Short values in a row; as soon as one is long, a line each, never cut.
-    const values = (items: string[]): HTMLElement =>
-      draw(onCard(card({ desires: { current: value(items), toCheck: [] } }))).root;
-    expect(text(values(['les talons', 'les vocaux']), '[data-field="desires"] .cp-field__value')).toBe(
-      'Les talons, les vocaux',
-    );
-    expect(
-      [...values(['les talons', 'qu’elle lui murmure des ordres']).querySelectorAll('.cp-items > li')].map(
-        (n) => n.textContent,
-      ),
-    ).toEqual(['Les talons', 'Qu’elle lui murmure des ordres']);
-    expect(text(draw(onCard(card({}))).root, '.cp-pane__none')).toBe('Rien de su sur lui pour l’instant.');
+  // « ok maquette » of 25/12: one sheet, the same as in the CRM; no tab to open to know him.
+  it('says who he is in the header, then his sheet in the order of the CRM, his words as text', () => {
+    const { root, actions } = draw(onCard(marc, { fanName: 'fan_invente' }));
+    expect(text(root, '.nv-fan__name')).toBe('Marc');
+    expect(text(root, '.nv-fan__sub')).toBe('34 ans, Lyon');
+    expect(lines(root).map(([field]) => field)).toEqual(['limits', 'job', 'desires', 'ask']);
+    expect(lines(root)[0]).toEqual(['limits', 'Il ne veut pas', 'Les vocaux, les appels']);
+    // A guess is never read as a fact, and what is not known is asked for, never drawn empty.
+    expect(lines(root)[2]?.[2]).toBe('Qu’elle décideDeviné');
+    expect(lines(root)[3]?.[2]).toBe('ses passions et sa situation');
+    // What the AI read otherwise, with his words, and the two ways out.
+    const check = root.querySelector('[data-field="job"] .nv-fan__check');
+    expect(check?.textContent).toContain('Lyah a lu «\u00a0Serveur\u00a0»');
+    expect(check?.querySelector('q')?.textContent).toBe('<b>je sers</b> le soir');
+    expect(check?.querySelector('b')).toBeNull();
+    root.querySelector<HTMLButtonElement>('[data-sheet="keep-job"]')?.click();
+    expect(actions.sheet.choose).toHaveBeenLastCalledWith('job', expect.anything(), false);
+    root.querySelector<HTMLButtonElement>('[data-sheet="take-job"]')?.click();
+    expect(actions.sheet.choose).toHaveBeenLastCalledWith('job', expect.anything(), true);
+    expect(root.querySelector('[role="tab"]')).toBeNull();
   });
 
-  // Recette du 16/11, EXT-04: prénom, âge et ville took nine lines, the same source said six times.
-  it('says who he is in one line, and of each other field only whether it is a guess (Design 21/11)', () => {
-    const ident = (view: FanCardView): Element | null =>
-      draw(onCard(view)).root.querySelector('[data-field="identity"]');
-    const same = ident(
-      card({
-        first_name: { current: value(['Alpha']), toCheck: [] },
-        age: { current: value(['34']), toCheck: [] },
-        location: { current: value(['Lyon']), toCheck: [] },
-      }),
-    );
-    expect(same?.textContent).toBe('QuiAlpha, 34 ans, Lyon');
-    const mixed = ident(
-      card({
-        first_name: { current: value(['Alpha']), toCheck: [] },
-        location: {
-          current: value(['Lyon'], { source: 'noted', notedByName: 'Inès', sourceQuote: 'je suis à Lyon' }),
-          toCheck: [value(['Villeurbanne'], { source: 'inferred' })],
-        },
-      }),
-    );
-    // Only what is known: an age not known yet is left out of the line, it waits under « À découvrir ».
-    expect(mixed?.querySelector('.cp-field__value')?.textContent).toBe('Alpha, Lyon');
-    expect(mixed?.querySelector('.cp-field__quote')?.textContent).toBe('Ville : il a écrit je suis à Lyon');
-    expect(mixed?.querySelector('.cp-field__check')?.textContent).toBe(
-      'À vérifier, ville : Lyah a lu « Villeurbanne »',
-    );
-    expect(ident(card({}))).toBeNull();
-
-    const { root } = draw(
-      onCard(
-        card({
-          desires: { current: value(['les talons'], { source: 'inferred' }), toCheck: [] },
-          life_events: {
-            current: value(['un déménagement'], { source: 'noted', notedByName: 'Inès' }),
-            toCheck: [],
-          },
-        }),
-      ),
-    );
-    // Where it comes from is said only of a guess: what he said or a chatter noted needs no stamp.
-    expect(
-      ['desires', 'life_events'].map(
-        (name) => text(root, `[data-field="${name}"] .cp-field__source`) ?? null,
-      ),
-    ).toEqual(['deviné', null]);
+  it('calls him by his name on the platform until his first name is known, and says what to ask', () => {
+    const { root, actions } = draw(onCard(card({}), { fanName: 'fan_invente' }));
+    expect(text(root, '.nv-fan__name')).toBe('fan_invente');
+    expect(text(root, '.nv-fan__sub')).toBe('Prénom pas encore connu');
+    expect(lines(root)).toEqual([['ask', 'À lui demander', 'son prénom, son métier et ses passions']]);
+    expect(root.querySelector('[data-sheet="whole"]')).toBeNull();
+    const note = root.querySelector<HTMLButtonElement>('[data-sheet="edit"]');
+    expect(note?.textContent).toBe('Noter ce qu’il t’a dit');
+    note?.click();
+    expect(actions.sheet.edit).toHaveBeenCalledOnce();
+    // Nothing is asked of a fan to spare, nor while his limits are not read.
+    const asked = (flags: FanFlags | null, standing: Standing): boolean =>
+      draw(onCard(card({}), { flags, standing })).root.querySelector('[data-field="ask"]') !== null;
+    expect(asked({ fragile: true }, standingOf({ fragile: true }, null))).toBe(false);
+    expect(asked(null, standingOf('unread', null))).toBe(false);
   });
 
-  // Design 16/11 (lot -2, then lot 0141-3): the card never states as a fact an age that is contested.
-  it('says « contesté » next to his age while his age is contested', () => {
-    const view = card({
-      first_name: { current: value(['Alpha']), toCheck: [] },
-      age: { current: value(['34']), toCheck: [] },
-      location: { current: value(['Lyon']), toCheck: [] },
-    });
-    const contested = standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, null);
-    const root = draw(onCard(view, [], { standing: contested })).root;
-    const ident = root.querySelector('[data-field="identity"]');
-    expect(ident?.querySelector('.cp-field__value')?.textContent).toBe('Alpha, 34 ans contesté, Lyon');
-    expect(ident?.querySelector('[data-field="age"] .cp-ident__contested')?.textContent).toBe(' contesté');
-    // An age not known at all still says it is contested.
-    const unknownAge = draw(
-      onCard(card({ first_name: { current: value(['Alpha']), toCheck: [] } }), [], { standing: contested }),
+  it('opens the whole of it: what is left by place, where each value comes from, his name on Reveal', () => {
+    const { root, actions } = draw(onCard(marc, { fanName: 'fan_invente', sheet: { whole: true } }));
+    expect([...root.querySelectorAll('.nv-fan__group')].map((n) => n.textContent)).toEqual([
+      'Lui',
+      'Avec elle',
+      'Sur Reveal',
+    ]);
+    expect(lines(root).at(-2)?.[2]).toBe('Le rougeDit par lui, il y a 3 jours');
+    expect(lines(root).at(-1)?.[2]).toBe('fan_invente');
+    const toggle = root.querySelector<HTMLButtonElement>('[data-sheet="whole"]');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    toggle?.click();
+    expect(actions.sheet.toggleWhole).toHaveBeenCalledOnce();
+  });
+
+  it('says what was kept or replaced, with the way back, and why a write was refused', () => {
+    const { root, actions } = draw(
+      onCard(marc, {
+        sheet: { choice: { field: 'job', body: { items: ['serveur'] }, said: 'Remplacé' } },
+      }),
+    );
+    expect(text(root, '[data-field="job"] dd')).toBe('ServeurRemplacéAnnuler');
+    root.querySelector<HTMLButtonElement>('[data-sheet="undo"]')?.click();
+    expect(actions.sheet.undo).toHaveBeenCalledOnce();
+    const refused = draw(
+      onCard(marc, { sheet: { refusal: { field: 'job', message: 'Rien n’a été écrit.' } } }),
     ).root;
-    expect(unknownAge.querySelector('.cp-ident__contested')?.textContent).toBe('âge contesté');
+    expect(text(refused, '[data-field="job"] [role="alert"]')).toBe('Rien n’a été écrit.');
   });
 
-  // Design 16/11, lot 0141-3: what is not known yet waits behind one muted line.
-  it('names what is left to discover behind « À découvrir », closed, the masked part left out', () => {
-    const view = card({
-      first_name: { current: value(['Alpha']), toCheck: [] },
-      job: { current: value(['infirmier']), toCheck: [] },
-    });
+  // Design 16/11 (lot -2, then lot 0141-3): the sheet never states as a fact an age that is contested.
+  it('says « contesté » next to his age while his age is contested, and draws nothing intimate', () => {
+    const flags: FanFlags = { ageDisputed: { since: now.toISOString(), by: 'policy' } };
+    const { root } = draw(onCard(marc, { standing: contestedAge, flags, sheet: { whole: true } }));
+    expect(text(root, '.nv-fan__sub')).toBe('34 ans (contesté), Lyon');
+    // What he does not want protects him: it stays read (Agent 16/11).
+    expect(lines(root)[0]?.[0]).toBe('limits');
+    expect(lines(root).map(([field]) => field)).not.toContain('desires');
+    expect(text(root, '[data-field="masked"] dd')).toBe('Masqué tant que son âge n’est pas vérifié.');
+    expect(root.textContent).not.toContain('Qu’elle décide');
+    // An age nobody knows: the alert says the doubt, once.
+    const unknown = draw(onCard(card({}), { standing: contestedAge, flags })).root;
+    expect(unknown.textContent.match(/Âge contesté/gu)).toHaveLength(1);
+  });
+
+  it('folds the notes of the team: how many, how the latest begins, and the way to add one', () => {
+    const view: FanCardView = {
+      ...marc,
+      others: [
+        {
+          factId: '0199f2a0-0000-7000-8000-0000000000f1',
+          key: 'note',
+          notedBy: null,
+          value: 'Ne pas lui reparler de son ex',
+          source: 'noted',
+          observedAt: '2026-11-07T18:00:00Z',
+          notedByName: 'Inès',
+        },
+      ],
+    };
     const { root, actions } = draw(onCard(view));
-    const fold = root.querySelector<HTMLDetailsElement>('[data-group="discover"]');
+    const fold = root.querySelector<HTMLDetailsElement>('[data-group="notes"]');
     expect(fold?.open).toBe(false);
-    expect(fold?.querySelector('summary')?.textContent).toBe(
-      `À découvrir${String(FAN_CARD_FIELDS.length - 2)}`,
-    );
-    // Under the card whatever the tab, then, last, « Doute sur son âge » (Charles 06/12).
-    expect(sheet(root)).toEqual(['cp-draft', 'cp-tabs', 'cp-pane', 'discover', 'doubt']);
-    const titles = (node: ParentNode | null | undefined): (string | null)[] =>
-      [...(node?.querySelectorAll('.cp-field__label') ?? [])].map((n) => n.textContent);
-    expect(titles(fold)).toEqual(['En bref', 'Lui', 'Elle, vue par lui', 'Intime']);
-    expect(fold?.querySelector('.cp-field__value')?.textContent).toMatch(/^Son âge, .*[^.]$/u);
-    fold?.setAttribute('open', '');
-    fold?.dispatchEvent(new Event('toggle'));
-    expect(actions.toggleDiscover).toHaveBeenCalledWith(true);
-    const discover = (patch: Parameters<typeof onCard>[2]): HTMLDetailsElement | null =>
-      draw(onCard(view, [], patch)).root.querySelector('[data-group="discover"]');
-    expect(discover({ discoverOpen: true })?.open).toBe(true);
-    // While his age is contested, what is intimate is not even named.
-    const masked = discover({
-      standing: standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, null),
+    expect(fold?.querySelector('summary')?.textContent).toBe('Notes 1Ne pas lui reparler de son ex');
+    expect(text(root, '.cp-notes li')).toBe('Ne pas lui reparler de son exNoté par Inès, hier');
+    root.querySelector<HTMLButtonElement>('[data-sheet="note"]')?.click();
+    expect(actions.sheet.startNote).toHaveBeenCalledOnce();
+    expect(text(draw(onCard(marc)).root, '.cp-notes summary')).toBe('NotesAucune');
+  });
+
+  describe('typing on his sheet', () => {
+    const form = (patch: Partial<SheetForm> = {}): SheetForm => ({
+      entries: marc.fields,
+      masked: false,
+      texts: {},
+      written: [],
+      whole: false,
+      busy: false,
+      asking: false,
+      problems: {},
+      ...patch,
     });
-    expect(titles(masked)).not.toContain('Intime');
-    expect(masked?.textContent).not.toContain('fantasmes');
+    const typing = (patch: Partial<SheetForm> = {}, view = marc): PanelScreen =>
+      onCard(view, { draft: ready(), assist: assistOf(), sheet: { form: form(patch) } });
+
+    it('puts the way to save in the gesture’s place, the draft folded, his age left out', () => {
+      const { root, actions } = draw(typing());
+      const labels = [...root.querySelectorAll('form .nv-fan__label')].map((n) => n.textContent);
+      expect(labels[0]).toBe('Il ne veut pas');
+      expect(labels).not.toContain('Âge');
+      expect(root.querySelector<HTMLTextAreaElement>('[data-fill="limits"]')?.value).toBe(
+        'les vocaux, les appels',
+      );
+      expect(text(root, '.cp-act')).toBe('EnregistrerAnnulerLe brouillon de Lyah t’attend');
+      expect(root.querySelector('.cp-draft')).toBeNull();
+      expect(sheet(root)).toEqual(['cp-band', 'cp-sheet', 'cp-act']);
+      root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      expect(actions.sheet.save).toHaveBeenCalledOnce();
+      expect(root.querySelector('[data-sheet="save"]')?.getAttribute('form')).toBe(
+        root.querySelector('form')?.id,
+      );
+      root.querySelector<HTMLButtonElement>('[data-sheet="leave"]')?.click();
+      expect(actions.sheet.leave).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the field in place while the panel is drawn again, and his caret when the form is', () => {
+      const { root, actions } = draw(typing());
+      document.body.append(root);
+      const job = (): HTMLInputElement | null => root.querySelector('[data-fill="job"]');
+      const first = job();
+      first?.focus();
+      if (first !== null) first.value = 'cuisinier de nuit';
+      first?.dispatchEvent(new Event('input'));
+      expect(actions.sheet.fill).toHaveBeenLastCalledWith('job', 'cuisinier de nuit');
+      first?.setSelectionRange(4, 4);
+      const texts = { job: 'cuisinier de nuit' };
+      render(root, typing({ texts }, card({})), actions);
+      expect(job()).toBe(first);
+      expect(document.activeElement).toBe(first);
+      render(root, typing({ texts, problems: { job: 'Trop long.' } }), actions);
+      expect(job()).not.toBe(first);
+      expect(document.activeElement).toBe(job());
+      expect(job()?.value).toBe('cuisinier de nuit');
+      expect(job()?.selectionStart).toBe(4);
+      expect(job()?.getAttribute('aria-invalid')).toBe('true');
+      root.remove();
+    });
+
+    it('asks once more before something he refuses is erased', () => {
+      const { root, actions } = draw(typing({ texts: { limits: '' }, asking: true }));
+      expect(text(root, '[role="alertdialog"] p')).toContain('Lyah ne saura plus qu’il le refuse.');
+      root.querySelector<HTMLButtonElement>('[data-sheet="put-back"]')?.click();
+      expect(actions.sheet.putBack).toHaveBeenCalledWith('limits', 'les vocaux, les appels');
+      root.querySelector<HTMLButtonElement>('[data-sheet="erase"]')?.click();
+      expect(actions.sheet.save).toHaveBeenCalledWith(true);
+    });
+
+    it('writes a note in its fold, saved from the same place', () => {
+      const { root, actions } = draw(
+        onCard(marc, {
+          draft: ready(),
+          sheet: { notesOpen: true, note: { text: 'Aime rire', busy: false, problem: null } },
+        }),
+      );
+      expect(root.querySelector<HTMLTextAreaElement>('.cp-notes textarea')?.value).toBe('Aime rire');
+      root.querySelector<HTMLButtonElement>('[data-sheet="save"]')?.click();
+      expect(actions.sheet.saveNote).toHaveBeenCalledOnce();
+    });
   });
 
   // Design 16/11, lot 0141-3: at a new message of his, only the core refreshes, in a short fade.
   it('fades in the core when a new draft takes the place of another, and only then', () => {
-    const { root, actions } = draw(onCard(card({}), [], { draft: ready(), assist: assistOf() }));
+    const { root, actions } = draw(onCard(card({}), { draft: ready(), assist: assistOf() }));
     expect(root.querySelector('[data-fresh]')).toBeNull();
-    render(root, onCard(card({}), [], { draft: ready({ mode: 'rejecting' }), assist: assistOf() }), actions);
+    render(root, onCard(card({}), { draft: ready({ mode: 'rejecting' }), assist: assistOf() }), actions);
     expect(root.querySelector('[data-fresh]')).toBeNull();
-    render(root, onCard(card({}), [], { draft: { kind: 'writing' }, assist: assistOf() }), actions);
-    render(
-      root,
-      onCard(card({}), [], { draft: ready({ bubbles: ['et toi ?'] }), assist: assistOf() }),
-      actions,
-    );
+    render(root, onCard(card({}), { draft: { kind: 'writing' }, assist: assistOf() }), actions);
+    render(root, onCard(card({}), { draft: ready({ bubbles: ['et toi ?'] }), assist: assistOf() }), actions);
     expect([...root.querySelectorAll('[data-fresh]')].map((n) => n.className)).toEqual([
       'cp-move',
       'cp-draft',
     ]);
-    expect(root.querySelector('.cp-pane[data-fresh]')).toBeNull();
+    expect(root.querySelector('.cp-sheet[data-fresh]')).toBeNull();
   });
 
   // EXT-14: a value noted in the CRM while the panel is open appears with a sign.
@@ -360,111 +448,15 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
           desires: { current: value(['les talons'], { observedAt: '2026-11-08T17:59:00Z' }), toCheck: [] },
           limits: { current: value(['rien de sale']), toCheck: [] },
         }),
-        [],
         { newSince: '2026-11-08T17:00:00Z' },
       ),
     );
     expect(
-      [...root.querySelectorAll('.cp-field__new')].map((n) =>
-        n.closest('[data-field]')?.getAttribute('data-field'),
-      ),
-    ).toEqual(['identity', 'desires']);
+      [...root.querySelectorAll('.cp-new')].map((n) => n.closest('[data-field]')?.getAttribute('data-field')),
+    ).toEqual(['desires']);
     expect(
-      draw(onCard(card({ limits: { current: value(['x']), toCheck: [] } }))).root.querySelector(
-        '.cp-field__new',
-      ),
+      draw(onCard(card({ limits: { current: value(['x']), toCheck: [] } }))).root.querySelector('.cp-new'),
     ).toBeNull();
-  });
-
-  // Charles 21/11, piste C: one category at a time. Always the word (« ok maquette » du 24/12): no icon to decipher.
-  it('shows one tab at a time, each by its word, a check behind an amber dot', () => {
-    const view = card({
-      job: {
-        current: value(['infirmier'], { source: 'noted' }),
-        toCheck: [value(['aide-soignant'], { source: 'inferred' })],
-      },
-    });
-    const { root, actions } = draw(onCard(view, ['about_her'], { assist: assistOf() }));
-    const tabs = [...root.querySelectorAll<HTMLElement>('.cp-tab')];
-    expect(tabs.map((t) => [t.textContent, t.getAttribute('aria-selected'), t.title])).toEqual([
-      ['Essentiel', 'false', 'Touche 1'],
-      ['Lui', 'false', 'Touche 2'],
-      ['Elle', 'true', 'Touche 3'],
-      ['Intime', 'false', 'Touche 4'],
-      ['Vente', 'false', 'Touche 5'],
-    ]);
-    // An amber dot, and in words to a screen reader.
-    expect(tabs.map((t) => t.querySelector('.cp-tab__check') !== null)).toEqual([
-      false,
-      true,
-      false,
-      false,
-      false,
-    ]);
-    expect(tabs[1]?.getAttribute('aria-label')).toBe('Lui, 1 su, 1 à vérifier · touche 2');
-    expect(tabs[2]?.getAttribute('aria-label')).toBe('Elle, vue par lui, rien de su · touche 3');
-    expect(tabs[4]?.getAttribute('aria-label')).toBe('Vente, étape 2 sur 4 · touche 5');
-    expect(panelTabs(onCard(view, [], { assist: assistOf() }))).toEqual([
-      'essentials',
-      'him',
-      'about_her',
-      'intimate',
-      'sale',
-    ]);
-    // The open tab alone; an empty one says so in one line.
-    const pane = root.querySelector('#cp-pane');
-    expect(pane?.getAttribute('role')).toBe('tabpanel');
-    expect(pane?.getAttribute('aria-labelledby')).toBe('cp-tab-about_her');
-    expect(pane?.textContent).toBe('Rien de su pour l’instant.');
-    // What is not known yet waits under « À découvrir », never in a group's tab (Design 16/11, lot 0141-3).
-    const him = draw(onCard(view, ['him'])).root;
-    expect(him.querySelectorAll('.cp-pane .cp-field')).toHaveLength(1);
-    expect(him.textContent).not.toContain('Pas encore su');
-    expect(text(him, '[data-field="job"] .cp-field__check')).toBe('À vérifier : Lyah a lu « aide-soignant »');
-    // A click picks a tab; the arrows walk them, round.
-    tabs[1]?.click();
-    expect(actions.pickTab).toHaveBeenCalledWith('him');
-    tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-    expect(actions.pickTab).toHaveBeenLastCalledWith('intimate');
-    tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    expect(actions.pickTab).toHaveBeenLastCalledWith('sale');
-    // A tab that is not there any more (no sale) falls back to « Essentiel »; a lone tab draws no bar.
-    const ended = draw(onCard(view, ['sale'])).root;
-    expect(ended.querySelector('.cp-tab[aria-selected="true"]')?.getAttribute('data-tab')).toBe('essentials');
-    expect(ended.querySelector<HTMLElement>('.cp-pane')?.dataset['shown']).toBe('essentials');
-    const screen = onCard(view);
-    if (screen.kind !== 'conversation') throw new Error('not a conversation');
-    const off = draw({ ...screen, cardOn: false }).root;
-    expect(off.querySelector('.cp-tabs')).toBeNull();
-    expect(panelTabs({ ...screen, cardOn: false })).toEqual([]);
-  });
-
-  // Design 21/11: what he does not want protects him, so it is read whatever the tab.
-  it('says what he does not want in the header, over every tab, with his words and what waits for a check', () => {
-    const view = card({
-      limits: {
-        current: value(['rien de brutal', 'pas de mots crus'], { sourceQuote: 'doucement' }),
-        toCheck: [value(['pas de photos'], { source: 'inferred' })],
-      },
-    });
-    const limits = (root: ParentNode): Element | null => root.querySelector('.cp-band [data-field="limits"]');
-    for (const tab of ['essentials', 'him', 'intimate'] as const) {
-      const pin = limits(draw(onCard(view, [tab])).root);
-      expect(pin?.getAttribute('data-tone')).toBe('amber');
-      expect(pin?.querySelector('.cp-limits__text')?.textContent).toBe(
-        'Il ne veut pas rien de brutal, pas de mots crus',
-      );
-      expect(pin?.querySelector('.cp-field__quote')?.textContent).toBe('doucement');
-      expect(pin?.querySelector('.cp-field__check')?.textContent).toBe(
-        'À vérifier : Lyah a lu « pas de photos »',
-      );
-    }
-    // Not said twice: the card no longer holds it.
-    expect(draw(onCard(view)).root.querySelector('.cp-pane [data-field="limits"]')).toBeNull();
-    // Read while his age is contested too (Agent 16/11).
-    const contested = standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, null);
-    expect(limits(draw(onCard(view, [], { standing: contested })).root)).not.toBeNull();
-    expect(limits(draw(onCard(card({}))).root)).toBeNull();
   });
 
   it('says the card is off for her, and never draws it', () => {
@@ -475,7 +467,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
       'La fiche du fan est éteinte pour cette créatrice',
     );
     expect(root.querySelector('.cp-notice__text')?.textContent).toBe('Elle s’allume dans Créatrices › Lyah.');
-    expect(root.querySelector('.cp-field')).toBeNull();
+    expect(root.querySelector('.nv-fan__row')).toBeNull();
     // EXT-17: a chatter has no Créatrices; his manager turns it on.
     const chatter = draw({ ...screen, cardOn: false, opensCreators: false }).root;
     expect(chatter.querySelector('.cp-notice__text')?.textContent).toBe(
@@ -483,53 +475,53 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     );
   });
 
-  // EXT-14: the panel says which conversation it shows. Top to bottom, the order of his questions: who, may I write, in
-  // a header that stays; then what to do, the text and his card, which scroll as one (« ok maquette » du 24/12).
-  it('stacks the header, what to do, the text and the card, in the order of the chatter’s questions', () => {
+  // EXT-14: the panel says which conversation it shows. Top to bottom, the order of his questions: who, may I write,
+  // what is known of him, then what to do and the text (« ok maquette » of 25/12).
+  it('stacks the header, the sheet, what to do and the text, in the order of the chatter’s questions', () => {
     const { root } = draw(
-      onCard(card({}), [], { fanName: '<i>marc_lyon</i>', draft: ready(), assist: assistOf() }),
+      onCard(card({}), { fanName: '<i>marc_lyon</i>', draft: ready(), assist: assistOf() }),
     );
-    expect([...root.children].map((node) => node.className)).toEqual(['cp-band', 'cp-scroll']);
-    expect(sheet(root)).toEqual(['cp-move', 'cp-draft', 'cp-tabs', 'cp-pane', 'discover', 'doubt']);
-    expect(text(root, '.cp-band__fan')).toBe('<i>marc_lyon</i>');
+    expect([...root.children].map((node) => node.className)).toEqual(['cp-scroll']);
+    expect(sheet(root)).toEqual(['cp-band', 'cp-sheet', 'notes', 'cp-act', 'sale', 'doubt']);
+    expect(gesture(root)).toEqual(['cp-move', 'cp-draft']);
+    expect(text(root, '.nv-fan__name')).toBe('<i>marc_lyon</i>');
     expect(root.querySelector('.cp-band i')).toBeNull();
   });
 
   // § 10: the panel draws over itself, without scrolling back up; another fan opens at the top.
   it('keeps his place in the card when the same fan is drawn again, and starts another at the top', () => {
-    const { root, actions } = draw(onCard(card({}), [], { fanName: 'alpha', draft: ready() }));
+    const { root, actions } = draw(onCard(card({}), { fanName: 'alpha', draft: ready() }));
     const place = (): number | undefined => root.querySelector('.cp-scroll')?.scrollTop;
     const scroller = root.querySelector('.cp-scroll');
     if (scroller === null) throw new Error('scroller');
     scroller.scrollTop = 120;
-    render(root, onCard(card({}), ['him'], { fanName: 'alpha', draft: ready() }), actions);
+    render(root, onCard(card({}), { fanName: 'alpha', draft: ready() }), actions);
     expect(place()).toBe(120);
-    render(root, onCard(card({}), ['him'], { fanName: 'alpha', draft: { kind: 'writing' } }), actions);
+    render(root, onCard(card({}), { fanName: 'alpha', draft: { kind: 'writing' } }), actions);
     expect(place()).toBe(120);
-    render(root, onCard(card({}), [], { fanName: 'beta', draft: { kind: 'writing' } }), actions);
+    render(root, onCard(card({}), { fanName: 'beta', draft: { kind: 'writing' } }), actions);
     expect(place()).toBe(0);
   });
 
   it('says what he spent, his tier and his last purchase beside his name, never a commission', () => {
     const at = new Date('2026-11-21T14:00:00Z');
     const { root } = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         fanName: 'fan_invente',
         now: at,
         money: { tier: 'very_good', spentMinor: 25_000, lastPurchaseAt: '2026-11-18T09:00:00Z' },
       }),
     );
-    expect(root.querySelector('.cp-band__tier')?.textContent).toBe('Très bon payeur');
     expect(root.querySelector('.cp-band__money')?.textContent).toBe(
-      '250\u00a0€ dépensés · dernier achat il y a 3\u00a0j',
+      '250\u00a0€ dépensés, très bon payeur, dernier achat il y a 3\u00a0jours',
     );
-    expect(moneyWords({ tier: null, spentMinor: 0, lastPurchaseAt: null }, at)).toBe('rien dépensé');
+    expect(moneyWords({ tier: null, spentMinor: 0, lastPurchaseAt: null }, at)).toBe('Rien dépensé');
   });
 
   it('says where things stand in words: red forbids, amber holds back', () => {
     const lines = (screen: PanelScreen): [string | undefined, string | null][] => said(draw(screen).root);
     const { root } = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         standing: standingOf(
           { salesFrozen: { reason: 'distress', since: now.toISOString() }, fragile: true, noExplicit: true },
           'playful',
@@ -543,13 +535,13 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     // Never by colour alone: each line has its picture, and its words.
     expect([...root.querySelectorAll('.cp-said')].every((n) => n.querySelector('svg') !== null)).toBe(true);
     // Nothing when there is nothing to say (Design 16/11, lot 0141-3).
-    expect(lines(onCard(card({}), [], { standing: standingOf({}, null) }))).toEqual([]);
-    expect(lines(onCard(card({}), [], { standing: standingOf('unread', null) }))).toEqual([
+    expect(lines(onCard(card({}), { standing: standingOf({}, null) }))).toEqual([]);
+    expect(lines(onCard(card({}), { standing: standingOf('unread', null) }))).toEqual([
       ['amber', 'Impossible de lire ses limites pour l’instant'],
     ]);
     // While « où on en est » is read the first time, the header waits, quietly.
     expect(
-      draw(onCard(card({}), [], { standing: null })).root.querySelector('.cp-band[aria-busy="true"]'),
+      draw(onCard(card({}), { standing: null })).root.querySelector('.cp-band[aria-busy="true"]'),
     ).not.toBeNull();
   });
 
@@ -558,18 +550,16 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
       'Pas de brouillon de Lyah pour l’instant. Réponds-lui toi-même.',
     );
     const stop = standingOf({ doNotContact: true }, null);
-    expect(draw(onCard(card({}), [], { standing: stop })).root.querySelector('.cp-draft')).toBeNull();
+    expect(draw(onCard(card({}), { standing: stop })).root.querySelector('.cp-draft')).toBeNull();
     expect(
-      draw(onCard(card({}), [], { standing: standingOf('unread', null) })).root.querySelector('.cp-draft'),
+      draw(onCard(card({}), { standing: standingOf('unread', null) })).root.querySelector('.cp-draft'),
     ).toBeNull();
-    const writing = draw(onCard(card({}), [], { draft: { kind: 'writing' } })).root;
+    const writing = draw(onCard(card({}), { draft: { kind: 'writing' } })).root;
     expect(text(writing, '.cp-draft')).toBe('Lyah écrit');
   });
 
-  it('puts the draft above the card, with its three gestures and their keys', () => {
-    const { root, actions } = draw(onCard(card({}), [], { draft: ready() }));
-    // A server without the agent's view: the draft first, then the card.
-    expect(sheet(root).slice(0, 3)).toEqual(['cp-draft', 'cp-tabs', 'cp-pane']);
+  it('draws the draft under the sheet, with its three gestures and their keys', () => {
+    const { root, actions } = draw(onCard(card({}), { draft: ready() }));
     expect(text(root, '.cp-draft__head')).toBe('Brouillon de Lyah');
     expect([...root.querySelectorAll('.cp-bubble')].map((n) => n.textContent)).toEqual([
       'coucou toi 😘',
@@ -592,7 +582,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
 
   it('retouches in a field, one bubble per line, and places the retouched text', () => {
     const { root, actions } = draw(
-      onCard(card({}), [], { draft: ready({ mode: 'editing', text: 'coucou toi 😘\ntu rentres quand ?' }) }),
+      onCard(card({}), { draft: ready({ mode: 'editing', text: 'coucou toi 😘\ntu rentres quand ?' }) }),
     );
     const area = root.querySelector<HTMLTextAreaElement>('textarea');
     expect(area?.value).toBe('coucou toi 😘\ntu rentres quand ?');
@@ -609,7 +599,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   // Recette du 16/11, EXT-01: the card read again every 5 s drew the panel anew, and the field lost his keys.
   it('keeps the field he retouches in place, with its focus, text and caret, when the card is drawn again', () => {
     const editing = ready({ mode: 'editing', text: 'coucou toi 😘' });
-    const { root, actions } = draw(onCard(card({}), [], { draft: editing }));
+    const { root, actions } = draw(onCard(card({}), { draft: editing }));
     document.body.append(root);
     const area = root.querySelector<HTMLTextAreaElement>('textarea');
     if (area === null) throw new Error('field');
@@ -619,7 +609,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     // His text in the state (as main.ts keeps it), and a card read again with a new value.
     render(
       root,
-      onCard(card({ first_name: { current: value(['Alpha']), toCheck: [] } }), [], {
+      onCard(card({ first_name: { current: value(['Alpha']), toCheck: [] } }), {
         draft: ready({ mode: 'editing', text: 'coucou toi 😘 tu fais quoi' }),
       }),
       actions,
@@ -633,24 +623,24 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     root.querySelector<HTMLButtonElement>('[data-gesture="place-edited"]')?.click();
     expect(actions.place).toHaveBeenCalledOnce();
     // Another state of the draft is drawn anew.
-    render(root, onCard(card({}), [], { draft: ready() }), actions);
+    render(root, onCard(card({}), { draft: ready() }), actions);
     expect(root.querySelector('textarea')).toBeNull();
     // Only his retouched text is left out of the key: a draft rewritten in the same state shows its new bubbles
     // (Bilan's question on #783).
-    render(root, onCard(card({}), [], { draft: ready({ bubbles: ['un autre texte'] }) }), actions);
+    render(root, onCard(card({}), { draft: ready({ bubbles: ['un autre texte'] }) }), actions);
     expect([...root.querySelectorAll('.cp-bubble')].map((n) => n.textContent)).toEqual(['un autre texte']);
     root.remove();
   });
 
   it('refuses with a reason of the closed list and an optional note, the button shut until a reason', () => {
-    const shut = draw(onCard(card({}), [], { draft: ready({ mode: 'rejecting' }) })).root;
+    const shut = draw(onCard(card({}), { draft: ready({ mode: 'rejecting' }) })).root;
     expect(shut.querySelector<HTMLButtonElement>('[data-gesture="send-reject"]')?.disabled).toBe(true);
     expect([...(shut.querySelector('.cp-draft__pair')?.children ?? [])].map((b) => b.textContent)).toEqual([
       'Annuler',
       'Refuser',
     ]);
     const { root, actions } = draw(
-      onCard(card({}), [], { draft: ready({ mode: 'rejecting', reason: 'too_long' }) }),
+      onCard(card({}), { draft: ready({ mode: 'rejecting', reason: 'too_long' }) }),
     );
     expect(root.querySelector('[aria-checked="true"]')?.textContent).toBe('Trop long');
     root.querySelector<HTMLButtonElement>('[data-reason="sounds_ai"]')?.click();
@@ -663,7 +653,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
 
   it('says what is left to do in Reveal, and in amber when the gesture did not count', () => {
     const placed = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         draft: ready({
           done: { outcome: 'placed', bubbles: ['coucou toi 😘'], copied: 1, copyFailed: false, sent: 'sent' },
         }),
@@ -674,7 +664,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(placed.querySelector('.cp-draft button')).toBeNull();
     expect(placed.querySelector('.cp-draft__warn')).toBeNull();
     const unlinked = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         draft: ready({
           done: {
             outcome: 'rejected',
@@ -700,16 +690,14 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
       done: { outcome: 'placed', bubbles: ['coucou toi 😘'], copied: 1, copyFailed: false, sent: 'sent' },
     });
     const media = (draft: DraftPart): string | null | undefined =>
-      text(draw(onCard(card({}), [], { draft, assist: assistOf() })).root, '.cp-draft__warn[data-media]');
+      text(draw(onCard(card({}), { draft, assist: assistOf() })).root, '.cp-draft__warn[data-media]');
     // Before he copies, then once all is copied: that is when he sends it.
-    expect(media(ready())).toBe(
-      'Envoie aussi le média à 15\u00a0€ depuis Reveal : le texte seul ne le vend pas.',
-    );
+    expect(media(ready())).toBe('Joins le média à 15\u00a0€ dans Reveal');
     expect(media(copied)).toBe('Envoie maintenant le média à 15\u00a0€ depuis Reveal.');
-    const again = draw(onCard(card({}), [], { draft: ready({ placed: true }), assist: assistOf() })).root;
+    const again = draw(onCard(card({}), { draft: ready({ placed: true }), assist: assistOf() })).root;
     expect(again.querySelector('[data-media]')).not.toBeNull();
     const talk = assistOf({ nextMove: { kind: 'reply', label: 'Répondre', priceMinor: null, block: null } });
-    const plain = draw(onCard(card({}), [], { draft: copied, assist: talk })).root;
+    const plain = draw(onCard(card({}), { draft: copied, assist: talk })).root;
     expect(plain.querySelector('[data-media]')).toBeNull();
   });
 
@@ -725,7 +713,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
           sent: 'sent',
         },
       });
-    const { root, actions } = draw(onCard(card({}), [], { draft: done(1) }));
+    const { root, actions } = draw(onCard(card({}), { draft: done(1) }));
     expect(text(root, '.cp-draft__about')).toBe('1 sur 3 copiée');
     expect(text(root, '.cp-draft__next')).toBe(
       'Colle-la dans Reveal (Ctrl+V), envoie, puis copie la suivante.',
@@ -741,7 +729,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(next?.textContent).toBe('Copier la bulle 2 A');
     next?.click();
     expect(actions.copyNext).toHaveBeenCalledOnce();
-    const last = draw(onCard(card({}), [], { draft: done(3) })).root;
+    const last = draw(onCard(card({}), { draft: done(3) })).root;
     expect(text(last, '.cp-draft__all')).toBe('Tout est copié');
     expect(last.querySelector('.cp-draft button')).toBeNull();
   });
@@ -749,7 +737,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   // V-EXT-19: what blocks him, in amber, with the bubble to take by hand and the copy to try again.
   it('offers the bubble the clipboard refused once more, still readable, never as copied', () => {
     const { root, actions } = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         draft: ready({
           done: {
             outcome: 'placed',
@@ -777,7 +765,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   it('offers no text to copy while his age is in doubt', () => {
     const contested = standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, 'hot');
     const { root } = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         standing: contested,
         draft: ready(),
         assist: assistOf({ cuts: ['age_doubt'], sale: null }),
@@ -795,7 +783,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   // EXT-05: « Ne plus lui écrire » forbids any word to him; the panel offers nothing to copy, only the refusal.
   it('offers no text to copy for a fan he must no longer write to, and says why in red', () => {
     const stop = standingOf({ doNotContact: true }, null);
-    const { root } = draw(onCard(card({}), [], { standing: stop, draft: ready() }));
+    const { root } = draw(onCard(card({}), { standing: stop, draft: ready() }));
     expect(root.querySelector('[data-gesture="place"]')).toBeNull();
     expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
     expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
@@ -804,17 +792,15 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     // Its bubbles are put out, and « Refuser », the one action, is on the secondary plate (Design, lot -1).
     expect(root.querySelector('.cp-bubbles')?.getAttribute('data-off')).toBe('true');
     expect(root.querySelector('[data-gesture="reject"]')?.classList.contains('nv-btn--soft')).toBe(true);
-    expect(
-      draw(onCard(card({}), [], { draft: ready() })).root.querySelector('.cp-bubbles[data-off]'),
-    ).toBeNull();
+    expect(draw(onCard(card({}), { draft: ready() })).root.querySelector('.cp-bubbles[data-off]')).toBeNull();
     const editing = draw(
-      onCard(card({}), [], { standing: stop, draft: ready({ mode: 'editing', text: 'x' }) }),
+      onCard(card({}), { standing: stop, draft: ready({ mode: 'editing', text: 'x' }) }),
     ).root;
     expect(editing.querySelector('[data-gesture="place-edited"]')).toBeNull();
     // A stop that forbids an offer, not a word, leaves the gestures.
     const frozen = standingOf({ salesFrozen: { reason: 'distress', since: now.toISOString() } }, null);
     expect(
-      draw(onCard(card({}), [], { standing: frozen, draft: ready() })).root.querySelector(
+      draw(onCard(card({}), { standing: frozen, draft: ready() })).root.querySelector(
         '[data-gesture="place"]',
       ),
     ).not.toBeNull();
@@ -823,7 +809,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   // Bilan's review: limits that could not be read may hide « Ne plus lui écrire »; closed until they are read, in amber.
   it('offers no text to copy while his limits are not read, and says so in amber', () => {
     const unread = standingOf('unread', null);
-    const { root } = draw(onCard(card({}), [], { standing: unread, draft: ready() }));
+    const { root } = draw(onCard(card({}), { standing: unread, draft: ready() }));
     expect(root.querySelector('[data-gesture="place"]')).toBeNull();
     expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
     expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
@@ -833,16 +819,16 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     );
     // The same when the server alone could not read them, whatever else it cuts.
     const server = draw(
-      onCard(card({}), [], { draft: ready(), assist: assistOf({ cuts: ['care', 'limits_unread'] }) }),
+      onCard(card({}), { draft: ready(), assist: assistOf({ cuts: ['care', 'limits_unread'] }) }),
     ).root;
     expect(server.querySelector('[data-gesture="place"]')).toBeNull();
     expect(text(server, '.cp-move__what')).toBe('Attends avant d’écrire');
     // Not read yet: nothing to copy either, and he is told to wait.
-    const reading = draw(onCard(card({}), [], { standing: null, draft: ready() })).root;
+    const reading = draw(onCard(card({}), { standing: null, draft: ready() })).root;
     expect(reading.querySelector('[data-gesture="place"]')).toBeNull();
     expect(text(reading, '.cp-move__what')).toBe('Un instant');
     const editing = draw(
-      onCard(card({}), [], { standing: unread, draft: ready({ mode: 'editing', text: 'x' }) }),
+      onCard(card({}), { standing: unread, draft: ready({ mode: 'editing', text: 'x' }) }),
     ).root;
     expect(editing.querySelector('[data-gesture="place-edited"]')).toBeNull();
   });
@@ -850,7 +836,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   // EXT-20: the field is sized on the text's length, not only its lines.
   it('gives the retouched text room for a long bubble', () => {
     const rows = (text: string): string | null | undefined =>
-      draw(onCard(card({}), [], { draft: ready({ mode: 'editing', text }) }))
+      draw(onCard(card({}), { draft: ready({ mode: 'editing', text }) }))
         .root.querySelector('textarea')
         ?.getAttribute('rows');
     expect(rows('coucou')).toBe('3');
@@ -860,24 +846,21 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
 
   // EXT-16: a group opened from the keyboard keeps the keyboard when the card is drawn again.
   it('gives the focus back to the control that had it when the card is drawn again', () => {
-    const { root, actions } = draw(onCard(card({}), ['him']));
+    const { root, actions } = draw(onCard(card({})));
     document.body.append(root);
-    root.querySelector<HTMLElement>('.cp-tab[data-tab="him"]')?.focus();
-    render(root, onCard(card({ first_name: { current: value(['Alpha']), toCheck: [] } }), ['him']), actions);
-    expect(document.activeElement).toBe(root.querySelector('.cp-tab[data-tab="him"]'));
-    // Picked with the arrows, the next tab opens and the focus goes with it.
-    render(root, onCard(card({}), ['about_her']), actions);
-    expect(document.activeElement).toBe(root.querySelector('.cp-tab[data-tab="about_her"]'));
-    render(root, onCard(card({}), [], { draft: ready({ mode: 'rejecting' }) }), actions);
+    root.querySelector<HTMLElement>('[data-sheet="edit"]')?.focus();
+    render(root, onCard(card({ first_name: { current: value(['Alpha']), toCheck: [] } })), actions);
+    expect(document.activeElement).toBe(root.querySelector('[data-sheet="edit"]'));
+    render(root, onCard(card({}), { draft: ready({ mode: 'rejecting' }) }), actions);
     root.querySelector<HTMLElement>('[data-reason="too_long"]')?.focus();
-    render(root, onCard(card({}), [], { draft: ready({ mode: 'rejecting', reason: 'too_long' }) }), actions);
+    render(root, onCard(card({}), { draft: ready({ mode: 'rejecting', reason: 'too_long' }) }), actions);
     expect(document.activeElement).toBe(root.querySelector('[data-reason="too_long"]'));
     root.remove();
   });
   // V-EXT-20: the question is written, and the reasons are one stop of the keyboard, walked with the arrows.
   it('asks why it is refused and walks the reasons with the arrows', () => {
     const { root, actions } = draw(
-      onCard(card({}), [], { draft: ready({ mode: 'rejecting', reason: 'too_long' }) }),
+      onCard(card({}), { draft: ready({ mode: 'rejecting', reason: 'too_long' }) }),
     );
     const group = root.querySelector('[role="radiogroup"]');
     const question = root.querySelector(`#${group?.getAttribute('aria-labelledby') ?? 'none'}`);
@@ -894,12 +877,12 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     chips[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expect(actions.pickReason).toHaveBeenLastCalledWith(chips.at(-1)?.dataset['reason']);
     // With no reason yet, the first one takes the keyboard's stop.
-    const none = draw(onCard(card({}), [], { draft: ready({ mode: 'rejecting' }) })).root;
+    const none = draw(onCard(card({}), { draft: ready({ mode: 'rejecting' }) })).root;
     expect([...none.querySelectorAll<HTMLElement>('[data-reason]')].map((chip) => chip.tabIndex)[0]).toBe(0);
   });
 
   // V-EXT: no native tooltip but a tab's key, and each notice carries its picture.
-  it('draws no native tooltip but on a tab, and gives each notice its icon', () => {
+  it('draws no native tooltip, and gives each notice its icon', () => {
     const { root } = draw(onCard(card({ first_name: { current: value(['Marc']), toCheck: [] } })));
     expect(root.querySelector('[title]:not(.cp-tab)')).toBeNull();
     for (const kind of ['signed_out', 'no_conversation', 'unknown', 'off_shift', 'down'] as const)
@@ -911,40 +894,31 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
   const base = assistOf;
   const with_ = (
     assist: CopilotAssist | null,
-    patch: Parameters<typeof onCard>[2] = {},
+    patch: Parameters<typeof onCard>[1] = {},
   ): ReturnType<typeof draw>['root'] =>
-    draw(onCard(card({}), [], { draft: ready(), standing: standingOf({}, 'hot'), assist, ...patch })).root;
+    draw(onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot'), assist, ...patch })).root;
 
   it('draws the draft and the card alone for a server that does not send it yet', () => {
-    const before = draw(onCard(card({}), [], { draft: ready(), standing: standingOf({}, 'hot') })).root;
-    expect(sheet(before)).toEqual(['cp-draft', 'cp-tabs', 'cp-pane', 'discover', 'doubt']);
+    const before = draw(onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot') })).root;
+    expect(sheet(before)).toEqual(['cp-band', 'cp-sheet', 'notes', 'cp-act', 'doubt']);
+    expect(gesture(before)).toEqual(['cp-draft']);
     // His desire is the last line of the header.
     expect(text(before, '.cp-heat')).toBe('Désirchaud');
-    expect(before.querySelector('.cp-tab[data-tab="sale"]')).toBeNull();
   });
 
   it('says the gesture as the title and why under it, right above the draft', () => {
     const root = with_(base());
-    expect(sheet(root).slice(0, 3)).toEqual(['cp-move', 'cp-draft', 'cp-tabs']);
+    expect(gesture(root)).toEqual(['cp-move', 'cp-draft']);
     expect(root.querySelector('h2')?.textContent).toBe('Proposer «\u00a0Étape 3\u00a0» à 15 €');
-    // Why a step is proposed, from what is known (Design 16/11); the note on the text goes with the draft.
-    expect(text(root, '.cp-move__why')).toBe('Étape 2 sur 4');
-    expect(text(root, '.cp-draft__about')).toBe('Réécrit une fois par une garde');
+    // The step stands beside the draft's name (Design 25/12), with the note on its text; said once.
+    expect(root.querySelector('.cp-move__why')).toBeNull();
+    expect(text(root, '.cp-draft__about')).toBe('Étape 2 sur 4 · Réécrit une fois par une garde');
+    // Without a draft, it says why the step is proposed.
+    expect(text(with_(base(), { draft: { kind: 'hidden' } }), '.cp-move__why')).toBe('Étape 2 sur 4');
     expect(text(root, '.cp-move')).not.toContain('Réécrit');
     // « Copier pour Reveal » stays the one filled button; lot b's buttons are not drawn.
     expect(root.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
     expect(root.querySelector('[data-assist]')).toBeNull();
-  });
-
-  // « ok maquette » du 24/12: the last thing he told of his life, read with the draft.
-  it('says what to know of him under the gesture, and not when nobody may write to him', () => {
-    const view = card({
-      life_events: { current: value(['il change de travail', 'un voyage']), toCheck: [] },
-    });
-    const know = (standing: Standing): string | null | undefined =>
-      text(draw(onCard(view, [], { draft: ready(), standing, assist: base() })).root, '.cp-move__know');
-    expect(know(standingOf({}, null))).toBe('À savoir Il change de travail');
-    expect(know(standingOf({ doNotContact: true }, null))).toBeUndefined();
   });
 
   it.each([
@@ -986,7 +960,7 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
     );
     expect(root.querySelector<HTMLElement>('.cp-move')?.dataset['cut']).toBe(cut);
     expect(text(root, '.cp-move')).toBe(words);
-    expect(root.querySelector('.cp-tab[data-tab="sale"]')).toBeNull();
+    expect(root.querySelector('[data-group="sale"]')).toBeNull();
     // No signal pushes to write or to sell under a cut, and his desire is not said (§ 9).
     expect(root.querySelector('.cp-band__signals, .cp-heat')).toBeNull();
     // Named once, in the header.
@@ -1024,38 +998,22 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
       },
       lead: { current: value(['she_leads']), toCheck: [] },
     });
-    const masked = (patch: Parameters<typeof onCard>[2]): ReturnType<typeof draw>['root'] =>
-      draw(onCard(intimate, [], { draft: { kind: 'hidden' }, assist: base(), ...patch })).root;
+    const masked = (patch: Parameters<typeof onCard>[1]): ReturnType<typeof draw>['root'] =>
+      draw(onCard(intimate, { draft: { kind: 'hidden' }, assist: base(), sheet: { whole: true }, ...patch }))
+        .root;
     for (const root of [
       masked({ standing: standingOf({}, 'hot'), assist: base({ cuts: ['age_doubt'], sale: null }) }),
       masked({ standing: standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, 'hot') }),
     ]) {
-      const desires = root.querySelector<HTMLElement>('[data-field="desires"]');
-      expect(desires?.dataset['masked']).toBe('true');
-      expect(desires?.textContent).toBe('Ses fantasmesMasqué tant que son âge n’est pas vérifié.');
-      // « Intime »: its tab without a count or a check, which says why it is empty.
-      const tab = root.querySelector<HTMLElement>('.cp-tab[data-tab="intimate"]');
-      expect(tab?.getAttribute('aria-label')).toBe('Intime, masqué · touche 4');
-      expect(tab?.querySelector('.cp-tab__check')).toBeNull();
+      expect(root.querySelector('[data-field="desires"], [data-field="lead"]')).toBeNull();
+      expect(text(root, '[data-field="masked"] dd')).toBe('Masqué tant que son âge n’est pas vérifié.');
       expect(root.textContent).not.toContain('prenne les devants');
       expect(root.textContent).not.toContain('talons');
-      // What he does not want stays read: it protects him.
-      expect(root.querySelector<HTMLElement>('[data-field="limits"]')?.dataset['masked']).toBeUndefined();
+      expect(root.textContent).not.toContain('Qui mène');
     }
-    const intimatePane = masked({
-      standing: standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, 'hot'),
-    });
-    expect(
-      draw(
-        onCard(intimate, ['intimate'], {
-          standing: standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, 'hot'),
-        }),
-      ).root.querySelector('.cp-pane')?.textContent,
-    ).toBe('Masqué tant que son âge n’est pas vérifié.');
-    expect(intimatePane.textContent).not.toContain('qu’elle mène');
     const open = masked({ standing: standingOf({}, 'hot') });
     expect(open.querySelector('[data-field="desires"]')?.textContent).toContain('prenne les devants');
-    expect(open.querySelector('.cp-tab[data-tab="intimate"]')?.getAttribute('aria-label')).toContain('1 su');
+    expect(open.querySelector('[data-field="lead"]')).not.toBeNull();
   });
 
   it('cuts the sale on its own when his limits are not read or forbid a word', () => {
@@ -1067,20 +1025,20 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
       ] as const) {
         const root = with_(base(), { standing, draft });
         expect(root.querySelector<HTMLElement>('.cp-move')?.dataset['cut']).toBe(cut);
-        expect(root.querySelector('.cp-tab[data-tab="sale"]')).toBeNull();
+        expect(root.querySelector('[data-group="sale"]')).toBeNull();
         expect(root.querySelector('.nv-btn--neon')).toBeNull();
       }
     // Nothing of the sale while « où on en est » is read the first time.
-    const reading = draw(onCard(card({}), [], { draft: ready(), standing: null, assist: base() })).root;
+    const reading = draw(onCard(card({}), { draft: ready(), standing: null, assist: base() })).root;
     expect(text(reading, '.cp-move')).not.toContain('Étape 3');
-    expect(reading.querySelector('.cp-tab[data-tab="sale"]')).toBeNull();
+    expect(reading.querySelector('[data-group="sale"]')).toBeNull();
   });
 
-  it('says the sale on its own tab, row by row', () => {
-    const { root } = draw(
-      onCard(card({}), ['sale'], { draft: ready(), standing: standingOf({}, 'hot'), assist: base() }),
+  it('folds the sale: its script and its step, then row by row', () => {
+    const { root, actions } = draw(
+      onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot'), assist: base() }),
     );
-    const rows = [...root.querySelectorAll('.cp-pane .cp-field')].map((n) =>
+    const rows = [...root.querySelectorAll('[data-group="sale"] .cp-field')].map((n) =>
       [...n.children].map((part) => part.textContent),
     );
     expect(rows).toEqual([
@@ -1089,9 +1047,13 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
       ['Étapes refusées', 'Étape 2 bis'],
       ['Objections déjà servies', 'C’est trop cher'],
     ]);
-    expect(root.querySelector('.cp-pane .cp-fields')?.getAttribute('aria-label')).toBe('Où en est la vente');
-    // Another tab does not draw it.
-    expect(text(with_(base()), '.cp-pane')).not.toContain('Soirée d’essai');
+    const fold = root.querySelector<HTMLDetailsElement>('[data-group="sale"]');
+    expect(fold?.open).toBe(false);
+    expect(text(root, '[data-group="sale"] summary')).toBe('VenteSoirée d’essai, étape 2 sur 4');
+    if (fold === null) throw new Error('no fold');
+    fold.open = true;
+    fold.dispatchEvent(new Event('toggle'));
+    expect(actions.toggleSale).toHaveBeenCalledWith(true);
   });
 
   it('closes the header with the signals not to miss, in one quiet line', () => {
@@ -1126,7 +1088,7 @@ describe('his desire and the moment to sell (ADR 0141 § 4 bis)', () => {
   });
   // On the sale's tab, where its detail is.
   const drawn = (assist: CopilotAssist, standing: Standing | null = standingOf({}, 'hot')): HTMLElement =>
-    draw(onCard(card({}), ['sale'], { draft: ready(), standing, assist })).root;
+    draw(onCard(card({}), { draft: ready(), standing, assist })).root;
 
   it('says the moment once: beside his gauge, in the header; without one, under the gesture', () => {
     const early = assistOf({
@@ -1142,10 +1104,10 @@ describe('his desire and the moment to sell (ADR 0141 § 4 bis)', () => {
     expect(text(none, '.cp-move__why')).toBe('Pas encore · il manque sa dispo');
   });
 
-  it('says a good moment as the title, with the step and its price, and why under it', () => {
+  it('says a good moment as the title, with the step and its price', () => {
     const root = drawn(assistOf({ saleMoment: moment('good', [true, true, true]) }));
     expect(text(root, '.cp-move__what')).toBe('Propose «\u00a0Étape 3\u00a0» à 15\u00a0€');
-    expect(text(root, '.cp-move__why')).toBe('Étape 2 sur 4');
+    expect(text(root, '.cp-draft__about')).toContain('Étape 2 sur 4');
     expect(text(root, '.cp-heat__word')).toBe('chaud, tu peux vendre');
   });
 
@@ -1174,13 +1136,11 @@ describe('his desire and the moment to sell (ADR 0141 § 4 bis)', () => {
     }
   });
 
-  it('lists each condition with its state on the sale tab', () => {
+  it('lists each condition with its state under « Vente »', () => {
     const root = drawn(assistOf({ saleMoment: moment('soon', [true, false, true]) }));
-    expect([...root.querySelectorAll('.cp-pane .cp-condition')].map((row) => row.textContent)).toEqual([
-      'Son désir est làacquis',
-      'Il n’a pas encore pris le ton coquinmanque',
-      'Il est dispoacquis',
-    ]);
+    expect(
+      [...root.querySelectorAll('[data-group="sale"] .cp-condition')].map((row) => row.textContent),
+    ).toEqual(['Son désir est làacquis', 'Il n’a pas encore pris le ton coquinmanque', 'Il est dispoacquis']);
   });
 
   it('says his desire on a track, cold to hot under the line, in words and never a figure', () => {
@@ -1190,7 +1150,7 @@ describe('his desire and the moment to sell (ADR 0141 § 4 bis)', () => {
       ['playful', 'joueur, trop tôt pour vendre'],
       ['hot', 'chaud'],
     ] as const) {
-      const root = draw(onCard(card({}), [], { draft: ready(), standing: standingOf({}, band) })).root;
+      const root = draw(onCard(card({}), { draft: ready(), standing: standingOf({}, band) })).root;
       const heat = root.querySelector<HTMLElement>('.cp-band .cp-heat');
       expect(heat?.querySelector('.cp-heat__word')?.textContent).toBe(word);
       expect(heat?.textContent).not.toMatch(/\d/u);
@@ -1209,12 +1169,12 @@ describe('a sale paid (maquette v4, cadre 9; Charles 27/11)', () => {
     stepName,
     seenAt,
   });
-  const at = (screen: Parameters<typeof onCard>[2]): HTMLElement =>
-    draw(onCard(card({}), [], { draft: ready(), standing: standingOf({}, 'hot'), ...screen })).root;
+  const at = (screen: Parameters<typeof onCard>[1]): HTMLElement =>
+    draw(onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot'), ...screen })).root;
 
   it('says what was sold over the gesture, never a commission', () => {
     const root = at({ sold: sold(now.getTime()) });
-    expect(sheet(root).slice(0, 2)).toEqual(['cp-move', 'cp-draft']);
+    expect(gesture(root)).toEqual(['cp-move', 'cp-draft']);
     expect(root.querySelector('.cp-sold')?.getAttribute('role')).toBe('status');
     expect(text(root, '.cp-sold')).toBe('«\u00a0Étape 3\u00a0» vendue, 15\u00a0€');
     expect(text(at({ sold: sold(now.getTime(), null) }), '.cp-sold')).toBe('Vendu, 15\u00a0€');
@@ -1245,7 +1205,7 @@ describe('« Ensuite » at the foot (maquette v4, 27/11; file Ensuite, 06/12)', 
   };
 
   it('folded, says who waits the longest, in amber, and how many behind him, at the very end of the panel', () => {
-    const root = draw(onCard(card({}), [], { draft: ready(), next })).root;
+    const root = draw(onCard(card({}), { draft: ready(), next })).root;
     const foot = root.lastElementChild;
     expect(foot?.className).toBe('cp-next');
     expect(foot?.querySelector('.cp-next__name')?.textContent).toBe('Marco_demo');
@@ -1258,10 +1218,10 @@ describe('« Ensuite » at the foot (maquette v4, 27/11; file Ensuite, 06/12)', 
   });
 
   it('unfolds on a click, and lists three, each opening its conversation in Reveal', () => {
-    const { root, actions } = draw(onCard(card({}), [], { draft: ready(), next }));
+    const { root, actions } = draw(onCard(card({}), { draft: ready(), next }));
     root.querySelector<HTMLElement>('[data-action="toggle-next"]')?.click();
     expect(actions.toggleNext).toHaveBeenCalledWith(true);
-    const open = draw(onCard(card({}), [], { draft: ready(), next, nextOpen: true }));
+    const open = draw(onCard(card({}), { draft: ready(), next, nextOpen: true }));
     const rows = [...open.root.querySelectorAll('.cp-queue > li')];
     expect(rows.map((row) => row.querySelector('.cp-queue__who')?.textContent)).toEqual([
       'Marco_demo 4\u00a0min',
@@ -1280,18 +1240,18 @@ describe('« Ensuite » at the foot (maquette v4, 27/11; file Ensuite, 06/12)', 
   });
 
   it('while Lyah writes, offers to see the first one in the meantime, with N', () => {
-    const { root, actions } = draw(onCard(card({}), [], { draft: { kind: 'writing' }, next }));
+    const { root, actions } = draw(onCard(card({}), { draft: { kind: 'writing' }, next }));
     const line = root.querySelector<HTMLElement>('.cp-while');
     expect(line?.textContent).toBe(
       'En attendant, va voir Marco_demo : il attend depuis 4\u00a0min et son brouillon est prêtN',
     );
     line?.click();
     expect(actions.openFan).toHaveBeenCalledWith('conv-marco');
-    expect(draw(onCard(card({}), [], { draft: ready(), next })).root.querySelector('.cp-while')).toBeNull();
+    expect(draw(onCard(card({}), { draft: ready(), next })).root.querySelector('.cp-while')).toBeNull();
   });
 
   it('draws no foot when nobody waits past two minutes', () => {
-    expect(draw(onCard(card({}), [], { draft: ready() })).root.querySelector('.cp-next')).toBeNull();
+    expect(draw(onCard(card({}), { draft: ready() })).root.querySelector('.cp-next')).toBeNull();
   });
 });
 
@@ -1303,12 +1263,12 @@ describe('the French of a draft in another language', () => {
   };
 
   it('shows none under a draft in French', () => {
-    const { root } = draw(onCard(card({}), [], { draft: ready() }));
+    const { root } = draw(onCard(card({}), { draft: ready() }));
     expect(root.querySelector('.cp-translation')).toBeNull();
   });
 
   it('folds it under the gestures, one French line per bubble, outside what is placed', () => {
-    const { root, actions } = draw(onCard(card({}), [], { draft: ready(spanish) }));
+    const { root, actions } = draw(onCard(card({}), { draft: ready(spanish) }));
     const fold = root.querySelector<HTMLDetailsElement>('.cp-draft .cp-translation');
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector('summary')?.textContent).toBe('Traduction en français');
@@ -1324,22 +1284,22 @@ describe('the French of a draft in another language', () => {
   });
 
   it('stays as he left it, and stays while he says why he refuses', () => {
-    const open = draw(onCard(card({}), [], { draft: ready({ ...spanish, translationOpen: true }) })).root;
+    const open = draw(onCard(card({}), { draft: ready({ ...spanish, translationOpen: true }) })).root;
     expect(open.querySelector<HTMLDetailsElement>('.cp-translation')?.open).toBe(true);
-    const rejecting = draw(onCard(card({}), [], { draft: ready({ ...spanish, mode: 'rejecting' }) })).root;
+    const rejecting = draw(onCard(card({}), { draft: ready({ ...spanish, mode: 'rejecting' }) })).root;
     expect(rejecting.querySelector('.cp-translation')).not.toBeNull();
   });
 
   it('is gone next to a text it no longer translates: retouched, used, or of another length', () => {
     const editing = ready({ ...spanish, mode: 'editing', text: 'hola' });
-    expect(draw(onCard(card({}), [], { draft: editing })).root.querySelector('.cp-translation')).toBeNull();
+    expect(draw(onCard(card({}), { draft: editing })).root.querySelector('.cp-translation')).toBeNull();
     const used = ready({
       ...spanish,
       done: { outcome: 'placed', bubbles: ['hola'], copied: 1, copyFailed: false, sent: 'sent' },
     });
-    expect(draw(onCard(card({}), [], { draft: used })).root.querySelector('.cp-translation')).toBeNull();
+    expect(draw(onCard(card({}), { draft: used })).root.querySelector('.cp-translation')).toBeNull();
     const uneven = ready({ ...spanish, translation: ['coucou'] });
-    expect(draw(onCard(card({}), [], { draft: uneven })).root.querySelector('.cp-translation')).toBeNull();
+    expect(draw(onCard(card({}), { draft: uneven })).root.querySelector('.cp-translation')).toBeNull();
   });
 });
 
@@ -1354,8 +1314,8 @@ describe('« Cam payée » over the gesture (« ok maquette » du 03/12)', () =>
     instagram: 'pseudo.invente',
     ...over,
   });
-  const at = (screen: Parameters<typeof onCard>[2]): HTMLElement =>
-    draw(onCard(card({}), [], { draft: ready(), standing: standingOf({}, 'hot'), ...screen })).root;
+  const at = (screen: Parameters<typeof onCard>[1]): HTMLElement =>
+    draw(onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot'), ...screen })).root;
 
   it('says nothing when he has no cam paid', () => {
     expect(at({}).querySelector('.cp-cam')).toBeNull();
@@ -1365,7 +1325,8 @@ describe('« Cam payée » over the gesture (« ok maquette » du 03/12)', () =>
   it('says its kind, today first, and his Instagram pseudo as it is, never a link', () => {
     const root = at({ cams: [cam()] });
     const plate = root.querySelector('.cp-cam');
-    expect(sheet(root)[0]).toBe('cp-cam');
+    // Right under who he is, over his sheet: never hidden behind the gesture of a low window.
+    expect(sheet(root).slice(0, 3)).toEqual(['cp-band', 'cp-cam', 'cp-sheet']);
     expect(plate?.firstElementChild?.textContent).toBe('Cam payée aujourd’hui, 21\u00a0h – 22\u00a0h');
     expect(plate?.querySelector('.cp-cam__today')?.textContent).toBe('aujourd’hui');
     expect(plate?.querySelector('.cp-cam__insta')?.textContent).toBe(
@@ -1383,7 +1344,7 @@ describe('« Cam payée » over the gesture (« ok maquette » du 03/12)', () =>
 
   it('shows the next one and folds the others, keeping the fold as he left it', () => {
     const { root, actions } = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         draft: ready(),
         cams: [cam(), cam({ camKind: 'dressed' }), cam({ camKind: null })],
       }),
@@ -1399,7 +1360,7 @@ describe('« Cam payée » over the gesture (« ok maquette » du 03/12)', () =>
     fold.open = true;
     fold.dispatchEvent(new Event('toggle'));
     expect(actions.toggleCams).toHaveBeenCalledWith(true);
-    const opened = draw(onCard(card({}), [], { draft: ready(), cams: [cam(), cam()], camsOpen: true })).root;
+    const opened = draw(onCard(card({}), { draft: ready(), cams: [cam(), cam()], camsOpen: true })).root;
     expect(opened.querySelector<HTMLDetailsElement>('.cp-cam__others')?.open).toBe(true);
     expect(opened.querySelector('.cp-cam__others summary')?.textContent).toBe('1 autre cam');
   });
@@ -1408,7 +1369,7 @@ describe('« Cam payée » over the gesture (« ok maquette » du 03/12)', () =>
 describe('the end of his shift (maquette du 06/12)', () => {
   it('in its last minutes, a line over everything that opens the report in the CRM', () => {
     const { root, actions } = draw(
-      onCard(card({}), [], { draft: ready(), shiftEnd: { kind: 'ending', minutes: 8 } }),
+      onCard(card({}), { draft: ready(), shiftEnd: { kind: 'ending', minutes: 8 } }),
     );
     const line = root.firstElementChild;
     expect(line?.className).toBe('cp-shift-end');
@@ -1419,7 +1380,7 @@ describe('the end of his shift (maquette du 06/12)', () => {
 
   it('once ended, « Shift fini : fais ton rapport », also with no conversation open', () => {
     const shiftEnd = { kind: 'ended', endsAt: '2026-12-06T20:00:00Z' } as const;
-    const onConversation = draw(onCard(card({}), [], { draft: ready(), shiftEnd }));
+    const onConversation = draw(onCard(card({}), { draft: ready(), shiftEnd }));
     expect(text(onConversation.root, '.cp-shift-end p')).toBe('Shift fini : fais ton rapport');
     const { root, actions } = draw({ kind: 'no_conversation', shiftEnd });
     root.querySelector<HTMLElement>('.cp-shift-end [data-action="crm"]')?.click();
@@ -1428,20 +1389,20 @@ describe('the end of his shift (maquette du 06/12)', () => {
   });
 
   it('says nothing of a shift that is not ending', () => {
-    const { root } = draw(onCard(card({}), [], { draft: ready() }));
+    const { root } = draw(onCard(card({}), { draft: ready() }));
     expect(root.querySelector('.cp-shift-end')).toBeNull();
   });
 });
 
 describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
   it('opens, at the foot of his card, on what it does and its one button, never neon', () => {
-    const { root, actions } = draw(onCard(card({}), [], { draft: ready() }));
+    const { root, actions } = draw(onCard(card({}), { draft: ready() }));
     const line = root.querySelector<HTMLDetailsElement>('[data-group="doubt"]');
     expect(line?.open).toBe(false);
     expect(line?.textContent).toBe('Doute sur son âge');
     line?.querySelector<HTMLElement>('[data-doubt="ask"]')?.click();
     expect(actions.ageDoubt).toHaveBeenCalledWith('ask');
-    const open = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'confirm' }));
+    const open = draw(onCard(card({}), { draft: ready(), ageDoubt: 'confirm' }));
     const asked = open.root.querySelector<HTMLDetailsElement>('[data-group="doubt"]');
     expect(asked?.open).toBe(true);
     expect(asked?.querySelector('.nv-btn--neon')).toBeNull();
@@ -1457,9 +1418,9 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
   });
 
   it('says why nothing was cut, and says it is cut once sent', () => {
-    const failed = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'unreachable' })).root;
+    const failed = draw(onCard(card({}), { draft: ready(), ageDoubt: 'unreachable' })).root;
     expect(failed.querySelector('.cp-doubt__said')?.textContent).toContain('rien n’est coupé');
-    const sent = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'sent' })).root;
+    const sent = draw(onCard(card({}), { draft: ready(), ageDoubt: 'sent' })).root;
     expect(sent.querySelector('.cp-doubt__done')?.textContent).toBe('Signalé : tout est coupé pour lui.');
   });
 
@@ -1474,19 +1435,17 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
         media: { folder: 'Soirée', description: 'Démo inventée', durationSeconds: 80, kind: 'video' },
       },
     });
-    const { root } = draw(onCard(card({}), [], { draft: ready(), assist }));
-    const attach = root.querySelector('.cp-attach');
-    expect([...(attach?.children ?? [])].map((n) => n.textContent)).toEqual([
-      'À joindre dans Reveal',
-      'Vidéo · 1\u00a0min\u00a020',
-      'Dossier « Soirée »',
-      'Démo inventée',
-      'Ne promets rien que le média ne montre pas.',
-    ]);
+    const { root } = draw(onCard(card({}), { draft: ready(), assist }));
+    const attach = root.querySelector('.cp-move .cp-attach');
+    expect(attach?.textContent).toBe('À joindre : Vidéo, 1\u00a0min\u00a020, dossier «\u00a0Soirée\u00a0»');
+    // What it shows, and the reminder, are with the sale.
+    expect([...root.querySelectorAll('[data-group="sale"] .cp-field')].at(-1)?.textContent).toBe(
+      'Le médiaDémo inventéeNe promets rien que le média ne montre pas.',
+    );
     // No click into Reveal: words only.
     expect(attach?.querySelector('button, a')).toBeNull();
     const root2 = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         draft: ready(),
         assist: assistOf({
           nextMove: {
@@ -1499,7 +1458,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
         }),
       }),
     ).root;
-    expect(text(root2, '.cp-attach')).toContain('Dans le coffre, hors dossier');
+    expect(text(root2, '.cp-attach')).toContain('dans le coffre, hors dossier');
     expect(root2.querySelectorAll('.cp-attach > *')).toHaveLength(4);
     expect(root.querySelectorAll('.cp-attach')).toHaveLength(1);
   });
@@ -1513,7 +1472,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
   it('says a weak signal on top, with the hour of his message and the way to cut everything', () => {
     const at = new Date(2026, 11, 9, 22, 41);
     const standing = { ...standingOf({}, 'hot'), ageCheck: { level: 'weak' as const, at, sign: null } };
-    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const { root } = draw(onCard(card({}), { draft: ready(), standing }));
     const band = root.querySelector('.cp-alert');
     expect(band?.getAttribute('data-tone')).toBe('amber');
     expect(band?.textContent).toContain('Âge à vérifier');
@@ -1526,7 +1485,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     expect(root.querySelectorAll('[data-doubt="ask"]')).toHaveLength(1);
     // The chatter goes on writing: nothing is withheld, even when the server cuts the sale for it.
     const cut = draw(
-      onCard(card({}), [], {
+      onCard(card({}), {
         draft: ready(),
         standing,
         assist: assistOf({ cuts: ['age_doubt'], sale: null }),
@@ -1542,7 +1501,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     const at = new Date(2026, 11, 9, 22, 41);
     const words = (sign: 'number' | 'class' | 'school_life'): string => {
       const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at, sign } };
-      const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+      const { root } = draw(onCard(card({}), { draft: ready(), standing }));
       return root.querySelector('.cp-alert p:not(.cp-alert__title)')?.textContent ?? '';
     };
     expect(words('number')).toContain(
@@ -1559,7 +1518,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
       ageDisputed: true,
       ageCheck: { level: 'real' as const, at, sign: null },
     };
-    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const { root } = draw(onCard(card({}), { draft: ready(), standing }));
     const band = root.querySelector('.cp-alert');
     expect(band?.getAttribute('data-tone')).toBe('red');
     expect(band?.textContent).toContain('Âge contesté : personne ne lui écrit');
@@ -1572,7 +1531,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
 
   it('turns the weak band into the red question once asked, never a card in a card', () => {
     const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at: null, sign: null } };
-    const { root } = draw(onCard(card({}), [], { draft: ready(), standing, ageDoubt: 'confirm' }));
+    const { root } = draw(onCard(card({}), { draft: ready(), standing, ageDoubt: 'confirm' }));
     expect(root.querySelectorAll('.cp-alert')).toHaveLength(1);
     const question = root.querySelector('.cp-alert');
     expect(question?.getAttribute('data-tone')).toBe('red');
@@ -1582,7 +1541,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
 
   it('offers nothing once his age is already contested', () => {
     const standing = { ...standingOf({}, null), ageDisputed: true };
-    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const { root } = draw(onCard(card({}), { draft: ready(), standing }));
     expect(root.querySelector('[data-doubt]')).toBeNull();
   });
 });

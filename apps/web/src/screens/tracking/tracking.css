@@ -650,10 +650,18 @@
   font-weight: 400;
   letter-spacing: 0;
 }
-.tr-reader__answers {
+.tr-reader__answers,
+.tr-reader__facts {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: 20px;
+}
+/* His age, his town, his job, while his sheet is closed. */
+.tr-reader__facts {
+  overflow: hidden;
+  color: var(--nv-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A media of the thread (SUIVI-26): its kind, and what it shows once described. The text is wrapped in
@@ -870,6 +878,10 @@
   }
   .tr-reader__top .tr-reader__head {
     flex-wrap: nowrap;
+  }
+  /* On a phone the foot of the conversation says who answers him: his name on the platform is read whole. */
+  .tr-reader__by[data-below] {
+    display: none;
   }
   .tr-reader__top .tr-reader__who h2 {
     overflow: hidden;

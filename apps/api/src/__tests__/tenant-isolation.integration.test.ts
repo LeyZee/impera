@@ -240,6 +240,10 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'DELETE /v1/trends/extension-links/:id': 'the person’s own extension link',
   'POST /v1/fans/extension/:id/age-doubt':
     'a fan, read through the creator in the query as the CRM’s doubt route: extension-age-routes tests',
+  'PUT /v1/fans/extension/:id/card/:field':
+    'a fan, read through the creator in the query as the CRM’s card route: extension-card-routes and copilot tests',
+  'POST /v1/fans/extension/:id/card/notes':
+    'a fan, read through the creator in the query as the CRM’s card route: extension-card-routes and copilot tests',
   'DELETE /v1/settings/mcp-grants/:id': 'an agent access, agency-level and owner only: mcp-grants tests',
   'DELETE /v1/settings/ai-usage/credits/:id': 'the agency’s AI credits ledger, owner only: ai-usage tests',
   'GET /v1/copilot/conversations/:platformConversationId/draft':
