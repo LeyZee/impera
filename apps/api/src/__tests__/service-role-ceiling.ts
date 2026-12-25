@@ -20,7 +20,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // application, keep and use a consent once, read, connect, disconnect, renew, expire, record a reading), and their
   // re-sealing by the ops command after a rotation of the encryption keys (1). Her numbers and stories are written
   // under the app role, never through it.
-  'modules/connectors': 52,
+  // +10 on 25/12/2026 (ADR 0177 § 1) for her X account, for the same reason: tables closed to the app role (9: read
+  // and keep the application, keep and use a consent once, read, connect, disconnect, hold and end a renewal), and
+  // their re-sealing by the ops command (1).
+  'modules/connectors': 62,
   // +1 for the cadence's hourly job (ADR 0128 § 16), which asks, creator by creator, whether a script asked of her still
   // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
   'modules/content-drops': 15,
