@@ -336,7 +336,7 @@ export const SELLER_NOTES: Readonly<Record<DashboardSalesSeller['kind'], string>
   agent: 'Ce que Lyah a vendu seule, sur la clé de l’agence.',
   unlinked:
     'Un compte de chatteur Reveal que personne n’a encore relié à un membre (Équipe › Comptes Reveal).',
-  none: 'Une vente sans chatteur : un abonnement, un renouvellement, un tip spontané.',
+  none: 'Une vente sans chatteur : un abonnement, un renouvellement, un Mass DM, un tip spontané.',
 };
 
 /** The lines of « Qui a vendu » that are no one's sale: under the sellers, in this order, never ranked. */
