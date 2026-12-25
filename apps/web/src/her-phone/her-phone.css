@@ -27,6 +27,10 @@
     height: 52px;
     font-size: var(--nv-text-body);
   }
+  /* A note holds sentences: a card's corners, never a button's pill. */
+  :root[data-app='creator'] .nv-note {
+    border-radius: var(--nv-radius-sm);
+  }
   :root[data-app='creator'] .nv-btn--plain {
     font-weight: 500;
   }

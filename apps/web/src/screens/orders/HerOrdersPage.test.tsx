@@ -265,10 +265,14 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
       </QueryClientProvider>,
     );
     const why = await screen.findByText('Une phrase inventée');
-    expect(screen.getByText('À refaire')).toBeDefined();
+    // In amber on the row, and as the title of the word itself.
+    expect(screen.getAllByText('À refaire').map((one) => one.className)).toEqual([
+      'ho-warn',
+      'nv-note__title',
+    ]);
     // It leads the page, right under the title, and is said once there: the row alone keeps its line.
     expect(why.closest('.nv-note')?.previousElementSibling?.tagName).toBe('HEADER');
-    expect(screen.getAllByText('À refaire : l’agence t’a laissé un mot')).toHaveLength(1);
+    expect(screen.getAllByText(/l’agence t’a laissé un mot/u)).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Déposer la vidéo' })).toBeDefined();
   });
 

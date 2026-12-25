@@ -154,9 +154,17 @@ export function dueWords(order: CreatorCustomOrder, zone: string, now: Date): st
   return left === null ? 'En retard' : `À livrer ${beforeWords(order.deliverBy, zone, now)} · ${left}`;
 }
 
+/** « À refaire » stands out where it is a row's line; why follows it, quietly. */
+export const REDO_WORD = 'À refaire';
+export const REDO_WHY = ' : l’agence t’a laissé un mot';
+
+/** To make again, and still in time: once late, « En retard » is what it says. */
+export const isRedo = (order: CreatorCustomOrder, now: Date): boolean =>
+  order.step === 'todo' && order.drop === null && order.redo !== null && !isLate(order, now);
+
 /** A made order of hers to do, in a line: late first, then why it is to make again, else its time left. */
 export function makeWords(order: CreatorCustomOrder, zone: string, now: Date): string {
-  if (order.redo !== null && !isLate(order, now)) return 'À refaire : l’agence t’a laissé un mot';
+  if (isRedo(order, now)) return `${REDO_WORD}${REDO_WHY}`;
   return dueWords(order, zone, now) ?? 'Payé, à faire';
 }
 

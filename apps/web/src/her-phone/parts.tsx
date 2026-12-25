@@ -23,7 +23,16 @@ export function HerHead({ title, action }: { title: string; action?: ReactNode }
 }
 
 /** The head of a page opened over another: the way back, then its name. `to`: where back leads when she came by a link. */
-export function HerBackHead({ title, to }: { title: ReactNode; to: HerTab }): JSX.Element {
+export function HerBackHead({
+  title,
+  to,
+  onBack,
+}: {
+  title: ReactNode;
+  to: HerTab;
+  /** What the arrow does on a page that opens one over its own list; else it goes back where she was. */
+  onBack?: (() => void) | undefined;
+}): JSX.Element {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   return (
@@ -33,7 +42,8 @@ export function HerBackHead({ title, to }: { title: ReactNode; to: HerTab }): JS
         className="hp-round"
         aria-label="Retour"
         onClick={() => {
-          if (canGoBack) router.history.back();
+          if (onBack !== undefined) onBack();
+          else if (canGoBack) router.history.back();
           else void router.navigate({ to });
         }}
       >

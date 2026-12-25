@@ -18,6 +18,7 @@ import { dueOf } from '@/screens/content/model';
 import { awaitsDrop, beforeWords, isCam, isPressing, whatOf } from '@/screens/orders/model';
 import type { TodoGo, TodoLine } from '@/screens/today/day/todo';
 import { Icon } from '@/shell/Icon';
+import { UrgentTag } from '@/shell/WaitLine';
 import type { IconName } from '@/shell/icons';
 
 interface DeckProps {
@@ -105,7 +106,7 @@ function Face({
 }: {
   mark?: ReactNode;
   icon?: IconName;
-  when: string;
+  when: ReactNode;
   late?: boolean;
   title: string;
   detail?: string | null;
@@ -338,14 +339,19 @@ function Line({
 }
 
 /** What an order asks of her now: an answer, what he paid for, or whether the cam took place. */
-function orderWords(order: CreatorCustomOrder, now: Date): { when: string; title: string; gesture: string } {
+function orderWords(
+  order: CreatorCustomOrder,
+  now: Date,
+): { when: ReactNode; title: string; gesture: string } {
   if (order.step === 'decide')
     return {
-      when: isPressing(order)
-        ? 'Urgent'
-        : order.answerBy === null
-          ? 'Un fan attend ta réponse'
-          : `Réponds ${beforeWords(order.answerBy, readerZone(), now)}`,
+      when: isPressing(order) ? (
+        <UrgentTag />
+      ) : order.answerBy === null ? (
+        'Un fan attend ta réponse'
+      ) : (
+        `Réponds ${beforeWords(order.answerBy, readerZone(), now)}`
+      ),
       title: `${order.fanName} te demande`,
       gesture: 'Voir et répondre',
     };

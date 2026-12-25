@@ -170,6 +170,37 @@ describe('a fan’s paid order', () => {
     updatedAt: '2026-11-05T09:00:00.000Z',
   };
 
+  it('has one way back: from the order to the list, then out of the page', async () => {
+    serve({ requests: [], drops: [] }, {}, [paid]);
+    const router = open('/semaine');
+    await act(() => router.navigate({ to: '/agenda/commandes' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Tom/u }));
+    await screen.findByRole('button', { name: 'Déposer la vidéo' });
+    expect(screen.queryByRole('button', { name: 'Commandes de fans' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Déposer la vidéo' })).toBeNull();
+    });
+    expect(router.state.location.href).toBe('/agenda/commandes');
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/semaine');
+    });
+  });
+
+  it('leads to the list too when a card or a notification opened the order', async () => {
+    serve({ requests: [], drops: [] }, {}, [paid]);
+    const router = open('/semaine');
+    await act(() => router.navigate({ href: `/agenda/commandes?commande=${paid.id}` }));
+    await screen.findByRole('button', { name: 'Déposer la vidéo' });
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(await screen.findByRole('button', { name: /^Tom/u })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/semaine');
+    });
+  });
+
   it('is dropped over the page she is on: from the order itself, and from « + »', async () => {
     const again = {
       ...paid,

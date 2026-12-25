@@ -8,7 +8,7 @@ import type {
 
 import { comesFirst, rankOf } from '../orders';
 
-import { waitsOnHer } from '@/screens/orders/model';
+import { isLate, waitsOnHer } from '@/screens/orders/model';
 import type { TodoLine } from '@/screens/today/day/todo';
 
 /*
@@ -66,11 +66,11 @@ export function cardsOf({
     const asked = go.to === 'content' ? requests.find((one) => one.id === go.request) : undefined;
     return { kind: 'line', key: line.key, line, request: asked ?? null };
   };
-  const ordered = (late: boolean): Card[] =>
+  const ordered = (first: boolean): Card[] =>
     orders
-      .filter((order) => waitsOnHer(order, now) && comesFirst(order, now) === late)
+      .filter((order) => waitsOnHer(order, now) && comesFirst(order, now) === first)
       .sort((a, b) => rankOf(a, now) - rankOf(b, now))
-      .map((order) => ({ kind: 'order', key: order.id, order, late }));
+      .map((order) => ({ kind: 'order', key: order.id, order, late: isLate(order, now) }));
   const cards: Card[] = [
     ...lines.filter((line) => line.late).map(lineCard),
     ...ordered(true),

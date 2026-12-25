@@ -10,6 +10,9 @@ import {
   GROUP_ORDER,
   isLate,
   isPressing,
+  isRedo,
+  REDO_WHY,
+  REDO_WORD,
   groupsOf,
   isCam,
   lateLeadOf,
@@ -26,6 +29,7 @@ import './her-orders.css';
 import { briefLines } from '@/ask-her/ticket/model';
 import { detailLines, pieceOf } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
+import { useHerApp } from '@/her-phone/app-context';
 import { clockAt, dayOf, dayWordOf, readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { UrgentTag } from '@/shell/WaitLine';
@@ -61,6 +65,7 @@ export function HerOrdersPage({
   const first = open === null ? groups.decide[0] : undefined;
   const lead = first?.ticket === null ? first : undefined;
   const late = lateLeadOf(groups, at);
+  const herApp = useHerApp();
   // The ticket she has just answered keeps its page until she leaves it.
   const [answered, setAnswered] = useState<CustomOrderId | null>(null);
   if (open !== null && open.ticket !== null && (open.step === 'decide' || answered === open.id))
@@ -93,6 +98,13 @@ export function HerOrdersPage({
           </Link>
         }
         title="Commandes de fans"
+        onBack={
+          open === null
+            ? undefined
+            : () => {
+                onSelect(null);
+              }
+        }
       />
       {query.data === undefined ? (
         query.isError ? (
@@ -147,9 +159,16 @@ export function HerOrdersPage({
                         >
                           <span className="ho-row__text">
                             <b>{titleOf(order)}</b>
-                            <small className={isLate(order, at) ? 'ho-warn' : undefined}>
-                              {rowLine(order, zone, at)}
-                            </small>
+                            {isRedo(order, at) ? (
+                              <small>
+                                <span className="ho-warn">{REDO_WORD}</span>
+                                {REDO_WHY}
+                              </small>
+                            ) : (
+                              <small className={isLate(order, at) ? 'ho-warn' : undefined}>
+                                {rowLine(order, zone, at)}
+                              </small>
+                            )}
                           </span>
                           <span className="ho-row__side">
                             {isPressing(order) ? <UrgentTag /> : null}
@@ -175,9 +194,13 @@ export function HerOrdersPage({
               order={open}
               zone={zone}
               now={at}
-              onBack={() => {
-                onSelect(null);
-              }}
+              onBack={
+                herApp
+                  ? undefined
+                  : () => {
+                      onSelect(null);
+                    }
+              }
               onDeposit={onDeposit}
             />
           )}
@@ -211,8 +234,8 @@ function OrderDetail({
   order: CreatorCustomOrder;
   zone: string;
   now: Date;
-  /** Back to the list, on a phone; none where the order leads the list. */
-  onBack?: () => void;
+  /** Back to the list on a narrow screen; none where the order leads the list, nor in her app, whose arrow does it. */
+  onBack?: (() => void) | undefined;
   onDeposit: (id: CustomOrderId) => void;
 }): JSX.Element {
   const id = useId();
