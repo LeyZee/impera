@@ -488,7 +488,11 @@ export function departureRevealItem(
     key: 'departure-reveal',
     tone: old ? 'danger' : 'warn',
     title: `Accès Reveal à retirer : ${plural(open.length, 'membre parti', 'membres partis')}`,
-    detail: ['Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'],
+    detail: [
+      open.length === 1
+        ? 'Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'
+        : 'Retire leurs comptes membres dans Reveal, puis coche « Accès Reveal retiré » sur la fiche de chacun.',
+    ],
     to: null,
     where: 'Équipe',
     members: open.slice(0, 3).map((one) => ({ memberId: one.memberId, name: nameOf(one.memberId) })),
