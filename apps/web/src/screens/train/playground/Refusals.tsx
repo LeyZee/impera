@@ -197,7 +197,7 @@ function Refusal({
     <section className="nv-plate co-detail" aria-label="Le refus">
       <button
         type="button"
-        className="nv-btn nv-btn--plain nv-btn--sm co-detail__back"
+        className="nv-btn nv-btn--plain nv-btn--sm co-detail__back rj-back"
         onClick={() => {
           onOpen(null);
         }}

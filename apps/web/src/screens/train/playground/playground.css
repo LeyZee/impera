@@ -1291,11 +1291,11 @@
   max-width: min(80%, 460px);
   animation: none;
 }
-.rj-quiet > .co-text__words {
+.rj-quiet > p {
   color: var(--nv-ink-muted);
 }
 /* His own version is the one read, whatever stands above it. */
-.rj-quiet > .rj-mine ~ .co-text__words {
+.rj-quiet > .rj-mine ~ p {
   color: var(--nv-ink);
 }
 .rj-mine {
@@ -1469,10 +1469,10 @@
     display: none;
   }
   .pg-refusals__back,
-  .pg-refusals .nv-btn.co-detail__back {
+  .nv-btn.rj-back {
     min-height: 44px;
   }
-  .pg-refusals .nv-btn.co-detail__back {
+  .nv-btn.rj-back {
     margin-left: calc(-1 * var(--nv-space-3));
   }
   .rj-run > .nv-btn {
