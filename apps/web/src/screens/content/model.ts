@@ -13,6 +13,7 @@ import {
   type ContentDropFile,
   type ContentRequest,
   type DropCategory,
+  type StockDropCategory,
   type DropMediaKind,
   type DropMime,
   type DropState,
@@ -44,6 +45,7 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
   voice_beep: 'Un vocal de 30 s au plus : «\u00a0laisse-moi un message après le bip\u00a0»',
   voice_real: 'Un ou deux vocaux de 30 s au plus : la preuve que tu es bien réelle',
   sale_video: 'Une vidéo de 10 min au plus, hors scripts, vendue à part',
+  custom_order: 'Ce qu’un fan t’a commandé, pour lui seul',
 };
 
 /**
@@ -53,7 +55,7 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
  */
 export const DROP_OUTPUTS: readonly {
   readonly name: string;
-  readonly categories: readonly DropCategory[];
+  readonly categories: readonly StockDropCategory[];
 }[] = [
   {
     name: 'Reveal',
@@ -294,9 +296,12 @@ export function published(drops: readonly ContentDrop[]): ContentDrop[] {
   return drops.filter((drop) => drop.state !== 'withdrawn' && isOut(drop));
 }
 
-/** « Script S014 » for her sent script, by the number its folder and cards carry; else the category's name. */
-export function dropName(drop: ContentDrop): string {
-  const label = DROP_CATEGORY_LABELS[drop.category];
+/** « Script S014 » for her sent script, by the number its folder and cards carry; else the category's name, `names`'. */
+export function dropName(
+  drop: ContentDrop,
+  names: Readonly<Record<DropCategory, string>> = DROP_CATEGORY_LABELS,
+): string {
+  const label = names[drop.category];
   return drop.category === 'script' && drop.scriptNumber !== null
     ? `${label} ${scriptDropCode(drop.scriptNumber)}`
     : label;
@@ -328,6 +333,7 @@ const OUT_WHERE: Readonly<Record<ContentDrop['category'], string>> = {
   voice_beep: 'dans Reveal',
   voice_real: 'dans Reveal',
   sale_video: 'dans Reveal',
+  custom_order: 'envoyé au fan',
 };
 
 /** How a drop's state reads (ADR 0055 § 6). */

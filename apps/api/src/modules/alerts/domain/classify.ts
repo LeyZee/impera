@@ -34,7 +34,7 @@ export interface ClassifiedAlert {
   readonly heldWhy?: HeldWhy;
 }
 
-export type HeldWhy = 'paused' | 'no_show' | 'lost';
+export type HeldWhy = 'paused' | 'no_show' | 'lost' | 'no_slot';
 
 /** Whether what set an alert off is one of her persona's words (the system's `keyword`), not one of her own alerts. */
 const isHerWord = (trigger: AlertTrigger | undefined): boolean =>

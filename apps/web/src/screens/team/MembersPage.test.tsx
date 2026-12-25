@@ -96,6 +96,18 @@ const apiError = (code: string): unknown => ({
 });
 
 /** A fake `/v1/team`: the list, the presets, the notes, and every POST answered by `post` and kept in `posted`. */
+const departureOf = (state: 'scheduled' | 'applied', endsAt: string): object => ({
+  id: '0192f3a0-0000-7000-8000-000000000d01',
+  memberId: THEO.id,
+  state,
+  endsAt,
+  createdAt: '2026-11-05T12:00:00.000Z',
+  appliedAt: state === 'applied' ? endsAt : null,
+  revealRemovedAt: null,
+  revealRemovedBy: null,
+  late: false,
+});
+
 function serve(
   routes: {
     members?: Reply;
@@ -860,7 +872,7 @@ describe('changing a member once added (EQ-10)', () => {
 
   it('marks a departure only after a confirmation that says what it does', async () => {
     const posted = serve({
-      post: () => ({ status: 200, body: { ...THEO, status: 'left', creatorIds: [] } }),
+      post: () => ({ status: 201, body: departureOf('applied', '2026-11-05T12:00:00.000Z') }),
     });
     fireEvent.click(within(await sheet()).getByRole('button', { name: 'Changer le statut' }));
     const panel = await screen.findByRole('dialog', { name: 'Statut de Théo' });
@@ -880,8 +892,39 @@ describe('changing a member once added (EQ-10)', () => {
     fireEvent.click(within(confirm).getByRole('checkbox'));
     fireEvent.click(leave);
     await waitFor(() => {
-      expect(posted).toEqual([{ path: `/v1/team/members/${THEO.id}/status`, body: { status: 'left' } }]);
+      expect(posted).toEqual([
+        { path: `/v1/team/members/${THEO.id}/departure`, body: { endsAt: null, reason: null } },
+      ]);
     });
+  });
+
+  it('plans a departure at a day and an hour, with nothing to confirm since nothing changes yet', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    const posted = serve({
+      post: () => ({ status: 201, body: departureOf('scheduled', '2026-11-20T17:00:00.000Z') }),
+    });
+    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Changer le statut' }));
+    const panel = await screen.findByRole('dialog', { name: 'Statut de Théo' });
+    choose(panel, 'Parti');
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Plus tard' }));
+    expect(within(panel).queryByRole('group', { name: 'Confirmer le départ' })).toBeNull();
+    const plan = within(panel).getByRole('button', { name: 'Prévoir le départ' });
+    expect(plan.hasAttribute('disabled')).toBe(true);
+    for (const [label, typed] of [
+      ['Son dernier jour', '20/11'],
+      ['Heure du départ', '18:00'],
+    ] as const) {
+      const field = within(panel).getByLabelText(label);
+      fireEvent.change(field, { target: { value: typed } });
+      fireEvent.blur(field);
+    }
+    fireEvent.click(plan);
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]?.path).toBe(`/v1/team/members/${THEO.id}/departure`);
+    expect(JSON.stringify(posted[0]?.body)).toMatch(/^\{"endsAt":"2026-11-20T[^"]+","reason":null\}$/u);
   });
 
   it('shows a rate set ahead on the sheet and in the panel, offers the share set last, and says the rate before it is sent', async () => {
@@ -948,7 +991,7 @@ describe('changing a member once added (EQ-10)', () => {
     choose(panel, 'Parti');
     const confirm = within(panel).getByRole('group', { name: 'Confirmer le départ' });
     expect(await within(confirm).findByText(/2 shifts à venir restent à son nom/u)).toBeDefined();
-    expect(confirm.textContent).toContain('Son compte membre sur Reveal est à retirer à la main.');
+    expect(confirm.textContent).toContain('À faire à la main : retirer son compte dans Reveal.');
     // Pay settles his last fortnight now (EQ-14 lot 1): a carry-over is no longer left waiting.
     expect(confirm.textContent).toContain(
       'Son relevé final, celui de la quinzaine de son départ, lui verse tout ce qui lui reste dû',
@@ -1249,7 +1292,7 @@ describe('a member removed from a platform (ADR 0076 § 5)', () => {
           absent: false,
         },
       ],
-      post: () => ({ status: 200, body: left }),
+      post: () => ({ status: 201, body: departureOf('applied', '2026-11-05T12:00:00.000Z') }),
       afterPost: { status: 200, body: { members: [left, BASILE, JULES, INES] } },
     });
     renderPage(`/equipe/membres?membre=${THEO.id}`);

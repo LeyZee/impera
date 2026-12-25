@@ -45,6 +45,9 @@ function retryAfterMs(header: string | null, now: Date): number {
   return Number.isNaN(at) ? DEFAULT_RETRY_AFTER_MS : Math.max(0, at - now.getTime());
 }
 
+/** A route, or one with an id in it: `template` holds `:id`, and is all a failure ever names (it goes to the logs). */
+export type RevealRoute = string | { readonly template: string; readonly id: string };
+
 interface RevealCrmClient {
   readonly call: (
     method: 'GET' | 'POST' | 'DELETE',
@@ -54,7 +57,7 @@ interface RevealCrmClient {
   ) => Promise<RevealAnswer>;
   /** The same, its JSON read against a schema; a POST too, when its answer matters as a read's does. */
   readonly get: <S extends z.ZodType>(
-    path: string,
+    route: RevealRoute,
     query: Record<string, string | undefined>,
     schema: S,
     method?: 'GET' | 'POST',
@@ -97,12 +100,14 @@ export function createRevealCrmClient(options: RevealCrmOptions): RevealCrmClien
   }
 
   async function get<S extends z.ZodType>(
-    path: string,
+    route: RevealRoute,
     query: Record<string, string | undefined>,
     schema: S,
     method: 'GET' | 'POST' = 'GET',
     payload?: object,
   ): Promise<SalesFeedResult<z.output<S>>> {
+    const template = typeof route === 'string' ? route : route.template;
+    const path = typeof route === 'string' ? route : template.replace(':id', encodeURIComponent(route.id));
     const answer = await call(method, path, query, payload);
     if (!answer.ok) return { ok: false, failure: answer.failure };
     const body = answer.value.body;
@@ -110,13 +115,13 @@ export function createRevealCrmClient(options: RevealCrmOptions): RevealCrmClien
     try {
       json = JSON.parse(body);
     } catch {
-      return { ok: false, failure: { kind: 'unexpected_answer', detail: `${path}: not JSON` } };
+      return { ok: false, failure: { kind: 'unexpected_answer', detail: `${template}: not JSON` } };
     }
     const parsed = schema.safeParse(json);
     if (!parsed.success) {
       // The path of each issue only: never a value, which may be a fan's.
       const where = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
-      return { ok: false, failure: { kind: 'unexpected_answer', detail: `${path}: ${where}` } };
+      return { ok: false, failure: { kind: 'unexpected_answer', detail: `${template}: ${where}` } };
     }
     return { ok: true, value: parsed.data };
   }

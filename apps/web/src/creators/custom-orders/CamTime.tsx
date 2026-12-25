@@ -18,10 +18,13 @@ export function CamTime({
   creatorId,
   order,
   zone,
+  leading,
 }: {
   creatorId: CreatorId;
   order: CustomOrderView;
   zone: string;
+  /** Carries the screen's one neon. */
+  leading: boolean;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   if (open)
@@ -38,7 +41,7 @@ export function CamTime({
   return (
     <button
       type="button"
-      className={`nv-btn nv-btn--sm cso-time__open ${order.cam === null ? 'nv-btn--neon' : 'nv-btn--soft'}`}
+      className={`nv-btn nv-btn--sm cso-time__open ${order.cam === null && leading ? 'nv-btn--neon' : 'nv-btn--soft'}`}
       onClick={() => {
         setOpen(true);
       }}

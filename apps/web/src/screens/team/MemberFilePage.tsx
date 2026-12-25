@@ -2,6 +2,7 @@ import type { Me } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { RevealRemoved } from './RevealRemoved';
 import { TeamNav } from './TeamNav';
 import { useMembers } from './api';
 
@@ -34,6 +35,7 @@ export function MemberFilePage({ user, memberId }: { user: Me; memberId: string 
         >
           Sa fiche
         </Link>
+        {member === null ? null : <RevealRemoved memberId={member.id} name={name} />}
         {member !== null ? (
           <FileBoard
             memberId={member.id}

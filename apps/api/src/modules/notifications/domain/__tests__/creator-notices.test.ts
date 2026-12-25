@@ -20,6 +20,7 @@ const SCRIPT: CreatorNoticeSubject = { ...REQUEST, requestId: 'r-2', script: tru
 const PROPOSITION: CreatorNoticeSubject = { kind: 'proposition', suggestionId: 's-1' };
 const WEEK: CreatorNoticeSubject = { kind: 'week', week: '2026-11-30' };
 const ORDER: CreatorNoticeSubject = { kind: 'fan_order', orderId: 'o-1' };
+const INFO: CreatorNoticeSubject = { kind: 'fan_order_info', orderId: 'o-1', answers: 2 };
 const CAM: CreatorNoticeSubject = {
   kind: 'cam_reminder',
   orderId: 'o-2',
@@ -47,6 +48,23 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     ]);
   });
 
+  it('says an order paid and a content to do again, never who nor a word of the agency (audit du 24/12/2026)', () => {
+    const paid: CreatorNoticeSubject = { kind: 'order_paid', orderId: 'o-3' };
+    const redo: CreatorNoticeSubject = {
+      kind: 'drop_redo',
+      dropId: 'd-1',
+      day: '2026-12-24',
+      isOrder: false,
+    };
+    // What she made for a fan is done again from his order.
+    expect(creatorNoticeMessage({ ...redo, isOrder: true }).url).toBe('/agenda/commandes');
+    expect([paid, redo].map(creatorNoticeKey)).toEqual(['order_paid:o-3', 'drop_redo:d-1:2026-12-24']);
+    expect([paid, redo].map((subject) => creatorNoticeMessage(subject).url)).toEqual([
+      '/agenda/commandes',
+      '/contenu',
+    ]);
+  });
+
   it('says what to do and by when, on the screen where she does it', () => {
     expect(creatorNoticeMessage(REQUEST)).toEqual({
       title: 'Nouvelle demande de l’agence',
@@ -69,6 +87,15 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
   it('tells a fan’s order on her lock screen without his name, what he asks or an amount (audit du 06/12, point 1)', () => {
     expect(creatorNoticeMessage(ORDER)).toEqual({
       title: 'Une commande d’un fan t’attend',
+      body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+      url: '/agenda/commandes',
+    });
+  });
+
+  it('tells her a detail she missed is there, apart from the order that already rang, as generic (ADR 0211)', () => {
+    expect(creatorNoticeKey(INFO)).toBe('fan_order_info:o-1:2');
+    expect(creatorNoticeMessage(INFO)).toEqual({
+      title: 'Il te manquait une info, elle est là',
       body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
       url: '/agenda/commandes',
     });
@@ -102,7 +129,7 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
   });
 
   it('builds requests the notifications module accepts', () => {
-    for (const subject of [REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER, CAM])
+    for (const subject of [REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER, INFO, CAM])
       expect(() =>
         NotificationRequestSchema.parse({
           userId: 'u-1',

@@ -1,4 +1,4 @@
-import type { ContentStock, DropCategory, StockMedium } from '@impera/contracts';
+import type { ContentStock, StockDropCategory, StockMedium } from '@impera/contracts';
 import { useMemo, useState, type JSX, type KeyboardEvent } from 'react';
 
 import { StockViewer } from './StockViewer';
@@ -20,18 +20,19 @@ import {
   type StockFilter,
 } from './model';
 
+import { useHerApp } from '@/her-phone/app-context';
 import { Icon } from '@/shell/Icon';
 import { Meter } from '@/shell/figures/figures';
 import { Empty } from '@/shell/states';
 
 /** What a view of media shows: one category, or every description that waits for a look. */
 export type StockOpened =
-  { readonly kind: 'category'; readonly category: DropCategory } | { readonly kind: 'to_validate' };
+  { readonly kind: 'category'; readonly category: StockDropCategory } | { readonly kind: 'to_validate' };
 
 const WEEK = 7 * 86_400_000;
 
 /** What fills an empty category, for the reader. */
-function arrivesWith(category: DropCategory | null, her: boolean): string {
+function arrivesWith(category: StockDropCategory | null, her: boolean): string {
   if (category === 'script') return `${her ? 'Tes' : 'Ses'} réponses aux demandes de l’agence arrivent ici.`;
   return `Ce ${her ? 'que tu déposes' : 'qu’elle dépose'} dans Contenu arrive ici.`;
 }
@@ -58,6 +59,8 @@ export function StockCategoryView({
 }): JSX.Element {
   const [filter, setFilter] = useState<StockFilter>(opened.kind === 'to_validate' ? 'to_validate' : 'all');
   const [viewing, setViewing] = useState<number | null>(null);
+  // Her phone's page has its own way back.
+  const app = useHerApp();
   const all = useMemo(
     () =>
       opened.kind === 'category'
@@ -90,9 +93,11 @@ export function StockCategoryView({
 
   return (
     <section className="st-cat nv-swap" style={{ '--st-c': colour }} aria-labelledby="st-cat-title">
-      <button type="button" className="nv-btn nv-btn--sm nv-btn--plain st-back" onClick={onBack}>
-        <Icon name="back" /> {her ? 'Mon coffre' : 'Coffre Impera'}
-      </button>
+      {app ? null : (
+        <button type="button" className="nv-btn nv-btn--sm nv-btn--plain st-back" onClick={onBack}>
+          <Icon name="back" /> {her ? 'Mon coffre' : 'Coffre Impera'}
+        </button>
+      )}
       <header className="st-cat__head">
         <span className="st-cat__swatch" aria-hidden="true" />
         <div className="st-cat__titles">
@@ -110,38 +115,43 @@ export function StockCategoryView({
 
       <ul className="st-figures">
         {/* On a phone they are the filter (recette MOD-10): each presses on, and off at a second tap. */}
-        {figures.map(([label, value, target]) => (
-          <li key={label}>
-            <button
-              type="button"
-              className="nv-tile st-figure"
-              aria-pressed={target === null ? undefined : filter === target}
-              data-tone={label === 'À valider' && value > 0 && !her ? 'warn' : undefined}
-              disabled={target === null}
-              onClick={() => {
-                if (target !== null) setFilter(filter === target ? 'all' : target);
-              }}
-            >
-              <span className="nv-tile__label">{label}</span>
-              <span className="nv-tile__value nv-num">{value}</span>
-            </button>
-          </li>
-        ))}
+        {/* On her phone, a figure at zero says nothing. */}
+        {figures
+          .filter(([, value]) => !app || value > 0)
+          .map(([label, value, target]) => (
+            <li key={label}>
+              <button
+                type="button"
+                className="nv-tile st-figure"
+                aria-pressed={target === null ? undefined : filter === target}
+                data-tone={label === 'À valider' && value > 0 && !her ? 'warn' : undefined}
+                disabled={target === null}
+                onClick={() => {
+                  if (target !== null) setFilter(filter === target ? 'all' : target);
+                }}
+              >
+                <span className="nv-tile__label">{label}</span>
+                <span className="nv-tile__value nv-num">{value}</span>
+              </button>
+            </li>
+          ))}
       </ul>
 
       <div className="st-toolbar">
         <FilterBar value={filter} onChange={setFilter} />
-        <div className="st-key" aria-hidden="true">
-          <span className="st-key__item" data-desc="validated">
-            {DESCRIPTION_LABELS.validated}
-          </span>
-          <span className="st-key__item" data-desc="to_validate">
-            {DESCRIPTION_LABELS.to_validate}
-          </span>
-          <span className="st-key__item" data-desc="pending">
-            {DESCRIPTION_LABELS.pending}
-          </span>
-        </div>
+        {app ? null : (
+          <div className="st-key" aria-hidden="true">
+            <span className="st-key__item" data-desc="validated">
+              {DESCRIPTION_LABELS.validated}
+            </span>
+            <span className="st-key__item" data-desc="to_validate">
+              {DESCRIPTION_LABELS.to_validate}
+            </span>
+            <span className="st-key__item" data-desc="pending">
+              {DESCRIPTION_LABELS.pending}
+            </span>
+          </div>
+        )}
       </div>
 
       {groups.length === 0 ? (

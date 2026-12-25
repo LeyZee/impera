@@ -37,7 +37,7 @@ export function mayWithdraw(state: DropState, by: 'creator' | 'agency'): boolean
   return state !== 'published' && state !== 'withdrawn';
 }
 
-/** A drop answering a request, as the request's reading needs it. */
+/** A drop answering a request, or a fan's order, as its reading needs it. */
 export interface RequestDrop {
   readonly id: string;
   readonly state: DropState;
@@ -81,3 +81,24 @@ export const TAKES_BYTES_STATES: ReadonlySet<DropState> = new Set([
   'ready',
   'blocked',
 ]);
+
+/** A drop answering a fan's order, read as a request's is. */
+export type OrderDrop = RequestDrop;
+
+/**
+ * What answers a fan's order (audit des workflows, 24/12), as `requestAnswer` says for a request: her live drop, `ready`
+ * once it reached the agency; else why it is hers to make again, when there is a reason.
+ */
+export interface OrderAnswer {
+  readonly drop: { readonly id: string; readonly at: Date; readonly ready: boolean } | null;
+  readonly redo: string | null;
+}
+
+export function orderAnswer(drops: readonly OrderDrop[]): OrderAnswer {
+  const answer = requestAnswer(drops);
+  const live = drops.find((drop) => drop.id === answer.dropId);
+  return {
+    drop: live === undefined ? null : { id: live.id, at: live.updatedAt, ready: live.state !== 'uploading' },
+    redo: answer.redo?.sentence ?? null,
+  };
+}

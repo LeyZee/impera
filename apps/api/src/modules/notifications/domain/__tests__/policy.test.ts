@@ -22,6 +22,10 @@ const base: NotificationContext = {
   dailyCap: DEFAULT_DAILY_CAP,
   cappedRungToday: 0,
   salesInBurstWindow: 0,
+  saleRungToday: false,
+  saleRing: 'first',
+  bigSale: false,
+  paused: false,
 };
 
 describe('quiet hours', () => {
@@ -139,8 +143,39 @@ describe('decideNotification', () => {
     expect(decideNotification({ ...base, kind: 'sale', cappedRungToday: 99 })).toEqual({ action: 'ring' });
   });
 
-  it('rings each sale, and groups them only past three within two minutes', () => {
-    expect(decideNotification({ ...base, kind: 'sale', salesInBurstWindow: 2 })).toEqual({ action: 'ring' });
-    expect(decideNotification({ ...base, kind: 'sale', salesInBurstWindow: 3 })).toEqual({ action: 'group' });
+  it('rings the first sale of the day, and the others update its banner', () => {
+    const sale = { ...base, kind: 'sale' } as const;
+    expect(decideNotification(sale)).toEqual({ action: 'ring' });
+    expect(decideNotification({ ...sale, saleRungToday: true })).toEqual({ action: 'group' });
+  });
+
+  it('rings each sale for who asked for all of them, a burst apart', () => {
+    const all = { ...base, kind: 'sale', saleRing: 'all', saleRungToday: true } as const;
+    expect(decideNotification({ ...all, salesInBurstWindow: 2 })).toEqual({ action: 'ring' });
+    expect(decideNotification({ ...all, salesInBurstWindow: 3 })).toEqual({ action: 'group' });
+  });
+
+  it('rings a big one after the first, never at night nor when she wants none', () => {
+    const big = { ...base, kind: 'sale', bigSale: true, saleRungToday: true, salesInBurstWindow: 9 } as const;
+    expect(decideNotification(big)).toEqual({ action: 'ring' });
+    expect(decideNotification({ ...big, saleRing: 'none' })).toEqual({ action: 'silent' });
+    expect(decideNotification({ ...big, at: new Date('2026-11-10T23:00:00Z') }).action).toBe('hold');
+  });
+
+  it('lets only her appointments and what protects her through a pause', () => {
+    const paused = { ...base, paused: true };
+    const night = new Date('2026-11-10T23:00:00Z');
+    expect(decideNotification(paused)).toEqual({ action: 'silent' });
+    expect(decideNotification({ ...paused, at: night })).toEqual({ action: 'silent' });
+    expect(decideNotification({ ...paused, kind: 'sale', bigSale: true })).toEqual({ action: 'silent' });
+    expect(decideNotification({ ...paused, kind: 'creator_morning' })).toEqual({ action: 'silent' });
+    for (const kind of ['own_cam_start', 'safety_alert', 'payout_change', 'owner_change'] as const)
+      expect(decideNotification({ ...paused, kind })).toEqual({ action: 'ring' });
+  });
+
+  it('rings her morning at the hour she chose, whatever her quiet hours and the cap', () => {
+    const early = { ...base, kind: 'creator_morning', at: new Date('2026-11-11T06:02:00Z') } as const;
+    expect(decideNotification({ ...early, cappedRungToday: 99 })).toEqual({ action: 'ring' });
+    expect(isCapped('creator_morning')).toBe(false);
   });
 });

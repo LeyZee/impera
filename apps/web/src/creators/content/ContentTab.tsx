@@ -13,6 +13,9 @@ import { sentScripts } from '../scripts/model';
 import { PreparedScriptsView } from '../scripts/prepared/PreparedScriptsView';
 import { TowardsRevealView } from '../scripts/prepared/TowardsRevealView';
 import { usePreparedScripts } from '../scripts/prepared/api';
+import { ScriptResults } from '../scripts/results/ScriptResults';
+import { useScriptResults } from '../scripts/results/api';
+import { resultsState } from '../scripts/results/model';
 import { creatorsSearch, scriptSearch, type CreatorSheet } from '../search';
 import { VaultPage } from '../vault/VaultPage';
 import { useVault, useVaultChoices } from '../vault/api';
@@ -41,6 +44,7 @@ const VIEWS = [
 const INSIDE: Partial<Readonly<Record<CreatorSheet, readonly [CreatorSheet, string]>>> = {
   vault: ['stock', 'Coffre'],
   copy: ['scripts', 'Scripts'],
+  results: ['scripts', 'Scripts'],
   structures: ['scripts', 'Scripts'],
 };
 
@@ -139,6 +143,8 @@ export function ContentTab({
             }}
           />
         );
+      case 'results':
+        return <ScriptResults creatorId={id} creatorName={name} />;
       case 'structures':
         return <StructuresView />;
       case 'custom':
@@ -222,6 +228,7 @@ function ScriptDoors({ creatorId, structures }: { creatorId: CreatorId; structur
   const now = useNow();
   const content = useCreatorContent(creatorId);
   const library = useStructures();
+  const results = useScriptResults(creatorId, 30);
   const sent =
     content.data === undefined
       ? 0
@@ -235,6 +242,11 @@ function ScriptDoors({ creatorId, structures }: { creatorId: CreatorId; structur
         title="Vers Reveal"
         state={scripts.data === undefined ? null : towardsRevealState(scripts.data, sent, now)}
         search={creatorsSearch('copy', creatorId)}
+      />
+      <Door
+        title="Ce que rapportent ses scripts"
+        state={results.data === undefined ? null : resultsState(results.data)}
+        search={creatorsSearch('results', creatorId)}
       />
       {structures ? (
         <Door

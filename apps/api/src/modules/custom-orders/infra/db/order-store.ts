@@ -16,6 +16,8 @@ import { and, eq, inArray, schema, sql, type Transaction } from '@impera/db';
 
 import type { CustomOrderTurn } from '../../domain/turn';
 
+import { ticketHour } from './agency-store';
+
 const { customOrders } = schema;
 
 /** The states of an order still before her yes: at most one per fan (`custom_orders_open_per_fan`). */
@@ -73,6 +75,8 @@ export interface AgreedCam {
   /** A video call's kind; null for a voice call. */
   readonly camKind: CamKind | null;
   readonly minutes: number;
+  /** The hour a ticket already set with him (ADR 0211); null when the code still looks for one. */
+  readonly startsAt: string | null;
 }
 
 /**
@@ -85,7 +89,12 @@ export async function agreedCamOf(
   fanId: FanId,
 ): Promise<AgreedCam | null> {
   const rows = await tx
-    .select({ id: customOrders.id, format: customOrders.format, minutes: customOrders.minutes })
+    .select({
+      id: customOrders.id,
+      format: customOrders.format,
+      minutes: customOrders.minutes,
+      ticket: customOrders.ticket,
+    })
     .from(customOrders)
     .where(
       and(
@@ -102,6 +111,7 @@ export async function agreedCamOf(
       orderId: CustomOrderIdSchema.parse(row.id),
       camKind: camKindOf(format.data),
       minutes: row.minutes,
+      startsAt: ticketHour(row.ticket),
     };
   }
   return null;
@@ -194,6 +204,8 @@ export function createDrizzleCustomOrderStore(): CustomOrderStore {
       if (turn.kind === 'none') return;
       if (await alreadyRecorded(tx, record)) return;
       const open = await openRow(tx, record.creatorId, record.fanId);
+      // A chatter's ticket is written by people alone (ADR 0211): a turn never fills, moves nor closes it.
+      if (open?.ticket !== undefined && open.ticket !== null) return;
       const next = turn.order === null ? null : OpenCustomOrderSchema.parse(turn.order);
       const card =
         turn.kind === 'reply' && turn.event?.type === 'custom_order_card_ready' ? turn.event.card : null;

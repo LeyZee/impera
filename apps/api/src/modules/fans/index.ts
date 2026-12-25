@@ -28,6 +28,7 @@ import { createLanguageRoutes } from './infra/http/language-routes';
 import { createListRoutes } from './infra/http/list-routes';
 import { createSalesRoutes } from './infra/http/sales-routes';
 import { createDrizzleMemoryStore } from './infra/memory-store';
+import { createDrizzlePlatformNoteStore } from './infra/platform-note-store';
 
 /** @public The evals read his card on the path a real read takes (`pnpm evals`, `evals/card`). */
 export { proposalsOfRead, type ReadSource } from './domain/card-read';
@@ -93,6 +94,7 @@ export function createFansModule(deps: FansDeps): FansModule {
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
     flags,
+    createDrizzlePlatformNoteStore(deps.db),
     undefined,
     createAgeCasesReader(deps.db),
   );

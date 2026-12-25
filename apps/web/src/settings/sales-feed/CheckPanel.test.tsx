@@ -31,7 +31,7 @@ function status(patch: Partial<SalesFeedStatus> = {}): SalesFeedStatus {
     verifiedAt: '2026-10-01T08:00:00.000Z',
     lastReadAt: '2026-11-03T08:59:00.000Z',
     lastErrorKind: null,
-    message: 'Les ventes et les remboursements de Reveal remontent chaque minute.',
+    message: 'Les ventes et les remboursements de Reveal remontent tout seuls.',
     quarantined: 0,
     firstLineAt: null,
     webhook: null,

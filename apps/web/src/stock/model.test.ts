@@ -2,7 +2,7 @@ import {
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   type ContentStock,
-  type DropCategory,
+  type StockDropCategory,
   type StockCategory,
   type StockMedium,
 } from '@impera/contracts';
@@ -40,7 +40,7 @@ const category = (over: Partial<StockCategory> & Pick<StockCategory, 'category'>
 });
 
 let n = 0;
-const medium = (category: DropCategory, standing: StockMedium['standing']): StockMedium => {
+const medium = (category: StockDropCategory, standing: StockMedium['standing']): StockMedium => {
   n += 1;
   const id = `01a1feaf-0000-7000-8000-${String(n).padStart(12, '0')}`;
   return {

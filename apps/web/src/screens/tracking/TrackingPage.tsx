@@ -5,8 +5,9 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
 import { FanGroup, OutageBan, focusLine, lastWords, waitingTitle, type FanLineView } from './FanList';
 import { Reader } from './Reader';
+import { StopNotice, useStops } from './StopNotice';
 import { AGENCY_SUIVI, suiviEyebrow } from './SuiviNav';
-import { fetchConversations, fetchSendingStop, giveBack, todosAcrossQuery } from './api';
+import { fetchConversations, giveBack, todosAcrossQuery } from './api';
 import { todoLabel } from './reader-model';
 import {
   duration,
@@ -36,7 +37,6 @@ import './tracking.css';
 
 import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queue';
 import { useCreators } from '@/creators/api';
-import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { frenchSpaces } from '@/lib/utils';
 import { ViewChoice } from '@/scheduling/ViewChoice';
 import { useToTalk } from '@/screens/today/to-talk/api';
@@ -142,22 +142,7 @@ export function TrackingPage({
     })),
   });
   // The emergency stop of each creator, said above the list before any decision (recette CHAT-07).
-  const stops = useQueries({
-    queries: creators.map((creator) => ({
-      queryKey: ['sending-stop', creator.id],
-      queryFn: () => fetchSendingStop(creator.id),
-      refetchInterval: REFRESH_MS,
-    })),
-  });
-  const stoppedCreators = creators.filter((_, i) => stops[i]?.data === true);
-  const isStopped = (creatorId: string): boolean =>
-    stoppedCreators.some((creator) => creator.id === creatorId);
-  const stoppedNames = stoppedCreators.map((creator) => creator.displayName);
-  // The general stop, or only her AI cut (PRO1-12): unread, the stop is said as the general one, as before.
-  const overview = useQuery({ ...creatorsOverviewQuery, enabled: stoppedCreators.length > 0 });
-  const generalStop = overview.data === undefined || overview.data.some((card) => card.globalStop);
-  // An unread stop is never silent: « Valider » may be refused without the screen having said why (relecture #597).
-  const stopUnread = stops.some((stop) => stop.isError);
+  const stops = useStops(creators);
   // « À traiter » of every creator followed, not only the one the Dashboard shows (SUIVI-09).
   const queue = useQuery(todosAcrossQuery);
   const now = useNow();
@@ -299,7 +284,7 @@ export function TrackingPage({
       creatorName,
       tint: creators.find((creator) => creator.id === creatorId)?.tint ?? null,
       todo: todoOf(conversation.id),
-      situation: rowSituation(conversation, selfScope, isStopped(creatorId), outage),
+      situation: rowSituation(conversation, selfScope, stops.isStopped(creatorId), outage),
       isNow: conversation.id === nowConversation,
       now,
     });
@@ -328,26 +313,7 @@ export function TrackingPage({
         tabs={nav}
       />
       {offShift?.(lines.length > 0)}
-      {stoppedNames.length === 0 ? null : (
-        <StopBanner
-          general={generalStop}
-          stoppedNames={stoppedNames}
-          names={creators.length > 1 ? stoppedNames : []}
-          liftsStop={liftsStop}
-          creatorId={stoppedCreators.length === 1 ? stoppedCreators[0]?.id : undefined}
-        />
-      )}
-      {stopUnread && stoppedNames.length === 0 ? (
-        <Panel className="tr-stop">
-          <p className="tr-stop__in" role="status">
-            <span className="nv-orb nv-tone--warn" aria-hidden="true" />
-            <span>
-              L’arrêt d’urgence n’a pas pu être lu.{' '}
-              {'Si un envoi est refusé, c’est peut-être lui\u00a0: réessaie dans un instant.'}
-            </span>
-          </p>
-        </Panel>
-      ) : null}
+      <StopNotice stops={stops} liftsStop={liftsStop} />
       {creatorsQuery.isError || (failed.length > 0 && lines.length === 0) ? (
         <Failure onRetry={retry} />
       ) : isLoading && lines.length === 0 ? (
@@ -545,7 +511,6 @@ export function TrackingPage({
               alertAt={open === selectedCreator ? alertAt : null}
               canDecide={canDecide}
               selfScope={selfScope}
-              stopAhead={isStopped(open)}
               // Off shift, only the conversations he holds are listed: the way back says so.
               backLabel={offShift === undefined ? undefined : 'Tes conversations'}
               creatorName={oneList && listedCreators.length > 1 ? nameOfOpen : undefined}
@@ -900,65 +865,4 @@ function useNow(): Date {
     };
   }, []);
   return now;
-}
-
-/**
- * The emergency stop, said before a decision (recette CHAT-07): in amber, like every warning, with what this reader can
- * do about it. `names` lists the creators it holds when Suivi shows several; empty for one creator, or all of them.
- */
-function StopBanner({
-  general,
-  stoppedNames,
-  names,
-  liftsStop,
-  creatorId,
-}: {
-  /** The agency's general stop; otherwise only her AI is cut, and it is said so, never « arrêt d'urgence » (PRO1-12). */
-  general: boolean;
-  /** Every creator stopped, for a cut that is hers alone. */
-  stoppedNames: readonly string[];
-  names: readonly string[];
-  liftsStop: boolean;
-  /** The one creator stopped: the link opens her page, where her stop is lifted. */
-  creatorId: string | undefined;
-}): JSX.Element {
-  const whom = names.length === 0 ? '' : ` pour ${names.join(', ')}`;
-  // Only what is stopped: another creator followed here keeps sending (recette CHAT-07, v2).
-  const whose = names.length > 1 ? 'Leurs envois' : names.length === 1 ? 'Ses envois' : 'Les envois';
-  return (
-    <Panel className="tr-stop">
-      <p className="tr-stop__in" role="status">
-        <span className="nv-orb nv-tone--warn" aria-hidden="true" />
-        <span>
-          <strong>
-            {general
-              ? `L’arrêt d’urgence est actif${whom}.`
-              : `Lyah est coupée pour ${stoppedNames.join(', ')}.`}
-          </strong>{' '}
-          {liftsStop ? (
-            <>
-              {general || creatorId === undefined ? (
-                <>
-                  Rien ne part tant qu’{general ? 'il n’est pas levé' : 'elle n’est pas rallumée'} sur le{' '}
-                  <Link to="/" className="tr-stop__link">
-                    Dashboard
-                  </Link>
-                </>
-              ) : (
-                <>
-                  Rien ne part tant qu’elle n’est pas rallumée depuis{' '}
-                  <Link to="/" search={{ creatrice: creatorId }} className="tr-stop__link">
-                    sa page
-                  </Link>
-                </>
-              )}
-              .
-            </>
-          ) : (
-            `${whose} sont en pause\u00a0: préviens ton responsable si ça dure.`
-          )}
-        </span>
-      </p>
-    </Panel>
-  );
 }

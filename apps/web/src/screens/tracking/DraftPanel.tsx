@@ -36,6 +36,7 @@ export function DraftPanel({
   stopped,
   decided,
   sendable,
+  quiet,
   onNext,
 }: {
   draft: DraftView;
@@ -58,6 +59,8 @@ export function DraftPanel({
    * copied to be pasted in Reveal instead, one bubble after the other.
    */
   sendable: boolean;
+  /** « Demander » is open beside it: its button leads there, this one steps back (one lit button at a time). */
+  quiet: boolean;
   /** The next fan who waits for this person, once everything is copied. */
   onNext?: (() => void) | undefined;
 }): JSX.Element {
@@ -75,6 +78,7 @@ export function DraftPanel({
   const field = useRef<HTMLTextAreaElement>(null);
   const whyId = useId();
   const editing = typed !== null;
+  const lead = quiet ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon';
 
   useEffect(() => {
     if (text === written && typed === null) retouches.delete(draft.id);
@@ -175,7 +179,7 @@ export function DraftPanel({
         <div className="tr-act__do">
           <button
             type="button"
-            className="nv-btn nv-btn--neon"
+            className={lead}
             disabled={problem !== null}
             onClick={() => {
               setText(typed);
@@ -260,7 +264,7 @@ export function DraftPanel({
             {sendable ? (
               <button
                 type="button"
-                className="nv-btn nv-btn--neon"
+                className={lead}
                 disabled={pending}
                 onClick={() =>
                   void run(() =>
@@ -296,12 +300,7 @@ export function DraftPanel({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                disabled={pending}
-                onClick={() => void copyNext()}
-              >
+              <button type="button" className={lead} disabled={pending} onClick={() => void copyNext()}>
                 <Icon name="copy" />
                 {copied === 0 ? 'Copier pour Reveal' : `Copier la bulle ${String(copied + 1)}`}
               </button>

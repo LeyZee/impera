@@ -1256,8 +1256,9 @@
 .tr-layout .tr-reader__who {
   gap: 0;
 }
-/* A banner of the conversation (his age, his care, the stop) keeps the thread's margins. */
-.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
+/* A banner of the conversation (his age, his care, the stop) keeps the thread's margins; her answer is a strip from
+ * edge to edge, as the foot under it. */
+.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, [data-strip]) {
   margin: var(--nv-space-3) 24px 0;
 }
 .tr-layout .tr-reader__body {
@@ -1300,6 +1301,30 @@
   padding-block: var(--nv-space-2) var(--ws-foot-end);
   background: var(--ws-ground);
 }
+/* A draft longer than its room fades above the buttons: what he sends goes on underneath. Gone at its end, and never
+ * there when it all shows: a foot that does not scroll has no scroll timeline. */
+@supports (animation-timeline: scroll()) {
+  .tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty)::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 32px;
+    background: linear-gradient(transparent, var(--ws-ground));
+    opacity: 0;
+    pointer-events: none;
+    animation: tr-more linear;
+    animation-timeline: scroll(nearest);
+  }
+}
+@keyframes tr-more {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 /* ── A narrower computer: the same three panes, tighter ── */
 @media (min-width: 900px) and (max-width: 1439px) {
@@ -1318,7 +1343,7 @@
     min-height: 6.5rem;
     padding: var(--nv-space-3) 20px;
   }
-  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
+  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, [data-strip]) {
     margin-inline: 20px;
   }
   .tr-layout .tr-reader__foot {
@@ -1427,7 +1452,27 @@
   .tr-layout .tr-reader__head > .nv-avatar {
     display: none;
   }
+  /* His name and the buttons on one line; who answers him under them, the whole width: « Lyah propose, tu valides »
+   * was cut beside « Demander » (Design, 24/12). It starts where his name does. */
+  .tr-layout .tr-reader__head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .tr-layout .tr-reader__who {
+    display: contents;
+  }
+  .tr-layout .tr-reader__who h2 {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .tr-layout .tr-reader__who > :not(h2) {
+    flex: 1 0 100%;
+    order: 1;
+    min-width: 0;
+    padding-inline-start: var(--nv-space-12);
+  }
   .tr-layout .tr-reader__head > .nv-btn {
+    flex: none;
     min-width: 44px;
     min-height: 44px;
   }
@@ -1531,6 +1576,9 @@
   letter-spacing: -0.01em;
 }
 
+.tr-layout > .tr-aside[hidden] {
+  display: none;
+}
 /* Over the conversation, where the screen has no room beside it. */
 .tr-layout {
   position: relative;

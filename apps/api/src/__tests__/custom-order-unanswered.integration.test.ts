@@ -10,7 +10,11 @@ import { eq, schema, withAdmin } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
+import type { OrderDrops } from '../modules/custom-orders/infra/db/agency-store';
 import { createUnansweredCheck } from '../modules/custom-orders/infra/db/unanswered';
+
+/** Nobody dropped anything here: the link with a drop is read by custom-order-drop.integration.test.ts. */
+const NO_DROPS: OrderDrops = { answers: () => Promise.resolve(new Map()), sentIn: () => Promise.resolve() };
 
 /**
  * The agency's net under a fan's order left without her answer (audit des workflows du 06/12, point 1), on a real base
@@ -134,7 +138,7 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
   });
 
   it('publishes once the order past her « Temps pour répondre », nothing for a creator without one nor archived', async () => {
-    const check = createUnansweredCheck(test.admin.db, test.app.db);
+    const check = createUnansweredCheck(test.admin.db, test.app.db, NO_DROPS);
     // The late order, the paused cam, and the video past its delivery.
     expect(await check.run(now, 'corr-1')).toBe(3);
     expect(await check.run(now, 'corr-2')).toBe(0);
@@ -182,7 +186,7 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         .set({ camStartsAt: at('2026-11-28T21:00:00Z'), camEndsAt: at('2026-11-28T21:30:00Z') })
         .where(eq(schema.customOrders.id, ids.camPaused)),
     );
-    const check = createUnansweredCheck(test.admin.db, test.app.db);
+    const check = createUnansweredCheck(test.admin.db, test.app.db, NO_DROPS);
     expect(await check.run(now, 'corr-3')).toBe(1);
     expect(await check.run(now, 'corr-4')).toBe(0);
     const held = await withAdmin(test.admin.db, (tx) =>

@@ -44,6 +44,8 @@ import {
 } from '@/rewards/creator-art';
 import { addDays, clockOf, dayNumber, lengthOf, minuteOf, weekOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { useHerOrders } from '@/screens/orders/api';
+import { waitsOnHer } from '@/screens/orders/model';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
 import { useFloatingTip } from '@/shell/figures/tip';
@@ -277,7 +279,17 @@ export function Glance({
   const her = useCreatorDay().data;
   const essentials = her?.day !== plan.day ? null : tallyOf(her.lines.filter((line) => line.essential));
   const essentialLeft = essentials !== null && essentials.done < essentials.total;
-  const pending = essentialLeft;
+  // Her fans' orders that wait on her are not in her agenda: the day never says there is nothing over them either
+  // (audit du 24/12/2026).
+  const herOrders = useHerOrders().data ?? [];
+  const waiting = plan.day === agenda.today ? herOrders.filter((order) => waitsOnHer(order, now)).length : 0;
+  const ordersLine =
+    waiting === 0 ? null : (
+      <Link to="/agenda/commandes" className="nv-hit ag-glance__order">
+        {waiting === 1 ? 'Une commande de fan t’attend' : `${String(waiting)} commandes de fans t’attendent`}
+      </Link>
+    );
+  const pending = essentialLeft || waiting > 0;
   const essentialWords =
     essentials === null
       ? ''
@@ -344,7 +356,9 @@ export function Glance({
         <div className="ag-glance__text">
           <b>{title}</b>
           <span>
-            {total === 0 ? (
+            {ordersLine !== null && (total === 0 || left === 0) ? (
+              ordersLine
+            ) : total === 0 ? (
               proposed > 0 ? (
                 `Rien d’autre à faire ${nowMinute === null ? 'ce jour-là' : 'aujourd’hui'}.`
               ) : nowMinute === null ? (
@@ -370,8 +384,11 @@ export function Glance({
               )
             ) : (
               <>
-                Commence par : <Kind category={first.task.category} />
-                <b>{first.task.title}</b>
+                Commence par : {/* The icon never stands alone at a line's end (recette 25/12). */}
+                <span className="ag-glance__first">
+                  <Kind category={first.task.category} />
+                  <b>{first.task.title}</b>
+                </span>
                 {first.late ? <span className="ag-late"> · en retard</span> : null}
               </>
             )}

@@ -34,13 +34,14 @@ import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
 import { addDays, dayOf } from '@/scheduling/time';
 import { namedDay, shotMomentOf } from '@/screens/content/model';
+import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
-import { STOCK_ICONS } from '@/stock/model';
+import { dropIcon, STOCK_ICONS } from '@/stock/model';
 
 /** The light a script is shot in, as the request's card says it: one for both never reads « de jour ». */
 const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
@@ -193,7 +194,7 @@ function CadencePlate({
     if (!valid) return;
     setBusy(true);
     setError(null);
-    const outcome = await setCadence(creatorId, value);
+    const outcome = await setCadence(creatorId, { days: value });
     setBusy(false);
     if (outcome.kind === 'ok') {
       client.setQueryData(cadenceKey(creatorId), outcome.value);
@@ -496,6 +497,7 @@ export function AskDialog({
           void ask();
         }}
       >
+        <HerTold creatorId={creatorId} creatorName={creatorName} />
         <div className="nv-field">
           <span className="nv-field__label" id={`${id}-cat`}>
             Quoi
@@ -514,7 +516,7 @@ export function AskDialog({
                   set({ category });
                 }}
               >
-                <Icon name={STOCK_ICONS[category]} />
+                <Icon name={dropIcon(category)} />
                 {DROP_CATEGORY_LABELS[category]}
               </button>
             ))}

@@ -9,6 +9,8 @@ import { insightsWaitLine } from './insights-view';
 import { fanName, seenOf, unlockedOf } from './view';
 import './sales.css';
 
+import { HerBackHead } from '@/her-phone/parts';
+import { usePhone } from '@/her-phone/phone';
 import { initialOf } from '@/lib/utils';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -30,6 +32,7 @@ export function HerFansPage({
   selected: string | null;
   onSelect: (conversationId: string | null) => void;
 }): JSX.Element {
+  const phone = usePhone();
   const fans = useCreatorFans();
   // The same read as the panel's (one cache). Either read failing is the server silent: the page says it once, on
   // top, and the panel and the list say nothing of their own (recette CRE-31, ETA-05).
@@ -45,7 +48,11 @@ export function HerFansPage({
 
   return (
     <Page className={selected === null ? 'vt-page' : 'vt-page vt-page--reading'}>
-      <PageHeader title="Chiffres" tabs={<FiguresNav />} />
+      {phone ? (
+        <HerBackHead title="Tes fans" to="/chiffres" />
+      ) : (
+        <PageHeader title="Gains" tabs={<FiguresNav />} />
+      )}
       {silent ? (
         <Failure
           onRetry={() => {
@@ -62,7 +69,7 @@ export function HerFansPage({
                 <SkeletonCard lines={5} />
               </Skeleton>
             ) : (
-              <Panel className="nv-enter" title="Tes fans">
+              <Panel className="nv-enter" title={phone ? undefined : 'Tes fans'}>
                 <PanelSection>
                   {list.length === 0 ? (
                     <Empty icon={<Icon name="fans" size={20} />} title="Aucun fan pour l’instant.">

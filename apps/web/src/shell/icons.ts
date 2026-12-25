@@ -41,6 +41,7 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  Minus,
   Mic,
   Moon,
   Pencil,
@@ -90,6 +91,7 @@ export const ICONS = {
   back: ChevronLeft,
   expand: ChevronDown, // a disclosure, a menu
   add: Plus,
+  less: Minus,
   close: X,
   edit: Pencil,
   remove: Trash2,
