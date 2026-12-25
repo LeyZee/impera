@@ -38,12 +38,12 @@ Sur **Reveal.me**, des fans s'abonnent à une créatrice, lui écrivent et achè
 
 Impera les réunit autour d'une règle : **l'IA prépare, le code décide, un humain garde la main.**
 
-| Rôle | Ce qu'il fait dans Impera | Son menu |
-|---|---|---|
-| **Propriétaire** | Voit l'argent d'abord, puis ce qui l'attend. Règle Lyah, les accès et les clés. | Dashboard, Lyah, Messages, Créatrices, Diffusion, Équipe, Paie, Réglages |
-| **Manager** | Construit le planning, contrôle les rapports, prépare la paie. | Dashboard, Messages, Lyah, Équipe, Créatrices, Paie, Moi |
-| **Chatteur** | Tient les conversations de ses créatrices pendant son shift et suit ses commissions. | Aujourd'hui, Messages, Planning, Commissions, Moi |
-| **Créatrice** | Voit sa journée, dépose ses contenus, suit ses gains. Sur son téléphone. | Aujourd'hui, Semaine, +, Gains, Moi |
+| Rôle | Ce qu'il fait dans Impera, et son menu |
+|---|---|
+| **Propriétaire** | Voit l'argent d'abord, puis ce qui l'attend. Règle Lyah, les accès et les clés.<br><sub>Dashboard · Lyah · Messages · Créatrices · Diffusion · Équipe · Paie · Réglages</sub> |
+| **Manager** | Construit le planning, contrôle les rapports, prépare la paie.<br><sub>Dashboard · Messages · Lyah · Équipe · Créatrices · Paie · Moi</sub> |
+| **Chatteur** | Tient les conversations de ses créatrices pendant son shift et suit ses commissions.<br><sub>Aujourd'hui · Messages · Planning · Commissions · Moi</sub> |
+| **Créatrice** | Voit sa journée, dépose ses contenus, suit ses gains. Sur son téléphone.<br><sub>Aujourd'hui · Semaine · + · Gains · Moi</sub> |
 
 Le rôle choisit le menu, et le serveur vérifie les droits à chaque demande : un écran caché n'est jamais la seule protection.
 
