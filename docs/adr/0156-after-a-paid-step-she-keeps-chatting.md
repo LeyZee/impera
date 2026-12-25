@@ -45,3 +45,25 @@ Chaque moment après une étape payante reçoit une consigne écrite par le code
 - **Laisser le cerveau écrire ces moments.** Ses mots ont déjà dérivé sur le compliment ; les règles de vente vivent dans le code.
 - **Envoyer l'aftercare seul, sans brouillon.** Aucun envoi réel sans le mot de Charles ; l'Automatique viendra après.
 - **Tout en une PR.** Trop long à relire ; un point par PR, dans l'ordre 1, 2, 3, 4, 5, 6.
+
+## Avenant du 24/12/2026 : son « pourquoi » choisit la suite
+
+Décision de Charles du 24/12/2026 (carte « Oui, les cinq », psychologie du fan) : après un refus, elle demande ce qui ne va pas, et la réponse du fan décide de ce qui suit, au lieu d'enchaîner insister puis bouder sans la lire.
+
+1. Le cerveau lit, quand il a refusé une étape payante ce soir et dit pourquoi, la raison donnée (`refusalReason`) : le prix, un doute sur le contenu, le moment, un paiement qui ne passe pas, la gêne. Rien s'il n'a rien dit. La lecture vaut pour la soirée, pas seulement pour le message qui l'a dite : le tour suivant la relit dans la conversation.
+2. Le prix ou le doute sur le contenu, ou rien de dit : l'ordre du § 3 ne change pas.
+3. Le moment : pas d'insistance ni de bouderie ; une seule réponse qui garde la scène ouverte pour plus tard (`keep_open`), puis elle le laisse revenir.
+4. La gêne : pas d'insistance ni de bouderie ; une seule réponse qui normalise avec douceur (`reassure`), puis elle le laisse revenir.
+5. Un paiement qui ne passe pas n'est pas un refus la première fois : ni insistance ni bouderie, l'aide au paiement (§ 4) s'en charge. S'il ressort l'excuse ou reste vague, même un autre jour, le cerveau ne lit plus de raison et l'ordre habituel reprend : l'excuse répétée compte comme un refus.
+6. Les leviers de drague qui retiennent quelque chose (indice, phrase qui fait attendre, compliment rendu, pique) portent le mystère sur ce qu'il va voir ou apprendre, jamais sur le fait qu'il lui plaise.
+
+## Avenant du 24/12/2026 : son état du soir décide du geste
+
+Même décision de Charles (carte « Oui, les cinq ») : elle lit d'abord comment il est ce soir, ensuite seulement qui il est ; et celui que l'émotionnel lasse a une découverte plus courte. Derrière le réglage `HIS_STATE`, éteint par défaut.
+
+1. Le cerveau lit son état du soir (`hisEvening`) sur au moins deux signes de ce soir : vidé par sa journée, joueur, tendre, chaud. Rien si ce n'est pas net. C'est un état, pas un profil : un gros acheteur vidé par sa journée est vidé.
+2. Vidé : elle est attentive, à l'écoute, et lui fait passer un bon moment ; elle ne lance ni vente ni switch d'elle-même (aucun script n'avance), mais s'il y va de lui-même (il sexualise, demande son contenu payant ou un média), elle le suit et la vente redevient permise comme d'habitude (Charles, 24/12/2026, 20 h 11 : « elle peut vendre si lui, il entame »).
+3. Joueur ou tendre : seul son ton suit. Chaud : rien de plus, la jauge de désir s'en charge déjà.
+4. Le cerveau lit aussi s'il répond court au perso et long et vite dès que ça chauffe (`prefersHeat`), sur au moins deux échanges : la voix ne pose plus de question sur sa vie, au plus une courte par ses envies. Pas pendant un tour sexuel, ni s'il est vidé. Les conditions d'une première vente ne bougent pas : la fiche à connaître reste comptée sur la lecture complète du cerveau.
+5. Le mode soin (ADR 0088) passe avant : rien de tout cela ne s'y applique.
+6. Sa façon d'acheter (`buyerType`) ne change toujours rien : le profil ne décide que des mots, et le code n'en sait rien de fiable.

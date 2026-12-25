@@ -141,6 +141,7 @@ export function saleMovesOf(
             herAnswersSince: herAnswersSince(facts.history, scriptsIn?.latest?.endedAt ?? null),
             flags: offer.flags,
             care,
+            ...(brief?.refusalReason !== undefined && { reason: brief.refusalReason }),
           });
   const reminds =
     !care &&

@@ -237,6 +237,8 @@ export interface PlaygroundDeps extends Omit<ComposerPersona, keyof PersonaLangu
   readonly ageTwoLevels?: true;
   /** `GUARD_CONFIRM`, as her real drafts read it: a draft cut by guards of meaning only is read again. Absent, off. */
   readonly guardConfirm?: true;
+  /** `HIS_STATE`, as her real drafts read it: his state tonight guides her gesture. Absent, off. */
+  readonly hisState?: true;
   /** Her languages and her messages in each (`languagesOf`), as her real drafts read them (ADR 0168). */
   readonly languages: PersonaLanguages;
   /** Her alert keywords (`PersonaForModels.alertKeywords`): one of them in his message hands him to a human (P4-01). */
@@ -920,6 +922,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           }),
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
+        ...(deps.hisState === true && { readsHisState: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble }),

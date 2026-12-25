@@ -15,6 +15,7 @@ import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
+import { hisStateOf } from '../domain/his-state';
 import { attachedToHer, maySuspectRival } from '../domain/jealous-play';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
@@ -239,6 +240,13 @@ export function decideTurn(
   const proofRelayed = brief?.occasion === 'asks_proof' && proofAnswer(standing, proofAsksBefore) === 'relay';
   // The care mode (ADR 0088) comes before any sale: no custom order, no objection reply, no script step.
   const care = typeof input.care === 'function' ? input.care(brief) : input.care === true;
+  // His state tonight, read by the brain and acted on by code only with `HIS_STATE` on (avenant du 24/12/2026).
+  const stateRead = input.readsHisState === true ? brief : undefined;
+  // Drained, she starts nothing herself; he sexualizes, asks for her paid content or a media: she follows him.
+  const heLeads =
+    brief !== undefined &&
+    (offerSignals(brief, input.fanText).fanSexualizes || offerSignals(brief, input.fanText).fanAsksForPaid);
+  const drained = hisStateOf(stateRead, { care, sexualTurn: false, heLeads }).drained;
   const { customOrder, customOrderKept } = customOrderOf({
     persona,
     input,
@@ -293,7 +301,8 @@ export function decideTurn(
       brief.intent !== 'asks_for_media' &&
       (availability?.sexualizedAt ?? null) === null &&
       !trapped &&
-      !care,
+      !care &&
+      !drained,
     now: situation.now,
     timeZone: situation.timeZone,
     complimented: brief?.intent === 'flirt' || brief?.desireSignals?.includes('body_compliment') === true,
@@ -353,6 +362,7 @@ export function decideTurn(
             workPhase: work?.phase,
             noSale,
             steersBack,
+            drained,
           }),
         });
   const scriptStep = voiceStepOf(scripts);
@@ -599,6 +609,7 @@ export function decideTurn(
     ...(toHim.length === 0 ? [] : [hisWornHint(toHim)]),
     // The same subject of her life under other words (audit du 23/12/2026); care and a sexual turn lead otherwise.
     ...(told.length === 0 ? [] : [toldTopicsHint(told)]),
+    ...hisStateOf(stateRead, { care, sexualTurn: sexting.sexualTurn }).hints,
   ]);
   const shapedBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
   // A callback is a detail from earlier, never his last words, never one she already made (Charles 23/12/2026).

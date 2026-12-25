@@ -31,6 +31,20 @@ export const brainScriptId = (index: number): string => `s${String(index + 1)}`;
  */
 export const SCRIPT_REPLIES = ['refused', 'answers_step', 'claims_bought'] as const;
 
+/**
+ * Why he said no to her paid step, as he said it after her question (méthode, réglages du 24/12/2026): the price, a doubt
+ * on what it holds, the moment, a payment that does not go through, or embarrassment. Read by the brain, the move after
+ * his refusal decided by code (`refusalMove`). Absent: he did not say.
+ */
+const REFUSAL_REASONS = ['price', 'content', 'moment', 'payment', 'embarrassment'] as const;
+
+/**
+ * How he is tonight (avenant du 24/12/2026 à l'ADR 0156), read by the brain on two signs at least: drained by his day,
+ * playful, tender or hot. Code decides what it changes (`hisStateOf`): his state decides her gesture, his profile only
+ * her words. Absent: nothing clear.
+ */
+const HIS_EVENINGS = ['drained', 'playful', 'tender', 'hot'] as const;
+
 /** Brain output (docs/architecture/ai-engine.md, « Le Brief »). Decisions are taken by the policy in code, not here. */
 /** The moments the code answers by rule (Charles 21/11), read by the brain. */
 const BRIEF_OCCASIONS = ['says_love', 'asks_proof', 'partner_returns', 'unsolicited_explicit'] as const;
@@ -84,6 +98,10 @@ export const BriefSchema = z.object({
   scriptPick: z.string().regex(BRAIN_SCRIPT_ID).optional(),
   /** What his last message does with the script step waiting for him, when the prompt says one waits. */
   scriptReply: z.enum(SCRIPT_REPLIES).optional(),
+  refusalReason: z.enum(REFUSAL_REASONS).optional(),
+  hisEvening: z.enum(HIS_EVENINGS).optional(),
+  /** Short answers on the personal, long and quick once it heats up (same avenant): the emotional bores him. */
+  prefersHeat: z.boolean().optional(),
   /**
    * What his custom request asks (ADR 0159 § A.2), read into closed boxes when he asks for one or speaks of the one
    * open: the format, her supplements by the ids the prompt gave, the minutes, the details he gave. Never a price; the
@@ -127,6 +145,9 @@ export const BriefFromModelSchema = BriefSchema.extend({
   alertsSeen: z.array(z.string().regex(BRAIN_ALERT_ID)).max(BRAIN_ALERTS_MAX).nullish(),
   scriptPick: z.union([z.string().regex(BRAIN_SCRIPT_ID), z.literal('')]).nullish(),
   scriptReply: z.enum(SCRIPT_REPLIES).nullish(),
+  refusalReason: z.enum(REFUSAL_REASONS).nullish(),
+  hisEvening: z.enum(HIS_EVENINGS).nullish(),
+  prefersHeat: z.boolean().nullish(),
   customOrder: CustomOrderReadingFromModelSchema.nullish(),
   asksHerNextParty: z.boolean().nullish(),
   returnsAfterInsult: z.boolean().nullish(),

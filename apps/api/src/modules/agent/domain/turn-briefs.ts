@@ -12,6 +12,7 @@ import type { CustomOrderDecision } from './custom-order';
 import { DEFAULT_EMOJI_STREAK_MAX, emojiStreakReached } from './emojis';
 import { previousTurnsOf, type GuardSettings } from './guards';
 import { discountAsked } from './objections';
+import type { RefusalReason } from './refusal';
 import type { SexualizationDecision } from './sexualization';
 import type { TrapAssessment } from './traps';
 import type { HistoryTurn } from './turn-history';
@@ -59,6 +60,7 @@ export interface TurnReading extends ShapedBrief {
   readonly occasion?: 'says_love' | 'asks_proof' | 'partner_returns' | 'unsolicited_explicit' | undefined;
   readonly scriptPick?: string | undefined;
   readonly scriptReply?: 'refused' | 'answers_step' | 'claims_bought' | undefined;
+  readonly refusalReason?: RefusalReason | undefined;
   readonly asksHerNextParty?: boolean | undefined;
   readonly returnsAfterInsult?: boolean | undefined;
   readonly objection?: ObjectionKind | undefined;

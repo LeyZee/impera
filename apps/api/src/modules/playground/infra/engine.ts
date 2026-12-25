@@ -84,6 +84,8 @@ export interface EngineDeps {
   readonly ageTwoLevels?: true;
   /** The guards in two stages (`GUARD_CONFIRM`), as her real drafts read them; absent, off. */
   readonly guardConfirm?: true;
+  /** His state tonight guides her gesture (`HIS_STATE`); absent, off. */
+  readonly hisState?: true;
   /** The same gateway with another voice model, for a comparison; undefined for an unknown model. */
   readonly gatewayForVoice: (voiceModel: string) => LlmGateway | undefined;
   readonly persona: PersonaForModels;
@@ -266,6 +268,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
     ...(deps.voiceLeads === true && { voiceLeads: true }),
     ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
     ...(deps.guardConfirm === true && { guardConfirm: true }),
+    ...(deps.hisState === true && { hisState: true }),
     sexualizationLimits: deps.persona.sexualizationLimits,
     followUps: deps.persona.followUps,
     objectionReplies: deps.persona.objectionReplies,

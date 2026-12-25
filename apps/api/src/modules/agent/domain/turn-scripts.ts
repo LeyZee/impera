@@ -202,6 +202,8 @@ export interface ScriptStops {
   readonly workPhase: WorkTeasePhase | undefined;
   readonly noSale: boolean;
   readonly steersBack: boolean;
+  /** Drained by his day tonight (avenant du 24/12/2026 à l'ADR 0156): he is first a tired man. Absent, no. */
+  readonly drained?: boolean;
 }
 
 /**
@@ -225,7 +227,8 @@ export function scriptMayAct(stops: ScriptStops): boolean {
     stops.workPhase !== 'tease' &&
     stops.workPhase !== 'stopped' &&
     !stops.noSale &&
-    !stops.steersBack
+    !stops.steersBack &&
+    stops.drained !== true
   );
 }
 
