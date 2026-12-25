@@ -44,6 +44,17 @@ describe('toMessages', () => {
   });
 });
 
+describe('a media of an earlier turn (ADR 0199)', () => {
+  it('is said outside his block, even when he wrote nothing with it, and never in her turn', () => {
+    const messages = toMessages([
+      { from: 'fan', text: '', mediaNote: 'une photo ici' },
+      { from: 'creator', text: 'hello', mediaNote: 'ignored' },
+    ]);
+    expect(messages[0]?.content).toBe('[une photo ici]');
+    expect(messages[1]).toEqual({ role: 'assistant', content: 'hello' });
+  });
+});
+
 describe('describeBrief, the bubbles she may write', () => {
   const brief: Brief = {
     intent: 'small_talk',

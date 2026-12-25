@@ -66,6 +66,7 @@ import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import { originNote } from '../domain/origin';
+import { pastMediaNote } from '../domain/past-media';
 import { offerSignals, type OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
@@ -142,6 +143,11 @@ function relationshipOfFan(
 function withOriginNote(origin: MessageOrigin | null | undefined): { originNote?: string } {
   const note = originNote(origin);
   return note === undefined ? {} : { originNote: note };
+}
+
+function withMediaNote(m: AgentComposeInput['history'][number]): { mediaNote?: string } {
+  const note = pastMediaNote(m.direction === 'inbound' ? 'fan' : 'creator', m.media);
+  return note === undefined ? {} : { mediaNote: note };
 }
 
 /** He bought something since her last answer (or before any): her short silence never follows a purchase. */
@@ -1111,6 +1117,7 @@ async function quietTurn(
       text: m.text,
       at: m.at,
       ...withOriginNote(m.origin),
+      ...withMediaNote(m),
     })),
     fanText: '',
     // Never under an age doubt, a weak signal included, nor in care (Sécurité, revue de #1263).
@@ -1664,6 +1671,8 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           text: m.text,
           at: m.at,
           ...withOriginNote(m.origin),
+          // Seen in this turn, a media is described; earlier, or sent by her side, code only says it was there.
+          ...(i <= lastAnswer && withMediaNote(m)),
           ...(described.length > 0 && { media: described.map((description) => ({ description })) }),
         };
       });

@@ -21,3 +21,9 @@ La revue du 10/12 a constaté que Lyah ne voit ni les photos ni les vidéos que 
 
 - Allumer l'interrupteur demande un écran (Créatrices › (elle) › Compte), à maquetter et à faire valider par Design dans un lot suivant ; d'ici là, seule la route existe.
 - Les gros fichiers (au-delà de ce que la vision lit en ligne) restent à un humain.
+
+## Avenant du 25/12/2026 : un média déjà répondu laisse une trace
+
+La description ne vit que le temps du tour qui répond. Au tour suivant, une photo envoyée sans texte devenait un message vide, et un média parti côté créatrice n'apparaissait nulle part : « tu as aimé ma photo ? » ou « trop belle » n'avaient plus de sens pour Lyah.
+
+Le code écrit désormais une note : quel média, jamais ce qu'il montrait, avec la consigne de ne rien décrire au-delà de la conversation. Sur un message du fan, elle est entre crochets hors de son bloc ; pour un média parti côté créatrice juste avant sa réponse, elle est dans « le moment », jamais dans un tour d'elle. Le point 2 ne change pas : ni le fichier ni sa description ne sont écrits en base.

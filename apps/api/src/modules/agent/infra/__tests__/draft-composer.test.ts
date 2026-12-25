@@ -1239,6 +1239,37 @@ describe('createDraftComposer', () => {
     expect(seen.voiceInputs?.[0]?.situation).toContain('Ta bienvenue automatique');
   });
 
+  it('remembers that a media was there once it is answered, his and the one she just sent, never what it showed', async () => {
+    const { draftComposer, seen } = composer({}, sightOf({ 'm-1': PHOTO }).sight);
+    const input: AgentComposeInput = {
+      ...INPUT,
+      history: [
+        {
+          direction: 'inbound',
+          text: '',
+          at: new Date('2026-10-17T09:50:00Z'),
+          platformMessageId: 'message-1',
+          media: [{ kind: 'image', platformMediaId: 'm-1', isLocked: false }],
+        },
+        {
+          direction: 'outbound',
+          text: 'Tiens, pour toi',
+          at: new Date('2026-10-17T09:52:00Z'),
+          platformMessageId: 'message-2',
+          media: [{ kind: 'video', platformMediaId: 'm-2', isLocked: false }],
+        },
+        { direction: 'inbound', text: 'trop belle', at: new Date('2026-10-17T09:59:00Z') },
+      ],
+    };
+    expect((await draftComposer.compose(input)).kind).toBe('draft');
+    const brain = seen.brainInputs?.[0];
+    expect(brain?.history[0]?.mediaNote).toContain('une photo');
+    expect(brain?.history[0]?.media).toBeUndefined();
+    expect(brain?.history[2]?.mediaNote).toBeUndefined();
+    expect(brain?.situation).toContain('Tu lui as envoyé une vidéo');
+    expect(seen.voiceInputs?.[0]?.situation).toContain('Tu lui as envoyé une vidéo');
+  });
+
   it('puts each description on the message that carried it', async () => {
     const { draftComposer, seen } = composer({}, sightOf({ 'm-1': PHOTO }).sight);
     const input: AgentComposeInput = {

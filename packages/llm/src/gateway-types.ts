@@ -62,6 +62,11 @@ export interface ConversationTurn {
    * shown in brackets before his block; on hers, read into « le moment » by the agent, never shown in her turn.
    */
   readonly originNote?: string;
+  /**
+   * A media of an earlier turn, described no more (ADR 0199), written by code: on his turn, shown in brackets before
+   * his block; on hers, read into « le moment » by the agent, never shown in her turn.
+   */
+  readonly mediaNote?: string;
 }
 
 export interface VideoFrame {
