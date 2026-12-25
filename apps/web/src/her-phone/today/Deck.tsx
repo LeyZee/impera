@@ -8,14 +8,14 @@ import { openDrop } from '../store';
 
 import { answersOnCard, litOf, type Card } from './cards';
 
-import { ticketTitle } from '@/ask-her/ticket/model';
 import { pieceOf } from '@/creators/custom-orders/model';
+import { OrderIcon } from '@/fan-orders/OrderIcon';
 import { readerZone } from '@/scheduling/time';
 import { TASK_ICONS } from '@/screens/agenda/category';
 import { DROP_FOR, firstSentence } from '@/screens/agenda/day-model';
 import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { dueOf } from '@/screens/content/model';
-import { awaitsDrop, beforeWords, isCam, isPressing, whatOf } from '@/screens/orders/model';
+import { awaitsDrop, beforeWords, isPressing, kindOf, titleOf } from '@/screens/orders/model';
 import type { TodoGo, TodoLine } from '@/screens/today/day/todo';
 import { Icon } from '@/shell/Icon';
 import { UrgentTag } from '@/shell/WaitLine';
@@ -175,14 +175,11 @@ function Shown({
       const words = orderWords(order, now);
       return (
         <Face
-          icon={isCam(order.format) ? 'video' : 'sales'}
+          mark={<OrderIcon kind={kindOf(order)} size="sm" />}
           when={words.when}
           late={late || order.redo !== null}
           title={words.title}
-          detail={
-            order.redo ??
-            (order.ticket === null ? capital(whatOf(order)) : ticketTitle(order.ticket, readerZone(), now))
-          }
+          detail={order.redo ?? titleOf(order, readerZone(), now)}
         >
           {awaitsDrop(order) ? (
             <div className="hp-task__pair">

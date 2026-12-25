@@ -66,6 +66,14 @@ export const FanCardFieldSchema = z.enum([
 ]);
 export type FanCardField = z.infer<typeof FanCardFieldSchema>;
 
+/**
+ * What the copilot panel may write with an extension link: every field but his age, which weighs on what the agent
+ * allows itself and stays a gesture of the CRM, under a session (Sécurité, 25/12; ADR 0086).
+ */
+export const PanelFanCardFieldSchema = FanCardFieldSchema.exclude(['age']);
+/** A field refused through the extension link. */
+export const FAN_CARD_FIELD_FORBIDDEN = 'fan_card_field_forbidden';
+
 /** A field of the card: its label from his point of view, the category its fact is written in, its shape. */
 export interface FanCardFieldSpec {
   readonly field: FanCardField;

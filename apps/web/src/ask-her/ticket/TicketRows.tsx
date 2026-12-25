@@ -5,17 +5,14 @@ import { begunDraft } from './drafts';
 import { stageOf, stageWords, ticketTitle } from './model';
 import './ticket.css';
 
+import { KIND_ICONS } from '@/fan-orders/words';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Icon } from '@/shell/Icon';
 
-/** What it is, in the tint of its kind (« L'après »): where it stands is written under it. */
-export function KindIcon({ kind }: { kind: TicketKind }): JSX.Element {
-  return kind === 'photo' ? (
-    <Icon name="photo" className="at-tint-photo" />
-  ) : (
-    <Icon name="video" className="at-tint" />
-  );
+/** What it is, in the tint of its kind: where it stands is written under it. */
+function KindIcon({ kind }: { kind: TicketKind }): JSX.Element {
+  return <Icon name={KIND_ICONS[kind]} className={`at-tint-${kind}`} />;
 }
 
 /** What is asked for him alone, then the way to ask: one request at a time. */
@@ -49,8 +46,12 @@ export function TicketRows({
             >
               <KindIcon kind={one.ticket.content.kind} />
               <span>
-                {ticketTitle(one.ticket, tickets.timeZone, now)}
-                <small data-tone={stage === 'info' ? 'keep' : stage === 'yes' ? 'said' : undefined}>
+                {ticketTitle(one.ticket, tickets.timeZone, now, one.needsHour)}
+                <small
+                  data-tone={
+                    stage === 'info' || stage === 'hour' ? 'keep' : stage === 'yes' ? 'said' : undefined
+                  }
+                >
                   {stageWords(one, creatorName, tickets.timeZone, now, readerZone())}
                 </small>
               </span>
@@ -80,7 +81,7 @@ export function TicketRows({
           onOpen('');
         }}
       >
-        <Icon name="video" className="at-tint" />
+        <KindIcon kind="cam" />
         <span>
           Une photo, une vidéo ou une cam pour lui
           {begun === null ? null : (

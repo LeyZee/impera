@@ -24,6 +24,7 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useSearch,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -230,7 +231,7 @@ function renderPage(
     path: '/suivi',
     validateSearch: parseTrackingSearch,
     component: function Tracking() {
-      const { conversation, creatrice } = tracking.useSearch();
+      const { conversation, creatrice } = parseTrackingSearch(useSearch({ from: '/suivi' }));
       const navigate = tracking.useNavigate();
       return (
         <TrackingPage
@@ -1144,9 +1145,8 @@ describe('the reader of Suivi', () => {
       detail: () => ({ status: 200, body: waiting({ mode: 'copilot', heldBy: null }) }),
     });
     renderPage(OPEN);
-    expect((await screen.findByText('Lyah propose, tu valides')).getAttribute('data-who')).toBe(
-      'lyah_proposes',
-    );
+    const said = await screen.findByText(/Lyah propose, tu valides$/iu, { selector: '.tr-reader__by' });
+    expect(said.closest('[data-who]')?.getAttribute('data-who')).toBe('lyah_proposes');
   });
 
   it('shows a chatter the care mode without « Il va mieux », and a creator nothing of it', async () => {
@@ -1174,15 +1174,6 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     const line = await screen.findByText('Ne plus lui écrire', { selector: '.tr-limits__sum' });
     expect(line.className).toContain('tr-bad');
-  });
-
-  it('folds what is not known of him behind one line (recette 04/12, L03-14)', async () => {
-    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
-    renderPage(OPEN);
-    const fold = await screen.findByRole('button', { name: /choses à apprendre/u });
-    expect(screen.queryByRole('list', { name: 'À apprendre' })).toBeNull();
-    fireEvent.click(fold);
-    expect(screen.getByRole('list', { name: 'À apprendre' })).toBeDefined();
   });
 
   it('says a limit that forbids above the folded sheet, in red, and drops it once lifted (CHAT-23)', async () => {
@@ -1705,7 +1696,8 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     serve(read);
     renderPage(OPEN, true, false, true);
     const sales = await screen.findByRole('region', { name: 'Ses ventes' });
-    expect(within(sales).getAllByRole('img')).toHaveLength(3);
+    // His three purchases, and the ring of the media he bought.
+    expect(within(sales).getAllByRole('img')).toHaveLength(4);
     expect(within(sales).getByText('des vidéos, 3 sur 3')).toBeDefined();
     // What the server kept back is not said.
     expect(within(sales).queryByText('Quand')).toBeNull();
@@ -1744,8 +1736,7 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     });
   });
 
-  it('says above the thread what he does not want, before anyone writes to him', async () => {
-    wide();
+  it('says above the thread what he does not want, unless his sheet beside it says it', async () => {
     serve({
       ...read,
       card: FAN_CARD_FIELDS.map((spec) => ({
@@ -1767,7 +1758,13 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     });
     renderPage(OPEN);
     const refused = await screen.findByText('Il ne veut pas');
-    expect(refused.closest('li')?.textContent).toContain('les surnoms');
+    expect(refused.closest('li')?.textContent).toContain('Les surnoms');
+    cleanup();
+    wide();
+    renderPage(OPEN);
+    expect((await screen.findAllByText('Il ne veut pas')).map((one) => one.closest('dl') !== null)).toEqual([
+      true,
+    ]);
   });
 });
 

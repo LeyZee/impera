@@ -9,9 +9,10 @@ import {
   type CreatorId,
   type JobPayload,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withTenant, type Database, type Transaction } from '@impera/db';
+import { and, eq, inArray, schema, sql, withTenant, type Database, type Transaction } from '@impera/db';
 
 import { needsCamSlot } from '../../domain/cam';
+import { stillHis } from '../../domain/payment';
 
 import { bookCam, ticketHour, type CamAgenda } from './agency-store';
 
@@ -193,6 +194,8 @@ export async function readDeposit(
   agenda: CamAgenda,
   payload: JobPayload<'custom_orders.deposit'>,
   now: Date,
+  /** « Paiement en retard », from her grid, out of reach of a tenant's path. */
+  latePaymentDays: number | null,
 ): Promise<DepositOutcome> {
   return withTenant(db, payload.creatorId, async (tx): Promise<DepositOutcome> => {
     const line = await lineOf(tx, payload);
@@ -223,9 +226,12 @@ export async function readDeposit(
     if (await heldForAge(tx, fan.id)) return 'age_hold';
 
     // Two tips of his at once wait for each other: the second sees the order already paid.
-    const open = await tx
+    // An order that closed because he had not paid is still his for as long as Charles typed.
+    const found = await tx
       .select({
         id: customOrders.id,
+        state: customOrders.state,
+        updatedAt: customOrders.updatedAt,
         format: customOrders.format,
         minutes: customOrders.minutes,
         depositMinor: customOrders.depositMinor,
@@ -237,10 +243,15 @@ export async function readDeposit(
         and(
           eq(customOrders.creatorId, payload.creatorId),
           eq(customOrders.fanId, fan.id),
-          eq(customOrders.state, 'creator_yes'),
+          inArray(customOrders.state, ['creator_yes', 'expired']),
         ),
       )
       .for('update');
+    const agreedTo = found.filter((order) => order.state === 'creator_yes');
+    const open =
+      agreedTo.length > 0
+        ? agreedTo
+        : found.filter((order) => stillHis(order.updatedAt, line.occurredAt, latePaymentDays));
     const [order] = open;
     if (order === undefined) return 'no_order';
     if (open.length > 1) return 'several_orders';
@@ -268,7 +279,7 @@ export async function readDeposit(
     await tx
       .update(customOrders)
       .set({ ...cam, state: 'deposit_paid', depositSaleId: payload.saleId, updatedAt: now })
-      .where(and(eq(customOrders.id, order.id), eq(customOrders.state, 'creator_yes')));
+      .where(and(eq(customOrders.id, order.id), eq(customOrders.state, order.state)));
     // The audit says the code moved it on a tip, never the amount (methods of the agency).
     await tx.insert(auditLog).values({
       id: newId(AuditEntryIdSchema),
@@ -278,7 +289,7 @@ export async function readDeposit(
       entityId: order.id,
       ip: null,
       details: {
-        from: 'creator_yes',
+        from: order.state,
         to: 'deposit_paid',
         by: 'tip',
         ...('camStartsAt' in cam && { cam: true }),
