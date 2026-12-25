@@ -101,6 +101,7 @@ function thingOf(line: TodoLine, onTick: (task: NonNullable<TodoLine['task']>) =
 }
 
 const GESTURES: Readonly<Record<TodoGo['to'], (go: TodoGo) => string>> = {
+  questions: () => 'Répondre',
   content: () => 'Déposer',
   script: () => 'Ouvrir le script',
   orders: (go) => (go.to === 'orders' && go.answer ? 'Répondre' : 'Ouvrir la commande'),
@@ -141,6 +142,12 @@ function Way({
   children: ReactNode;
 }): JSX.Element {
   switch (go.to) {
+    case 'questions':
+      return (
+        <Link to="/aujourdhui/questions" className={className}>
+          {children}
+        </Link>
+      );
     case 'script':
       return (
         <Link to="/contenu/script/$dropId" params={{ dropId: go.drop }} className={className}>
