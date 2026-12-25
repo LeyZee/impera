@@ -78,7 +78,7 @@ function useJustFed(share: number): boolean {
 /**
  * A ring of the brand: two tubes held in one circle, lit clockwise from the top, whose ends stay face to face. Full, the
  * tubes go out and the logo's laurel opens in their place. What it counts sits in its middle, in ink (`children`), and
- * `label` says it to a screen reader. Its size is the screen's, by `className`.
+ * `label` says it to a screen reader. Its size is the screen's, by `className`. Fed, it surges once and settles.
  *
  * `glow` keeps one light a screen: `always` for the one ring a screen is about, `full` for rings side by side (a halo
  * once full, and a moment on the one just fed), `never` where a curve already holds the light.
@@ -107,6 +107,7 @@ export function NeonRing({
       aria-label={label}
       data-full={full ? '' : undefined}
       data-glow={shines ? '' : undefined}
+      data-fed={fed && glow !== 'never' ? '' : undefined}
     >
       <svg viewBox={`0 0 ${String(RING_BOX)} ${String(RING_BOX)}`} aria-hidden="true">
         <g className="neon-ring__pair">

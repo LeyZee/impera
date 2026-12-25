@@ -125,11 +125,25 @@
   .neon-ring__pair :is(.neon__halo, .neon__tube, .neon__heart) {
     animation: neon-reach var(--nv-dur-data) var(--nv-ease-out) backwards;
   }
+  /* Just fed: the light swells once, the count with it, then both settle. */
+  .neon-ring[data-fed] .neon-ring__pair .neon__halo {
+    /* `neon-reach` stays named: dropped, it would play again when the surge ends, and the halo with it. */
+    animation:
+      neon-reach var(--nv-dur-data) var(--nv-ease-out) backwards,
+      neon-surge 1000ms var(--nv-ease-out);
+  }
+  .neon-ring[data-fed] .neon-ring__middle {
+    animation: neon-count 520ms var(--nv-ease-out);
+  }
+  /* The tubes close first, then hand the light over: the laurel is already opening while they go out. */
   .neon-ring__pair {
-    transition: opacity 800ms 250ms;
+    transition: opacity 700ms 520ms;
   }
   .neon-ring__laurel > g {
-    animation: neon-open 500ms calc(var(--_i) * 70ms + 650ms) var(--nv-ease-out) backwards;
+    animation: neon-open 420ms calc(var(--_i) * 65ms + 480ms) var(--nv-ease-out) backwards;
+  }
+  .neon-ring__laurel .neon__halo {
+    animation: neon-surge 1100ms calc(var(--_i) * 65ms + 480ms) var(--nv-ease-out);
   }
   /* A tube hesitates before it holds, once. */
   .neon-braid__link :is(.neon__halo, .neon__tube, .neon__heart) {
@@ -139,6 +153,16 @@
 @keyframes neon-reach {
   from {
     stroke-dasharray: 0 300;
+  }
+}
+@keyframes neon-surge {
+  30% {
+    opacity: calc(var(--_o) * var(--nv-tube-halo) * 2.4);
+  }
+}
+@keyframes neon-count {
+  35% {
+    transform: scale(1.12);
   }
 }
 @keyframes neon-open {

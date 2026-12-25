@@ -82,6 +82,20 @@ describe('NeonRing', () => {
     rerender(<NeonRing share={1} label="x" glow="never" />);
     expect(shines()).toBe(false);
   });
+
+  it('surges once when it is fed, and never beside a curve that holds the light', () => {
+    const { rerender } = render(<NeonRing share={0.2} label="x" glow="always" />);
+    const surges = (): boolean => screen.getByRole('img').hasAttribute('data-fed');
+    expect(surges()).toBe(false);
+    rerender(<NeonRing share={0.4} label="x" glow="always" />);
+    expect(surges()).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(surges()).toBe(false);
+    rerender(<NeonRing share={0.6} label="x" glow="never" />);
+    expect(surges()).toBe(false);
+  });
 });
 
 describe('StreakBraid', () => {

@@ -497,6 +497,8 @@
   .hp-progress .hp-progress__full {
     color: var(--nv-ink);
     font-weight: 600;
+    /* It comes with the laurel, and makes its room slowly: the list never jumps under her thumb. */
+    animation: hp-full 480ms 700ms var(--nv-ease-out) backwards;
   }
   .hp-progress__more .nv-icon {
     transition: transform var(--nv-dur-base) var(--nv-ease-out);
@@ -1233,6 +1235,16 @@
     transform: translateX(var(--hp-way, 0));
   }
 }
+@keyframes hp-full {
+  from {
+    max-height: 0;
+    margin-top: calc(-1 * var(--nv-space-2));
+    opacity: 0;
+  }
+  to {
+    max-height: 2em;
+  }
+}
 @keyframes hp-word {
   from {
     opacity: 0;
@@ -1242,6 +1254,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-app='creator'] .tm-dialog,
   .hp-word,
+  .hp-progress .hp-progress__full,
   .hp-bars__plot > i {
     animation: none;
   }
