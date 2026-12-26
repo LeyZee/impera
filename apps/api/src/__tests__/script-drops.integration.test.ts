@@ -589,6 +589,10 @@ describe('/v1/creator-space/content/script-drops', () => {
     STORED.set(`creators/${nora}/chambre:A:0.jpg`, encoder.encode('serie-A'));
     STORED.set(`creators/${nora}/chambre:B:0.jpg`, encoder.encode('serie-B'));
 
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now() - interval '11 minutes'` });
+    const stale = await call('GET', url, 'owner');
+    expect([stale.statusCode, codeOf(stale.body).code]).toEqual([403, 'reauthentication_forbidden']);
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now()` });
     const exported = await call('GET', url, 'owner');
     expect(exported.statusCode, exported.body).toBe(200);
     expect(exported.headers['content-type']).toBe('application/zip');

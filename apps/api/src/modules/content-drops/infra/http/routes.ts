@@ -111,11 +111,14 @@ export function createContentDropRoutes(
   scripts: ScriptDropDeps,
   review: DescriptionReview,
   requireRole: RequireRole,
+  recentLogin: preValidationAsyncHookHandler,
   clock: () => Date = () => new Date(),
 ): FastifyPluginAsyncZod {
   return (app) => {
     const creatorOnly = { preValidation: requireRole('creator') };
     const team = { preValidation: requireRole('owner', 'operator') };
+    // All her media of a drop at once: the password and the code again (ADR 0046 § 3, Charles 26/12).
+    const teamConfirmed = { preValidation: [requireRole('owner', 'operator'), recentLogin] };
 
     app.get(
       '/creator-space/content',
@@ -389,7 +392,7 @@ export function createContentDropRoutes(
     // A sent script's folder as a ZIP (SC-03 c): streamed as it is zipped, her media in it, never kept by a cache.
     app.get(
       '/creators/:creatorId/drops/:id/script-export',
-      { ...team, schema: { params: CreatorDropParamsSchema } },
+      { ...teamConfirmed, schema: { params: CreatorDropParamsSchema } },
       async (request, reply) => {
         const archive = await exportScript(
           { agency, versions: scripts.versions, storage },
@@ -418,7 +421,7 @@ export function createContentDropRoutes(
     // Any other drop of hers as a ZIP (recette créatrice 1): her media in her order and the sheet, streamed as zipped.
     app.get(
       '/creators/:creatorId/drops/:id/export',
-      { ...team, schema: { params: CreatorDropParamsSchema } },
+      { ...teamConfirmed, schema: { params: CreatorDropParamsSchema } },
       async (request, reply) => {
         const archive = await exportDrop(
           { agency, storage },

@@ -797,7 +797,14 @@ describe('/v1/…/drops/:id/files/:fileId: her bytes to the media storage', () =
     const today = hers.filter(
       (drop) => new Intl.DateTimeFormat('en-CA', { timeZone: PARIS }).format(drop.createdAt) === day,
     ).length;
-    const archive = await call('GET', `/v1/creators/${nora}/drops/${one.dropId}/export`, 'manager');
+    // All her media at once: the password and the code again (Charles, 26/12).
+    const url = `/v1/creators/${nora}/drops/${one.dropId}/export`;
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now() - interval '11 minutes'` });
+    const stale = await call('GET', url, 'manager');
+    expect(stale.statusCode).toBe(403);
+    expect(stale.json()).toMatchObject({ error: { code: 'reauthentication_forbidden' } });
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now()` });
+    const archive = await call('GET', url, 'manager');
     expect(archive.statusCode, archive.body).toBe(200);
     expect(String(archive.headers['content-disposition'])).toBe(
       `attachment; filename="feed-seance-${day}-${String(today)}.zip"`,
