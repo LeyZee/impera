@@ -13,7 +13,7 @@ export type KeySendCheck = (
 ) => Promise<VerifyResult | null>;
 
 /**
- * A send whose answer was lost, looked for with the agency key once the session is dead too (ADR 0215 § 2): the
+ * A send whose answer was lost, looked for with the agency key once the session is dead too (ADR 0213 § 2): the
  * session can no longer say whether the fan has it, and a message taken for unsent is written to him twice. Only on
  * an account whose ids were proved the same both ways: an id of another kind, recorded, would double the message.
  */

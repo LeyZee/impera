@@ -1,6 +1,6 @@
-# 0215. La clé d'agence : ce qu'elle encaisse seule, et comment elle enverra
+# 0213. La clé d'agence : ce qu'elle encaisse seule, et comment elle enverra
 
-Statut : §§ 1 à 6 accepted (demande de Charles, 26/12/2026 : « que le système soit vraiment fluide, robuste et fiable ») ; §§ 7 à 9 proposed, à relire quand Reveal aura donné sa documentation (numéro provisoire, à confirmer à la fusion)
+Statut : §§ 1 à 6 accepted (demande de Charles, 26/12/2026 : « que le système soit vraiment fluide, robuste et fiable ») ; §§ 7 à 9 proposed, à relire quand Reveal aura donné sa documentation
 Date : 2026-12-26
 Précise : l'ADR 0050 (§§ 1, 4, 7 et l'avenant du 24/12 au soir) et l'ADR 0008 (l'envoi).
 
