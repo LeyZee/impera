@@ -37,7 +37,7 @@
 
 Sur **Reveal.me**, des fans s'abonnent à une créatrice, lui écrivent et achètent ses contenus. Chacun attend une réponse personnelle, rapide, qui se souvient de lui. Une agence tient ce rythme avec des chatteurs, des plannings, des scripts et une paie à la commission, d'habitude répartis entre dix outils.
 
-Impera les réunit autour d'une règle : **l'outil prépare, un humain garde la main.** Une aide à la rédaction, Lyah, propose des brouillons ; la personne les relit avant d'envoyer.
+Impera les réunit autour d'une règle : **l'outil prépare, un humain garde la main.** Une aide à la rédaction, [Lyah](docs/architecture/lyah.md), propose des brouillons. Elle ne tourne pas encore sur les vraies conversations.
 
 | Rôle | Ce qu'il fait dans Impera, et son menu |
 |---|---|
@@ -220,9 +220,9 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 
 | Écran | À quoi il sert |
 |---|---|
-| **Modèles et budget** | Les clés des services branchés, chiffrées et jamais réaffichées, et le plafond du jour |
+| **Modèles et budget** | Les clés des modèles de langage, chiffrées et jamais réaffichées, et leur plafond de dépense par jour |
 | **Plateformes, Bots Telegram** | Les comptes branchés et leur état. La clé Reveal reprend seule après une coupure ([ADR 0213](docs/adr/0213-what-the-agency-key-must-withstand-before-it-sends.md)) |
-| **Assistants connectés** | Un outil externe qui lit les chiffres (serveur MCP), révocable à tout moment |
+| **Assistants connectés** | Un outil externe qui lit les chiffres (serveur MCP), révocable à tout moment. Le laisser agir demande un interrupteur, éteint par défaut |
 | **Qui prévenir** | Qui reçoit quelle alerte |
 | **Règles de paie, Facturation** | Les taux et les mentions, saisis par l'agence |
 | **Sauvegardes** | L'export quotidien chiffré, et une alerte s'il manque |
