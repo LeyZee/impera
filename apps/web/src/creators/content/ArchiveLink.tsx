@@ -30,7 +30,7 @@ export function ArchiveLink({ href, isAgain }: { href: string; isAgain: boolean 
       {prompt === null ? null : (
         <Dialog
           title="Télécharger ses médias"
-          lead="Confirme ton mot de passe et ton code : l’archive contient tous les médias du dépôt."
+          lead="Confirme ton mot de passe et ton code : l’archive contient ses originaux."
           busy={busy}
           onClose={confirm.cancel}
         >
