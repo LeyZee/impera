@@ -39,6 +39,8 @@ import type {
   PaySaleDecision,
   PaySaleSignal,
   SaleGiftCounts,
+  SaleProof,
+  SaleProofQuery,
   SalesToGive,
   Penalty,
   PenaltyId,
@@ -160,6 +162,8 @@ export interface PayrollSaleDecisionStore {
   salesToGive(userId: UserId, period: PayPeriod, day: string): Promise<SalesToGive>;
   /** How many sales each validator gave in the month of `period` (ADR 0101 § 17): the owner only. */
   saleGifts(userId: UserId, period: PayPeriod): Promise<SaleGiftCounts>;
+  /** What the conversation says of a sale the validator may decide on (ADR 0101 §§ 31 to 35): facts, never a verdict. */
+  saleProof(userId: UserId, period: PayPeriod, sale: SaleProofQuery): Promise<SaleProof>;
   decide(actor: Actor, body: CreatePaySaleDecisionBody): Promise<Recorded<PaySaleDecision>>;
 }
 

@@ -74,6 +74,16 @@ Reveal attribue maintenant une vente de Mass DM au membre qui a créé la campag
 
 *(Avenant du 25/12/2026 : le § 29 vaut partout où Impera nomme un vendeur, pas seulement en paie : « Qui a vendu » du Dashboard, les écrans de Lyah, le récapitulatif du soir et l'alerte de vente disent « sans chatteur ». La vérification avec Reveal compare toujours les chiffres bruts, et les décisions du valideur restent dans la paie.)*
 
+## Amendement du 26/12/2026 : d'où vient une vente (« ok maquette » du 26/12)
+
+Pour trancher un signalement, le valideur ouvrait Reveal et relisait la conversation. Charles a validé le 26/12/2026 la fenêtre qui lui donne les faits, à côté de « Donner à … ».
+
+31. **« D'où elle vient » montre des faits, jamais un verdict** : qui a écrit au fan dans les 24 heures avant l'achat, le message payant envoyé au même prix avant l'achat, l'achat, et qui était en poste. Elle s'ouvre depuis une vente de « Ventes en attente » ou de « Donner une vente ». Rien n'est décidé, compté ni enregistré par elle : les gestes restent ceux des règles 1 à 30.
+32. **Un nom n'est donné que s'il est sûr.** L'auteur d'un message vient des liens de noms du propriétaire (0170 § 7), que lui seul lit : un manager lit « Quelqu'un de l'équipe ». Pour un PPV dont un seul message porte le prix, un auteur inconnu est celui que Reveal donne à la vente (règle 23). Entre plusieurs messages au même prix, le dernier est montré, avec leur nombre, sans nom deviné. L'auteur d'un Mass DM n'est jamais dit.
+33. **Ce qui manque est dit** : message introuvable, conversation que Impera n'a pas lue. La recherche du message s'arrête à 31 jours. Ces bornes sont celles d'une lecture, pas des règles de paie (la règle 26 garde ses réglages).
+34. **Un manager ne lit un fan que chez une créatrice de sa liste** (`user.creator_ids`). Ailleurs, la fenêtre dit qu'elle lui est fermée. Un chatteur n'y a pas accès, et rien ne change chez lui (règle 18). Aucun texte de message ne sort de la conversation.
+35. **Le rapprochement est au prix, comme la règle 23.** Si l'export de Reveal remplit un jour le numéro de la vente sur le message (`saleId`, vide dans l'échantillon du 24/12), il le remplacera ici.
+
 ## Conséquences
 
 - Positives : la règle de Charles est entière dans la paie ; un manager n'a plus besoin d'une prime à la main, et une vente donnée suit paliers et remboursements.

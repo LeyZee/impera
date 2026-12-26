@@ -12,6 +12,7 @@ import { useQueries } from '@tanstack/react-query';
 import { Fragment, useId, useState, type JSX } from 'react';
 
 import { GiveDialog } from './GiveDialog';
+import { SaleProofDialog } from './SaleProofDialog';
 import type { PayNames } from './data';
 import { Unreachable } from './parts';
 
@@ -175,7 +176,7 @@ export function SaleCards({
   const uid = useId();
   const [asked, setAsked] = useState<{
     readonly sale: HeldSale;
-    readonly outcome: SaleDecisionOutcome;
+    readonly outcome: SaleDecisionOutcome | 'proof';
   } | null>(null);
   // The open sheet reads its sale in the list as it is now: after a refusal « la vente a bougé » the list is read
   // again, and the sheet shows the fresh sale and its recipients; one gone from the list stays as it was opened.
@@ -237,6 +238,19 @@ export function SaleCards({
                 <p className="py-held__own">{ownLineText(sale)}</p>
               ) : shown.length === 0 ? null : (
                 <div className="py-held__acts">
+                  {/* A refund older than the register names a sale nobody read: there is nothing to tell. */}
+                  {sale.saleOccurredAt === null ? null : (
+                    <button
+                      type="button"
+                      aria-describedby={`${about('who')} ${about('when')} ${about('amount')}`}
+                      className="nv-btn nv-btn--soft nv-btn--sm"
+                      onClick={() => {
+                        setAsked({ sale, outcome: 'proof' });
+                      }}
+                    >
+                      D’où elle vient
+                    </button>
+                  )}
                   {shown.map((outcome, place) => (
                     <Fragment key={outcome}>
                       {/* On a phone, taking a decision back goes on its own line, under the other gestures. */}
@@ -266,7 +280,26 @@ export function SaleCards({
           );
         })}
       </ul>
-      {asked === null || opened === null ? null : asked.outcome === 'give' ? (
+      {asked === null || opened === null ? null : asked.outcome === 'proof' ? (
+        <SaleProofDialog
+          key={`${saleKey(asked.sale)}:proof`}
+          period={period}
+          sale={opened}
+          member={saleMemberOf(opened, names, me)}
+          names={names}
+          zone={zone}
+          onGive={
+            opened.outcomes.includes('give') && opened.recipients.length > 0
+              ? () => {
+                  setAsked({ sale: opened, outcome: 'give' });
+                }
+              : null
+          }
+          onClose={() => {
+            setAsked(null);
+          }}
+        />
+      ) : asked.outcome === 'give' ? (
         <GiveDialog
           key={`${saleKey(asked.sale)}:give`}
           period={period}

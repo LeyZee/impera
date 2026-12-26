@@ -9,6 +9,7 @@ import {
   HeldSalesSchema,
   MyFiguresSchema,
   SaleGiftCountsSchema,
+  SaleProofSchema,
   SalesToGiveSchema,
   MySalesSchema,
   PayAdjustmentSchema,
@@ -43,9 +44,11 @@ import {
   type CreatePaySaleSignalBody,
   type CreatePenaltyBody,
   type ExchangeRates,
+  type HeldSale,
   type HeldSales,
   type MyFigures,
   type SaleGiftCounts,
+  type SaleProof,
   type SalesToGive,
   type MySales,
   type PayAdjustment,
@@ -180,6 +183,24 @@ export function useSalesToGive(
           ),
     enabled: enabled && period !== null && day !== null,
     refetchInterval: 60_000,
+    retry: READ_RETRY,
+    retryDelay: READ_RETRY_DELAY_MS,
+  });
+}
+
+/** What the conversation says of a sale (ADR 0101 §§ 31 to 35), read when its sheet opens and never on its own again. */
+export function useSaleProof(
+  period: PayPeriod,
+  sale: Pick<HeldSale, 'platform' | 'platformSaleId'>,
+): UseQueryResult<SaleProof> {
+  const { platform, platformSaleId } = sale;
+  return useQuery({
+    queryKey: [...PAYROLL_KEY, 'sale-proof', period, platform, platformSaleId],
+    queryFn: () =>
+      read(
+        `/v1/payroll/periods/${period}/sale-proof?${new URLSearchParams({ platform, platformSaleId }).toString()}`,
+        (body) => SaleProofSchema.parse(body),
+      ),
     retry: READ_RETRY,
     retryDelay: READ_RETRY_DELAY_MS,
   });

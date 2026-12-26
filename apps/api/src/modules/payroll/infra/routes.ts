@@ -23,6 +23,8 @@ import {
   HeldSalesSchema,
   MyFiguresSchema,
   SaleGiftCountsSchema,
+  SaleProofQuerySchema,
+  SaleProofSchema,
   SalesToGiveQuerySchema,
   SalesToGiveSchema,
   MySalesQuerySchema,
@@ -169,6 +171,20 @@ export function createPayrollRoutes(
         schema: { params: PeriodParamsSchema, response: { 200: SaleGiftCountsSchema } },
       },
       (request) => decisions.saleGifts(userOf(request), request.params.period),
+    );
+
+    // ADR 0101 §§ 31 to 35: what the conversation says of a sale, read when the validator opens it, kept nowhere.
+    app.get(
+      '/payroll/periods/:period/sale-proof',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          params: PeriodParamsSchema,
+          querystring: SaleProofQuerySchema,
+          response: { 200: SaleProofSchema },
+        },
+      },
+      (request) => decisions.saleProof(userOf(request), request.params.period, request.query),
     );
 
     app.post(

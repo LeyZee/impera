@@ -126,6 +126,7 @@ export * from './script-texts';
 export * from './to-talk';
 export * from './setup';
 export * from './sale-claims';
+export * from './sale-proof';
 export * from './chatter-benchmarks';
 export * from './chatter-review';
 export * from './chatter-work';

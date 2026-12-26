@@ -402,6 +402,18 @@ export function recipientPartOf(netMinor: number, recipientShareBp: number): num
   return netMinor < 0 && magnitude > 0 ? -magnitude : magnitude;
 }
 
+/** The members with a shift on the account that covers `at`, access margin included, in one order. */
+export function membersOnShiftAt(
+  sales: SalesSnapshot,
+  platformAccountId: PlatformAccountId,
+  at: Date,
+): TeamMemberId[] {
+  const covering = sales.shifts.filter((shift) =>
+    covers(shift, sales.accessMarginMinutes, platformAccountId, at),
+  );
+  return [...new Set(covering.map((shift) => shift.memberId))].sort();
+}
+
 /**
  * The members `give` may name on `line`'s sale (ADR 0101 § 2): those with a shift on its account that covers its
  * instant, access margin included, other than its author; in one order. A give is on a sale's own line, of a member or
@@ -412,13 +424,8 @@ export function recipientsOf(line: SaleForPay, sales: SalesSnapshot): TeamMember
   const { author } = line;
   if (line.event !== 'sale' || line.saleOccurredAt === null) return [];
   if (author.kind !== 'member' && author.kind !== 'agent') return [];
-  const at = line.saleOccurredAt;
-  const members = new Set<TeamMemberId>();
-  for (const shift of sales.shifts) {
-    if (covers(shift, sales.accessMarginMinutes, line.platformAccountId, at)) members.add(shift.memberId);
-  }
-  if (author.kind === 'member') members.delete(author.memberId);
-  return [...members].sort();
+  const onShift = membersOnShiftAt(sales, line.platformAccountId, line.saleOccurredAt);
+  return author.kind === 'member' ? onShift.filter((member) => member !== author.memberId) : onShift;
 }
 
 /**

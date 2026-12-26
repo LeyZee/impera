@@ -71,6 +71,8 @@ let reports: unknown[];
 let held: Record<string, HeldSale[] | 'down'>;
 /** The sales a validator may give, by period and day (ADR 0101): `'<period> <day>'`. */
 let toGive: Record<string, HeldSale[]>;
+/** What the conversation says of the sale opened (ADR 0101 §§ 31 to 35); `null` refuses it. */
+let proof: unknown;
 /** The owner's count of the gives of the month (ADR 0101 § 17). */
 let giftCounts: { decidedBy: string; given: number; shared: number }[];
 /** The paths read, in order: what the screen asked for. */
@@ -114,6 +116,8 @@ function serve(): void {
       const gifting = /^\/v1\/payroll\/periods\/([^/]+)\/sale-gifts$/u.exec(url.pathname)?.[1];
       if (gifting !== undefined)
         return json({ period: gifting, monthStart: `${gifting.slice(0, 7)}-01`, counts: giftCounts });
+      if (url.pathname.endsWith('/sale-proof'))
+        return proof === null ? json(refusal('pay_sale_not_found'), 404) : json(proof);
       const holding = /^\/v1\/payroll\/periods\/([^/]+)\/held-sales$/u.exec(url.pathname)?.[1];
       if (holding !== undefined) {
         const sales = held[holding] ?? [];
@@ -314,6 +318,7 @@ beforeEach(() => {
   held = {};
   toGive = {};
   giftCounts = [];
+  proof = null;
   reads.length = 0;
   rules = PAY_RULES;
   periods = {
@@ -1833,7 +1838,7 @@ describe('Paie › Quinzaine › Ventes en attente (CRM-03 lot b4b)', () => {
       'Signalée par Théo : ce n’est pas sa vente. « Vendue pendant le shift de Lou »',
     );
     expect(within(signalled).getByText('Signalée').className).toContain('rp-chip--warn');
-    expect(within(signalled).getAllByRole('button').map(text)).toEqual(['Écarter']);
+    expect(within(signalled).getAllByRole('button').map(text)).toEqual(['D’où elle vient', 'Écarter']);
   });
 
   it('leaves a sale of the reader’s own chatter to another member', async () => {
@@ -1961,11 +1966,53 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     expect(text(list)).toContain(`Pourquoi : « ${NOTE} »`);
   });
 
+  it('opens where a sale comes from, reads it then only, and goes from there to « Donner à… »', async () => {
+    held[OCT2] = [heldSaleOf({ outcomes: ['count', 'exclude', 'give'], recipients: [BASILE.id] })];
+    proof = {
+      platform: 'reveal',
+      platformSaleId: 'vente-1',
+      saleType: 'ppv',
+      paidAt: '2026-10-20T20:47:00.000Z',
+      missing: null,
+      conversation: { id: payId(700), creatorId: payId(701), fanName: 'Fan inventé' },
+      talks: [
+        {
+          by: { kind: 'member', memberId: BASILE.id },
+          messages: 12,
+          from: '2026-10-20T19:10:00.000Z',
+          to: '2026-10-20T20:28:00.000Z',
+        },
+      ],
+      send: null,
+      onShift: [BASILE.id],
+    };
+    renderPage(OWNER, `/paie/quinzaine?quinzaine=${OCT2}`);
+    const panel = await panelNamed('Ventes en attente');
+    expect(reads.some((one) => one.includes('sale-proof'))).toBe(false);
+    fireEvent.click(within(panel).getByRole('button', { name: 'D’où elle vient' }));
+    const dialog = await screen.findByRole('dialog', { name: /D’où vient cette vente/u });
+    expect(await within(dialog).findByText('Basile lui parle')).toBeTruthy();
+    expect(text(dialog)).toContain('Message introuvable');
+    expect(text(dialog)).toContain('Fan inventé paie');
+    expect(text(dialog)).toContain('Dans la paieAttend ta décision');
+    expect(reads).toContain(`/v1/payroll/periods/${OCT2}/sale-proof?platform=reveal&platformSaleId=vente-1`);
+    expect(within(dialog).getByRole('link', { name: 'Voir la conversation' }).getAttribute('href')).toContain(
+      payId(700),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Donner à…' }));
+    expect(await screen.findByRole('dialog', { name: /Donner cette vente/u })).toBeTruthy();
+    expect(writes).toEqual([]);
+  });
+
   it('hides « Donner à… » while nobody may receive the sale', async () => {
     held[OCT2] = [heldSaleOf({ outcomes: ['count', 'exclude', 'give'], recipients: [] })];
     renderPage(OWNER, `/paie/quinzaine?quinzaine=${OCT2}`);
     const list = await panelNamed('Ventes en attente');
-    expect(within(list).getAllByRole('button').map(text)).toEqual(['Compter pour Théo', 'Écarter']);
+    expect(within(list).getAllByRole('button').map(text)).toEqual([
+      'D’où elle vient',
+      'Compter pour Théo',
+      'Écarter',
+    ]);
   });
 
   it('shows in the open sheet the sale read again after a refusal, its recipients as they are now', async () => {

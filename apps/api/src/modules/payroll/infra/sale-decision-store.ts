@@ -1,5 +1,6 @@
 import {
   calendarDayAt,
+  CreatorIdSchema,
   HeldSalesSchema,
   nextPayPeriod,
   payPeriodLastDay,
@@ -9,6 +10,7 @@ import {
   SALE_WHOLE_BP,
   SaleEventSchema,
   SaleGiftCountsSchema,
+  SaleProofSchema,
   SaleSignalKindSchema,
   SalesToGiveSchema,
   TeamMemberIdSchema,
@@ -45,6 +47,7 @@ import {
 import type { PayrollSaleDecisionStore } from '../domain/ports';
 import type { MemberForPay } from '../domain/recalculation';
 import { ownerSettlesSale } from '../domain/sale-owner-threshold';
+import { saleProofOf, type SaleTrail, type UntoldTrail } from '../domain/sale-proof';
 import {
   saleKeyOf,
   salesToDecide,
@@ -315,6 +318,15 @@ async function decidingOf(tx: Transaction, reads: PayInputReads, period: PayPeri
   return { ...read, signals, leftOn, own, barred };
 }
 
+/** Whether a manager follows this creator (`user.creator_ids`): only then does he read her fans. */
+async function followsCreator(tx: Transaction, userId: string, creatorId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ creatorIds: schema.user.creatorIds })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  return row?.creatorIds.includes(creatorId) ?? false;
+}
+
 const GiftRowSchema = z.object({
   outcome: z.string(),
   shareBp: z.number().int().nullable(),
@@ -397,6 +409,56 @@ export function createDrizzleSaleDecisionStore(db: Database, reads: PayInputRead
             .map(([decidedBy, count]) => ({ decidedBy, ...count }))
             .sort((a, b) => b.given - a.given || a.decidedBy.localeCompare(b.decidedBy)),
         });
+      }),
+
+    saleProof: (userId, period, sale) =>
+      withMember(db, userId, async (tx, scope) => {
+        if (scope === 'self') throw new PayrollForbidden();
+        const { sales, place, creatorOfAccount, creatorIds, timeZone } = await periodSalesOf(
+          tx,
+          reads,
+          period,
+        );
+        const line = saleToDecide(sales, place, sale)?.line;
+        // A refund older than the register names a sale nobody read: there is nothing to tell.
+        if (line === undefined || line.saleOccurredAt === null) throw new PaySaleNotFound();
+        const creatorId = CreatorIdSchema.parse(creatorOfAccount.get(line.platformAccountId));
+        await enterCreator(tx, creatorId, creatorIds);
+        const told = async (): Promise<SaleTrail | UntoldTrail> => {
+          if (scope !== 'owner' && !(await followsCreator(tx, userId, creatorId))) return 'out_of_reach';
+          const [read] = await reads.sales.linesOfSales(tx, {
+            platformAccountIds: [line.platformAccountId],
+            sales: [sale],
+            timeZone,
+          });
+          if (read === undefined || read.platformFanId === null) return 'no_conversation';
+          const price = read.saleGrossInclVatMinor;
+          const carried = line.saleType === 'ppv' || line.saleType === 'mass_dm';
+          const trail = await reads.sales.saleTrail(tx, {
+            platformAccountId: line.platformAccountId,
+            platformFanId: read.platformFanId,
+            paidAt: line.saleOccurredAt ?? line.occurredAt,
+            price: carried && price !== null ? { minor: price, currency: line.currency } : null,
+          });
+          return trail ?? 'no_conversation';
+        };
+        const trail = await told();
+        const labels =
+          typeof trail === 'string'
+            ? []
+            : [...trail.talks, ...(trail.send === null ? [] : [trail.send])].flatMap((one) =>
+                one.senderLabel === null ? [] : [one.senderLabel],
+              );
+        return SaleProofSchema.parse(
+          saleProofOf({
+            line,
+            paidAt: line.saleOccurredAt,
+            creatorId,
+            trail,
+            writers: await reads.sales.writersOf(tx, line.platform, [...new Set(labels)]),
+            sales,
+          }),
+        );
       }),
 
     decide: (actor, body) =>

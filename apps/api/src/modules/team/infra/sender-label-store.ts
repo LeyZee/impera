@@ -2,11 +2,24 @@ import {
   PlatformSchema,
   SenderLabelLinkIdSchema,
   TeamMemberIdSchema,
+  type Platform,
   type SenderLabelTarget,
+  type TeamMemberId,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withMember, withTenantMember, type Database } from '@impera/db';
+import {
+  and,
+  eq,
+  inArray,
+  schema,
+  sql,
+  withMember,
+  withTenantMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 
 import type { SenderLabelStore, StoredLabelLink } from '../application/sender-labels';
+import { attributionOf } from '../domain/message-sender';
 
 const { messages, platformAccounts, senderLabelLinks, teamMembers } = schema;
 
@@ -20,6 +33,34 @@ export function targetOf(row: {
 }): SenderLabelTarget {
   if (row.kind === 'agent' || row.kind === 'none') return { kind: row.kind };
   return { kind: 'member', memberId: TeamMemberIdSchema.parse(row.memberId) };
+}
+
+/** Whom a name is, as pay's proof of a sale says it (ADR 0101 § 32). */
+type NamedWriter = { readonly kind: 'member'; readonly memberId: TeamMemberId } | { readonly kind: 'agent' };
+
+/**
+ * Whom the owner's links give each of these names to, in pay's own transaction (`withMember`): exactly one link names
+ * it, or it is left out (ADR 0170 § 7). The policies give the links to the owner alone: any other reader gets none.
+ */
+export async function writersForPay(
+  tx: Transaction,
+  platform: Platform,
+  senderLabels: readonly string[],
+): Promise<Map<string, NamedWriter>> {
+  const writers = new Map<string, NamedWriter>();
+  if (senderLabels.length === 0) return writers;
+  const rows = await tx
+    .select()
+    .from(senderLabelLinks)
+    .where(
+      and(eq(senderLabelLinks.platform, platform), inArray(senderLabelLinks.senderLabel, [...senderLabels])),
+    );
+  for (const label of senderLabels) {
+    const named = attributionOf(rows.filter((row) => row.senderLabel === label).map(targetOf));
+    if (named.kind === 'agent') writers.set(label, { kind: 'agent' });
+    if (named.kind === 'chatter') writers.set(label, { kind: 'member', memberId: named.memberId });
+  }
+  return writers;
 }
 
 /**
