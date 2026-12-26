@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { BlurhashSchema } from './connector';
-import { CreatorIdSchema } from './ids';
+import { ConversationIdSchema, CreatorIdSchema, FanIdSchema } from './ids';
 import { CalendarDaySchema } from './team-members';
 
 /**
@@ -322,3 +322,56 @@ export const WelcomeMediaSchema = z.strictObject({
   ),
 });
 export type WelcomeMedia = z.infer<typeof WelcomeMediaSchema>;
+
+/** A subscriber of now who never wrote nor tapped an opener, his welcome over (« Jamais écrit », ADR 0214). */
+export const SilentFanSchema = z.strictObject({
+  fanId: FanIdSchema,
+  conversationId: ConversationIdSchema,
+  creatorId: CreatorIdSchema,
+  displayName: z.string(),
+  subscribedAt: z.iso.datetime(),
+  /** The last time somebody wrote to him; an automatic message or a Mass DM is nobody's. `null`, never. */
+  contactedAt: z.iso.datetime().nullable(),
+  /** Who said he takes care of him, and is still at it. */
+  heldBy: z
+    .strictObject({ you: z.boolean(), name: z.string().nullable(), since: z.iso.datetime() })
+    .nullable(),
+});
+export type SilentFan = z.infer<typeof SilentFanSchema>;
+
+/** Arrived in the last seven days; before; already written to, without an answer. */
+export const SilentGroupSchema = z.enum(['recent', 'older', 'contacted']);
+export type SilentGroup = z.infer<typeof SilentGroupSchema>;
+
+export const SILENT_GROUP_PAGE = 20;
+const SILENT_GROUP_MAX = 1000;
+const shown = z.coerce.number().int().min(0).max(SILENT_GROUP_MAX).default(SILENT_GROUP_PAGE);
+
+/** `GET /v1/fans/silent`: how many lines of each group; without `creatorId`, every creator the reader follows. */
+export const SilentFansQuerySchema = z.strictObject({
+  creatorId: CreatorIdSchema.optional(),
+  q: z.string().trim().max(100).optional(),
+  recent: shown,
+  older: shown,
+  contacted: shown,
+});
+export type SilentFansQuery = z.infer<typeof SilentFansQuerySchema>;
+
+export const SilentFansSchema = z.strictObject({
+  creators: z.array(
+    z.strictObject({
+      creatorId: CreatorIdSchema,
+      /** `never`, her subscribers were never read; `stale`, not since hours: neither gives a number. */
+      read: z.enum(['ok', 'never', 'stale']),
+      /** Subscribers whose conversation Impera has not read, or not from its start: nothing is said of them. */
+      unknown: count,
+    }),
+  ),
+  /** Every group in full, whatever the lines asked. */
+  counts: z.strictObject({ recent: count, older: count, contacted: count }),
+  /** The latest subscriber first in each. */
+  recent: z.array(SilentFanSchema),
+  older: z.array(SilentFanSchema),
+  contacted: z.array(SilentFanSchema),
+});
+export type SilentFans = z.infer<typeof SilentFansSchema>;

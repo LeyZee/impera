@@ -64,7 +64,7 @@ const MODULE_DEPENDENCIES = {
   // Charles, 21/11: her absences and what she no longer does, told by her; reads her day with the scheduling helpers.
   'creator-limits': ['scheduling'],
   // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
-  'fan-arrival': ['scheduling'],
+  'fan-arrival': ['scheduling', 'fans'],
   'creator-messages': [],
   // ADR 0210: her team asks her at the moments of her day, read with the scheduling helpers (`scheduling/pure.ts`).
   'creator-questions': ['scheduling'],

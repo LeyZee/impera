@@ -435,6 +435,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     seniority: fans.module,
     // The team's note about each fan on the platform, copied beside him (ADR 0018, avenant du 25/12/2026).
     fanNotes: fans.module,
+    // Who is subscribed to her now, kept to know who never wrote (ADR 0214).
+    subscribers: fanArrival.module.subscribers,
     // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
     welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
@@ -1082,6 +1084,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...redirectLinks.routes,
       ...creatorLimits.routes,
       ...fanArrival.routes,
+      fanArrival.module.silentRoutes(persona.allCreatorIds),
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,

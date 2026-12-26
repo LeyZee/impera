@@ -24,7 +24,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { closedToCreator, createdAt, enumCheck, enumText, timestampTz } from './columns';
+import { closedToCreator, createdAt, enumCheck, enumText, tenantPolicy, timestampTz } from './columns';
 import { creators, platformAccounts } from './tenancy';
 
 /*
@@ -213,6 +213,59 @@ export const welcomeWrites = pgTable(
       using: sql`${agencyOf(t.creatorId)} and ${t.outcome} is null`,
       withCheck: agencyOf(t.creatorId),
     }),
+    closedToCreator(),
+  ],
+);
+
+/**
+ * Who is subscribed to her at the platform (ADR 0214), read each hour with the agency's key: he is subscribed now when
+ * `read_at` is his account's last whole reading (`subscriber_reads`). Nobody is taken out: a reading he is not in leaves
+ * his row behind.
+ */
+export const platformSubscribers = pgTable(
+  'platform_subscribers',
+  {
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    platformFanId: text('platform_fan_id').notNull(),
+    subscribedAt: timestampTz('subscribed_at').notNull(),
+    readAt: timestampTz('read_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.platformAccountId, t.platformFanId] }),
+    foreignKey({
+      name: 'platform_subscribers_account_creator_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    index('platform_subscribers_creator_idx').on(t.creatorId, t.subscribedAt),
+    tenantPolicy(t.creatorId),
+    closedToCreator(),
+  ],
+);
+
+/** The readings of each account's subscribers: the last one that went to its end, and the last one tried. */
+export const subscriberReads = pgTable(
+  'subscriber_reads',
+  {
+    platformAccountId: uuid('platform_account_id').primaryKey(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    /** Null, never read whole. */
+    readAt: timestampTz('read_at'),
+    triedAt: timestampTz('tried_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'subscriber_reads_account_creator_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    index('subscriber_reads_creator_idx').on(t.creatorId),
+    tenantPolicy(t.creatorId),
     closedToCreator(),
   ],
 );

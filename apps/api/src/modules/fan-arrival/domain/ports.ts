@@ -1,6 +1,7 @@
 import type { CreatorId, NewArrivalTextBody } from '@impera/contracts';
 
 import type { Arrival } from './rate';
+import type { Subscriber } from './silent';
 import type { TextVersion } from './trial';
 import type { ReadStep, VaultFacts, VaultMediaFacts, VersionToAdd, WelcomeWrite } from './welcome';
 
@@ -117,3 +118,25 @@ export type WelcomeAtOf = (accountId: string) => Promise<
       };
     }
 >;
+
+/** Her subscribers as last read whole, for one reader. */
+export interface SubscriberFacts {
+  readonly read: 'ok' | 'never' | 'stale';
+  readonly subscribers: readonly Subscriber[];
+}
+
+export interface SubscriberStore {
+  /** The whole list read at the platform at `at`; whoever is not in it is no longer subscribed. */
+  keep(
+    account: { readonly id: string; readonly creatorId: string },
+    subscribers: readonly { readonly platformFanId: string; readonly subscribedAt: Date }[],
+    at: Date,
+  ): Promise<void>;
+  missed(account: { readonly id: string; readonly creatorId: string }, at: Date): Promise<void>;
+  /** `null`, a reader whose team scope is his own alone, unless `onShift`: her chatter of now. */
+  read(
+    creatorId: CreatorId,
+    reader: { readonly userId: string; readonly onShift: boolean },
+    now: Date,
+  ): Promise<SubscriberFacts | null>;
+}

@@ -89,6 +89,14 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
   return (
     <section className="ps-page arr" aria-label="L’arrivée d’un fan">
       <Rate arrival={arrival} />
+      <Link
+        to="/suivi/conversations"
+        search={{ filtre: 'jamais', chez: creatorId }}
+        className="nv-btn nv-btn--plain arr-silent"
+      >
+        Voir ceux qui n’ont jamais écrit
+        <Icon name="next" size={16} />
+      </Link>
       {touched === null ? (
         waiting.isError ? (
           <Failure

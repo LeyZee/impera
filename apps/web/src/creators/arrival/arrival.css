@@ -367,3 +367,9 @@
     animation-duration: 4s;
   }
 }
+
+/* Under the share of those who write, the way to those who never did. */
+.arr-silent {
+  align-self: flex-start;
+  justify-self: start;
+}

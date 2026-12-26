@@ -421,8 +421,8 @@ export interface TrackingSearch {
   readonly alerte?: string;
   /** « À répondre » narrowed to one creator (her page « L'arrivée d'un fan »). */
   readonly chez?: string;
-  /** « À répondre » narrowed to those who only touched a ready-made phrase. */
-  readonly filtre?: 'phrase';
+  /** « À répondre » narrowed to those who only touched a ready-made phrase; the conversations to those who never wrote. */
+  readonly filtre?: 'phrase' | 'jamais';
 }
 
 const isId = (value: unknown): value is string =>
@@ -445,8 +445,10 @@ export function parseTrackingSearch(search: Record<string, unknown>): TrackingSe
     return {
       ...(isId(fan) && isId(creatrice) ? { fan, creatrice } : {}),
       ...(isId(chez) ? { chez } : {}),
-      ...(filtre === 'phrase' ? { filtre } : {}),
+      ...(filtre === 'phrase' || filtre === 'jamais' ? { filtre } : {}),
     };
+  // One of those who never wrote, read in their list: closed, it is found again as it was.
+  if (filtre === 'jamais') return { conversation, filtre, ...(isId(chez) ? { chez } : {}) };
   if (!isId(creatrice)) return { conversation };
   return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }

@@ -1216,6 +1216,46 @@
   font-size: var(--nv-text-footnote);
   cursor: pointer;
 }
+/* A group of the list one opens: its name, how many, and the mark of what it holds. */
+.ws-fold {
+  margin: 0;
+  font: inherit;
+}
+.ws-fold > button {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-fold > button:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.ws-fold > button > :first-child {
+  flex: 1;
+}
+.ws-fold__count,
+.ws-fold svg {
+  color: var(--nv-ink-muted);
+  font-weight: 400;
+}
+.ws-fold svg {
+  transition: rotate var(--nv-dur-fast) var(--nv-ease-out);
+}
+.ws-fold > button[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
 .ws-none {
   margin: 0;
   padding: var(--nv-space-3);
@@ -1239,6 +1279,10 @@
 }
 .ws-only {
   justify-self: start;
+}
+/* Nobody to read: the sentence takes the place of the conversation and of the sheet. */
+.tr-layout.ws > .ws-alone {
+  grid-column: 2 / -1;
 }
 
 /* ── The conversation ── */
@@ -1427,7 +1471,8 @@
 
 /* ── One pane at a time ── */
 @media (max-width: 899px) {
-  .ws-more {
+  .ws-more,
+  .ws-fold > button {
     min-height: 44px;
   }
 }
@@ -1550,7 +1595,8 @@
 
 @media (hover: hover) {
   .ws-fan--open:hover,
-  .ws-more:hover {
+  .ws-more:hover,
+  .ws-fold > button:hover {
     background: var(--nv-glass-fill);
   }
   .ws-fan[aria-current='true']:hover {

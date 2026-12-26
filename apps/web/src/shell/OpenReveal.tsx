@@ -8,9 +8,12 @@ const REVEAL = 'https://reveal.me/';
 export function OpenReveal({
   lit = false,
   label = 'Ouvrir Reveal',
+  onOpen,
 }: {
   lit?: boolean;
   label?: string;
+  /** What Impera notes as the person leaves for Reveal. */
+  onOpen?: () => void;
 }): JSX.Element {
   return (
     <a
@@ -18,6 +21,7 @@ export function OpenReveal({
       href={REVEAL}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onOpen}
     >
       {label}
       <Icon name="openOutside" />

@@ -293,6 +293,18 @@ describe('groupByTask (écran Messages, 24/12)', () => {
 });
 
 describe('parseTrackingSearch', () => {
+  it('keeps « Jamais écrit », whose creator and which fan of it is read', () => {
+    const id = '0192f3a0-0000-7000-8000-000000000001';
+    const chez = '0192f3a0-0000-7000-8000-0000000000c1';
+    expect(parseTrackingSearch({ filtre: 'jamais' })).toEqual({ filtre: 'jamais' });
+    expect(parseTrackingSearch({ filtre: 'jamais', chez, conversation: id })).toEqual({
+      filtre: 'jamais',
+      chez,
+      conversation: id,
+    });
+    expect(parseTrackingSearch({ filtre: 'autre' })).toEqual({});
+  });
+
   it('opens the conversation of a Telegram link, and ignores anything else', () => {
     const id = '0192f3a0-0000-7000-8000-000000000001';
     expect(parseTrackingSearch({ conversation: id })).toEqual({ conversation: id });

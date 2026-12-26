@@ -222,6 +222,8 @@ export const MessageViewSchema = z.object({
   platformCreatedAt: z.iso.datetime(),
   /** A ready-made phrase he touched, not words of his own (ADR 0110). False from an older server. */
   touched: z.boolean().default(false),
+  /** The platform sent it by itself (her welcome, its reminder), nobody wrote it to him. False from an older server. */
+  automatic: z.boolean().default(false),
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
 

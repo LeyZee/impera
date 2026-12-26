@@ -27,6 +27,7 @@ import type { ModelSighting, SightingChanges } from './model-sightings';
 import type { PlatformScriptsWriter } from './platform-scripts-writer';
 import type { PlatformWelcomeOf } from './platform-welcome';
 import type { CheckLine } from './reliability-check';
+import type { PlatformSubscribersOf } from './subscribers';
 
 /**
  * The second port of ADR 0050 § 2, apart from `PlatformConnector`: a platform's register of sales and refunds, its
@@ -123,6 +124,8 @@ export interface SalesFeedFactory {
   readonly scripts?: (key: string) => PlatformScriptsWriter;
   /** Her welcome messages there with the key (ADR 0214); absent for a platform whose key holds none. */
   readonly welcome?: (key: string) => PlatformWelcomeOf;
+  /** Her subscribers there with the key (ADR 0214); absent for a platform whose key lists none. */
+  readonly subscribers?: (key: string) => PlatformSubscribersOf;
   /** Her conversations read there with the key (ADR 0050); absent for a platform whose key reads none. */
   readonly conversations?: (key: string, modelId: string, context: KeyReadContext) => KeyConversationReader;
 }

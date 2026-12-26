@@ -414,6 +414,7 @@ export function createDrizzleConversationReader(
       draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
       platformCreatedAt: row.platformCreatedAt.toISOString(),
       touched: row.direction === 'inbound' && row.origin === 'hook',
+      automatic: row.origin === 'welcome' || row.origin === 'expiration_reminder',
     }));
   };
 

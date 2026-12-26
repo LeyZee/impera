@@ -218,6 +218,8 @@ interface ConversationRepository {
    * handoff since (Charles 23/12: answered by the person who refused, it goes back to Lyah in Copilote).
    */
   isHeldByRefusal(id: ConversationId): Promise<boolean>;
+  /** When a person took the conversation, his takeover the last word on who holds it; `null`, nobody does so. */
+  takenOverAt(id: ConversationId): Promise<Date | null>;
   /**
    * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
    * release since, and a person confirmed his age after it (never after limits that could not be saved).

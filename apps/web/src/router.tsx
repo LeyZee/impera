@@ -543,7 +543,13 @@ const tracking = createRoute({
         selected: conversation ?? null,
         selectedCreator: creatrice ?? null,
         alertAt: alerte ?? null,
-        onSelect: (id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } }),
+        onSelect: (id: string | null) =>
+          void navigate({
+            search: {
+              ...(id === null ? {} : { conversation: id }),
+              ...(filtre === 'jamais' ? { filtre } : {}),
+            },
+          }),
         canDecide: user.role !== 'creator',
         // Only the owner adds a creator (Créatrices): no one else is asked to (DASH-13).
         canAddCreator: user.role === 'owner',
@@ -584,7 +590,13 @@ const tracking = createRoute({
       }
       // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
       return rail.kind === 'chatter' ? (
-        <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
+        <ChatterTrackingPage
+          {...props}
+          userId={user.id}
+          away={myAwayOf(user)}
+          silent={filtre === 'jamais' ? { creatorId: null } : null}
+          onSilent={(silent) => void navigate({ search: silent === null ? {} : { filtre: 'jamais' } })}
+        />
       ) : (
         <TrackingPage {...props} only={scoped} nav={<SuiviNav />} />
       );
@@ -605,17 +617,30 @@ const trackingConversations = createRoute({
   },
   component: screen(
     function TrackingConversations() {
-      const { conversation, creatrice, alerte } = trackingConversations.useSearch();
+      const { conversation, creatrice, alerte, chez, filtre } = trackingConversations.useSearch();
       const navigate = trackingConversations.useNavigate();
       const chosen = useScopedCreator(true);
-      const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
+      const named = creatrice ?? (filtre === 'jamais' ? chez : undefined);
+      const scoped = named !== undefined && chosen !== null && chosen !== named ? null : chosen;
       const { user } = rootRoute.useRouteContext();
+      const narrowed = filtre === 'jamais' ? { filtre, ...(chez === undefined ? {} : { chez }) } : undefined;
       return (
         <TrackingPage
           selected={conversation ?? null}
           selectedCreator={creatrice ?? null}
           alertAt={alerte ?? null}
-          onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
+          onSelect={(id: string | null) =>
+            void navigate({ search: { ...(id === null ? {} : { conversation: id }), ...narrowed } })
+          }
+          silent={narrowed === undefined ? null : { creatorId: chez ?? null }}
+          onSilent={(silent) =>
+            void navigate({
+              search:
+                silent === null
+                  ? {}
+                  : { filtre: 'jamais', ...(silent.creatorId === null ? {} : { chez: silent.creatorId }) },
+            })
+          }
           canDecide
           canAddCreator={user.role === 'owner'}
           liftsStop={user.role === 'owner'}

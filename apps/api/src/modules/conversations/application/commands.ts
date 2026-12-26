@@ -58,6 +58,7 @@ import type {
 import { rebuildProjection, type ConversationProjection } from '../domain/projection';
 import {
   FAN_MEDIA_MAX,
+  FIRST_MESSAGE_RELEASE_REASON,
   ageMuted,
   answersHisLastMessage,
   boundFanText,
@@ -342,6 +343,12 @@ async function answersOnPlatform(
  */
 const KEYWORD_WATCH_FALLBACK_MS = 5 * 60_000;
 
+/** A person took the conversation, and holds it still, before `at`. */
+async function tookBefore(tx: Transaction, conversation: Conversation, at: Date): Promise<boolean> {
+  const taken = await tx.conversations.takenOverAt(conversation.id);
+  return taken !== null && taken < at;
+}
+
 /**
  * Her alert words, read whoever answers him (`conversation.watch_keywords`): at once when the agent will not answer
  * him (a human holds him, her agent is off, her session expired), else a while later in case it did not get to him.
@@ -488,6 +495,15 @@ export function createConversationCommands({
           conversation.careSince === null &&
           (await tx.conversations.isHeldByRefusal(conversation.id)) &&
           (await answersOnPlatform(tx, conversation, new Date(message.createdAt)));
+        // Taken to write to a fan who never wrote (« Jamais écrit », ADR 0214): the message he was taken for is read, and
+        // nothing of his waits, so the hand falls. An automatic message is not it.
+        const wroteFirst =
+          author === 'human' &&
+          message.origin === undefined &&
+          conversation.state === 'human' &&
+          conversation.lastInboundAt === null &&
+          conversation.routedToUserId === null &&
+          (await tookBefore(tx, conversation, new Date(message.createdAt)));
         const senderLabel = senderLabelOf(message);
         const isNew = await tx.messages.insertIfNew({
           id: messageId,
@@ -541,6 +557,13 @@ export function createConversationCommands({
           },
           meta,
         );
+        if (wroteFirst)
+          conversation = await endTakeover(
+            tx,
+            conversation,
+            { conversationId: conversation.id, reason: FIRST_MESSAGE_RELEASE_REASON },
+            { ...meta, actor: 'system' },
+          );
         // Every bubble of the placed draft left as it was: decided now (ADR 0086 § 5). As many bubbles but other words:
         // decided once no other follows for a moment, so his whole answer is kept. Fewer: its window decides.
         if (byHand !== null) {

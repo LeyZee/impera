@@ -307,6 +307,10 @@ export function stepCutBy(flags: FanFlags | null, careSince: Date | null): StepC
 /** Why the system gave the hand back to the agent once his age was confirmed (ADR 0178 § 3): said in « Suivi ». */
 export const AGE_CLEARED_RELEASE_REASON = 'Rendue automatiquement : son âge est confirmé, Lyah reprend.';
 
+/** Someone took a fan who never wrote to write to him first (ADR 0214), and Impera read that message. */
+export const FIRST_MESSAGE_RELEASE_REASON =
+  'Rendue automatiquement : le message envoyé dans Reveal est lu, Lyah répond s’il écrit.';
+
 /**
  * Why the system gave the hand back to Lyah after she stopped and nobody took the conversation (ADR 0195 § 2): said in
  * « Suivi », and read back to allow one such resume per message of his, never two.

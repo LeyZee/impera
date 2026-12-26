@@ -209,6 +209,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(and(eq(schema.conversations.id, id), refusalHolds()));
         return row !== undefined;
       },
+      async takenOverAt(id) {
+        const [last] = await tx
+          .select({ type: schema.conversationEvents.type, at: schema.conversationEvents.createdAt })
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, id),
+              inArray(schema.conversationEvents.type, [
+                'takeover_started',
+                'takeover_ended',
+                'handoff_requested',
+              ]),
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        return last?.type === 'takeover_started' ? last.at : null;
+      },
       async isAgeHoldCleared(id) {
         const [row] = await tx
           .select({ id: schema.conversations.id })

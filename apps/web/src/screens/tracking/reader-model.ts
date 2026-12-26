@@ -45,6 +45,8 @@ export type ThreadItem =
       readonly author: MessageView['author'];
       /** Inbound only: a ready-made phrase he touched, not words of his own. */
       readonly touched: boolean;
+      /** Outbound only: the platform sent it by itself. */
+      readonly automatic: boolean;
       readonly text: string;
       /** Its media: what kind, and what it shows once the media module described it (SUIVI-26). */
       readonly media: readonly {
@@ -174,6 +176,7 @@ export function threadOf(
         from: message.direction === 'inbound' ? 'fan' : 'creator',
         author: message.author,
         touched: message.touched,
+        automatic: message.automatic,
         text: message.text,
         media: message.media.map((m) => ({
           kind: m.kind,
@@ -232,6 +235,7 @@ export function endsRun(items: readonly ThreadItem[], index: number): boolean {
   if (item?.kind !== 'message') return false;
   const next = items[index + 1];
   if (next?.kind !== 'message' || next.from !== item.from || next.author !== item.author) return true;
+  if (next.automatic !== item.automatic) return true;
   return Date.parse(next.at) - Date.parse(item.at) > 10 * 60_000;
 }
 

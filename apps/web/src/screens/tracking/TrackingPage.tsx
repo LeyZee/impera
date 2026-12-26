@@ -9,6 +9,7 @@ import { StopNotice, useStops } from './StopNotice';
 import { AGENCY_SUIVI, suiviEyebrow } from './SuiviNav';
 import { fetchConversations, giveBack, todosAcrossQuery } from './api';
 import { todoLabel } from './reader-model';
+import { SilentPane } from './silent/SilentPane';
 import {
   duration,
   fanWaits,
@@ -89,6 +90,8 @@ export function TrackingPage({
   section = AGENCY_SUIVI,
   only = null,
   agency = false,
+  silent = null,
+  onSilent,
 }: {
   /**
    * « Toutes », for the owner and an active manager (« ok maquette », 23/12): who waits is « À répondre », so the queue
@@ -96,6 +99,13 @@ export function TrackingPage({
    * open already.
    */
   agency?: boolean;
+  /**
+   * « Jamais écrit »: the subscribers who never wrote, in place of the conversations; of one creator when a link asked
+   * for her. `null`, the conversations.
+   */
+  silent?: { readonly creatorId: string | null } | null;
+  /** Opens that list, or goes back to the conversations; absent, it is not offered. */
+  onSilent?: ((silent: { readonly creatorId: string | null } | null) => void) | undefined;
   /** The creator the menu's selector is set on, or null for all of them (« Toutes », and every account without it). */
   only?: string | null;
   /** The conversation open in the reader (`/suivi?conversation=<id>`), or null for the list alone. */
@@ -293,6 +303,26 @@ export function TrackingPage({
     aiOutage === null ? null : (
       <OutageBan outage={aiOutage} zone={outageZone(creators.map((creator) => creator.timezone))} />
     );
+  // Off shift, a chatter reads only the conversations he holds: nobody new to write to.
+  const offersSilent = onSilent !== undefined && offShift === undefined;
+  const choice =
+    !selfScope && !offersSilent ? null : (
+      <ViewChoice
+        label="Qui montrer"
+        options={[
+          ...(selfScope ? [{ id: 'waiting' as const, label: 'Attendent' }] : []),
+          { id: 'all' as const, label: 'Tous' },
+          ...(offersSilent ? [{ id: 'silent' as const, label: 'Jamais écrit' }] : []),
+        ]}
+        value={offersSilent && silent !== null ? 'silent' : everyone || !selfScope ? 'all' : 'waiting'}
+        onChange={(next) => {
+          setSearch('');
+          if (next !== 'silent') setEveryone(next === 'all');
+          if ((next === 'silent') !== (silent !== null))
+            onSilent?.(next === 'silent' ? { creatorId: null } : null);
+        }}
+      />
+    );
   const nameOfOpen = creators.find((creator) => creator.id === open)?.displayName;
   const oneName = creators.length === 1 ? creators[0]?.displayName : undefined;
   return (
@@ -344,6 +374,25 @@ export function TrackingPage({
           icon={<Icon name="message" size={20} />}
           title="Rien pour toi pour l’instant."
           text="Les conversations des créatrices qui te sont confiées arrivent ici."
+        />
+      ) : offersSilent && silent !== null ? (
+        <SilentPane
+          key={silent.creatorId ?? only}
+          creators={creators}
+          creatorId={creators.length > 1 ? silent.creatorId : (creators[0]?.id ?? null)}
+          onEveryone={
+            silent.creatorId === null || creators.length < 2
+              ? null
+              : () => {
+                  onSilent({ creatorId: null });
+                }
+          }
+          choice={choice}
+          selected={selected}
+          onSelect={onSelect}
+          now={now}
+          selfScope={selfScope}
+          notice={noticeOf(notice)}
         />
       ) : (
         <div className="tr-layout ws">
@@ -417,20 +466,7 @@ export function TrackingPage({
                   {selfScope ? (
                     <h2 className="nv-h2 ws-list__title nv-num">{waitingTitle(waitingCount)}</h2>
                   ) : null}
-                  {selfScope ? (
-                    <ViewChoice
-                      label="Qui montrer"
-                      options={[
-                        { id: 'waiting', label: 'Attendent' },
-                        { id: 'all', label: 'Tous' },
-                      ]}
-                      value={everyone ? 'all' : 'waiting'}
-                      onChange={(next) => {
-                        setEveryone(next === 'all');
-                        setSearch('');
-                      }}
-                    />
-                  ) : null}
+                  {selfScope ? choice : null}
                   {selfScope && !everyone ? null : (
                     <>
                       <label>
@@ -445,6 +481,7 @@ export function TrackingPage({
                           }}
                         />
                       </label>
+                      {selfScope ? null : choice}
                       <Select
                         className="ws-order"
                         ariaLabel="Ranger la liste"

@@ -35,6 +35,7 @@ import {
   type ConversationReadAsk,
 } from './application/read-conversation';
 import { tellingSessionDeaths } from './application/read-health';
+import { createReadSubscribersJob } from './application/read-subscribers';
 import { createReconcileJob } from './application/reconcile';
 import { createConnectorResolver } from './application/resolver';
 import { createSalesFeeds, type SalesFeedDeps } from './application/sales-feed';
@@ -68,6 +69,7 @@ import type {
 } from './domain/ports';
 import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
+import type { SubscriberStore } from './domain/subscribers';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
 import { createDrizzleAccountJobs, createDrizzleAccountStore } from './infra/db/account-store';
 import { createDrizzleChatterWorkStore } from './infra/db/chatter-work-store';
@@ -124,6 +126,7 @@ import {
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
+import { createRevealSubscribers } from './infra/reveal-crm/subscribers';
 import { createRevealWelcome } from './infra/reveal-crm/welcome';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
@@ -244,6 +247,8 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     welcome: (key) => createRevealWelcome({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    subscribers: (key) =>
+      createRevealSubscribers({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     conversations: (key, modelId, context) =>
       createRevealConversations({
         key,
@@ -347,6 +352,8 @@ export interface ConnectorsModule {
     readLinkHours(logger: JobLogger): Promise<void>;
     /** The team's note about every fan, read with the agency key once a day (ADR 0018, avenant du 25/12/2026). */
     readFanNotes(logger: JobLogger): Promise<void>;
+    /** Who is subscribed to each linked account, read whole with the agency key (ADR 0214). */
+    readSubscribers(logger: JobLogger): Promise<void>;
     /** Her vault's folders and media mirrored in the CRM, read only (ADR 0099, fiche vault-sync). */
     vaultSync(payload: JobPayload<'connector.vault_sync'>, logger: JobLogger): Promise<void>;
   };
@@ -441,6 +448,8 @@ export interface ConnectorsDeps {
   readonly seniority?: FanSeniorityStore;
   /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
   readonly fanNotes?: FanNoteStore;
+  /** `fan-arrival`'s list of who is subscribed to her now (ADR 0214); absent, never read. */
+  readonly subscribers?: SubscriberStore;
   /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
   readonly handOffUnreadable?: HandOffUnreadable;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
@@ -658,23 +667,38 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     now: () => clock.now(),
   });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
-  const { fanNotes } = deps;
+  /** The accounts whose linked model is the very one of their session. */
+  const linkedAccounts = async (): Promise<readonly KeyLinkedAccount[]> => {
+    const found: KeyLinkedAccount[] = [];
+    for (const platform of PlatformSchema.options)
+      for (const link of (await ledger.modelLinks(platform)).values()) {
+        const account = await keyReads.linked({
+          creatorId: CreatorIdSchema.parse(link.creatorId),
+          id: PlatformAccountIdSchema.parse(link.platformAccountId),
+        });
+        if (account !== null) found.push(account);
+      }
+    return found;
+  };
+  const { fanNotes, subscribers } = deps;
+  const readSubscribers =
+    subscribers === undefined
+      ? null
+      : createReadSubscribersJob({
+          accounts: linkedAccounts,
+          subscribersAt: async (account) => {
+            const open = deps.salesFeeds[account.platform]?.subscribers;
+            const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
+            return open === undefined || key === null ? null : open(key)(account.platformModelId);
+          },
+          store: subscribers,
+          clock,
+        });
   const readFanNotes =
     fanNotes === undefined
       ? null
       : createReadFanNotesJob({
-          accounts: async () => {
-            const found: KeyLinkedAccount[] = [];
-            for (const platform of PlatformSchema.options)
-              for (const link of (await ledger.modelLinks(platform)).values()) {
-                const account = await keyReads.linked({
-                  creatorId: CreatorIdSchema.parse(link.creatorId),
-                  id: PlatformAccountIdSchema.parse(link.platformAccountId),
-                });
-                if (account !== null) found.push(account);
-              }
-            return found;
-          },
+          accounts: linkedAccounts,
           readerOf: keyReaderOf,
           store: fanNotes,
           clock,
@@ -747,6 +771,9 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       },
       readFanNotes: async (logger) => {
         await readFanNotes?.(logger);
+      },
+      readSubscribers: async (logger) => {
+        await readSubscribers?.(logger);
       },
       readInstagram: async (logger) => {
         await readInstagram(logger);

@@ -1,4 +1,11 @@
-import { fanChecksCount, fanSheetOf, responderOf, TICKET_SAID_MAX, type Responder } from '@impera/contracts';
+import {
+  fanChecksCount,
+  fanSheetOf,
+  responderOf,
+  TICKET_SAID_MAX,
+  type Responder,
+  type SilentFan,
+} from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -41,6 +48,8 @@ import {
   whyHuman,
 } from './reader-model';
 import { bringIntoView, useEndInView } from './scroll';
+import { SILENT_KEY } from './silent/api';
+import { arrivedWords, welcomedWords, whenWords } from './silent/words';
 import { useThreeColumns } from './useThreeColumns';
 import { fanWaits as conversationWaits, situationOf, STOP_SITUATION, withCare } from './view';
 
@@ -82,6 +91,7 @@ export function Reader({
   creatorName,
   holderName = null,
   onNext,
+  silent = null,
 }: {
   creatorId: string;
   conversationId: string;
@@ -119,6 +129,8 @@ export function Reader({
   holderName?: string | null;
   /** The next fan who waits for this person; left out when there is none. */
   onNext?: (() => void) | undefined;
+  /** He is read among those who never wrote (« Jamais écrit »): what to do is to write to him first. */
+  silent?: SilentFan | null;
 }): JSX.Element {
   const key = ['conversation', creatorId, conversationId];
   const query = useQuery({
@@ -134,6 +146,7 @@ export function Reader({
       client.invalidateQueries({ queryKey: key }),
       client.invalidateQueries({ queryKey: ['conversations', creatorId] }),
       client.invalidateQueries({ queryKey: ['dashboard'] }),
+      client.invalidateQueries({ queryKey: SILENT_KEY }),
     ]);
   };
 
@@ -191,6 +204,7 @@ export function Reader({
         creatorName={creatorName}
         holderName={holderName}
         onNext={onNext}
+        silentFan={query.data.detail.lastInboundAt === null ? silent : null}
       />
     );
   return (
@@ -237,6 +251,7 @@ function Loaded({
   creatorName,
   holderName,
   onNext,
+  silentFan,
 }: {
   /** The way back to the list, kept with the fan's name at the top of the screen on a phone. */
   backLabel: string;
@@ -259,6 +274,7 @@ function Loaded({
   creatorName: ReactNode;
   holderName: string | null;
   onNext: (() => void) | undefined;
+  silentFan: SilentFan | null;
 }): JSX.Element {
   const { detail } = read;
   // The stop already holds her messages (recette CHAT-07): no draft is offered, wherever the reader is opened from.
@@ -500,6 +516,15 @@ function Loaded({
     </button>
   );
 
+  /** He leaves for Reveal to write to a fan who never wrote: he has him, so that nobody else writes to him too. */
+  const take = async (): Promise<void> => {
+    setHand({ pending: true, error: null });
+    setOutdated(null);
+    const result = await takeOver(creatorId, detail.id);
+    if (result.ok || result.outdated) await settle();
+    setHand({ pending: false, error: result.ok ? null : result.message });
+  };
+
   const waits = conversationWaits(detail);
   /** The hand is a person's, or nobody's yet: why, then what to do. */
   function handFoot(): JSX.Element {
@@ -583,7 +608,19 @@ function Loaded({
         onNext={onNext}
       />
     </>
-  ) : silent || !canDecide ? null : isHuman ? (
+  ) : silent || !canDecide ? null : silentFan !== null && (!isHuman || detail.heldBy !== null) ? (
+    <SilentFoot
+      fan={silentFan}
+      hand={mine ? 'mine' : isHuman ? 'other' : null}
+      holder={whose}
+      welcomed={read.messages.filter((message) => message.automatic).length}
+      now={now}
+      pending={hand.pending}
+      onTake={() => void take()}
+      onLeave={() => void toggleHand()}
+      canTake={!selfScope}
+    />
+  ) : isHuman ? (
     handFoot()
   ) : drafts.failed !== null ? (
     <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
@@ -633,6 +670,7 @@ function Loaded({
   // Who answers him, at the foot of his sheet, with the switch: the agency's gesture. A chatter takes and gives the
   // hand from the conversation.
   const lyahOn = responder === 'lyah' || responder === 'lyah_proposes';
+  const heDecides = silentFan !== null && lyahOn && !outage;
   const lyahFoot =
     !canDecide || selfScope ? null : (
       <LyahFoot
@@ -655,11 +693,13 @@ function Loaded({
                   : (failedTitle ??
                     (!lyahOn
                       ? 'Non, elle est coupée pour cette créatrice'
-                      : fanWaits || touched
-                        ? 'Rien de préparé pour ce message'
-                        : responder === 'lyah'
-                          ? 'Oui, elle répond seule'
-                          : 'Oui, après ton accord'))
+                      : heDecides
+                        ? 'Oui, dès qu’il écrit'
+                        : fanWaits || touched
+                          ? 'Rien de préparé pour ce message'
+                          : responder === 'lyah'
+                            ? 'Oui, elle répond seule'
+                            : 'Oui, après ton accord'))
         }
         // Nothing to turn while nobody may write to him, or while she is cut for the whole creator, or down.
         onTurn={
@@ -720,9 +760,13 @@ function Loaded({
                     </>
                   )}
                   <span className="tr-reader__by" data-below={foot === null ? undefined : 'true'}>
-                    {pseudo === null && creatorName === undefined
-                      ? answers.charAt(0).toLocaleUpperCase('fr') + answers.slice(1)
-                      : `, ${answers}`}
+                    {silentFan !== null
+                      ? creatorName === undefined
+                        ? `${pseudo === null ? '' : ', '}${arrivedWords(silentFan.subscribedAt, now, pseudo !== null)}`
+                        : null
+                      : pseudo === null && creatorName === undefined
+                        ? answers.charAt(0).toLocaleUpperCase('fr') + answers.slice(1)
+                        : `, ${answers}`}
                   </span>
                 </span>
               )}
@@ -858,7 +902,9 @@ function Loaded({
                 </div>
                 {endsRun(items, index) ? (
                   <p className={`tr-time tr-time--${item.from}`}>
-                    {item.author === 'ai' ? (
+                    {item.automatic ? (
+                      'Envoyé tout seul par Reveal, '
+                    ) : item.author === 'ai' ? (
                       <>
                         Écrit par <LyahName />,{' '}
                       </>
@@ -987,6 +1033,65 @@ function Foot({
       <p className="tr-act__why">{says}</p>
       <div className="tr-act__do">{children}</div>
     </section>
+  );
+}
+
+/** Someone subscribed who never wrote: whether somebody has him, else to write to him first, in Reveal. */
+function SilentFoot({
+  fan,
+  hand,
+  holder,
+  welcomed,
+  now,
+  pending,
+  onTake,
+  onLeave,
+  canTake,
+}: {
+  fan: SilentFan;
+  hand: 'mine' | 'other' | null;
+  holder: string;
+  /** How many messages the platform sent him by itself. */
+  welcomed: number;
+  now: Date;
+  pending: boolean;
+  onTake: () => void;
+  onLeave: () => void;
+  /** Whether this person may take him from someone else: a chatter only reads another's fan (EQ-13). */
+  canTake: boolean;
+}): JSX.Element {
+  if (hand === 'mine')
+    return (
+      <Foot title="Tu t’en occupes" says="Ton message s’affiche ici dès qu’Impera l’a lu dans Reveal.">
+        <OpenReveal label="Rouvrir Reveal" />
+        <button type="button" className="nv-btn nv-btn--plain" disabled={pending} onClick={onLeave}>
+          Le laisser
+        </button>
+      </Foot>
+    );
+  if (hand === 'other')
+    return (
+      <Foot
+        title={`${holder} s’en occupe`}
+        says={
+          fan.heldBy === null ? 'Il lui écrit dans Reveal.' : `Depuis ${messageTime(fan.heldBy.since, now)}.`
+        }
+      >
+        {canTake ? (
+          <button type="button" className="nv-btn nv-btn--soft" disabled={pending} onClick={onTake}>
+            Reprendre la main
+          </button>
+        ) : null}
+      </Foot>
+    );
+  return fan.contactedAt === null ? (
+    <Foot title="Il n’a jamais écrit" says={welcomedWords(welcomed)}>
+      <OpenReveal lit label="Lui écrire dans Reveal" onOpen={onTake} />
+    </Foot>
+  ) : (
+    <Foot title="Il n’a pas répondu" says={`On lui a écrit ${whenWords(fan.contactedAt, now)}.`}>
+      <OpenReveal label="Lui écrire dans Reveal" onOpen={onTake} />
+    </Foot>
   );
 }
 

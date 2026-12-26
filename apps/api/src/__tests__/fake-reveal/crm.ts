@@ -8,6 +8,7 @@ import type { SalesFeedFetch } from '../../modules/connectors';
 import { createFakeConversations, type FakeConversations } from './crm-conversations';
 import { createFakePublications, type FakePublications } from './crm-publishing';
 import { createFakeScripts, type FakeScripts } from './crm-scripts';
+import { createFakeSubscribers, type FakeSubscribers } from './crm-subscribers';
 import {
   daysBetween,
   TRACKING_DETAIL_SINCE,
@@ -148,6 +149,7 @@ export interface FakeCrm {
   readonly publications: FakePublications;
   /** Her welcome messages at Reveal, by model, and how the next writing misbehaves. */
   readonly welcome: FakeWelcome;
+  readonly subscribers: FakeSubscribers;
   /** Her conversations as the export gives them. */
   readonly conversations: FakeConversations;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
@@ -1236,6 +1238,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const scripts = createFakeScripts(app, { inScope, now });
   const publications = createFakePublications(app, { inScope, now });
   const welcome = createFakeWelcome(app, { inScope });
+  const subscribers = createFakeSubscribers(app, { inScope });
   const conversations = createFakeConversations(app, { inScope });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
@@ -1416,6 +1419,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     scripts,
     publications,
     welcome,
+    subscribers,
     conversations,
     calls,
     webhooks,
