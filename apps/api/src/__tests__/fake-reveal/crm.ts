@@ -149,8 +149,11 @@ export interface FakeCrm {
   readonly webhooks: ReadonlyMap<
     string,
     {
+      readonly id: string;
       readonly url: string;
       readonly secret: string;
+      /** The key that made it, the only one that can remove it. */
+      readonly key: string;
       readonly isActive: boolean;
       readonly modelId: string | null;
     }

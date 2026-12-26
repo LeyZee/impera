@@ -1,6 +1,6 @@
 import type { ConversationSnapshot, ExternalMedia, ExternalMessage } from '@impera/contracts';
 
-import type { ConnectorAccount } from './ports';
+import type { ConnectorAccount, ConnectorSend } from './ports';
 import type { SalesFeedResult } from './sales-feed';
 
 /**
@@ -38,6 +38,10 @@ export interface KeyConversationReader {
     conversation: ConversationSnapshot['ref'],
     since: Date,
   ): Promise<SalesFeedResult<readonly KeyMessage[]>>;
+  /** The message an attempt of ours became; `null` when the conversation holds none, deleted ones looked at too. */
+  findSend(
+    attempt: Pick<ConnectorSend, 'platformConversationId' | 'fingerprint' | 'scriptRef' | 'startedAt'>,
+  ): Promise<SalesFeedResult<{ readonly ref: ExternalMessage['ref']; readonly sentAt: Date } | null>>;
 }
 
 export interface KeyMessage extends ExternalMessage {
