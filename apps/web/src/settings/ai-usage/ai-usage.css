@@ -545,3 +545,133 @@
     padding: var(--nv-space-2) 0;
   }
 }
+
+/* « Combien coûte une créatrice » (maquette du moniteur, 06/12): the choices, the month they make, where it goes. */
+.cia-sim {
+  display: grid;
+  gap: var(--nv-card-gap);
+}
+.cia-sim-inputs {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.cia-sim-field {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.cia-sim-field__label {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cia-sim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+.cia-sim-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2) var(--nv-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cia-sim-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 44px;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.cia-sim-hero {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.cia-sim-hero__value {
+  margin: 0;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: var(--nv-text-title-1-tracking);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cia-sim-hero__note {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.cia-sim-cap {
+  display: grid;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-3);
+  max-width: 520px;
+}
+.cia-sim-cap__say {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink);
+}
+.cia-sim-cap__note {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+  text-wrap: pretty;
+}
+.cia-sim-bars {
+  display: grid;
+  gap: var(--nv-space-2);
+  margin: var(--nv-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cia-sim-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 4.5em;
+  align-items: center;
+  gap: var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cia-sim-bar.is-on {
+  color: var(--nv-ink);
+}
+.cia-sim-bar__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--nv-ink);
+}
+.cia-sim > .cia-foot {
+  margin-top: 0;
+  padding: 0;
+}
+details[open] .cia-sim-sum {
+  display: none;
+}
+.cia-sim-cap__note--over {
+  color: var(--nv-warning);
+}
+.cia-sim .cia-sim-pair {
+  column-gap: var(--nv-space-8);
+}
+@media (max-width: 720px) {
+  .cia-sim-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--nv-space-1);
+  }
+  .cia-sim-bar .nv-meter {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .cia-sim .cia-sim-pair {
+    row-gap: var(--nv-space-6);
+  }
+  /* One a line, the name on the left, the switch on the right. */
+  .cia-sim-switches {
+    display: grid;
+    gap: 0;
+  }
+  .cia-sim-switch {
+    display: flex;
+    justify-content: space-between;
+  }
+}
