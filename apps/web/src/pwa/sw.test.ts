@@ -203,8 +203,8 @@ describe('service worker', () => {
     await Promise.all(worker.fire('activate', {}).work);
     expect([...worker.stored.keys()].sort()).toEqual([
       'impera-assets-v4',
-      'impera-assets-v6',
-      'impera-shell-v6',
+      'impera-assets-v7',
+      'impera-shell-v7',
       'someone-else',
     ]);
     worker.fire('message', { data: { type: 'something' } });
@@ -221,7 +221,7 @@ describe('service worker', () => {
       ['/assets/a.js', '/assets/b.css'],
     );
     await Promise.all(worker.fire('install', {}).work);
-    expect([...(worker.stored.get('impera-assets-v6')?.keys() ?? [])]).toEqual([
+    expect([...(worker.stored.get('impera-assets-v7')?.keys() ?? [])]).toEqual([
       '/assets/a.js',
       '/assets/b.css',
     ]);
@@ -240,13 +240,23 @@ describe('service worker', () => {
     online = true;
     worker.stored.clear();
     await Promise.all(worker.fire('message', { data: { type: 'keep-files' } }).work);
-    expect(worker.stored.get('impera-assets-v6')?.has('/assets/a.js')).toBe(true);
+    expect(worker.stored.get('impera-assets-v7')?.has('/assets/a.js')).toBe(true);
+    // The page too: signed in again, the app must open without a network before any other page is loaded.
+    online = false;
+    const page = await worker.fire('fetch', { request: get('/', 'navigate') }).answered;
+    expect(await page?.text()).toBe('https://crm.test/');
   });
 
   it('keeps every file of the shell that the manifest and the page name', () => {
     const manifest: unknown = JSON.parse(manifestText);
     expect(manifest).toMatchObject({ start_url: '/', scope: '/', display: 'standalone', lang: 'fr' });
-    for (const path of ['/', '/appearance.js', '/manifest.webmanifest', '/icons/icon-192.png']) {
+    for (const path of [
+      '/',
+      '/appearance.js',
+      '/impera-mark.svg',
+      '/manifest.webmanifest',
+      '/icons/icon-192.png',
+    ]) {
       expect(swSource).toContain(`'${path}'`);
     }
   });
