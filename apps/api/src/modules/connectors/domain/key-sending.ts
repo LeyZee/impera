@@ -28,7 +28,7 @@ export interface KeyOutgoing {
 }
 
 /** A script step as the platform holds it now. */
-export interface KeyStep {
+interface KeyStep {
   readonly text: string;
   readonly priceMinor: number;
   readonly mediaIds: readonly string[];
