@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
+import { thirdPartyNotices } from '@impera/design-system/third-party-notices';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -77,7 +78,13 @@ export default defineConfig(({ mode }) => {
     'VITE_',
   ).VITE_API_PROXY_TARGET;
   return {
-    plugins: [react(), tailwindcss(), writeOpening(), stampServiceWorker()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      writeOpening(),
+      thirdPartyNotices({ from: import.meta.url, packages: ['tailwindcss'] }),
+      stampServiceWorker(),
+    ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // One stylesheet for the whole app, loaded at once: a screen's own file would otherwise arrive when it is first
     // opened and change which rule wins according to the pages seen before. Its sheets are grouped so that they keep

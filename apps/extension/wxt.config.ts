@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { LUCIDE_NOTICE, thirdPartyNotices } from '@impera/design-system/third-party-notices';
 import { defineConfig } from 'wxt';
 
 import { assertSameCrm, builtInCrmOf } from './src/lib/built-in-crm';
@@ -16,6 +17,9 @@ function manifestKey(): string {
 const builtInCrm = builtInCrmOf(process.env['EXTENSION_CRM_ORIGIN']);
 // The image also passes the CRM's own address: both must name the same site (apps/web/Dockerfile).
 assertSameCrm(builtInCrm, process.env['WEB_ORIGIN']);
+
+// One plugin for every pass of the build, which writes the same `licences.txt` (ADR 0214).
+const notices = thirdPartyNotices({ from: import.meta.url, copied: [LUCIDE_NOTICE] });
 
 // Manifest V3 (ADR 0066). Reveal over HTTPS only: a session captured on plain HTTP could be read on the way (audit de
 // sécurité du 02/11, M3). The CRM on this computer (localhost) is readable from the install; a deployed CRM asks the
@@ -57,6 +61,7 @@ export default defineConfig({
   vite: () => ({
     // The address the popup, the panel and the service worker read (lib/crm-origin-store.ts); empty without one.
     define: { __IMPERA_BUILT_IN_CRM__: JSON.stringify(builtInCrm ?? '') },
+    plugins: [notices],
     build: {
       rollupOptions: {
         treeshake: { moduleSideEffects: (id: string) => !id.includes('/packages/contracts/') },

@@ -20,7 +20,7 @@ Le dépôt portait la licence MIT, qui laisse chacun copier, modifier et vendre 
 
 - Une licence ne vaut que pour l'avenir : elle ne retire pas les droits donnés avec les versions précédentes.
 - Une bibliothèque sous licence à réciprocité forte (GPL, AGPL) n'entre plus dans le code sans décision. Aucune bibliothèque de production n'est dans ce cas au 26/12/2026. FFmpeg, sous GPL, est un programme séparé, appelé par le serveur.
-- Les bibliothèques et les polices gardent leur licence, et leurs mentions sont dues à qui reçoit le logiciel.
+- Les bibliothèques et les polices gardent leur licence, et leurs mentions sont dues à qui reçoit le logiciel. La construction les écrit seule dans `licences.txt`, avec le CRM et dans le dossier de l'extension (`packages/design-system/src/third-party-notices.ts`). Un élément recopié à la main s'y ajoute à la main.
 
 ## Alternatives rejetées
 
