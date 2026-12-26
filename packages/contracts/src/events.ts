@@ -914,6 +914,8 @@ export const EVENT_PAYLOADS = {
   custom_order_held: z.strictObject({
     orderId: CustomOrderIdSchema,
     why: z.enum(['paused', 'no_show', 'lost', 'no_slot', 'her_away', 'unsaid']),
+    /** With `paused`: when the slot just freed was to start, for her phone. */
+    startsAt: z.iso.datetime().optional(),
   }),
   /**
    * A made video will not be delivered in time (maquette « Commandes de fans » v4, « Une vidéo à faire »): she says so
