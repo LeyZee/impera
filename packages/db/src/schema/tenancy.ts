@@ -102,6 +102,11 @@ export const platformAccounts = pgTable(
     keyReadAt: timestampTz('key_read_at'),
     keyReadProvedAt: timestampTz('key_read_proved_at'),
     /**
+     * Until when the sending key is known to write for this account (ADR 0213 § 24), set by the reading of the two
+     * keys' rights and cleared at the least doubt; `null`: it does not. The send asks the keys themselves again.
+     */
+    keySendsUntil: timestampTz('key_sends_until'),
+    /**
      * Impera's first read of the account (« fan repris », 03/12/2026): a conversation that started before it was
      * followed by people first. Set by the first poll that went through, never moved after.
      */

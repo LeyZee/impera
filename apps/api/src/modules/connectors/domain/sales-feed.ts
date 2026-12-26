@@ -22,7 +22,8 @@ import type {
 } from '@impera/contracts';
 
 import type { KeyConversationReader, KeyReadContext } from './key-reading';
-import type { KeyMessageSender } from './key-sending';
+import type { KeyRights, ReadRights } from './key-rights';
+import type { KeyMessageSender, KeyMessageReader } from './key-sending';
 import type { ImportableCreator } from './model-import';
 import type { ModelSighting, SightingChanges } from './model-sightings';
 import type { PlatformScriptsWriter } from './platform-scripts-writer';
@@ -129,8 +130,12 @@ export interface SalesFeedFactory {
     /** `background` waits when the key's calls run short, for the answers to fans to go first (ADR 0213 § 21). */
     use: 'reply' | 'background',
   ) => KeyConversationReader;
-  /** Her words sent there with the key (ADR 0213 § 7); absent for a platform whose key sends none. */
+  /** Her words sent there with the sending key (ADR 0213 §§ 7 and 8); absent for a platform whose key sends none. */
   readonly messages?: (key: string) => KeyMessageSender;
+  /** What sending needs to read first, with the reading key: the sending key opens none of it. */
+  readonly messageReads?: (key: string) => KeyMessageReader;
+  /** What this key may do, as the platform says it of itself; absent where it does not say. */
+  readonly rights?: (key: string) => Promise<SalesFeedResult<KeyRights>>;
 }
 
 /** One factory per platform that has a sales feed (Reveal's CRM API only, today). */
@@ -201,6 +206,8 @@ export interface StoredSalesFeedKey {
   readonly capabilities: readonly SalesFeedCapability[];
   readonly lastErrorKind: SalesFeedErrorKind | null;
   readonly verifiedAt: Date;
+  /** What it may do besides, as last read; `null` before the first reading. */
+  readonly access: ReadRights;
 }
 
 /** `sales_feed_credentials`, sealed, through the admin role only (ADR 0050 § 4). */
@@ -224,6 +231,12 @@ export interface SalesFeedKeyStore {
     state: StoredSalesFeedKey['state'],
     lastErrorKind: SalesFeedErrorKind | null,
   ): Promise<Pick<StoredSalesFeedKey, 'state' | 'lastErrorKind'> | null>;
+  /** What this very key may do, `null` when the platform could not say; nothing once another took its place. */
+  markRights(
+    read: Pick<StoredSalesFeedKey, 'platform' | 'verifiedAt'>,
+    rights: KeyRights | null,
+    at: Date,
+  ): Promise<void>;
   remove(platform: Platform, by: KeyActor): Promise<boolean>;
 }
 

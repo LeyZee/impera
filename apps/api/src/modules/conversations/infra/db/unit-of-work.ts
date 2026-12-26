@@ -1017,7 +1017,14 @@ function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transact
           : { lastOnlineAt: presence.lastOnlineAt, readAt: presence.readAt };
       },
       isReadByKey,
-      canSendByKey: async (conversation, now) => keySends && (await isReadByKey(conversation, now)),
+      async canSendByKey(conversation, now) {
+        if (!keySends || !(await isReadByKey(conversation, now))) return false;
+        const [account] = await tx
+          .select({ until: schema.platformAccounts.keySendsUntil })
+          .from(schema.platformAccounts)
+          .where(eq(schema.platformAccounts.id, conversation.platformAccountId));
+        return account?.until != null && account.until > now;
+      },
       async fanFlags(conversation) {
         const [fan] = await tx
           .select({ flags: schema.fans.flags })

@@ -38,10 +38,16 @@ interface KeyStep {
   readonly hasGif: boolean;
 }
 
-/** Her messages sent with the agency key (ADR 0213 § 7). */
+/** Her messages sent with the sending key, which reads nothing (ADR 0213 §§ 7 and 8). */
 export interface KeyMessageSender {
   /** The same `idempotencyKey` (a UUID) never makes two messages while the platform remembers it. */
   send(platformConversationId: string, message: KeyOutgoing, idempotencyKey: string): Promise<KeySendAnswer>;
+  /** « En train d'écrire », a few seconds long. */
+  showTyping(platformConversationId: string): Promise<SalesFeedResult<null>>;
+}
+
+/** What an answer needs to read first, with the reading key. */
+export interface KeyMessageReader {
   /** The step of one of her scripts; `null` when the platform holds it no more. */
   readStep(platformModelId: string, stepRef: string): Promise<SalesFeedResult<KeyStep | null>>;
   /**
@@ -49,6 +55,4 @@ export interface KeyMessageSender {
    * is no longer among the latest, answers no story, or its picture is gone.
    */
   storyPicture(platformConversationId: string, messageId: string): Promise<SalesFeedResult<string | null>>;
-  /** « En train d'écrire », a few seconds long. */
-  showTyping(platformConversationId: string): Promise<SalesFeedResult<null>>;
 }

@@ -2,7 +2,7 @@ import type { CreatorId, PlatformAccountId } from '@impera/contracts';
 
 import type { FetchedAvatar } from '../domain/avatar';
 import type { KeyLinkedAccount } from '../domain/key-reading';
-import type { KeyMessageSender } from '../domain/key-sending';
+import type { KeyMessageReader } from '../domain/key-sending';
 
 import type { KeyReadStore } from './read-by-key';
 
@@ -20,7 +20,7 @@ export type StoryPictures = (message: {
  */
 export function createStoryPictures(deps: {
   readonly store: Pick<KeyReadStore, 'linked'>;
-  readonly readerOf: (account: KeyLinkedAccount) => Promise<Pick<KeyMessageSender, 'storyPicture'> | null>;
+  readonly readerOf: (account: KeyLinkedAccount) => Promise<Pick<KeyMessageReader, 'storyPicture'> | null>;
   readonly fetchImage: (url: string) => Promise<FetchedAvatar>;
 }): StoryPictures {
   return async ({ creatorId, platformAccountId, platformConversationId, platformMessageId }) => {

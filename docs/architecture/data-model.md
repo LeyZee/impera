@@ -23,7 +23,8 @@ platform_accounts   id, creator_id, platform (reveal|onlyfans|instagram|impera),
                     session_state (none|valid|warning|expired), session_ciphertext bytea, session_updated_at,
                     session_owner (à qui est la session selon la plateforme, sur Reveal l'identifiant du modèle ; unique par
                     plateforme : une identité de plateforme n'appartient qu'à un compte, migration 0212, SEC-12),
-                    last_poll_at, consecutive_errors, paused_until (coupe-circuit), connector_config jsonb (ConnectorConfigSchema)
+                    last_poll_at, consecutive_errors, paused_until (coupe-circuit), connector_config jsonb (ConnectorConfigSchema),
+                    key_sends_until (jusqu'à quand la clé d'envoi écrit pour ce compte, nul = non, ADR 0213 § 24)
 connector_sends     id, creator_id, platform_account_id (FK composite vers platform_accounts (id, creator_id)), idempotency_key
                     (unique par compte), platform_conversation_id, fingerprint (SHA-256 hex), script_ref, state (pending|sent|refused),
                     via (session|key, migration 0383, ADR 0213),
@@ -645,6 +646,8 @@ platform_daily_stats     (platform_account_id, day) → platform_accounts, creat
 sales_feed_stats_calls   (platform, day), calls (appels aux statistiques du jour de la plateforme, comptés avant
                          chaque appel par le job et le contrôle de fiabilité ; plus d'appel du job sous 100 restants
                          sur 500 ; fermée à `nirvana_app`)
+sending_keys             (platform), clé d'envoi scellée, ses droits et leur dernière lecture, saved_at (migration 0383,
+                         ADR 0213 § 24 ; écrite et lue par le rôle de service seul)
 ```
 
 ## Liens de redirection (module `redirect-links`, ADR 0121 § 1, INS-03)

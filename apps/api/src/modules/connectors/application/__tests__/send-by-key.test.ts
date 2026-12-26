@@ -12,6 +12,9 @@ import {
   createFakeCrm,
   FAKE_CRM_BASE_URL,
   FAKE_CRM_KEY,
+  FAKE_SENDING_KEY,
+  READING_SCOPES,
+  SENDING_SCOPES,
   type FakeCrm,
 } from '../../../../__tests__/fake-reveal/crm';
 import type { FakeExportMessage } from '../../../../__tests__/fake-reveal/crm-conversations';
@@ -22,7 +25,7 @@ import { MemorySendJournal } from '../../infra/__tests__/memory-send-journal';
 import { FakeConnector } from '../../infra/fake/FakeConnector';
 import { fingerprintOf } from '../../infra/reveal/sends';
 import { createRevealConversations } from '../../infra/reveal-crm/conversations';
-import { createRevealMessages } from '../../infra/reveal-crm/messages';
+import { createRevealMessageReads, createRevealMessages } from '../../infra/reveal-crm/messages';
 import { createOutboundSender } from '../outbound-sender';
 import { createSendByKey, idempotencyUuid } from '../send-by-key';
 
@@ -64,6 +67,9 @@ function world(held: Partial<KeyReadAccount> = {}, perDay = 1_000) {
   const clock = { at: START, now: () => clock.at };
   const crm = createFakeCrm({ now: clock.now });
   opened.push(crm);
+  // As in production: the sending key reads nothing, the reading key writes to nobody (ADR 0213 § 24).
+  crm.grant(FAKE_CRM_KEY, READING_SCOPES);
+  crm.grant(FAKE_SENDING_KEY, SENDING_SCOPES);
   crm.conversations.set({ id: 'conv_1', modelId: MODEL, memberId: 'fan_1', messages: [] });
   const journal = new MemorySendJournal();
   const kept = { ...account, ...held };
@@ -92,7 +98,12 @@ function world(held: Partial<KeyReadAccount> = {}, perDay = 1_000) {
     sendByKey: createSendByKey({
       perDay,
       store: { readable: () => Promise.resolve(kept) },
-      keyOf: () => Promise.resolve({ sender: createRevealMessages(options), since: key.since }),
+      keyOf: () =>
+        Promise.resolve({
+          sender: createRevealMessages({ ...options, key: FAKE_SENDING_KEY }),
+          reads: createRevealMessageReads(options),
+          since: key.since,
+        }),
       readerOf: () =>
         Promise.resolve(
           createRevealConversations({

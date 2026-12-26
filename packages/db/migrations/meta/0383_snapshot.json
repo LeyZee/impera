@@ -1,5 +1,5 @@
 {
-  "id": "cac4cae6-a4f4-405d-af14-a88311ec3276",
+  "id": "a86f8cdc-250a-429f-97e2-ccd8488bf3fe",
   "prevId": "310d387c-d7bd-4e42-a302-feb9bb5cd6c4",
   "version": "7",
   "dialect": "postgresql",
@@ -22286,6 +22286,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "rights": {
+          "name": "rights",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rights_read_at": {
+          "name": "rights_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -22876,6 +22888,60 @@
         "sales_feed_webhooks_platform_check": {
           "name": "sales_feed_webhooks_platform_check",
           "value": "\"sales_feed_webhooks\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sending_keys": {
+      "name": "sending_keys",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key_ciphertext": {
+          "name": "key_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rights": {
+          "name": "rights",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rights_read_at": {
+          "name": "rights_read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "sending_keys_platform_check": {
+          "name": "sending_keys_platform_check",
+          "value": "\"sending_keys\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
         }
       },
       "isRLSEnabled": false
@@ -34417,6 +34483,12 @@
         },
         "key_read_proved_at": {
           "name": "key_read_proved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_sends_until": {
+          "name": "key_sends_until",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

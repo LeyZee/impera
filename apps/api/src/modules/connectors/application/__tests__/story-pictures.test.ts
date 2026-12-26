@@ -9,7 +9,7 @@ import {
 } from '../../../../__tests__/fake-reveal/crm';
 import type { FetchedAvatar } from '../../domain/avatar';
 import type { KeyReadAccount } from '../../domain/key-reading';
-import { createRevealMessages } from '../../infra/reveal-crm/messages';
+import { createRevealMessageReads } from '../../infra/reveal-crm/messages';
 import { createStoryPictures } from '../story-pictures';
 
 const NOW = new Date('2026-12-26T18:00:00.000Z');
@@ -58,7 +58,7 @@ function world({
     store: { linked: () => Promise.resolve(account) },
     readerOf: () =>
       Promise.resolve(
-        key === null ? null : createRevealMessages({ key, baseUrl: FAKE_CRM_BASE_URL, fetch: crm.fetch }),
+        key === null ? null : createRevealMessageReads({ key, baseUrl: FAKE_CRM_BASE_URL, fetch: crm.fetch }),
       ),
     fetchImage: (url) => {
       fetched.push(url);

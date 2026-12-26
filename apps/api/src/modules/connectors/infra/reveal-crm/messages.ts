@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { KeyMessageSender } from '../../domain/key-sending';
+import type { KeyMessageReader, KeyMessageSender } from '../../domain/key-sending';
 
 import { createRevealCrmClient, type RevealCrmOptions } from './client';
 
@@ -65,9 +65,9 @@ function messageIdOf(body: string): string | null {
   }
 }
 
-/** `POST /v1/conversations/:id/messages` with the agency key (ADR 0213 § 7). */
+/** `POST /v1/conversations/:id/messages` with the sending key (ADR 0213 § 7). */
 export function createRevealMessages(options: RevealCrmOptions): KeyMessageSender {
-  const { call, get } = createRevealCrmClient(options);
+  const { call } = createRevealCrmClient(options);
   const messagesOf = (conversationId: string, what: 'messages' | 'typing'): string =>
     `/v1/conversations/${encodeURIComponent(conversationId)}/${what}`;
   return {
@@ -95,6 +95,17 @@ export function createRevealMessages(options: RevealCrmOptions): KeyMessageSende
       return { kind: 'failed', failure: answer.failure };
     },
 
+    async showTyping(platformConversationId) {
+      const answer = await call('POST', messagesOf(platformConversationId, 'typing'), {});
+      return answer.ok ? { ok: true, value: null } : { ok: false, failure: answer.failure };
+    },
+  };
+}
+
+/** What sending reads first, with the reading key. */
+export function createRevealMessageReads(options: RevealCrmOptions): KeyMessageReader {
+  const { get } = createRevealCrmClient(options);
+  return {
     async readStep(platformModelId, stepRef) {
       const read = await get(
         { template: '/v1/scripts/:id', id: stepRef },
@@ -118,11 +129,6 @@ export function createRevealMessages(options: RevealCrmOptions): KeyMessageSende
       const listed = read.value.data.find((one) => (one.message?.id ?? one.id) === messageId);
       const story = StoryReplySchema.safeParse(listed?.storyReply ?? listed?.message?.storyReply);
       return { ok: true, value: story.data?.thumbnailUrl ?? null };
-    },
-
-    async showTyping(platformConversationId) {
-      const answer = await call('POST', messagesOf(platformConversationId, 'typing'), {});
-      return answer.ok ? { ok: true, value: null } : { ok: false, failure: answer.failure };
     },
   };
 }

@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 import type { Money, SendResult } from '@impera/contracts';
 
 import type { KeyConversationReader, KeyReadAccount } from '../domain/key-reading';
-import { REPLAY_WINDOW_MS, type KeyMessageSender, type KeyOutgoing } from '../domain/key-sending';
+import {
+  REPLAY_WINDOW_MS,
+  type KeyMessageReader,
+  type KeyMessageSender,
+  type KeyOutgoing,
+} from '../domain/key-sending';
 import {
   ConnectorError,
   KeySendsCeilingReached,
@@ -31,9 +36,13 @@ const DAY_MS = 24 * 3_600_000;
 /** « Réessayez quelques secondes plus tard », and the time the platform takes to list what it took. */
 const SETTLE_SECONDS = 5;
 
-/** The key as it is kept, and since when: a message asked with another one is unknown to it. */
+/**
+ * The sending key as it is kept, and since when: a message asked with another one is unknown to it. What is read before
+ * goes through the reading key: the sending key opens nothing else (ADR 0213 § 24).
+ */
 export interface SendingKey {
   readonly sender: KeyMessageSender;
+  readonly reads: KeyMessageReader;
   readonly since: Date;
 }
 
@@ -242,7 +251,7 @@ export function createSendByKey(deps: {
     expectedPrice: Money,
     idempotencyKey: string,
   ): Promise<{ readonly message: KeyOutgoing; readonly fingerprint: string }> {
-    const read = await key.sender.readStep(account.platformModelId, stepRef);
+    const read = await key.reads.readStep(account.platformModelId, stepRef);
     if (!read.ok) throw errorOf(read.failure);
     const step = read.value;
     if (step === null) throw new ConnectorError('not_found', 'key send: no such script step');

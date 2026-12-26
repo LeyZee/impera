@@ -56,6 +56,12 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '37 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_fan_notes'] },
   },
+  // What the agency's keys may do (ADR 0213 § 23): each key once a day, again each hour until the platform answered.
+  {
+    task: 'connector.read_key_rights',
+    match: '47 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_key_rights'] },
+  },
   // Her Instagram numbers (ADR 0120 § 2): hourly, so that the step of one hour is filled without knowing when she
   // publishes. No backfill: the next hour reads what is still due.
   {

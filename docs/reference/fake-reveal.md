@@ -105,3 +105,5 @@ Le bac à sable de recette (ADR 0075, `docs/recette/bac-a-sable.md`) le sert sur
 ## Hors périmètre
 
 Paiement réel, anti-bot réaliste au-delà du scénario `challenge`, interface web de Reveal.
+
+`GET /v1/me` dit ce que chaque clé peut faire. `FAKE_SENDING_KEY` est la clé d'envoi ; `grant(clé, accès, modèles)` change ses accès, `breakMe(n)` fait échouer les n prochaines lectures. Chaque route refuse la clé qui n'a pas son accès, comme Reveal.

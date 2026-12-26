@@ -23,6 +23,7 @@ import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media
 import { createReadFanNotesJob } from './application/fan-notes';
 import { createInstagramConnection } from './application/instagram-connection';
 import { createReadInstagramJob } from './application/instagram-reading';
+import { createKeyAccess } from './application/key-access';
 import { createKeyOffers } from './application/key-offers';
 import { createKeySendCheck } from './application/key-send-check';
 import { createReadLinkHoursJob } from './application/link-hours';
@@ -92,6 +93,7 @@ import {
 } from './infra/db/sales-feed-webhooks';
 import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales-ledger';
 import { createSendJournal } from './infra/db/send-journal';
+import { createKeySendsMark, createSendingKeyStore, resealSendingKeys } from './infra/db/sending-keys';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
 import { createXAccountStore, resealXSecrets } from './infra/db/x-accounts';
@@ -130,8 +132,9 @@ import {
   type SaleToFind,
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
-import { createRevealMessages } from './infra/reveal-crm/messages';
+import { createRevealMessageReads, createRevealMessages } from './infra/reveal-crm/messages';
 import { createKeyPace, type KeyCallUse } from './infra/reveal-crm/pace';
+import { readRevealKeyRights } from './infra/reveal-crm/rights';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
@@ -217,6 +220,7 @@ export async function resealSalesFeedCredentials(
 ): Promise<ResealReport> {
   return allReports(
     await resealSalesFeedKeys(adminDb, keys),
+    await resealSendingKeys(adminDb, keys),
     await resealSalesFeedWebhookSecrets(adminDb, keys),
     await resealLinkServiceKey(adminDb, keys),
     await resealInstagramSecrets(adminDb, keys),
@@ -234,6 +238,7 @@ export async function checkSalesFeedKeys(
 ): Promise<{ readonly total: number; readonly unreadable: readonly string[] }> {
   const report = allReports(
     await resealSalesFeedKeys(adminDb, keys, true),
+    await resealSendingKeys(adminDb, keys, true),
     await resealSalesFeedWebhookSecrets(adminDb, keys, true),
     await resealLinkServiceKey(adminDb, keys, true),
     await resealInstagramSecrets(adminDb, keys, true),
@@ -259,6 +264,8 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
     conversations: (key, modelId, context, use) =>
       createRevealConversations({ ...options(key, use), modelId, context }),
     messages: (key) => createRevealMessages(options(key, 'reply')),
+    messageReads: (key) => createRevealMessageReads(options(key, 'reply')),
+    rights: (key) => readRevealKeyRights(options(key, 'background')),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -351,6 +358,8 @@ export interface ConnectorsModule {
     readLinkHours(logger: JobLogger): Promise<void>;
     /** The team's note about every fan, read with the agency key once a day (ADR 0018, avenant du 25/12/2026). */
     readFanNotes(logger: JobLogger): Promise<void>;
+    /** What the agency's two keys may do, each read once a day (ADR 0213 § 23). */
+    readKeyRights(logger: JobLogger): Promise<void>;
     /** Her vault's folders and media mirrored in the CRM, read only (ADR 0099, fiche vault-sync). */
     vaultSync(payload: JobPayload<'connector.vault_sync'>, logger: JobLogger): Promise<void>;
   };
@@ -599,7 +608,18 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   const teamStore = createDrizzleTeamImportStore(deps.db);
   const salesFeedKeys =
     deps.credentialKeys === null ? null : createSalesFeedKeyStore(deps.adminDb, deps.credentialKeys);
+  const access = createKeyAccess({
+    registry: deps.salesFeeds,
+    readingKeys: salesFeedKeys,
+    sendingKeys:
+      deps.credentialKeys === null ? null : createSendingKeyStore(deps.adminDb, deps.credentialKeys),
+    ledger,
+    markAccounts: createKeySendsMark(deps.adminDb),
+    sends: deps.keySends != null,
+    clock,
+  });
   const salesFeeds = createSalesFeeds({
+    access,
     keys: salesFeedKeys,
     ledger,
     team: teamStore,
@@ -641,12 +661,6 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   const keyReaderOf = (account: KeyLinkedAccount) => keyReaderFor(account, 'reply');
   /** For what can wait a minute. */
   const keyReaderInBackground = (account: KeyLinkedAccount) => keyReaderFor(account, 'background');
-  const messagesByKey = async ({ platform }: KeyLinkedAccount) => {
-    const messages = deps.salesFeeds[platform]?.messages;
-    const kept = (await salesFeedKeys?.find(platform)) ?? null;
-    if (messages === undefined || kept?.key == null || kept.state !== 'connected') return null;
-    return { sender: messages(kept.key), since: kept.verifiedAt };
-  };
   const sendByKey =
     deps.keySends == null
       ? null
@@ -654,7 +668,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
           perDay: deps.keySends.perDay,
           store: keyReads,
           readerOf: keyReaderOf,
-          keyOf: messagesByKey,
+          keyOf: (account) => access.writerFor(account),
           sends: (account) => createSendJournal(deps.db, account),
           fingerprintOf,
           clock,
@@ -746,7 +760,13 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     reread,
     storyPictures: createStoryPictures({
       store: keyReads,
-      readerOf: async (account) => (await messagesByKey(account))?.sender ?? null,
+      readerOf: async ({ platform }) => {
+        const reads = deps.salesFeeds[platform]?.messageReads;
+        const kept = (await salesFeedKeys?.find(platform)) ?? null;
+        return reads === undefined || kept?.key == null || kept.state !== 'connected'
+          ? null
+          : reads(kept.key);
+      },
       fetchImage: deps.storyImage ?? createAvatarFetch(),
     }),
     sessions,
@@ -792,6 +812,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       readFanNotes: async (logger) => {
         await readFanNotes?.(logger);
       },
+      readKeyRights: (logger) => access.readDue(logger),
       readInstagram: async (logger) => {
         await readInstagram(logger);
       },
@@ -841,7 +862,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     xRoutes: (options) => createXRoutes(x, options),
     linkServiceRoutes: (options) => createLinkServiceRoutes(linkService, options),
     detectedLinks: () => linkService.detectedLinks(),
-    salesFeedRoutes: (options) => createSalesFeedRoutes(salesFeeds, options),
+    salesFeedRoutes: (options) => createSalesFeedRoutes(salesFeeds, access, options),
     chatterWorkRoutes: (guard) =>
       createChatterWorkRoutes(createReadChatterWork(createDrizzleChatterWorkStore(deps.db), clock), guard),
     salesFeedTeamRoutes: (options) => createSalesFeedTeamRoutes(salesFeeds.team, options),

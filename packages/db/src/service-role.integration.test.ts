@@ -105,6 +105,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   script_drop_summaries: ['insert'],
   script_structure_versions: ['update'],
   script_structures: ['update'],
+  sending_keys: ['insert', 'update', 'delete'],
   session: ['delete'],
   shift_reports: ['update'],
   shift_swap_requests: ['update'],

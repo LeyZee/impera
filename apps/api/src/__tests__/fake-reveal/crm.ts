@@ -33,6 +33,21 @@ import {
  */
 
 export const FAKE_CRM_KEY = 'rvl_fake_key_for_tests_only';
+/** A second key, which only writes to fans once granted (`grant`). */
+export const FAKE_SENDING_KEY = 'rvl_fake_sending_key_for_tests_only';
+/** What a key ticked for everything but writing to fans opens. */
+export const READING_SCOPES = [
+  'stats:read',
+  'sales:read',
+  'chatting:read',
+  'vault:read',
+  'vault:write',
+  'scripts:read',
+  'scripts:write',
+  'promocodes:manage',
+  'webhooks:manage',
+] as const;
+export const SENDING_SCOPES = ['chatting:write', 'content:write', 'massdm:manage', 'welcome:manage'] as const;
 export const FAKE_CRM_BASE_URL = 'https://fake-reveal.test';
 
 export interface FakeSale {
@@ -109,6 +124,10 @@ export interface FakeCrm {
   chatters(): readonly FakeChatter[];
   /** The next `requests` calls answer 429 with this `Retry-After`. */
   rateLimit(requests: number, retryAfterSeconds: number): void;
+  /** This key opens these scopes and no other, on these models (the key's own `limitTo` otherwise). */
+  grant(key: string, scopes: readonly string[], modelIds?: readonly string[]): void;
+  /** `/v1/me` answers in a shape nobody documented this many times. */
+  breakMe(times: number): void;
   /** The key is revoked: every call answers 401. */
   revoke(): void;
   /** The key works again, with every access and every model (the recette sandbox's « clé rétablie », ADR 0075). */
@@ -198,6 +217,19 @@ type Access =
   | 'chatting:write'
   | 'content:write'
   | 'massdm:manage';
+
+/** The scope each access is, as `/v1/me` names it. */
+const SCOPE_OF: Readonly<Record<Access, string>> = {
+  stats: 'stats:read',
+  sales: 'sales:read',
+  webhooks: 'webhooks:manage',
+  export: 'chatting:read',
+  'scripts:read': 'scripts:read',
+  'scripts:write': 'scripts:write',
+  'chatting:write': 'chatting:write',
+  'content:write': 'content:write',
+  'massdm:manage': 'massdm:manage',
+};
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
@@ -504,8 +536,12 @@ const COLUMN_OF_TYPE: Record<string, string> = {
 };
 
 export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
-  const acceptKey = options.acceptKey ?? ((key: string) => key === FAKE_CRM_KEY);
+  const acceptKey = options.acceptKey ?? ((key: string) => key === FAKE_CRM_KEY || granted.has(key));
   const now = options.now ?? (() => new Date());
+  const granted = new Map<
+    string,
+    { readonly scopes: readonly string[]; readonly models?: readonly string[] }
+  >();
   const app = Fastify();
   const register: RegisterLine[] = [];
   let scope: readonly string[] | null = null;
@@ -516,6 +552,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     rateLimited: 0,
     retryAfterSeconds: 0,
     brokenShapes: 0,
+    brokenMe: 0,
     brokenChatterStats: 0,
     brokenChatterPeriods: 0,
     limitedChatterStats: 0,
@@ -641,13 +678,18 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
           : path.startsWith('/v1/export')
             ? 'export'
             : path.startsWith('/v1/conversations')
-              ? 'chatting:write'
+              ? method === 'GET'
+                ? 'export'
+                : 'chatting:write'
               : /^\/v1\/(posts|stories)/u.test(path)
                 ? 'content:write'
                 : path.startsWith('/v1/mass-dms')
                   ? 'massdm:manage'
                   : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
+    const scopes = granted.get(key)?.scopes;
+    if (scopes !== undefined && path !== '/v1/me' && !scopes.includes(SCOPE_OF[access]))
+      return answer(403, { error: 'auth/api-key-missing-scope' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
     const wait = limited(key, path);
@@ -703,6 +745,27 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       currency: 'EUR',
       data: page.map(wire),
       pageInfo: { hasNextPage, endCursor: page.at(-1)?.cursor ?? query.since ?? null },
+    };
+  });
+
+  // ---- /v1/me
+
+  app.get('/v1/me', (request) => {
+    if (state.brokenMe > 0) {
+      state.brokenMe -= 1;
+      return { permissions: 'all' };
+    }
+    const own = granted.get(keyOf(request.headers));
+    return {
+      scopes: own?.scopes ?? READING_SCOPES,
+      models: models
+        .filter((model) => own?.models?.includes(model.modelId) ?? inScope(model.modelId))
+        .map(({ modelId, userName, displayName, avatarUrl }) => ({
+          modelId,
+          userName,
+          displayName,
+          avatarUrl: avatarUrl ?? null,
+        })),
     };
   });
 
@@ -1365,6 +1428,12 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     rateLimit(requests, retryAfterSeconds) {
       state.rateLimited = requests;
       state.retryAfterSeconds = retryAfterSeconds;
+    },
+    grant(key, scopes, modelIds) {
+      granted.set(key, { scopes, ...(modelIds !== undefined && { models: modelIds }) });
+    },
+    breakMe(times) {
+      state.brokenMe = times;
     },
     revoke() {
       state.revoked = true;

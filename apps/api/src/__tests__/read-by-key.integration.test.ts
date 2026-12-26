@@ -19,7 +19,15 @@ import { createLogger } from '../logger';
 import { revealSalesFeed } from '../modules/connectors';
 import { buildServer, type Server } from '../server';
 
-import { createFakeCrm, FAKE_CRM_BASE_URL, FAKE_CRM_KEY, type FakeCrm } from './fake-reveal/crm';
+import {
+  createFakeCrm,
+  FAKE_CRM_BASE_URL,
+  FAKE_CRM_KEY,
+  FAKE_SENDING_KEY,
+  READING_SCOPES,
+  SENDING_SCOPES,
+  type FakeCrm,
+} from './fake-reveal/crm';
 import type { FakeExportMessage } from './fake-reveal/crm-conversations';
 import { fixedComposer } from './support/composer';
 import { testConfig } from './support/config';
@@ -141,6 +149,8 @@ describe('reading by the agency key', () => {
           connectorsClock: () => now,
         },
       );
+    crm.grant(FAKE_CRM_KEY, READING_SCOPES);
+    crm.grant(FAKE_SENDING_KEY, SENDING_SCOPES);
     app = await appWith('off');
     noted = await appWith('on');
     writing = await appWith('off', 'on');
@@ -153,6 +163,21 @@ describe('reading by the agency key', () => {
       payload: { key: FAKE_CRM_KEY },
     });
     expect(connected.statusCode, connected.body).toBe(200);
+    // Kept as the owner's paste does, on the server where sending is on.
+    const second = await buildServer({
+      config,
+      logger,
+      routes: writing.routes,
+      readiness: writing.readiness,
+    });
+    const sending = await second.inject({
+      method: 'PUT',
+      url: '/v1/settings/sales-feeds/reveal/sending-key',
+      headers: { cookie: await signIn(second, OWNER.email, OWNER.password), origin: DASHBOARD_ORIGIN },
+      payload: { key: FAKE_SENDING_KEY },
+    });
+    expect(sending.json()).toEqual({ state: 'ready' });
+    await second.close();
   });
 
   afterAll(async () => {
@@ -436,6 +461,7 @@ describe('reading by the agency key', () => {
       .set({ connectorConfig: { writes: true } })
       .where(eq(schema.platformAccounts.id, accountId));
     now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
     atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
     await run();
     const job = { creatorId, conversationId, correlationId: 'test' };
@@ -487,6 +513,7 @@ describe('reading by the agency key', () => {
       .set({ connectorConfig: { writes: true } })
       .where(eq(schema.platformAccounts.id, accountId));
     now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
     atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
     await run();
     const job = { creatorId, conversationId, correlationId: 'test' };
@@ -538,6 +565,7 @@ describe('reading by the agency key', () => {
       .set({ connectorConfig: { writes: true } })
       .where(eq(schema.platformAccounts.id, accountId));
     now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
     const asked = fan('m_5', 40, 'Tu es là ?');
     atReveal([...known, asked]);
     await run();
@@ -568,6 +596,7 @@ describe('reading by the agency key', () => {
   it('gives Lyah the team’s note the key read only once the switch is on', async () => {
     await activateDemoPersona(app, creatorId);
     now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
     atReveal([...known, fan('m_5', 40, 'Tu es là ?')], 'conv_1', 'fan_1', 'Métier : boulanger inventé');
     await run();
     expect(await keptNotes()).toEqual(['Métier : boulanger inventé']);

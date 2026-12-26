@@ -3,12 +3,14 @@ import { createHash } from 'node:crypto';
 import {
   AuditEntryIdSchema,
   newId,
+  PlatformKeyRightSchema,
   PlatformSchema,
   SalesFeedCapabilitySchema,
   SalesFeedErrorKindSchema,
   type Platform,
 } from '@impera/contracts';
 import {
+  and,
   decryptSecret,
   encryptSecret,
   eq,
@@ -29,9 +31,15 @@ type Row = typeof table.$inferSelect;
 const salesFeedKeyContext = (platform: Platform): string => `sales_feed:${platform}`;
 
 /** Enough to tell two keys apart in `audit_log`, nothing usable: 8 hex characters of its SHA-256. */
-function fingerprint(key: string): string {
+export function fingerprint(key: string): string {
   return createHash('sha256').update(key).digest('hex').slice(0, 8);
 }
+
+/** `rights` as kept; a value of another shape reads as never read, and nothing leaves. */
+export const StoredRightsSchema = z
+  .object({ rights: z.array(PlatformKeyRightSchema), platformModelIds: z.array(z.string()) })
+  .nullable()
+  .catch(null);
 
 const RowSchema = z.object({
   platform: PlatformSchema,
@@ -64,6 +72,7 @@ export function createSalesFeedKeyStore(
       capabilities: parsed.capabilities,
       lastErrorKind: key === null ? 'unauthorized' : parsed.lastErrorKind,
       verifiedAt: row.verifiedAt,
+      access: { rights: StoredRightsSchema.parse(row.rights), readAt: row.rightsReadAt },
     };
   }
 
@@ -88,6 +97,9 @@ export function createSalesFeedKeyStore(
         state: 'connected',
         capabilities: [...capabilities],
         lastErrorKind: null,
+        // Another key: what the old one could do says nothing of it.
+        rights: null,
+        rightsReadAt: null,
         verifiedAt: at,
         updatedAt: at,
       };
@@ -130,6 +142,15 @@ export function createSalesFeedKeyStore(
           lastErrorKind: SalesFeedErrorKindSchema.nullable().parse(before.lastErrorKind),
         };
       });
+    },
+
+    async markRights({ platform, verifiedAt }, rights, at) {
+      await withAdmin(adminDb, (tx) =>
+        tx
+          .update(table)
+          .set({ rights, rightsReadAt: at })
+          .where(and(eq(table.platform, platform), eq(table.verifiedAt, verifiedAt))),
+      );
     },
 
     remove(platform, by) {

@@ -3,7 +3,8 @@ Fait : un texte approuvé en Copilote part avec la clé d'agence quand la sessio
 Fait aussi : l'étape d'un script, média payant compris, part par la clé sous les mêmes conditions (ADR 0213 §§ 15 et 16).
 Fait aussi : relecture de la conversation avant chaque envoi, Lyah s'arrête derrière un chatteur et se retire en Automatique (§ 17) ; un refus de Reveal ferme l'envoi au premier essai, un texte refusé n'est plus redemandé (§ 18).
 Fait aussi : « En train d'écrire » (§ 19, `REVEAL_TYPING`) et la story à laquelle il répond, vue par Lyah (§ 20, `REVEAL_STORY_SIGHT`), éteints tous les deux ; les appels de la clé partagés, réponses aux fans d'abord (§ 21).
-Pas fait : clé d'envoi séparée (ADR 0213 § 8, condition avant d'allumer), annonce des nouveaux messages.
+Fait aussi : les droits de la clé relus chaque jour (§ 23) et une clé d'envoi séparée, fermée au moindre doute (§ 24).
+Pas fait : annonce des nouveaux messages.
 Décisions : avenant du 26/12 au soir à l'ADR 0213.
 Découvertes : les écrans disent « Lyah ne répond plus » dès que la session expire ; à revoir (maquette) avant d'allumer l'interrupteur ; la liste des conversations dit « Pas parti » même quand on ne sait pas (elle ne lit que l'état).
 Candidats à suppression : aucun.

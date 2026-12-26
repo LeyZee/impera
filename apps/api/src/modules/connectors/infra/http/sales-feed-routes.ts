@@ -16,14 +16,18 @@ import {
   SalesFeedRefusalBodySchema,
   SalesFeedStatusSchema,
   SaveSalesFeedKeyBodySchema,
+  SendingKeyRefusalBodySchema,
+  SendingKeyViewSchema,
   limitKeyOf,
 } from '@impera/contracts';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import type { KeyAccess } from '../../application/key-access';
 import type { SalesFeeds } from '../../application/sales-feed';
 import type { KeyActor } from '../../domain/sales-feed';
+import { SENDING_KEY_MESSAGES } from '../../domain/sales-feed-messages';
 
 const PlatformParamsSchema = z.object({ platform: PlatformSchema });
 const opaqueId = z.string().min(1).max(200);
@@ -65,6 +69,7 @@ class OwnerLimitReached extends Error {
  */
 export function createSalesFeedRoutes(
   feeds: SalesFeeds,
+  access: Pick<KeyAccess, 'connect' | 'disconnect'>,
   options: SalesFeedRoutesOptions,
 ): FastifyPluginAsyncZod {
   return (app) => {
@@ -146,6 +151,37 @@ export function createSalesFeedRoutes(
         schema: { params: PlatformParamsSchema, response: { 200: SalesFeedStatusSchema } },
       },
       (request) => feeds.disconnect(request.params.platform, actorOf(request)),
+    );
+
+    // The second key, the only one that writes to fans (ADR 0213 § 8): kept only when it does nothing else.
+    app.put(
+      '/settings/sales-feeds/:platform/sending-key',
+      {
+        preValidation: [options.recentLogin, keyCalls],
+        schema: {
+          params: PlatformParamsSchema,
+          body: SaveSalesFeedKeyBodySchema,
+          response: { 200: SendingKeyViewSchema, 422: SendingKeyRefusalBodySchema },
+        },
+      },
+      async (request) => {
+        const result = await access.connect(request.params.platform, request.body.key, actorOf(request));
+        if (!result.ok)
+          throw new RefusalError(SALES_FEED_PLATFORM_UNPROCESSABLE, {
+            kind: result.error,
+            message: SENDING_KEY_MESSAGES[result.error],
+          });
+        return result.value;
+      },
+    );
+
+    app.delete(
+      '/settings/sales-feeds/:platform/sending-key',
+      {
+        preValidation: options.recentLogin,
+        schema: { params: PlatformParamsSchema, response: { 200: SendingKeyViewSchema } },
+      },
+      (request) => access.disconnect(request.params.platform, actorOf(request)),
     );
 
     app.put(

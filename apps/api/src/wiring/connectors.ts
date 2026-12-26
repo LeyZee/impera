@@ -217,6 +217,12 @@ export function wireConnectors(
         logger,
         (_payload, context) => module.jobs.readFanNotes(context.logger),
       ),
+      'connector.read_key_rights': defineTask(
+        'connector.read_key_rights',
+        JOB_PAYLOADS['connector.read_key_rights'],
+        logger,
+        (_payload, context) => module.jobs.readKeyRights(context.logger),
+      ),
       'connector.read_instagram': defineTask(
         'connector.read_instagram',
         JOB_PAYLOADS['connector.read_instagram'],
