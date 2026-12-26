@@ -37,6 +37,7 @@ function storeOf(drops: readonly ContentDrop[], asked: number[]): AgencyContentS
     sentScript: none,
     confirmExport: none,
     sentDrop: none,
+    archiveOpened: none,
     confirmDropExport: none,
     dropsPage: (_creatorId, _userId, _after, limit) => {
       asked.push(limit);

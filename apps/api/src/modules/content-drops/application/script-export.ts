@@ -127,6 +127,7 @@ export async function exportScript(
     // The cards in the folder become a setting per creator, on by default (ADR 0056 § 3): on for now.
     cards: true,
   });
+  await deps.agency.archiveOpened(creatorId, userId, dropId);
   return {
     fileName: `${plan.folder}.zip`,
     stream: Readable.from(
