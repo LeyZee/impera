@@ -8,6 +8,7 @@ import { Money } from './sheet/Money';
 import { Notes } from './sheet/Notes';
 import { Sales } from './sheet/Sales';
 import { useFanSales } from './sheet/api';
+import { lastVisitWords } from './sheet/words';
 
 import { Icon } from '@/shell/Icon';
 import { useFloatingTip } from '@/shell/figures/tip';
@@ -27,6 +28,8 @@ export function FanSheet({
   fanName,
   conversationId,
   standing,
+  lastOnlineAt,
+  blocked,
   desire,
   canDecide,
   canSetLimits,
@@ -40,6 +43,10 @@ export function FanSheet({
   fanName: string;
   conversationId: string;
   standing: FanStanding | null;
+  /** When he was last seen on the platform; `null` when it does not say. */
+  lastOnlineAt: string | null;
+  /** Blocked on the platform by her side. */
+  blocked: boolean;
   desire: ConversationDesire | null;
   /** A creator reads his limits, never what is known of him (ADR 0023). */
   canDecide: boolean;
@@ -116,6 +123,8 @@ export function FanSheet({
               fanId={fanId}
               fanName={fanName}
               side={standing === null ? null : <Money standing={standing} />}
+              seen={lastOnlineAt === null ? null : lastVisitWords(lastOnlineAt, new Date())}
+              blocked={blocked}
               bar={bar}
             />
           ) : null}

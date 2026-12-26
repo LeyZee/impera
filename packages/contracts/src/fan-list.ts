@@ -75,6 +75,8 @@ export const FanListStateSchema = z.enum([
   'age_doubt',
   'age_hint',
   'do_not_contact',
+  // Blocked on the platform by her side: nothing reaches him, nobody writes to him.
+  'blocked',
   'care',
   'sales_frozen',
 ]);
