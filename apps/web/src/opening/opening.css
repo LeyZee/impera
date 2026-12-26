@@ -1,0 +1,250 @@
+/*
+ * The opening screen's own sheet, inlined with opening.html: the app's stylesheet is not there yet, so the tokens it
+ * uses are repeated below (opening.test.ts holds them to tokens.css). It leaves the page with the screen.
+ *
+ * Only the opacity of layers painted once moves: the browser animates it off the main thread, so it stays smooth while
+ * the app's code is read. Nothing waits for the light to finish: the app ready, the screen fades.
+ */
+.opening {
+  --neon-ink: #ff8fa0;
+  --neon: #ff2a4d;
+  --neon-solid: #e3123f;
+  --ink: #f8f3f4;
+  --ink-muted: #bfb4b9;
+  --void: #060508;
+  --tube-glass: rgba(255, 255, 255, 0.17);
+  --vein: #ffe3e8;
+  --sheen: #ffffff;
+  --glass-top: rgba(255, 255, 255, 0.13);
+  --glass-low: rgba(255, 255, 255, 0.03);
+  --halo: 1;
+  --wash: 1;
+  /* Nothing before: an app already there opens without a blink. */
+  --wait: 150ms;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: var(--void);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* The laurel's Jour reds are the logo's (brand/README.md). */
+[data-theme='light'] .opening {
+  --neon-ink: #ff4d6a;
+  --neon: #cc0029;
+  --neon-solid: #a8001f;
+  --ink: #1b1016;
+  --ink-muted: #5e5157;
+  --void: #f6f1f3;
+  --tube-glass: rgba(60, 10, 30, 0.17);
+  --vein: #ffd3db;
+  --sheen: #8a5266;
+  --glass-top: #ffffff;
+  --glass-low: rgba(255, 255, 255, 0.55);
+  --halo: 0.45;
+  --wash: 0.8;
+}
+/* A computer opens in 0.3 s when it already has the app: half a light, gone at once, would read as a flicker. */
+@media (min-width: 1024px) {
+  .opening {
+    --wait: 250ms;
+  }
+}
+
+/* The page around it, should a phone draw it before the screen covers it all: never a white edge. */
+html {
+  --opening-page: #060508;
+  background: var(--opening-page);
+}
+[data-theme='light'] {
+  --opening-page: #f6f1f3;
+}
+
+/* ── The drawing ── */
+.opening__mark {
+  position: relative;
+  width: clamp(196px, 60vw, 300px);
+  aspect-ratio: 1;
+}
+.opening__mark > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.opening__light-top {
+  stop-color: var(--neon-ink);
+}
+.opening__light-mid {
+  stop-color: var(--neon);
+}
+.opening__light-low {
+  stop-color: var(--neon-solid);
+}
+.opening__glass-top {
+  stop-color: var(--glass-top);
+}
+.opening__glass-low {
+  stop-color: var(--glass-low);
+}
+.opening__sheen {
+  stop-color: var(--sheen);
+}
+.opening__edge {
+  stroke: url(#opening-edge);
+}
+.opening__hair {
+  stroke: var(--sheen);
+  opacity: 0.28;
+}
+.opening__off {
+  fill: none;
+  stroke: var(--tube-glass);
+  stroke-width: 3.4;
+}
+.opening__rim {
+  stroke: var(--neon);
+  stroke-width: 40;
+  opacity: 0.85;
+}
+.opening__rim-line {
+  stroke: var(--neon-ink);
+  stroke-width: 4;
+  opacity: 0.95;
+}
+[data-theme='light'] .opening__rim {
+  stroke-width: 58;
+  opacity: 1;
+}
+[data-theme='light'] .opening__rim-line {
+  stroke: var(--neon);
+  stroke-width: 7;
+}
+.opening__glow {
+  fill: var(--neon);
+}
+.opening__halo {
+  opacity: var(--halo);
+}
+.opening__wash {
+  opacity: var(--wash);
+}
+.opening__vein {
+  stroke: var(--vein);
+  opacity: 0.55;
+}
+.opening__name {
+  width: clamp(104px, 31vw, 150px);
+  margin-top: 4px;
+  overflow: visible;
+  fill: var(--ink);
+}
+
+/* ── The light: the stem hesitates once, the leaves follow, all lit 0.45 s later, her face just after. ── */
+.opening__glass {
+  animation: opening-in 140ms var(--wait) backwards;
+}
+.opening__name {
+  animation: opening-in 300ms calc(var(--wait) + 100ms) backwards;
+}
+.opening__light {
+  animation: opening-in 500ms calc(var(--wait) + 50ms) cubic-bezier(0.4, 0, 0.6, 1) backwards;
+}
+.opening__leaf {
+  will-change: opacity;
+  animation:
+    opening-in 160ms calc(var(--wait) + 90ms + var(--i) * 25ms) ease-out backwards,
+    opening-wave 2600ms calc(1200ms + var(--i) * 110ms) ease-in-out infinite;
+}
+.opening__leaf[data-stem] {
+  animation:
+    opening-strike 240ms var(--wait) linear backwards,
+    opening-wave 2600ms 1200ms ease-in-out infinite;
+}
+@keyframes opening-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes opening-strike {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* It lasts: the light runs along the branch, and nothing else moves. */
+@keyframes opening-wave {
+  0%,
+  46%,
+  100% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0.6;
+  }
+}
+
+/* ── It lasts longer: a sentence at 6 s, a way out at 12 s, even if the app never arrives. ── */
+.opening__late {
+  position: absolute;
+  inset: auto 24px max(40px, env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  font:
+    400 14px/20px 'Geist Variable',
+    Geist,
+    system-ui,
+    sans-serif;
+  color: var(--ink-muted);
+  animation: opening-in 400ms 6s backwards;
+}
+.opening__late a {
+  display: block;
+  width: max-content;
+  margin: 4px auto 0;
+  padding: 12px 16px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  animation: opening-show 400ms 12s backwards;
+}
+@keyframes opening-show {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* The app is ready: already below, and already answering. */
+.opening[data-ready] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening,
+  .opening__mark > svg,
+  .opening__name {
+    animation: none;
+    transition: none;
+  }
+  .opening__leaf[data-stem] {
+    animation: none;
+  }
+  .opening__late,
+  .opening__late a {
+    animation-duration: 1ms;
+  }
+}

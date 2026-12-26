@@ -134,6 +134,16 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 - **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
 - **Jamais** : une personne, un corps ou une silhouette dans la lumière, un montant sous le portrait d'une créatrice.
 
+### L'ouverture
+
+Maquette « L'ouverture d'Impera », validée par Charles le 26/12/2026 (carte : « OK maquette, code-la »). Brique : `apps/web/src/opening/`, écrite dans la page elle-même, donc visible avant le code de l'appli.
+
+- **Le buste du logo est en verre dans le noir ; le laurier s'allume, et sa lumière montre le visage.** Une seule lumière, le nom en encre. Tout est allumé en moins de 0,7 s.
+- **Elle ne fait jamais attendre** : aucune durée minimale. L'appli prête, l'écran s'efface et quitte la page, même à moitié allumé. Rien ne se montre avant 0,15 s (0,25 s sur grand écran), pour qu'une ouverture rapide ne clignote pas.
+- **Un seul écran pour toute l'ouverture** : la lecture de la session le garde tel quel, sans rejouer l'allumage.
+- **L'onde qui parcourt les feuilles tourne en boucle, pour cette attente seulement.** C'est la seule lumière qui boucle ; partout ailleurs elle court une fois. Avec moins d'animations, tout est fixe.
+- **Si ça dure** : une phrase à 6 s, « Réessayer » à 12 s, qui recharge l'adresse ouverte.
+
 ### Le grand graphique d'une période
 
 Maquette « façon Reveal », validée par Charles le 24/12/2026. Brique : `apps/web/src/shell/figures/period/`.
