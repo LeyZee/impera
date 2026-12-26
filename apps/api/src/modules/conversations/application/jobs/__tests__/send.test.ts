@@ -145,6 +145,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     },
     gate: {
       blockedReason: () => Promise.resolve(null),
+      lastVisit: () => Promise.resolve(null),
       isReadByKey: () => Promise.resolve(false),
       fanFlags: () => Promise.resolve(flags),
     },

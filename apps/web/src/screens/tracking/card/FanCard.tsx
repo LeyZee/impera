@@ -46,6 +46,8 @@ export function FanCard({
   fanId,
   fanName,
   side,
+  seen,
+  blocked = false,
   bar,
 }: {
   creatorId: string;
@@ -54,6 +56,10 @@ export function FanCard({
   fanName: string;
   /** What he is worth, facing his name. */
   side?: ReactNode;
+  /** « Passé sur Reveal il y a 3 j »; `null` when the platform does not say. */
+  seen?: string | null;
+  /** Blocked on the platform: nothing is left to ask him. */
+  blocked?: boolean;
   /** The sheet's foot, where the form's buttons go while he corrects. */
   bar: HTMLElement | null;
 }): JSX.Element {
@@ -119,7 +125,7 @@ export function FanCard({
   if (card.data === undefined)
     return (
       <section className="fs-part nv-fan" aria-label="Ce qu’on sait de lui">
-        <Who name={fanName} sub={null} side={side} />
+        <Who name={fanName} sub={null} side={side} seen={seen} />
         {card.isPending ? null : card.error instanceof FanCardRefused ? (
           <p className="fs-quiet">Fiche non lisible pour toi.</p>
         ) : (
@@ -158,6 +164,7 @@ export function FanCard({
         name={name ?? fanName}
         sub={sub === '' ? (name === null ? 'Prénom pas encore connu' : null) : sub}
         side={side}
+        seen={seen}
       />
       {editing ? (
         <FanForm
@@ -176,7 +183,7 @@ export function FanCard({
         <>
           <dl className="nv-fan__rows">
             {sheet.rows.map(row)}
-            {sheet.ask === null ? null : (
+            {sheet.ask === null || blocked ? null : (
               <div className="nv-fan__row" data-field="ask">
                 <dt className="nv-fan__label">À lui demander</dt>
                 <dd className="nv-fan__value" data-quiet="true">
@@ -271,15 +278,28 @@ export function FanCard({
   );
 }
 
-function Who({ name, sub, side }: { name: string; sub: string | null; side: ReactNode }): JSX.Element {
+function Who({
+  name,
+  sub,
+  side,
+  seen,
+}: {
+  name: string;
+  sub: string | null;
+  side: ReactNode;
+  seen: string | null | undefined;
+}): JSX.Element {
   return (
-    <div className="nv-fan__who">
-      <div>
-        <h2 className="nv-h2 nv-fan__name">{name}</h2>
-        {sub === null ? null : <p className="nv-fan__sub nv-num">{sub}</p>}
+    <>
+      <div className="nv-fan__who">
+        <div>
+          <h2 className="nv-h2 nv-fan__name">{name}</h2>
+          {sub === null ? null : <p className="nv-fan__sub nv-num">{sub}</p>}
+        </div>
+        {side}
       </div>
-      {side}
-    </div>
+      {seen == null ? null : <p className="fs-quiet">{seen}</p>}
+    </>
   );
 }
 

@@ -727,7 +727,7 @@ function rowSituation(
   stopped: boolean,
   outage: boolean,
 ): Situation {
-  return stopped && conversation.state === 'awaiting_approval'
+  return stopped && conversation.state === 'awaiting_approval' && !conversation.blocked
     ? STOP_SITUATION
     : situationOf(conversation, selfScope, outage);
 }
@@ -744,7 +744,7 @@ function nowFirst<T extends { readonly conversation: ConversationSummary }>(
 
 /**
  * A conversation as a line of the list. In place of his last words, only what his group does not say: his age in doubt,
- * her stop, a send that failed, a pause, or why Lyah stepped back.
+ * that he is blocked, her stop, a send that failed, a pause, or why Lyah stepped back.
  */
 function lineView({
   conversation,
@@ -764,9 +764,10 @@ function lineView({
   now: Date;
 }): FanLineView {
   const aged = conversation.ageState !== null || conversation.ageMuted;
-  const failed = conversation.state === 'error';
+  const { blocked } = conversation;
+  const failed = conversation.state === 'error' && !blocked;
   const reason =
-    aged || failed || situation === STOP_SITUATION
+    aged || blocked || failed || situation === STOP_SITUATION
       ? situation.label
       : todo !== undefined && !SAID_BY_LINE.has(todo.kind)
         ? todoLabel(todo)
@@ -806,7 +807,7 @@ function lineView({
           ? 'strong'
           : null,
     reason,
-    reasonTone: aged ? (conversation.ageState === 'disputed' ? 'danger' : 'warn') : null,
+    reasonTone: aged ? (conversation.ageState === 'disputed' ? 'danger' : 'warn') : blocked ? 'danger' : null,
     words: lastWords(conversation.lastMessage) ?? (minutes === null ? 'Pas encore écrit' : null),
     spentMinor: conversation.standing?.spentMinor ?? 0,
     tier: conversation.standing?.spentMinor === null ? tierWords(conversation.standing.tier) : null,

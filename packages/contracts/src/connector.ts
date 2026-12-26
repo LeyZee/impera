@@ -37,6 +37,11 @@ export const ConversationSnapshotSchema = z.object({
   startedAt: z.iso.datetime().optional(),
   /** The team's note about the fan (« Note client »), empty when it was emptied. Absent: this read does not say. */
   note: z.string().optional(),
+  /**
+   * Where the fan stands on the platform: blocked there by her side, and when he was last seen on it (`null`: it does
+   * not say). Absent: this read says nothing of either.
+   */
+  fanPresence: z.object({ blocked: z.boolean(), lastOnlineAt: z.iso.datetime().nullable() }).optional(),
 });
 export type ConversationSnapshot = z.infer<typeof ConversationSnapshotSchema>;
 
