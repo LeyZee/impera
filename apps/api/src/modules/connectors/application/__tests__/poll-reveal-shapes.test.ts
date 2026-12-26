@@ -470,6 +470,42 @@ describe('the poll against Reveal, a list in another order (ADR 0191, 21/12/2026
 });
 
 describe('the poll against Reveal, a field nothing reads gone or changed (ADR 0191, 21/12/2026)', () => {
+  it.each([true, false, 'changed'])('ignores the agency mass DM flag (%s) during a poll', async (flag) => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    let read = false;
+    const fetch = tampered(
+      fake,
+      (url) => url.endsWith(`/models/${fake.modelId}`),
+      (body) => {
+        read = true;
+        return { ...body, agencyMassDmAutoDeleteEnabled: flag };
+      },
+    );
+    const { run, ingested, drifts, toldPlaces } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(read).toBe(true);
+    expect(ingested.map((row) => row.text).sort()).toEqual(THREE.map((id) => `coucou ${id}`));
+    expect(toldPlaces()).toEqual([]);
+    expect(drifts()).toEqual([]);
+  });
+
+  it('still reports a new profile field alongside the agency mass DM flag', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const fetch = tampered(
+      fake,
+      (url) => url.endsWith(`/models/${fake.modelId}`),
+      (body) => ({ ...body, agencyMassDmAutoDeleteEnabled: true, futureSetting: false }),
+    );
+    const { run, drifts, toldPlaces } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(toldPlaces()).toEqual(['models.get:futureSetting']);
+    expect(drifts()).toHaveLength(1);
+  });
+
   it('reads on, silently, when the list and her profile lose what Impera never uses', async () => {
     const fake = createFakeReveal();
     fakes.push(fake);
