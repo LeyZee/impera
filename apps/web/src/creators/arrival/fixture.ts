@@ -5,6 +5,9 @@ import {
   type ArrivalSlotView,
   type ArrivalText,
   type FanArrival,
+  type WelcomeAtPlatform,
+  type WelcomeSlot,
+  type WelcomeStep,
 } from '@impera/contracts';
 
 /* Invented creator, texts and figures: no real data. */
@@ -30,6 +33,7 @@ export const textOf = (slot: ArrivalSlot, more: Partial<ArrivalText> = {}): Arri
   texts: ['Bienvenue toi'],
   media: 'none',
   mediaSeconds: null,
+  mediaRefs: [],
   delaySeconds: null,
   at: '2026-12-14T11:00:00.000Z',
   ...more,
@@ -48,3 +52,35 @@ export const arrivalOf = (
   slots: SLOTS.map((slot) => ({ slot, inPlace: null, toPaste: null, seen: null, ...slots[slot] })),
   ...more,
 });
+
+export const stepOf = (slot: WelcomeSlot, text: string, more: Partial<WelcomeStep> = {}): WelcomeStep => ({
+  slot,
+  text,
+  delaySeconds: 90,
+  media: null,
+  ...more,
+});
+
+/** Her welcome read at the platform: what it sends is what Impera holds, nothing waiting, unless said. */
+export function welcomeOf(
+  steps: readonly WelcomeStep[],
+  more: Partial<WelcomeAtPlatform> = {},
+): WelcomeAtPlatform {
+  return {
+    creatorId: NORA,
+    access: 'ready',
+    mayPut: true,
+    current: [...steps],
+    readAt: new Date().toISOString(),
+    told: [...steps],
+    changedThere: false,
+    next: [...steps],
+    problems: [],
+    checking: false,
+    refusal: null,
+    cut: false,
+    since: null,
+    before: null,
+    ...more,
+  };
+}

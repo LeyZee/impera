@@ -50,6 +50,7 @@ const VaultRowsSchema = z.array(
     for_sale: z.boolean(),
     uploaded_at: z.union([z.string(), z.date()]).transform((at) => new Date(at)),
     folder: z.string().nullable(),
+    blurhash: z.string().nullable(),
   }),
 );
 
@@ -74,6 +75,7 @@ async function vaultRows(tx: Transaction, creatorId: string, refs: readonly stri
     )
     select r.platform_media_id as ref, r.kind, r.duration_seconds as seconds, r.removed_at is not null as gone,
            r.platform_created_at as uploaded_at, r.folder_name as folder,
+           r.preview_blurhash as blurhash,
            (r.platform_media_id in (select ref from priced where ref is not null)
              or ${schema.mediaInScript(sql`r.media_asset_id`)}
              or exists (
@@ -203,6 +205,7 @@ export function createDrizzleWelcomeStore(db: Database): WelcomeStore {
           seconds: row.seconds,
           uploadedAt: row.uploaded_at,
           folder: row.folder,
+          blurhash: row.blurhash,
         }));
     },
 

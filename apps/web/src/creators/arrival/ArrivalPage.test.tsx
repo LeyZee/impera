@@ -12,7 +12,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ArrivalPage } from './ArrivalPage';
-import { arrivalOf, NORA, rateOf, textOf } from './fixture';
+import { arrivalOf, NORA, rateOf, textOf, welcomeOf } from './fixture';
 
 afterEach(() => {
   cleanup();
@@ -41,6 +41,9 @@ function show(
                 }),
               ),
         );
+      // No key: her welcome is pasted by hand.
+      if (url.endsWith('/arrival/welcome'))
+        return Promise.resolve(new Response(JSON.stringify(welcomeOf([], { access: 'off', current: null }))));
       if (init?.method !== 'POST') return Promise.resolve(new Response(JSON.stringify(first)));
       sent.push(NewArrivalTextBodySchema.parse(JSON.parse(init.body ?? '')));
       return Promise.resolve(

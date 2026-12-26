@@ -147,6 +147,7 @@ describe('the form of one text', () => {
         texts: ['Coucou toi'],
         media: 'voice',
         mediaSeconds: 9,
+        mediaRefs: [],
         delaySeconds: 14_400,
       },
     });

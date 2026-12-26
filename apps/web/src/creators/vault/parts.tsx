@@ -361,7 +361,7 @@ export function Sharp({
   onState,
 }: {
   creatorId: CreatorId;
-  media: VaultMediaView;
+  media: Pick<VaultMediaView, 'kind' | 'removed' | 'platformMediaId'>;
   /** Told once the picture is read or failed. */
   onState?: (state: SharpState) => void;
 }): JSX.Element | null {

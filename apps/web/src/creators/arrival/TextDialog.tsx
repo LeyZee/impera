@@ -42,7 +42,7 @@ const MEDIA: readonly { readonly id: ArrivalMedia; readonly label: string }[] = 
   { id: 'video', label: 'Vidéo' },
   { id: 'voice', label: 'Vocal' },
 ];
-const UNITS: readonly { readonly value: DelayUnit; readonly label: string }[] = [
+export const UNITS: readonly { readonly value: DelayUnit; readonly label: string }[] = [
   { value: 'seconds', label: 'secondes' },
   { value: 'minutes', label: 'minutes' },
   { value: 'hours', label: 'heures' },
@@ -81,11 +81,14 @@ export function TextDialog({
   creatorId,
   view,
   inTrial,
+  keyLacks = false,
   onClose,
 }: {
   creatorId: CreatorId;
   view: ArrivalSlotView;
   inTrial: boolean;
+  /** The agency's key works, without the right to write her welcome: said where it is pasted by hand. */
+  keyLacks?: boolean;
   onClose: () => void;
 }): JSX.Element {
   const id = useId();
@@ -233,6 +236,9 @@ export function TextDialog({
           <p className="tm-hint">{WHERE[slot]}</p>
           <OpenReveal />
         </div>
+        {welcome && keyLacks ? (
+          <p className="tm-hint">Donne l’accès « Message de bienvenue » à la clé, et Impera le fera seul.</p>
+        ) : null}
         <div className="tm-dialog__foot">
           {takesOut ? null : (
             <button
@@ -312,17 +318,20 @@ function Texts({
   );
 }
 
-function OneText({
+export function OneText({
   field,
   label,
   text,
   wrong,
+  copied = true,
   onChange,
 }: {
   field: string;
   label: string;
   text: string;
   wrong: boolean;
+  /** Off where Impera puts the text in place itself. */
+  copied?: boolean;
   onChange: (text: string) => void;
 }): JSX.Element {
   const area = useGrowingArea(text);
@@ -332,7 +341,7 @@ function OneText({
         <label className="nv-field__label" htmlFor={field}>
           {label}
         </label>
-        <Copy text={text} field={field} />
+        {copied ? <Copy text={text} field={field} /> : null}
       </span>
       <textarea
         ref={area}
@@ -379,7 +388,7 @@ function Copy({ text, field }: { text: string; field: string }): JSX.Element {
   );
 }
 
-function Whole({
+export function Whole({
   label,
   value,
   wrong,

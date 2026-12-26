@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { BlurhashSchema } from './connector';
 import { CreatorIdSchema } from './ids';
 import { CalendarDaySchema } from './team-members';
 
@@ -315,6 +316,8 @@ export const WelcomeMediaSchema = z.strictObject({
       seconds: z.number().int().nonnegative().nullable(),
       uploadedAt: z.iso.datetime({ offset: true }),
       folder: z.string().nullable(),
+      /** The platform's blurred preview: a few colours, never the image. */
+      blurhash: BlurhashSchema.nullable(),
     }),
   ),
 });

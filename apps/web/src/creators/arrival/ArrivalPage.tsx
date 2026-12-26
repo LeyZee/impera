@@ -1,12 +1,15 @@
-import type { ArrivalSlot, ArrivalTrial, CreatorId, FanArrival } from '@impera/contracts';
+import type { ArrivalSlot, ArrivalTrial, CreatorId, FanArrival, WelcomeAtPlatform } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
+import { MessageDialog } from './MessageDialog';
 import { TextDialog } from './TextDialog';
-import { useArrival } from './api';
+import { DifferenceDialog, PutDialog, StopDialog } from './WelcomeDialogs';
+import { useArrival, useWelcome } from './api';
 import {
   daysWords,
   firstThing,
+  isWelcome,
   nextWelcome,
   percent,
   stepsOf,
@@ -15,6 +18,17 @@ import {
   wroteShare,
   type Step,
 } from './model';
+import {
+  footWords,
+  isByKey,
+  nextByKey,
+  pendingOf,
+  trialToStart,
+  welcomeFirst,
+  welcomeSteps,
+  type First,
+  type FirstGesture,
+} from './welcome';
 import './arrival.css';
 
 import { Card } from '@/screens/dashboard/agency/Overview';
@@ -31,15 +45,27 @@ const fansWords = (count: number): string => `${String(count)}\u00a0fan${count >
 
 /**
  * « L'arrivée d'un fan » (« ok maquette », Charles, 24/12), opened from her Aperçu: the share of new subscribers who
- * write, the trial that is running, then what each one receives, in order. Impera sends none of it: a text is copied,
- * pasted in Reveal by hand, and said pasted here.
+ * write, the trial that is running, then what each one receives, in order. Her welcome messages are put in Reveal by
+ * the agency's key where it may (ADR 0214); every other text is copied, pasted there by hand, and said pasted here.
  */
 export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Element {
   const read = useArrival(creatorId);
   // Counted where Messages lists them: one number, never two.
   const waiting = useWaiting();
   const touched = touchedOf(waiting.data, creatorId);
-  const [slot, setSlot] = useState<ArrivalSlot | null>(null);
+  const welcome = useWelcome(creatorId);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  // Said once her welcome was put in place, or once a lost answer is found, until something else waits.
+  const [settled, setSettled] = useState(false);
+  const [wasChecking, setWasChecking] = useState(false);
+  const checking = welcome.data?.checking === true;
+  if (checking !== wasChecking) {
+    setWasChecking(checking);
+    setSettled(welcome.data !== undefined && !checking && pendingOf(welcome.data).length === 0);
+  }
+  const settle = (): void => {
+    setSettled(true);
+  };
   const arrival = read.data;
   if (arrival === undefined)
     return read.isError ? (
@@ -50,8 +76,16 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
         <SkeletonCard lines={4} />
       </Skeleton>
     );
-  const thing = firstThing(arrival);
-  const view = slot === null ? undefined : arrival.slots.find((one) => one.slot === slot);
+  const inTrial = trialRuns(arrival);
+  const byKey = isByKey(welcome.data) ? welcome.data : null;
+  const thing = byKey === null ? handThing(arrival) : keyThing(byKey, arrival, settled);
+  const view = opened?.kind !== 'text' ? undefined : arrival.slots.find((one) => one.slot === opened.slot);
+  const close = (): void => {
+    setOpened(null);
+  };
+  const open = (slot: ArrivalSlot): void => {
+    setOpened(byKey !== null && isWelcome(slot) ? { kind: 'message', slot } : { kind: 'text', slot });
+  };
   return (
     <section className="ps-page arr" aria-label="L’arrivée d’un fan">
       <Rate arrival={arrival} />
@@ -80,39 +114,125 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
           </Link>
         </section>
       )}
-      {thing === null ? null : (
+      {welcome.data === undefined || thing === null ? null : (
         <section className="nv-plate arr-first">
-          <div>
-            <h2 className="nv-h3">{thing.title}</h2>
+          <div role="status">
+            <h2 className="nv-h3">
+              {thing.turning ? <i className="arr-turn" aria-hidden="true" /> : null}
+              {thing.title}
+            </h2>
             <p>{thing.detail}</p>
           </div>
-          <button
-            type="button"
-            // One neon a screen: the fans who wait come first.
-            className={`nv-btn ${touched !== null && touched > 0 ? 'nv-btn--soft' : 'nv-btn--neon'}`}
-            onClick={() => {
-              setSlot(thing.slot);
-            }}
-          >
-            {thing.gesture}
-          </button>
+          {thing.gesture === null ? null : (
+            <button
+              type="button"
+              // One neon a screen: the fans who wait come first.
+              className={`nv-btn ${touched !== null && touched > 0 ? 'nv-btn--soft' : 'nv-btn--neon'}`}
+              disabled={thing.gesture.opens.kind === 'retry' && welcome.isFetching}
+              onClick={() => {
+                const opens = thing.gesture?.opens;
+                if (opens === undefined) return;
+                if (opens.kind === 'retry') void welcome.refetch();
+                else setOpened(opens);
+              }}
+            >
+              {thing.gesture.opens.kind === 'retry' && welcome.isFetching ? 'On relit…' : thing.gesture.label}
+            </button>
+          )}
         </section>
       )}
-      {arrival.trial === null ? null : <Trial trial={arrival.trial} hours={arrival.hours} onOpen={setSlot} />}
-      <Way arrival={arrival} adds={thing === null} onOpen={setSlot} />
+      {arrival.trial === null ? null : <Trial trial={arrival.trial} hours={arrival.hours} onOpen={open} />}
+      {welcome.data === undefined ? (
+        welcome.isError ? (
+          <Failure
+            inline
+            title="Ses messages de bienvenue n’ont pas pu être lus"
+            onRetry={() => void welcome.refetch()}
+          />
+        ) : (
+          <SkeletonCard lines={4} />
+        )
+      ) : byKey === null ? (
+        <Way steps={stepsOf(arrival)} next={thing === null ? nextWelcome(arrival) : null} onOpen={open} />
+      ) : (
+        <Way
+          steps={[
+            ...stepsOf(arrival).filter((step) => !isWelcome(step.slot)),
+            ...welcomeSteps(byKey, arrival),
+          ]}
+          next={thing?.gesture?.opens.kind === 'message' ? null : nextByKey(byKey, arrival)}
+          onOpen={open}
+          onDifference={() => {
+            setOpened({ kind: 'difference' });
+          }}
+          foot={
+            <WelcomeFoot
+              welcome={byKey}
+              onStop={() => {
+                setOpened({ kind: 'stop' });
+              }}
+            />
+          }
+        />
+      )}
       {view === undefined ? null : (
         <TextDialog
           key={view.slot}
           creatorId={creatorId}
           view={view}
-          inTrial={trialRuns(arrival)}
-          onClose={() => {
-            setSlot(null);
-          }}
+          inTrial={inTrial}
+          keyLacks={welcome.data?.access === 'no_access'}
+          onClose={close}
         />
       )}
+      {byKey === null || opened === null ? null : opened.kind === 'message' ? (
+        <MessageDialog
+          key={opened.slot}
+          creatorId={creatorId}
+          slot={opened.slot}
+          welcome={byKey}
+          inTrial={inTrial}
+          onClose={close}
+        />
+      ) : opened.kind === 'put' ? (
+        <PutDialog welcome={byKey} inTrial={inTrial} onClose={close} onDone={settle} />
+      ) : opened.kind === 'difference' ? (
+        <DifferenceDialog welcome={byKey} onClose={close} onDone={settle} />
+      ) : opened.kind === 'stop' ? (
+        <StopDialog welcome={byKey} inTrial={inTrial} onClose={close} onDone={settle} />
+      ) : null}
     </section>
   );
+}
+
+type Opened =
+  | Exclude<FirstGesture, { kind: 'retry' }>
+  | { readonly kind: 'text'; readonly slot: ArrivalSlot }
+  | { readonly kind: 'stop' };
+
+interface Thing extends Omit<First, 'gesture'> {
+  readonly gesture: { readonly label: string; readonly opens: FirstGesture | Opened } | null;
+}
+
+/** Her texts pasted by hand: the one to check, then the message that starts a trial. */
+function handThing(arrival: FanArrival): Thing | null {
+  const thing = firstThing(arrival);
+  return thing === null
+    ? null
+    : {
+        title: thing.title,
+        detail: thing.detail,
+        gesture: { label: thing.gesture, opens: { kind: 'text', slot: thing.slot } },
+        turning: false,
+      };
+}
+
+/** Her welcome by the key, then her phrases, still pasted by hand, then the message that starts a trial. */
+function keyThing(welcome: WelcomeAtPlatform, arrival: FanArrival, settled: boolean): Thing | null {
+  const first = welcomeFirst(welcome, false);
+  if (first !== null) return first;
+  const openers = handThing({ ...arrival, slots: arrival.slots.filter((one) => one.slot === 'openers') });
+  return openers ?? welcomeFirst(welcome, settled) ?? trialToStart(welcome, arrival);
 }
 
 function Rate({ arrival }: { arrival: FanArrival }): JSX.Element {
@@ -294,16 +414,19 @@ function Ideas({
 }
 
 function Way({
-  arrival,
-  adds,
+  steps,
+  next,
+  foot,
   onOpen,
+  onDifference,
 }: {
-  arrival: FanArrival;
-  /** Off while the page's one thing to do is that very message. */
-  adds: boolean;
+  steps: readonly (Step & { readonly opens?: 'message' | 'difference' })[];
+  /** The message to add; `null`, none, or the page's one thing to do is that very message. */
+  next: ArrivalSlot | null;
+  foot?: ReactNode;
   onOpen: (slot: ArrivalSlot) => void;
+  onDifference?: () => void;
 }): JSX.Element {
-  const next = adds ? nextWelcome(arrival) : null;
   return (
     <Card
       title="Ce qu’il reçoit"
@@ -322,13 +445,14 @@ function Way({
       }
     >
       <ol className="wl-list arr-way">
-        {stepsOf(arrival).map((step) => (
+        {steps.map((step) => (
           <li key={step.slot}>
             <button
               type="button"
               className="wl-row arr-step"
               onClick={() => {
-                onOpen(step.slot);
+                if (step.opens === 'difference') onDifference?.();
+                else onOpen(step.slot);
               }}
             >
               <span className="arr-step__when nv-num">{step.when}</span>
@@ -352,7 +476,31 @@ function Way({
         <Icon name="message" size={20} />
         Dès qu’il écrit, la suite s’arrête et la conversation commence.
       </p>
+      {foot}
     </Card>
+  );
+}
+
+/** What Reveal sends today, and the way to stop it or go back. */
+function WelcomeFoot({
+  welcome,
+  onStop,
+}: {
+  welcome: WelcomeAtPlatform;
+  onStop: () => void;
+}): JSX.Element | null {
+  const words = footWords(welcome, new Date());
+  const stops = welcome.mayPut && (welcome.current ?? []).length > 0;
+  if (words === null && !stops) return null;
+  return (
+    <div className="arr-foot">
+      <span className="nv-num">{words}</span>
+      {stops ? (
+        <button type="button" className="nv-btn nv-btn--plain" onClick={onStop}>
+          Arrêter ou revenir en arrière
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -363,6 +511,8 @@ function End({ end }: { end: Step['end'] }): JSX.Element {
         <>
           <b>{end.count}</b> {end.count > 1 ? 'écrivent' : 'écrit'}
         </>
+      ) : end.kind === 'word' ? (
+        <span className={end.warn ? 'arr-step__todo' : undefined}>{end.word}</span>
       ) : (
         <span className="arr-step__todo">{end.kind === 'paste' ? 'À coller' : 'À vérifier'}</span>
       )}

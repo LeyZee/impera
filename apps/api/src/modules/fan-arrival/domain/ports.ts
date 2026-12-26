@@ -63,6 +63,7 @@ export interface FreeMedia {
   readonly seconds: number | null;
   readonly uploadedAt: Date;
   readonly folder: string | null;
+  readonly blurhash: string | null;
 }
 
 export interface WelcomeStore {

@@ -57,7 +57,7 @@ export function delayParts(seconds: number): { readonly count: number; readonly 
   return { count: seconds, unit: 'seconds' };
 }
 
-const MEDIA_NAMES: Readonly<Record<Exclude<ArrivalMedia, 'none'>, string>> = {
+export const MEDIA_NAMES: Readonly<Record<Exclude<ArrivalMedia, 'none'>, string>> = {
   photo: 'Photo',
   video: 'Vidéo',
   voice: 'Vocal',
@@ -142,6 +142,8 @@ export interface Step {
     | { readonly kind: 'wrote'; readonly count: number }
     | { readonly kind: 'paste' }
     | { readonly kind: 'check' }
+    /** Where her welcome stands with the platform (`welcome.ts`); `warn`, for a person to look at. */
+    | { readonly kind: 'word'; readonly word: string; readonly warn: boolean }
     | null;
 }
 
@@ -392,6 +394,8 @@ export function readDraft(slot: ArrivalSlot, draft: TextDraft): DraftRead {
     texts,
     media: welcome && !gone ? draft.media : ('none' as const),
     mediaSeconds: gone ? null : mediaSeconds,
+    // Pasted by hand: nobody says which media of her vault it is.
+    mediaRefs: [],
     delaySeconds: gone ? null : delaySeconds,
   };
   // The contract's own rules, said on the text: the only field it can still refuse here.
