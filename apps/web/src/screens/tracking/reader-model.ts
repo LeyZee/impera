@@ -104,7 +104,7 @@ type SendFailureCode =
 const SEND_FAILURES: Readonly<Record<SendFailureCode, string>> = {
   connector_writes_disabled: 'l’envoi est désactivé pour ce compte Reveal',
   connector_unavailable: 'aucun connecteur n’est branché pour cette plateforme',
-  key_sends_ceiling: 'le plafond d’envois par la clé Reveal est atteint pour aujourd’hui',
+  key_sends_ceiling: 'le plafond d’envois par la clé Reveal sur 24 heures est atteint',
   platform_text_refused: 'Reveal refuse ce texte (lien, réseau ou paiement externe)',
   connector_session_expired: 'la session Reveal a expiré',
   connector_rate_limited: 'Reveal a limité les envois',
@@ -112,6 +112,10 @@ const SEND_FAILURES: Readonly<Record<SendFailureCode, string>> = {
   connector_transient: 'Reveal n’a pas répondu',
   connector_fatal: 'Reveal a refusé le message',
 };
+
+/** The platform may have the message: a person looks there before writing it again. */
+const UNSURE_CODE = 'send_outcome_unknown';
+export const SEND_UNSURE = 'On ne sait pas si le message est parti';
 
 const isSendFailureCode = (code: string): code is SendFailureCode => Object.hasOwn(SEND_FAILURES, code);
 
@@ -140,13 +144,15 @@ function noteOf(event: ConversationEventView, timeZone: string): string | null {
   if (event.type === 'takeover_ended') return 'La main revient à Lyah';
   if (event.type === 'draft_rejected') return withReason('Brouillon refusé', event.payload.reason);
   if (event.type === 'draft_expired') return withReason('Brouillon abandonné', event.payload.reason);
-  if (event.type === 'send_failed' && event.payload.isFinal === true)
+  if (event.type === 'send_failed' && event.payload.isFinal === true) {
+    if (event.payload.error === UNSURE_CODE) return SEND_UNSURE;
     return withReason(
       'L’envoi a échoué, rien n’est parti',
       event.payload.error === undefined || !isSendFailureCode(event.payload.error)
         ? undefined
         : SEND_FAILURES[event.payload.error],
     );
+  }
   if (event.type === 'reply_skipped')
     return event.payload.reason === 'llm_unavailable'
       ? 'Aucune IA n’a répondu : pas de brouillon pour ce message'
@@ -296,6 +302,8 @@ export interface DraftsRead {
   readonly sending: readonly DraftView[];
   /** What did not leave, to send again in Reveal. */
   readonly failed: DraftView | null;
+  /** What changes the gesture: it may have left, or these very words are refused; `null` otherwise. */
+  readonly failure: 'unsure' | 'text_refused' | null;
 }
 
 /**
@@ -318,7 +326,12 @@ export function draftsOf(read: {
   const failed = detail.failedDraft ?? failedNow ?? null;
   const state =
     failedNow !== undefined && sending.length === 0 && detail.state === 'sending' ? 'error' : detail.state;
-  return { state, sending, failed };
+  const last = read.events.find(
+    (e) => e.type === 'send_failed' && e.payload.isFinal === true && e.payload.draftId === failed?.id,
+  );
+  const code = last?.type === 'send_failed' ? last.payload.error : undefined;
+  const failure = code === UNSURE_CODE ? 'unsure' : code === 'platform_text_refused' ? 'text_refused' : null;
+  return { state, sending, failed, failure };
 }
 
 /** The refusal of a send while the emergency stop is on: the reader says it at its top, in the reader's words. */

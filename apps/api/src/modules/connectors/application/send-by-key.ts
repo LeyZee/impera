@@ -4,13 +4,21 @@ import type { SendResult } from '@impera/contracts';
 
 import type { KeyConversationReader, KeyReadAccount } from '../domain/key-reading';
 import { REPLAY_WINDOW_MS, type KeyMessageSender } from '../domain/key-sending';
-import { ConnectorError, KeySendsCeilingReached, MessageTextRefused } from '../domain/platform-connector';
+import {
+  ConnectorError,
+  KeySendsCeilingReached,
+  MessageTextRefused,
+  SendOutcomeUnknown,
+} from '../domain/platform-connector';
 import type { Clock, ConnectorAccount, SendJournal } from '../domain/ports';
 import type { SalesFeedFailure } from '../domain/sales-feed';
 
 import type { KeyReadStore } from './read-by-key';
 
-/** The session's own pace (reveal-connector-spec.md § 5): a runaway stops here before it reaches the fans. */
+/**
+ * The session's own pace (reveal-connector-spec.md § 5): a runaway stops here before it reaches the fans. Kept in this
+ * process, so each worker counts its own.
+ */
 const SENDS_PER_MINUTE = 20;
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 3_600_000;
@@ -74,7 +82,10 @@ export function createSendByKey(deps: {
   readonly keyOf: (account: KeyReadAccount) => Promise<SendingKey | null>;
   readonly sends: (account: KeyReadAccount) => SendJournal;
   readonly fingerprintOf: (text: string) => string;
-  /** The most an account sends this way in 24 hours, a setting: another attempt of the same message is not another. */
+  /**
+   * The most an account sends this way in 24 hours, a setting: another attempt of the same message is not another. Read,
+   * then written: two messages at the same instant may pass it by one, which a safety ceiling can bear.
+   */
   readonly perDay: number;
   readonly clock: Clock;
 }): SendByKey {
@@ -113,11 +124,11 @@ export function createSendByKey(deps: {
           sentAt: (prior.sentAt ?? prior.startedAt).toISOString(),
         };
       const found = await reader.findSend(prior);
-      if (!found.ok) throw errorOf(found.failure);
+      if (!found.ok) throw new SendOutcomeUnknown('key send: the first attempt cannot be looked for');
       if (found.value !== null) return settled(found.value.ref.id, found.value.sentAt);
       const age = deps.clock.now().getTime() - prior.startedAt.getTime();
       if (prior.via !== 'key' || prior.startedAt < key.since || age > REPLAY_WINDOW_MS)
-        throw new ConnectorError('fatal', 'key send: nobody can tell whether the first attempt left');
+        throw new SendOutcomeUnknown('key send: nobody can tell whether the first attempt left');
     }
 
     if (prior === null) {
@@ -140,19 +151,20 @@ export function createSendByKey(deps: {
     );
     switch (answer.kind) {
       case 'in_progress':
-        throw new ConnectorError('rate_limited', 'key send: still in progress', {
-          retryAfterSeconds: SETTLE_SECONDS,
-        });
+        throw new SendOutcomeUnknown('key send: still in progress', { retryAfterSeconds: SETTLE_SECONDS });
       case 'text_refused':
         throw new MessageTextRefused();
       case 'failed':
+        // A first attempt refused never left. Its answer lost, or an earlier attempt behind it, nobody knows.
+        if (prior !== null || answer.failure.kind === 'unreachable')
+          throw new SendOutcomeUnknown('key send: no answer to say whether it left');
         throw errorOf(answer.failure);
       case 'taken': {
         // It left. Its id as the conversation lists it, the one the reading will find; else the one the answer named.
         const listed = await reader.findSend(attempt);
         if (listed.ok && listed.value !== null) return settled(listed.value.ref.id, listed.value.sentAt);
         if (answer.messageId !== null) return settled(answer.messageId, deps.clock.now());
-        throw new ConnectorError('rate_limited', 'key send: taken, not listed yet', {
+        throw new SendOutcomeUnknown('key send: taken, not listed yet', {
           retryAfterSeconds: SETTLE_SECONDS,
         });
       }

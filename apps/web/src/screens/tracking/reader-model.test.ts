@@ -301,7 +301,7 @@ describe('draftsOf', () => {
       detail: { state: 'sending', openDrafts: [draft('approved')], failedDraft: null },
       events: [finalFailure],
     });
-    expect(read).toEqual({ state: 'error', sending: [], failed: draft('approved') });
+    expect(read).toEqual({ state: 'error', sending: [], failed: draft('approved'), failure: null });
   });
 
   it('keeps a draft on its way while nothing says it failed, and the failed one the server gives', () => {
@@ -310,10 +310,10 @@ describe('draftsOf', () => {
         detail: { state: 'sending', openDrafts: [draft('edited')], failedDraft: null },
         events: [],
       }),
-    ).toEqual({ state: 'sending', sending: [draft('edited')], failed: null });
+    ).toEqual({ state: 'sending', sending: [draft('edited')], failed: null, failure: null });
     expect(
       draftsOf({ detail: { state: 'error', openDrafts: [], failedDraft: draft('failed') }, events: [] }),
-    ).toEqual({ state: 'error', sending: [], failed: draft('failed') });
+    ).toEqual({ state: 'error', sending: [], failed: draft('failed'), failure: null });
   });
 });
 

@@ -187,7 +187,18 @@ export class MessageTextRefused extends ConnectorError {
   }
 }
 
-/** The day's ceiling of the agency key's sends (ADR 0213 § 7): nothing was asked of the platform. */
+/**
+ * The platform may have the message, and nobody can tell yet: tried again while attempts remain, and looked for first.
+ * The last one leaves a person to look before writing to him again.
+ */
+export class SendOutcomeUnknown extends ConnectorError {
+  constructor(message: string, options: { retryAfterSeconds?: number } = {}) {
+    super('transient', message, options);
+    this.name = 'SendOutcomeUnknown';
+  }
+}
+
+/** The ceiling of the agency key's sends over 24 hours (ADR 0213 § 7): nothing was asked of the platform. */
 export class KeySendsCeilingReached extends ConnectorError {
   constructor() {
     super('fatal', 'key_sends_ceiling');

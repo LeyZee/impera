@@ -1,11 +1,12 @@
 import type { ConnectorCapabilities, ExternalRef, Money, SendResult } from '@impera/contracts';
 
 import { SendRefused, type OutboundSender } from '../../conversations';
-import { ConnectorFailed, ConnectorUnavailable, PlatformAccountNotFound } from '../domain/errors';
+import { ConnectorFailed, ConnectorUnavailable, PlatformAccountNotFound, SendUnsure } from '../domain/errors';
 import {
   ConnectorError,
   KeySendsCeilingReached,
   MessageTextRefused,
+  SendOutcomeUnknown,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
   ScriptStepMediaMissing,
@@ -133,7 +134,7 @@ export function createOutboundSender(deps: {
         );
       }
       if (error instanceof KeySendsCeilingReached) {
-        throw new SendRefused('key_sends_ceiling', 'Plafond d’envois par la clé atteint pour aujourd’hui');
+        throw new SendRefused('key_sends_ceiling', 'Plafond d’envois par la clé atteint sur 24 heures');
       }
       if (error instanceof MessageTextRefused) {
         throw new SendRefused(
@@ -141,6 +142,7 @@ export function createOutboundSender(deps: {
           'La plateforme refuse ce texte (lien, réseau ou paiement externe)',
         );
       }
+      if (error instanceof SendOutcomeUnknown) throw new SendUnsure({ cause: error });
       if (!(error instanceof ConnectorError)) throw error;
       if (error.code === 'session_expired') {
         await deps.accounts.setSessionState(account.creatorId, account.id, 'expired', {

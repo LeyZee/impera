@@ -158,7 +158,7 @@ describe('a text sent with the agency key, the session dead', () => {
   it('finds the message whose answer was lost, without asking for it twice', async () => {
     const { crm, send } = world();
     crm.conversations.sending.lose = 1;
-    await expect(send()).rejects.toMatchObject({ code: 'connector_transient' });
+    await expect(send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     expect(await send()).toMatchObject({ messageRef: { id: 'sent_1' } });
     expect(crm.conversations.sent).toHaveLength(1);
   });
@@ -166,7 +166,7 @@ describe('a text sent with the agency key, the session dead', () => {
   it('asks again under the same key when it is not listed: one message at the fan’s', async () => {
     const { crm, send } = world();
     Object.assign(crm.conversations.sending, { lose: 1, unlisted: true });
-    await expect(send()).rejects.toMatchObject({ code: 'connector_transient' });
+    await expect(send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     expect(await send()).toMatchObject({ messageRef: { id: 'sent_1' } });
     expect(new Set(crm.conversations.sent.map((one) => one.idempotencyKey)).size).toBe(1);
   });
@@ -187,9 +187,9 @@ describe('a text sent with the agency key, the session dead', () => {
   ])('leaves nothing again when %s', async (_why, happens) => {
     const one = world();
     Object.assign(one.crm.conversations.sending, { lose: 1, unlisted: true });
-    await expect(one.send()).rejects.toMatchObject({ code: 'connector_transient' });
+    await expect(one.send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     happens(one);
-    await expect(one.send()).rejects.toMatchObject({ code: 'connector_fatal' });
+    await expect(one.send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     expect(one.crm.conversations.sent).toHaveLength(1);
   });
 
@@ -203,7 +203,7 @@ describe('a text sent with the agency key, the session dead', () => {
       via: 'session',
       startedAt: START,
     });
-    await expect(send()).rejects.toMatchObject({ code: 'connector_fatal' });
+    await expect(send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     expect(crm.conversations.sent).toEqual([]);
   });
 
@@ -217,9 +217,9 @@ describe('a text sent with the agency key, the session dead', () => {
   it('waits when the platform is still at it, or took it without naming it nor listing it', async () => {
     const { crm, send } = world();
     crm.conversations.sending.busy = 1;
-    await expect(send()).rejects.toMatchObject({ code: 'connector_rate_limited' });
+    await expect(send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     Object.assign(crm.conversations.sending, { answer: 'empty', unlisted: true });
-    await expect(send()).rejects.toMatchObject({ code: 'connector_rate_limited' });
+    await expect(send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     crm.conversations.sending.unlisted = false;
     expect(await send()).toMatchObject({ messageRef: { id: 'sent_1' } });
   });
@@ -237,7 +237,7 @@ describe('a text sent with the agency key, the session dead', () => {
   it('stops at the day’s ceiling, a message asked again not counted twice', async () => {
     const { crm, send, later } = world({}, 1);
     Object.assign(crm.conversations.sending, { lose: 1, unlisted: true });
-    await expect(send()).rejects.toMatchObject({ code: 'connector_transient' });
+    await expect(send()).rejects.toMatchObject({ code: 'send_outcome_unknown' });
     expect(await send()).toMatchObject({ messageRef: { id: 'sent_1' } });
     await expect(send('Encore', 'draft:1')).rejects.toMatchObject({ code: 'key_sends_ceiling' });
     later(24 * 3_600_000 + 1);

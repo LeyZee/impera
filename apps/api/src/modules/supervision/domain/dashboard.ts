@@ -33,6 +33,10 @@ export interface BudgetReading {
 
 const MINUTE_MS = 60_000;
 
+/** `send_failed` whose message may have left: sending it again without looking would write to him twice. */
+export const SEND_UNSURE_WHY =
+  'On ne sait pas si un message est parti. Un humain doit regarder dans Reveal avant de le renvoyer.';
+
 /** Why it waits for a human, and what the agent does meanwhile: one sentence per kind (revue 08, Clarté). */
 const WHY: Readonly<Record<WaitingConversation['kind'], string>> = {
   minor: 'Il a peut-être moins de 18 ans. Lyah ne lui écrit plus.',

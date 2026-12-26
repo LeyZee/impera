@@ -11,7 +11,7 @@ import { sql, withTenant, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
 import { ageMutedSql, blockedSql } from '../../../fans';
-import { unansweredSince } from '../../domain/dashboard';
+import { SEND_UNSURE_WHY, unansweredSince } from '../../domain/dashboard';
 import type { DashboardFacts, DashboardReader, DashboardWindow } from '../../domain/dashboard-ports';
 import { rankFans, usdToEurMinor, type UsdRate } from '../../domain/fan-ranking';
 import { FRAGILE_PROPOSAL, fragileProposal, fragileWhy } from '../../domain/fragile';
@@ -343,13 +343,14 @@ async function facts(
   // A send that failed for good leaves the conversation in `error`: nothing retries it, a human must look.
   const failed = await rows(
     tx,
-    z.object(waitRow),
+    z.object({ ...waitRow, unsure: z.boolean() }),
     sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name,
-               coalesce(s.created_at, c.updated_at) as since, ${FAN_WAITS}
+               coalesce(s.created_at, c.updated_at) as since,
+               coalesce(s.error = 'send_outcome_unknown', false) as unsure, ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         left join lateral (
-          select created_at from conversation_events e
+          select created_at, payload->>'error' as error from conversation_events e
           where e.conversation_id = c.id and e.type = 'send_failed'
           order by e.seq desc limit 1) s on true
         where c.state = 'error' and ${MAY_BE_ANSWERED}`,
@@ -522,6 +523,7 @@ async function facts(
         fanId: f.fan_id,
         fanName: f.fan_name,
         kind: 'send_failed' as const,
+        ...(f.unsure && { why: SEND_UNSURE_WHY }),
         since: f.since,
         fanWaitingSince: f.fan_waiting_since,
       })),

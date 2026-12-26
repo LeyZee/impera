@@ -32,6 +32,7 @@ import { useFanCard } from './card/api';
 import { ageStateOf } from './flags-model';
 import {
   draftsOf,
+  SEND_UNSURE,
   endsRun,
   graveHandoffOf,
   heldByRefusal,
@@ -344,7 +345,13 @@ function Loaded({
   const answers = answersWords(responder, {
     // Blocked on the platform, nobody writes to him, whoever had the hand before.
     mine: mine && !blocked,
-    failed: !blocked && drafts.failed !== null,
+    failed: blocked
+      ? null
+      : drafts.failed === null
+        ? null
+        : drafts.failure === 'unsure'
+          ? 'unsure'
+          : 'not_sent',
     fanWaits: fanWaits || touched,
     holderName,
     outage,
@@ -560,13 +567,16 @@ function Loaded({
   // His age waits on a person: nobody writes to him, his banner above says what to do.
   const silent = muted || detail.ageMuted;
   const whose = holderName ?? 'Un humain';
+  const unsure = drafts.failure === 'unsure';
   /** What did not leave, by who wrote it: said once, the same in the conversation and in his sheet. */
   const failedTitle =
     drafts.failed === null
       ? null
-      : drafts.failed.finalBubbles === null
-        ? 'La réponse de Lyah n’est pas partie'
-        : 'La réponse n’est pas partie';
+      : unsure
+        ? SEND_UNSURE
+        : drafts.failed.finalBubbles === null
+          ? 'La réponse de Lyah n’est pas partie'
+          : 'La réponse n’est pas partie';
   const foot = blocked ? null : pending !== null ? (
     <>
       {isHuman && !muted ? handFoot() : null}
@@ -586,9 +596,23 @@ function Loaded({
   ) : silent || !canDecide ? null : isHuman ? (
     handFoot()
   ) : drafts.failed !== null ? (
-    <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
-      <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} quiet={her.drawer !== null} />
-      <OpenReveal />
+    <Foot
+      title={failedTitle}
+      says={
+        unsure
+          ? 'Regarde dans Reveal avant de le renvoyer.'
+          : drafts.failure === 'text_refused'
+            ? 'Reveal refuse ce texte. Change-le avant de l’envoyer.'
+            : 'Copie le texte et envoie-le depuis Reveal.'
+      }
+    >
+      {/* It may be there already: looking comes before copying. */}
+      {unsure ? <OpenReveal lit={her.drawer === null} /> : null}
+      <CopyText
+        bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles}
+        quiet={unsure || her.drawer !== null}
+      />
+      {unsure ? null : <OpenReveal />}
       {handButton}
     </Foot>
   ) : fanWaits || touched ? (
@@ -890,7 +914,11 @@ function Loaded({
               ))}
               {/* Nobody writes to a fan whose age waits on a person (ADR 0178): nothing to send in Reveal either. */}
               <p className="tr-time tr-time--creator">
-                {silent ? 'N’est pas parti, et ne part pas : son âge est en doute' : 'N’est pas parti'}
+                {unsure
+                  ? 'Peut-être parti'
+                  : silent
+                    ? 'N’est pas parti, et ne part pas : son âge est en doute'
+                    : 'N’est pas parti'}
               </p>
             </div>
           )}
@@ -1025,7 +1053,7 @@ function answersWords(
   responder: Responder,
   facts: {
     readonly mine: boolean;
-    readonly failed: boolean;
+    readonly failed: 'unsure' | 'not_sent' | null;
     readonly fanWaits: boolean;
     readonly holderName: string | null;
     readonly outage: boolean;
@@ -1033,7 +1061,8 @@ function answersWords(
 ): string {
   if (facts.mine) return 'tu as la main';
   if (responder === 'chatter') return `${facts.holderName ?? 'un humain'} a la main`;
-  if (facts.failed) return 'réponse pas partie';
+  if (facts.failed !== null)
+    return facts.failed === 'unsure' ? 'réponse peut-être partie' : 'réponse pas partie';
   if (facts.fanWaits) return 'personne ne lui répond';
   if (facts.outage && responder !== 'nobody') return 'Lyah est en panne';
   if (responder === 'lyah') return 'Lyah répond seule';
