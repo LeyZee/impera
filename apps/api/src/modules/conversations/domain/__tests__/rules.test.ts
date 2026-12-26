@@ -2,6 +2,7 @@ import { UserIdSchema, type FanAvailabilityRecord } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  awaitsReturn,
   afterMediaIdempotencyKey,
   afterMediaJobKey,
   afterMediaRuns,
@@ -95,6 +96,22 @@ describe('conversation rules', () => {
     expect(nextFollowUp(AT, [], hours(1))).toBeNull();
     // He never wrote: she never writes first.
     expect(nextFollowUp(null, [12, 23], AT)).toBeNull();
+  });
+
+  it('waits for his return before a follow-up, and gives up once he has been away too long', () => {
+    const hours = (h: number) => later(h * 3_600);
+    const seen = (online: number, read: number) => ({ lastOnlineAt: hours(online), readAt: hours(read) });
+    // The platform does not say, or was read before her message: nothing changes.
+    expect(awaitsReturn(null, AT, hours(12))).toBeNull();
+    expect(awaitsReturn(seen(-5, 0), AT, hours(12))).toBeNull();
+    // He came back since, or was there when she wrote.
+    expect(awaitsReturn(seen(3, 11), AT, hours(12))).toBeNull();
+    expect(awaitsReturn(seen(-0.1, 11), AT, hours(12))).toBeNull();
+    // Not seen since: looked at again later, at a widening pace of a day at most.
+    expect(awaitsReturn(seen(-1, 1), AT, hours(2))).toEqual(hours(8));
+    expect(awaitsReturn(seen(-1, 11), AT, hours(12))).toEqual(hours(24));
+    expect(awaitsReturn(seen(-1, 99), AT, hours(100))).toEqual(hours(124));
+    expect(awaitsReturn(seen(-1, 24 * 29), AT, hours(24 * 30))).toBe('gone');
   });
 
   it('lets him be after a goodbye on his last message: a night after goodnight, hours after he leaves (ADR 0158 § A)', () => {

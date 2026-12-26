@@ -208,6 +208,26 @@ describe('his sheet in « Messages » (Charles, 25/12)', () => {
     expect(screen.queryByText('À lui demander')).toBeNull();
   });
 
+  it('says his last visit on the platform, and asks nothing of a fan blocked there', async () => {
+    view = card({});
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <FanCard
+          creatorId={creatorId}
+          fanId={fanId}
+          fanName="fan_17"
+          seen="Passé sur Reveal il y a 3 j"
+          blocked
+          bar={document.body}
+        />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: 'Noter ce qu’il t’a dit' });
+    await act(() => Promise.resolve());
+    expect(screen.getByText('Passé sur Reveal il y a 3 j')).toBeTruthy();
+    expect(screen.queryByText('À lui demander')).toBeNull();
+  });
+
   it('notes what a fan nobody knows said: what to ask first, the rest behind one line', async () => {
     view = card({});
     renderCard();

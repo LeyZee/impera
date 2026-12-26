@@ -279,7 +279,7 @@ function Loaded({
   const proposesAgain =
     refused && detail.mode === 'copilot' && detail.careSince === null && !stopAhead && !outage;
   const situation =
-    stopAhead && drafts.state === 'awaiting_approval'
+    stopAhead && drafts.state === 'awaiting_approval' && !detail.blocked
       ? STOP_SITUATION
       : withCare(
           situationOf(
@@ -289,6 +289,7 @@ function Loaded({
               lastOutboundAt: detail.lastOutboundAt,
               heldBy: detail.heldBy,
               touched: detail.touched,
+              blocked: detail.blocked,
             },
             selfScope,
             outage,
@@ -327,6 +328,8 @@ function Loaded({
         ? 'doubt'
         : (detail.ageState ?? null);
   const ageBadge = ageState === null ? null : AGE_BADGES[ageState];
+  // Blocked on the platform: nothing reaches him, so nothing is offered to be sent (ADR 0018, « présence »).
+  const blocked = detail.blocked;
   // Her agent's state from the creators' cards; unknown (not read, or not the reader's to read): Lyah taken as running.
   const cards = useCreatorsOverview();
   const responder = responderOf({
@@ -334,13 +337,14 @@ function Loaded({
     mode: detail.mode,
     heldBy: detail.heldBy,
     // His limits unreadable: taken as muted, as the buttons stay cut (Sécurité, 04/12).
-    ageMuted: flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags),
+    ageMuted: blocked || (flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags)),
     agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
   });
   const spent = detail.standing?.spentMinor ?? 0;
   const answers = answersWords(responder, {
-    mine,
-    failed: drafts.failed !== null,
+    // Blocked on the platform, nobody writes to him, whoever had the hand before.
+    mine: mine && !blocked,
+    failed: !blocked && drafts.failed !== null,
     fanWaits: fanWaits || touched,
     holderName,
     outage,
@@ -563,71 +567,68 @@ function Loaded({
       : drafts.failed.finalBubbles === null
         ? 'La réponse de Lyah n’est pas partie'
         : 'La réponse n’est pas partie';
-  const foot =
-    pending !== null ? (
-      <>
-        {isHuman && !muted ? handFoot() : null}
-        <DraftPanel
-          key={pending.id}
-          draft={pending}
-          creatorId={creatorId}
-          conversationId={detail.id}
-          blocked={silent ? 'age' : !canDecide ? 'reader' : isHuman ? 'human' : stopAhead ? 'stopped' : null}
-          stopped={stopped}
-          decided={decided}
-          sendable={detail.sendable}
-          quiet={her.drawer !== null}
-          onNext={onNext}
-        />
-      </>
-    ) : silent || !canDecide ? null : isHuman ? (
-      handFoot()
-    ) : drafts.failed !== null ? (
-      <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
-        <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} quiet={her.drawer !== null} />
-        <OpenReveal />
-        {handButton}
-      </Foot>
-    ) : fanWaits || touched ? (
+  const foot = blocked ? null : pending !== null ? (
+    <>
+      {isHuman && !muted ? handFoot() : null}
+      <DraftPanel
+        key={pending.id}
+        draft={pending}
+        creatorId={creatorId}
+        conversationId={detail.id}
+        blocked={silent ? 'age' : !canDecide ? 'reader' : isHuman ? 'human' : stopAhead ? 'stopped' : null}
+        stopped={stopped}
+        decided={decided}
+        sendable={detail.sendable}
+        quiet={her.drawer !== null}
+        onNext={onNext}
+      />
+    </>
+  ) : silent || !canDecide ? null : isHuman ? (
+    handFoot()
+  ) : drafts.failed !== null ? (
+    <Foot title={failedTitle} says="Copie le texte et envoie-le depuis Reveal.">
+      <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} quiet={her.drawer !== null} />
+      <OpenReveal />
+      {handButton}
+    </Foot>
+  ) : fanWaits || touched ? (
+    <Foot
+      title="Il attend ta réponse"
+      says={
+        touched
+          ? 'La suite de la bienvenue ne partira pas.'
+          : outage
+            ? 'Lyah est en panne, elle ne prépare rien pour lui.'
+            : 'Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même.'
+      }
+    >
+      <OpenReveal lit={her.drawer === null} label="Répondre dans Reveal" />
+      {touched ? null : handButton}
+    </Foot>
+  ) : responder === 'lyah' || responder === 'lyah_proposes' ? (
+    waits ? (
       <Foot
-        title="Il attend ta réponse"
-        says={
-          touched
-            ? 'La suite de la bienvenue ne partira pas.'
-            : outage
-              ? 'Lyah est en panne, elle ne prépare rien pour lui.'
-              : 'Lyah n’écrira qu’à son prochain message. Reprends la main pour lui répondre toi-même.'
+        title={
+          <>
+            <LyahName /> {responder === 'lyah' ? 'lui répond' : 'prépare sa réponse'}
+          </>
         }
+        says="Tu peux prendre la suite à tout moment."
       >
-        <OpenReveal lit={her.drawer === null} label="Répondre dans Reveal" />
-        {touched ? null : handButton}
-      </Foot>
-    ) : responder === 'lyah' || responder === 'lyah_proposes' ? (
-      waits ? (
-        <Foot
-          title={
-            <>
-              <LyahName /> {responder === 'lyah' ? 'lui répond' : 'prépare sa réponse'}
-            </>
-          }
-          says="Tu peux prendre la suite à tout moment."
-        >
-          {handButton}
-        </Foot>
-      ) : (
-        <Foot
-          says={
-            detail.lastInboundAt === null ? 'Il n’a pas encore écrit' : 'On lui a répondu, à lui d’écrire'
-          }
-        >
-          {handButton}
-        </Foot>
-      )
-    ) : (
-      <Foot title="Lyah ne lui répond pas" says="Elle est coupée pour cette créatrice.">
         {handButton}
       </Foot>
-    );
+    ) : (
+      <Foot
+        says={detail.lastInboundAt === null ? 'Il n’a pas encore écrit' : 'On lui a répondu, à lui d’écrire'}
+      >
+        {handButton}
+      </Foot>
+    )
+  ) : (
+    <Foot title="Lyah ne lui répond pas" says="Elle est coupée pour cette créatrice.">
+      {handButton}
+    </Foot>
+  );
 
   // Who answers him, at the foot of his sheet, with the switch: the agency's gesture. A chatter takes and gives the
   // hand from the conversation.
@@ -639,27 +640,31 @@ function Loaded({
         says={
           silent
             ? 'Non, son âge est en doute'
-            : isHuman
-              ? mine
-                ? 'Non, tu as la main'
-                : detail.heldBy === null
-                  ? refused
-                    ? 'Non, son brouillon est refusé'
-                    : 'Non, elle t’a passé la main'
-                  : `Non, ${holderName ?? 'un humain'} a la main`
-              : outage && (lyahOn || failedTitle !== null)
-                ? 'En panne pour l’instant'
-                : (failedTitle ??
-                  (!lyahOn
-                    ? 'Non, elle est coupée pour cette créatrice'
-                    : fanWaits || touched
-                      ? 'Rien de préparé pour ce message'
-                      : responder === 'lyah'
-                        ? 'Oui, elle répond seule'
-                        : 'Oui, après ton accord'))
+            : blocked
+              ? 'Non, il est bloqué sur Reveal'
+              : isHuman
+                ? mine
+                  ? 'Non, tu as la main'
+                  : detail.heldBy === null
+                    ? refused
+                      ? 'Non, son brouillon est refusé'
+                      : 'Non, elle t’a passé la main'
+                    : `Non, ${holderName ?? 'un humain'} a la main`
+                : outage && (lyahOn || failedTitle !== null)
+                  ? 'En panne pour l’instant'
+                  : (failedTitle ??
+                    (!lyahOn
+                      ? 'Non, elle est coupée pour cette créatrice'
+                      : fanWaits || touched
+                        ? 'Rien de préparé pour ce message'
+                        : responder === 'lyah'
+                          ? 'Oui, elle répond seule'
+                          : 'Oui, après ton accord'))
         }
         // Nothing to turn while nobody may write to him, or while she is cut for the whole creator, or down.
-        onTurn={silent || (!isHuman && (!lyahOn || outage)) ? null : hand.pending ? 'busy' : turnLyah}
+        onTurn={
+          silent || blocked || (!isHuman && (!lyahOn || outage)) ? null : hand.pending ? 'busy' : turnLyah
+        }
       />
     );
 
@@ -799,6 +804,7 @@ function Loaded({
       <FanAlerts
         creatorId={creatorId}
         fanId={detail.fanId}
+        blocked={blocked}
         canDecide={canDecide}
         canSetLimits={canDecide && !selfScope}
         sheetOpen={beside}
@@ -891,8 +897,8 @@ function Loaded({
           <div ref={endRef} />
         </div>
       </div>
-      {/* Nobody writes to him while his age waits: her words wait too. */}
-      {silent ? null : her.answer}
+      {/* Nobody writes to him while his age waits, nor once he is blocked: her words stay behind « Demander ». */}
+      {silent || blocked ? null : her.answer}
       {/* What to do now, always at the foot of the conversation: never scrolled away with the thread. */}
       {(beside || sheetOver) && !her.open ? null : undoing}
       {foot === null ? null : (
@@ -924,6 +930,8 @@ function Loaded({
             fanName={name}
             conversationId={detail.id}
             standing={detail.standing}
+            lastOnlineAt={detail.lastOnlineAt}
+            blocked={blocked}
             desire={detail.desire}
             canDecide={canDecide}
             canSetLimits={canDecide && !selfScope}
