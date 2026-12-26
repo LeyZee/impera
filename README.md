@@ -28,7 +28,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/ecrans/dashboard-nuit.webp">
-  <img src="docs/readme/ecrans/dashboard-jour.webp" alt="Le Dashboard du propriétaire : le chiffre du mois et sa courbe, puis ce qui l'attend" width="100%">
+  <img src="docs/readme/ecrans/dashboard-jour.webp" alt="Le Dashboard du propriétaire : le chiffre du mois, sa courbe, et d'où vient l'argent" width="100%">
 </picture>
 
 <p align="center"><sub>Le Dashboard du propriétaire. Toutes les captures de cette page montrent une démonstration : créatrices, fans et ventes sont inventés.</sub></p>
