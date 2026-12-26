@@ -1443,21 +1443,35 @@ describe('the menu while the next screen is on its way', () => {
         .querySelectorAll('.nv-rail__item[aria-current="page"]'),
     ].map((tab) => tab.getAttribute('title') ?? '');
 
-  /** Keeps the file of the screen at `path` from arriving. */
-  function holdScreen(router: AppRouter, path: '/paie/quinzaine' | '/semaine'): void {
+  /** Keeps the file of the screen at `path` from arriving, until the function returned is called. */
+  function holdScreen(router: AppRouter, path: '/paie/quinzaine' | '/semaine'): () => void {
     const component = router.routesByPath[path].options.component;
     if (component === undefined) throw new Error('no screen');
-    component.preload = () => new Promise<never>(() => undefined);
+    const { preload } = component;
+    let arrive: () => void = () => undefined;
+    const file = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    component.preload = () => file;
+    return () => {
+      // The screen is shared by every test of this file.
+      if (preload === undefined) delete component.preload;
+      else component.preload = preload;
+      arrive();
+    };
   }
 
   it('lights the tab touched at once, and that one only, on a computer', async () => {
     const router = renderApp(owner, '/');
     await screen.findByRole('navigation', { name: 'Navigation' });
-    holdScreen(router, '/paie/quinzaine');
-    void router.navigate({ to: '/paie/quinzaine' });
+    const arrive = holdScreen(router, '/paie/quinzaine');
+    const navigation = router.navigate({ to: '/paie/quinzaine' });
     await waitFor(() => {
       expect(lit()).toEqual(['Paie']);
     });
+    // Left on its way, the navigation would act after the page of the test is gone.
+    arrive();
+    await navigation;
   });
 
   it('does the same on her phone, where nothing else moves', async () => {
@@ -1467,10 +1481,13 @@ describe('the menu while the next screen is on its way', () => {
       '/aujourdhui',
     );
     await screen.findByRole('navigation', { name: 'Navigation' });
-    holdScreen(router, '/semaine');
-    void router.navigate({ to: '/semaine' });
+    const arrive = holdScreen(router, '/semaine');
+    const navigation = router.navigate({ to: '/semaine' });
     await waitFor(() => {
       expect(lit()).toEqual(['Semaine']);
     });
+    // Left on its way, the navigation would act after the page of the test is gone.
+    arrive();
+    await navigation;
   });
 });
