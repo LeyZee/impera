@@ -620,6 +620,13 @@ describe('/v1/creator-space/content/script-drops', () => {
 
     // The agency's alone, and under her creator only.
     expect((await call('GET', url, 'nora')).statusCode).toBe(403);
+    const taken = await test.admin.db
+      .select({ id: schema.auditLog.id })
+      .from(schema.auditLog)
+      .where(
+        and(eq(schema.auditLog.action, 'content_drop.archive_opened'), eq(schema.auditLog.entityId, dropId)),
+      );
+    expect(taken).toHaveLength(1);
     const elsewhere = await call('GET', `/v1/creators/${ines}/drops/${dropId}/script-export`, 'owner');
     expect([elsewhere.statusCode, codeOf(elsewhere.body).code]).toEqual([404, 'content_drop_not_found']);
 

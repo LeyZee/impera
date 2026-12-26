@@ -769,6 +769,8 @@ describe('/v1/…/drops/:id/files/:fileId: her bytes to the media storage', () =
       .from(schema.auditLog)
       .where(eq(schema.auditLog.entityId, one.dropId));
     expect(audit.map((line) => line.details)).toEqual([
+      // The archive taken, then « Publié », once.
+      {},
       expect.objectContaining({ category: 'feed_shoot', originals: 1 }),
     ]);
     const hers = CreatorContentSchema.parse((await call('GET', '/v1/creator-space/content', 'nora')).json());
@@ -800,6 +802,18 @@ describe('/v1/…/drops/:id/files/:fileId: her bytes to the media storage', () =
     expect(String(archive.headers['content-disposition'])).toBe(
       `attachment; filename="feed-seance-${day}-${String(today)}.zip"`,
     );
+    // Who took her media, written down each time (audit de sécurité du 26/12).
+    const taken = await test.admin.db
+      .select({ userId: schema.auditLog.userId })
+      .from(schema.auditLog)
+      .where(
+        and(
+          eq(schema.auditLog.action, 'content_drop.archive_opened'),
+          eq(schema.auditLog.entityId, one.dropId),
+        ),
+      );
+    expect(taken).toHaveLength(1);
+    expect(taken[0]?.userId).toEqual(expect.any(String));
   });
 
   it('takes no more bytes once her drop is withdrawn, and the job erases what had arrived', async () => {
