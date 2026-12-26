@@ -40,6 +40,7 @@ import { progressOf, scriptCards } from '@/screens/content/script-model';
 import { useLiveSends } from '@/screens/content/sends';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
 import { HerReview } from '@/screens/releases/ReviewSection';
+import { useHerReleaseReview } from '@/screens/releases/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { NeonRing } from '@/shell/figures/neon/Neon';
@@ -130,18 +131,18 @@ export function HerContents({
       ) : content.data === undefined ? (
         <Waiting failed={content.isError} onRetry={() => void content.refetch()} />
       ) : tab === 'way' ? (
-        <>
-          <OnTheWay
-            drops={content.data.drops}
-            redone={toRedo(content.data.redone, content.data.drops)}
-            begun={toShoot(content.data.requests, content.data.drops).flatMap((one) =>
-              one.kind === 'script' ? [one.drop] : [],
-            )}
-          />
-          <HerReview />
-        </>
+        <OnTheWay
+          drops={content.data.drops}
+          redone={toRedo(content.data.redone, content.data.drops)}
+          begun={toShoot(content.data.requests, content.data.drops).flatMap((one) =>
+            one.kind === 'script' ? [one.drop] : [],
+          )}
+        />
       ) : (
-        <Out drops={published(content.data.drops)} />
+        <>
+          <HerReview />
+          <Out drops={published(content.data.drops)} />
+        </>
       )}
     </Page>
   );
@@ -306,10 +307,15 @@ function Begun({ drop }: { drop: ContentDrop }): JSX.Element {
   );
 }
 
-function Out({ drops }: { drops: readonly ContentDrop[] }): JSX.Element {
+function Out({ drops }: { drops: readonly ContentDrop[] }): JSX.Element | null {
   const zone = readerZone();
   const today = dayOf(useNow(), zone);
-  if (drops.length === 0) return <Empty plate title="Rien de publié pour l’instant." />;
+  const review = useHerReleaseReview();
+  if (drops.length === 0) {
+    // Her release's review stands above: something did go out.
+    const said = review.isPending || (review.data ?? null) !== null;
+    return said ? null : <Empty plate title="Rien de publié pour l’instant." />;
+  }
   return (
     <Rows label="Publié">
       {drops.map((drop) => (

@@ -303,10 +303,21 @@ describe('Mes contenus', () => {
     expect(await screen.findByText('Trop sombre')).toBeTruthy();
   });
 
-  it('says who wrote to her after her last release, under what is on its way', async () => {
-    serve(undefined, {}, [], null, { title: 'le pull gris', days: 2, wrote: 12, quiet: 4 });
+  it('says who wrote to her after her last release on top of « Publié », never under « En route »', async () => {
+    serve({ requests: [], drops: [] }, {}, [], null, { title: 'le pull gris', days: 2, wrote: 12, quiet: 4 });
     open('/contenu');
+    expect(await screen.findByText('Rien en route pour l’instant.')).toBeTruthy();
+    expect(screen.queryByText('12 fans')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Publié' }));
     expect(await screen.findByText('12 fans')).toBeTruthy();
+    expect(screen.queryByText('Rien de publié pour l’instant.')).toBeNull();
+  });
+
+  it('says that nothing went out when there is no review either', async () => {
+    serve({ requests: [], drops: [] });
+    open('/contenu');
+    fireEvent.click(await screen.findByRole('button', { name: 'Publié' }));
+    expect(await screen.findByText('Rien de publié pour l’instant.')).toBeTruthy();
   });
 
   it('opens the request a notification names, once: the address forgets it', async () => {
