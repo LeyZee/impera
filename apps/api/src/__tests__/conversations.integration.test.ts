@@ -957,11 +957,11 @@ describe('conversations module (P0-05)', () => {
       'c-mark',
       'wait 3000',
       'c-mark',
-      'wait 4000',
+      'wait 3000',
       'c-mark',
-      'wait 4000',
+      'wait 3000',
       'c-mark',
-      'wait 1000',
+      'wait 3000',
     ]);
   });
 

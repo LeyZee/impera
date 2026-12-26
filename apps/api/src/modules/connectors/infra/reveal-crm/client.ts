@@ -41,7 +41,7 @@ type RevealAnswer =
   | { readonly ok: false; readonly failure: SalesFeedFailure; readonly body: string | null };
 
 /** `Retry-After` in seconds or as an HTTP date. */
-function retryAfterMs(header: string | null, now: Date): number {
+export function retryAfterMs(header: string | null, now: Date): number {
   if (header === null) return DEFAULT_RETRY_AFTER_MS;
   const seconds = Number(header);
   if (Number.isFinite(seconds) && seconds >= 0)

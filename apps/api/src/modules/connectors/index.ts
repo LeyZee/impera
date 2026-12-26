@@ -131,6 +131,7 @@ import {
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealMessages } from './infra/reveal-crm/messages';
+import { createKeyPace, type KeyCallUse } from './infra/reveal-crm/pace';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
@@ -246,18 +247,18 @@ export async function checkSalesFeedKeys(
  * call is made until the owner pastes a key.
  */
 export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesFeedFactory {
+  const pace = createKeyPace(fetch);
+  const options = (key: string, use: KeyCallUse) => ({
+    key,
+    fetch: pace(use),
+    ...(baseUrl === undefined ? {} : { baseUrl }),
+  });
   return {
-    create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
-    scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
-    conversations: (key, modelId, context) =>
-      createRevealConversations({
-        key,
-        modelId,
-        context,
-        fetch,
-        ...(baseUrl === undefined ? {} : { baseUrl }),
-      }),
-    messages: (key) => createRevealMessages({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    create: (key) => createRevealSalesFeed(options(key, 'background')),
+    scripts: (key) => createRevealScripts(options(key, 'background')),
+    conversations: (key, modelId, context, use) =>
+      createRevealConversations({ ...options(key, use), modelId, context }),
+    messages: (key) => createRevealMessages(options(key, 'reply')),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -619,7 +620,10 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     dailyStats: createDrizzleDailyStatsStore(deps.db, deps.adminDb),
   });
   /** Her conversations through the agency key; `null` without a key, or where the key reads none. */
-  const keyReaderOf = async (account: KeyLinkedAccount): Promise<KeyConversationReader | null> => {
+  const keyReaderFor = async (
+    account: KeyLinkedAccount,
+    use: 'reply' | 'background',
+  ): Promise<KeyConversationReader | null> => {
     const conversations = deps.salesFeeds[account.platform]?.conversations;
     const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
     if (conversations === undefined || key === null) return null;
@@ -630,8 +634,13 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         sends: createSendJournal(deps.db, account),
         welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
       }),
+      use,
     );
   };
+  /** For an answer to a fan. */
+  const keyReaderOf = (account: KeyLinkedAccount) => keyReaderFor(account, 'reply');
+  /** For what can wait a minute. */
+  const keyReaderInBackground = (account: KeyLinkedAccount) => keyReaderFor(account, 'background');
   const messagesByKey = async ({ platform }: KeyLinkedAccount) => {
     const messages = deps.salesFeeds[platform]?.messages;
     const kept = (await salesFeedKeys?.find(platform)) ?? null;
@@ -718,7 +727,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
               }
             return found;
           },
-          readerOf: keyReaderOf,
+          readerOf: keyReaderInBackground,
           store: fanNotes,
           clock,
         });
@@ -768,7 +777,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       reconcile: createReconcileJob(accountJobs),
       readByKey: createReadByKeyJob({
         store: keyReads,
-        readerOf: keyReaderOf,
+        readerOf: keyReaderInBackground,
         ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
         ingest,
         clock,

@@ -122,7 +122,13 @@ export interface SalesFeedFactory {
   /** Our scripts created there with the key (ADR 0161 § 9); absent for a platform whose key creates none. */
   readonly scripts?: (key: string) => PlatformScriptsWriter;
   /** Her conversations read there with the key (ADR 0050); absent for a platform whose key reads none. */
-  readonly conversations?: (key: string, modelId: string, context: KeyReadContext) => KeyConversationReader;
+  readonly conversations?: (
+    key: string,
+    modelId: string,
+    context: KeyReadContext,
+    /** `background` waits when the key's calls run short, for the answers to fans to go first (ADR 0213 § 21). */
+    use: 'reply' | 'background',
+  ) => KeyConversationReader;
   /** Her words sent there with the key (ADR 0213 § 7); absent for a platform whose key sends none. */
   readonly messages?: (key: string) => KeyMessageSender;
 }
