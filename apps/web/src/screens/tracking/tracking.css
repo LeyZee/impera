@@ -1104,10 +1104,6 @@
 .ws-list__head input {
   width: 100%;
 }
-/* « 940 fans n’ont jamais écrit » holds on one line of the list. */
-.ws-silent .ws-list__title {
-  font-size: 20px;
-}
 .ws-list > :is(.tr-panel, .nv-empty-plate) {
   border-radius: 0;
   background: none;
@@ -1230,7 +1226,6 @@
 /* A group of the list one opens: its name, how many, and the mark of what it holds. */
 .ws-fold {
   margin: 0;
-  font: inherit;
 }
 .ws-fold > button {
   display: flex;

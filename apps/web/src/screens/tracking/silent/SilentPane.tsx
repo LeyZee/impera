@@ -122,13 +122,13 @@ export function SilentPane({
   const alone = data === undefined ? failed : nobody;
   const title =
     known === null || total === 0 ? null : (
-      <h2 className="nv-h2 ws-list__title nv-num">{silentTitle(total)}</h2>
+      <h2 className="nv-h3 ws-list__title nv-num">{silentTitle(total)}</h2>
     );
   const her = creatorId === null ? undefined : creatorOf(creatorId);
 
   return (
     <div className="tr-layout ws">
-      <div className="tr-side ws-list ws-silent">
+      <div className="tr-side ws-list">
         {notice}
         <div className="ws-list__head">
           {selfScope ? (
@@ -177,7 +177,7 @@ export function SilentPane({
             ? null
             : filled.map((group) => (
                 <section key={group} className="ws-group">
-                  <h3 className="ws-fold">
+                  <h3 className="nv-eyebrow ws-fold">
                     <button
                       type="button"
                       aria-expanded={open === group}

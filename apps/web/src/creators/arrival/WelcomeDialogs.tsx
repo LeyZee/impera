@@ -213,7 +213,7 @@ export function DifferenceDialog(props: WindowProps): JSX.Element {
       <div className="arr-diff">
         {moved.map(({ slot }) => (
           <section key={slot}>
-            <h3>{slotTitle(slot)}</h3>
+            <h3 className="nv-h3">{slotTitle(slot)}</h3>
             <div className="arr-diff__sides">
               <Side title="Dans Reveal" step={there.find((one) => one.slot === slot)} none="Supprimé" />
               <Side

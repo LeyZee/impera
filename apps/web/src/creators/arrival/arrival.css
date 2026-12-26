@@ -19,10 +19,6 @@
 .arr-first {
   padding: var(--nv-plate-pad);
 }
-.arr-first h2 {
-  font-size: 20px;
-  line-height: 26px;
-}
 .arr-first p,
 .arr-verdict p {
   color: var(--nv-ink-muted);
@@ -237,7 +233,7 @@
   margin-top: var(--nv-space-2);
 }
 .arr-pick,
-.arr-take {
+.nv-btn.arr-take {
   align-self: flex-start;
   padding-inline: 0;
 }
@@ -326,8 +322,6 @@
 }
 .arr-diff h3 {
   margin-bottom: var(--nv-space-3);
-  font-size: var(--nv-text-body);
-  font-weight: 600;
 }
 .arr-diff > section + section {
   margin-top: var(--nv-space-5);
@@ -371,13 +365,13 @@
 }
 
 /* Under the share of those who write, the way to those who never did. */
-.arr-silent {
+.nv-btn.arr-silent {
   align-self: flex-start;
   justify-self: start;
   margin: var(--nv-space-3) 0 0;
   padding-inline: 0;
 }
 /* Without a rate to stand under, it follows the card. */
-.arr > .arr-silent {
+.arr > .nv-btn.arr-silent {
   margin-top: 0;
 }
