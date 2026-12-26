@@ -263,11 +263,24 @@ export const RevealPublicationSchema = z.object({
   sentCount: z.number().nullable().optional(),
 });
 
-const RevealFanListSchema = z.object({ id: bounded, name: z.string() });
-/** Her lists of fans: the documentation names their fields, not whether they come in an envelope. */
-export const RevealFanListsSchema = z
-  .union([z.array(RevealFanListSchema), z.object({ data: z.array(RevealFanListSchema) })])
+const RevealNamedSchema = z.object({ id: bounded, name: z.string() });
+/** Her lists of fans, her vault's folders: the documentation does not say whether they come in an envelope. */
+export const RevealNamedListSchema = z
+  .union([z.array(RevealNamedSchema), z.object({ data: z.array(RevealNamedSchema) })])
   .transform((answer) => (Array.isArray(answer) ? answer : answer.data));
+
+/** Where a file goes before it is added to the vault. */
+export const RevealUploadSchema = z.object({
+  uploadKey: z.string().min(1).max(500),
+  uploadUrl: z.string().min(1).max(5000),
+  headers: z.record(z.string(), z.string()).default({}),
+});
+
+/** The documentation does not say the vault's items: only what is needed is read, and a missing name finds nothing. */
+export const RevealVaultPageSchema = z.object({
+  data: z.array(z.object({ id: bounded, name: z.string().nullish() })),
+  pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+});
 
 export const RevealPublicationsPageSchema = z.object({
   data: z.array(RevealPublicationSchema),

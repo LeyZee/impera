@@ -1,6 +1,10 @@
+import { writeFile } from 'node:fs/promises';
+
 import {
+  ContentDropFileIdSchema,
   CreatorIdSchema,
   HerReleaseSchema,
+  MediaAssetIdSchema,
   newId,
   PlatformAccountIdSchema,
   ReleasePublishingAnswerSchema,
@@ -24,7 +28,7 @@ import { buildServer, type Server } from '../server';
 
 import { createFakeCrm, FAKE_CRM_BASE_URL, FAKE_CRM_KEY, type FakeCrm } from './fake-reveal/crm';
 import { testConfig } from './support/config';
-import { readyDrop } from './support/content-drop';
+import { pictureStorage, readyDrop } from './support/content-drop';
 import { activateDemoPersona } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
@@ -52,7 +56,18 @@ async function openWorld(server: 'on' | 'off') {
   const logger = createLogger(config);
   const app: App = await createApp(config, logger, {
     releasesClock: () => now,
-    salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
+    salesFeeds: {
+      reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL, (url, headers, path) =>
+        crm.vault.sendFile(url, headers, path),
+      ),
+    },
+    dropStorage: {
+      ...pictureStorage,
+      download: async (_key, path) => {
+        await writeFile(path, 'abc');
+        return true;
+      },
+    },
   });
   const http: Server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
   const db = test.admin.db;
@@ -162,6 +177,21 @@ async function openWorld(server: 'on' | 'off') {
         lastSyncedAt: MORNING,
       });
   };
+  /** One more photo of hers in a drop, at this place. */
+  const addPhoto = async (dropId: string, position: number): Promise<void> => {
+    const [asset, file] = [newId(MediaAssetIdSchema), newId(ContentDropFileIdSchema)];
+    const photo = { creatorId: nora, kind: 'image', mime: 'image/jpeg', bytes: 3 };
+    await db.insert(schema.mediaAssets).values({
+      ...photo,
+      id: asset,
+      origin: 'creator',
+      storageKey: `media/${nora}/${asset}`,
+      sha256: asset.replaceAll('-', '').padEnd(64, '0'),
+    });
+    await db
+      .insert(schema.contentDropFiles)
+      .values({ ...photo, id: file, dropId, position, state: 'kept', mediaAssetId: asset });
+  };
   const statesOf = async (release: Release) =>
     Object.fromEntries((await read(release.id)).parts.map((part) => [part.kind, part.state]));
   const sendingOf = async (release: Release, kind: ReleasePartKind) =>
@@ -174,7 +204,8 @@ async function openWorld(server: 'on' | 'off') {
   const mine = (release: Release) =>
     crm.publications.all().filter((one) => one.content.endsWith(release.title));
   /** The calls made to Reveal's posts, stories, Mass DM and lists since the start. */
-  const publishingCalls = () => crm.calls.filter((one) => /posts|stories|mass-dms|fan-lists/u.test(one.path));
+  const publishingCalls = () =>
+    crm.calls.filter((one) => /posts|stories|mass-dms|fan-lists|vault/u.test(one.path));
   return {
     app,
     call,
@@ -185,11 +216,13 @@ async function openWorld(server: 'on' | 'off') {
     open,
     approved,
     putInVault,
+    addPhoto,
     statesOf,
     sendingOf,
     mine,
     publishingCalls,
     pass: () => app.modules.releases.jobs.watch(nora),
+    shelve: () => app.modules.releases.jobs.shelve(nora),
     say: (release: Release, part: string, said: string) =>
       call('POST', `/creators/${nora}/releases/${release.id}/parts/${part}/say`, 'manager', { said }),
     edit: (release: Release, part: string, body: object) =>
@@ -234,6 +267,7 @@ describe('the releases Impera programs at Reveal, the server’s switch on', () 
       { id: 'list_all', name: 'Tout le monde', type: 'custom' },
       { id: 'list_test', name: 'Test', type: 'custom' },
     );
+    world.crm.vault.folders.push({ id: 'folder_feed', name: 'RÉSERVE · Feed' });
   }, 120_000);
   afterAll(async () => {
     await world.close();
@@ -298,6 +332,103 @@ describe('the releases Impera programs at Reveal, the server’s switch on', () 
       fanListIncludeIds: ['list_test'],
       includeSubscribers: false,
     });
+  });
+
+  it('puts the photo of an approved release into her vault, once, then programs with it', async () => {
+    const before = world.crm.vault.all().length;
+    const release = await world.approved(['story', 'post'], { inVault: false });
+    await world.pass();
+    expect(world.mine(release)).toEqual([]);
+    // Two runs at once, one photo for the two parts: it is added once, and linked in the library.
+    await Promise.all([world.shelve(), world.shelve()]);
+    await world.shelve();
+    const [media] = world.crm.vault.all();
+    expect(world.crm.vault.all()).toHaveLength(before + 1);
+    expect(
+      await world.db
+        .select({
+          kind: schema.mediaPlatformRefs.kind,
+          folder: schema.mediaPlatformRefs.folderName,
+          name: sql`${media?.name ?? ''}::text`,
+        })
+        .from(schema.mediaPlatformRefs)
+        .where(
+          and(
+            eq(schema.mediaPlatformRefs.platformMediaId, media?.id ?? ''),
+            sql`${schema.mediaPlatformRefs.mediaAssetId} is not null`,
+          ),
+        ),
+    ).toEqual([
+      { kind: 'image', folder: 'RÉSERVE · Feed', name: `2026-11-21 · ${release.title} · 01 photo` },
+    ]);
+    await world.pass();
+    expect(world.mine(release).map((one) => one.body['mediaIds'])).toEqual([[media?.id], [media?.id]]);
+  });
+
+  it('files a session in her order, the last medium first, and stops where one has to wait', async () => {
+    const release = await world.approved(['story', 'post'], { inVault: false });
+    const dropId = z.string().parse(release.parts[0]?.media.dropId);
+    for (const position of [1, 2]) await world.addPhoto(dropId, position);
+    world.crm.vault.nextFile(500);
+    expect(await world.shelve()).toBe(0);
+    expect(await world.shelve()).toBe(3);
+    const names = world.crm.vault.all().map((one) => one.name);
+    // Reveal shows the last one added first: the session reads 01, 02, 03.
+    expect(names.slice(0, 3)).toEqual(
+      ['01', '02', '03'].map((place) => `2026-11-21 · ${release.title} · ${place} photo`),
+    );
+    await world.pass();
+    const post = world.mine(release).find((one) => one.kind === 'post');
+    expect(post?.body['mediaIds']).toEqual(
+      world.crm.vault
+        .all()
+        .slice(0, 3)
+        .map((one) => one.id),
+    );
+  });
+
+  it('files nothing without its folder, and asks the owners for it once', async () => {
+    const before = world.crm.vault.all().length;
+    const folders = world.crm.vault.folders.splice(0);
+    await world.approved(['story'], { inVault: false });
+    expect(await world.shelve()).toBe(0);
+    expect(await world.shelve()).toBe(0);
+    expect(world.crm.vault.all()).toHaveLength(before);
+    const { rows } = await world.db.execute(
+      sql`select 1 from notification_deliveries where object_key like 'vault_folder_missing:%'`,
+    );
+    expect(rows).toHaveLength(1);
+    world.crm.vault.folders.push(...folders);
+    expect(await world.shelve()).toBe(1);
+  });
+
+  it('waits for Reveal to encode a video before it programs with it', async () => {
+    const release = await world.approved(['story'], { inVault: false });
+    const [part] = release.parts;
+    await world.db
+      .update(schema.contentDropFiles)
+      .set({ kind: 'video', mime: 'video/mp4' })
+      .where(eq(schema.contentDropFiles.dropId, z.string().parse(part?.media.dropId)));
+    expect(await world.shelve()).toBe(1);
+    world.setNow(new Date(MORNING.getTime() + 5 * 60_000));
+    await world.pass();
+    expect(world.mine(release)).toEqual([]);
+    world.setNow(new Date(MORNING.getTime() + 11 * 60_000));
+    await world.pass();
+    expect(world.mine(release)).toHaveLength(1);
+  });
+
+  it('puts nothing into her vault without a yes, an open gesture, or once she took it back', async () => {
+    const before = world.crm.vault.all().length;
+    await world.open({ ...ALL, story: false });
+    await world.approved(['story'], { inVault: false });
+    expect(await world.shelve()).toBe(0);
+    await world.open(ALL);
+    await world.db.execute(sql`update release_parts set state = 'set_aside' where state = 'approved'`);
+    const release = await world.approved(['story'], { inVault: false });
+    await world.withdraw(release, 'story');
+    expect(await world.shelve()).toBe(0);
+    expect(world.crm.vault.all()).toHaveLength(before);
   });
 
   it('programs only the gestures that are open', async () => {
@@ -491,9 +622,13 @@ describe('the releases, the server’s switch off', () => {
     expect((await world.call('GET', url, 'owner')).json()).toMatchObject({ open: false });
     const release = await world.approved(['story', 'post', 'mass_dm']);
     await world.pass();
+    const bare = await world.approved(['story'], { inVault: false });
+    expect(bare.parts).toHaveLength(3);
+    expect(await world.shelve()).toBe(0);
     await world.withdraw(release, 'post');
     await world.pass();
     expect(world.publishingCalls()).toEqual([]);
     expect(world.crm.publications.all()).toEqual([]);
+    expect(world.crm.vault.all()).toEqual([]);
   });
 });

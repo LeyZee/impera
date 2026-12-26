@@ -2052,6 +2052,13 @@
       "when": 1798323177922,
       "tag": "0383_release_sendings",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1798327401977,
+      "tag": "0384_release_shelvings",
+      "breakpoints": true
     }
   ]
 }

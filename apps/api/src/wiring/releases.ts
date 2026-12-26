@@ -49,6 +49,8 @@ export function wireReleases(
     mediaRefusal: outgoingMediaRefusalIn,
     sessions: (creatorId) => deps.contentDrops().releasable.sessions(creatorId),
     sessionAsked: (creatorId, due) => deps.contentDrops().releasable.sessionAsked(creatorId, due),
+    openMedium: (creatorId, mediaAssetId, run) =>
+      deps.contentDrops().releasable.openMedium(creatorId, mediaAssetId, run),
     withdrawnAmong: (creatorId, dropIds) => deps.contentDrops().releasable.withdrawnAmong(creatorId, dropIds),
     persona: async (creatorId) => {
       const stored = await deps.activePersona(creatorId);
@@ -103,6 +105,16 @@ export function wireReleases(
             const { takenBack } = await module.jobs.watch(creatorId);
             if (takenBack > 0)
               context.logger.info({ creatorId, takenBack }, 'releases: parts taken back with their session');
+          }),
+      ),
+      'releases.shelve': defineTask(
+        'releases.shelve',
+        JOB_PAYLOADS['releases.shelve'],
+        shared.logger,
+        (_payload, context) =>
+          eachCreator(async (creatorId) => {
+            const kept = await module.jobs.shelve(creatorId);
+            if (kept > 0) context.logger.info({ creatorId, kept }, 'releases: media put into her vault');
           }),
       ),
     },

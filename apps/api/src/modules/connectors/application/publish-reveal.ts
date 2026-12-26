@@ -11,6 +11,15 @@ import {
   type RevealPublicationKind,
   type RevealPublisherPort,
 } from '../domain/reveal-publishing';
+import {
+  folderNamed,
+  type FileToShelve,
+  type RevealVaultPort,
+  type ShelvingProgress,
+  type VaultFolder,
+} from '../domain/reveal-vault';
+
+import { shelveInReveal, type ShelveDeps } from './shelve-reveal';
 
 /** How long one Reveal did not answer for is looked up before a person is asked to look. */
 const UNCONFIRMED_AFTER_MS = 15 * 60_000;
@@ -139,12 +148,24 @@ export interface RevealPublications {
   /** `unknown`: Reveal did not answer, and nothing is said of it. */
   isOut(kind: RevealPublicationKind, ref: string, now: Date): Promise<boolean | 'unknown'>;
   remove(kind: RevealPublicationKind, ref: string): Promise<RevealRemoval>;
+  /** The one folder of her vault with this name; `null` when there is none, or two. */
+  vaultFolder(name: string): Promise<VaultFolder | null | 'unknown'>;
+  /** One pass over a file of hers put into her vault there, never added twice. */
+  shelve(
+    deps: Omit<ShelveDeps, 'vault' | 'link'>,
+    file: FileToShelve,
+    progress: ShelvingProgress,
+  ): Promise<ShelvingProgress>;
 }
 
 /** What another module may do of Reveal's publishing: a failure of Reveal is an answer here, never thrown. */
 export function createRevealPublications(
   platformAccountId: PlatformAccountId,
   reveal: RevealPublisherPort,
+  shelf: {
+    readonly vault: RevealVaultPort;
+    readonly link: (file: FileToShelve, ref: string, now: Date) => Promise<void>;
+  },
 ): RevealPublications {
   const orUnknown = async <T>(ask: () => Promise<T>): Promise<T | 'unknown'> => {
     try {
@@ -166,5 +187,15 @@ export function createRevealPublications(
     },
     isOut: (kind, ref, now) => orUnknown(() => reveal.isOut(kind, ref, now)),
     remove: (kind, ref) => removeFromReveal(reveal, kind, ref),
+    vaultFolder: async (name) => {
+      const folders = await orUnknown(() => shelf.vault.folders());
+      return folders === 'unknown' ? folders : folderNamed(folders, name);
+    },
+    shelve: (deps, file, progress) =>
+      shelveInReveal(
+        { ...deps, vault: shelf.vault, link: (ref) => shelf.link(file, ref, deps.clock()) },
+        file,
+        progress,
+      ),
   };
 }

@@ -125,6 +125,7 @@ import {
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealPublisher } from './infra/reveal-crm/publishing';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
+import { createFileSender, createRevealVault, type FileSender } from './infra/reveal-crm/vault';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
 import { createXAuth } from './infra/x/x-auth';
@@ -237,8 +238,14 @@ export async function checkSalesFeedKeys(
  * Reveal's sales feed (ADR 0050): its CRM API, at `baseUrl` (Reveal's own by default; FakeReveal in the tests). No
  * call is made until the owner pastes a key.
  */
-export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesFeedFactory {
+export function revealSalesFeed(
+  fetch: SalesFeedFetch,
+  baseUrl?: string,
+  sendFile: FileSender = createFileSender(),
+): SalesFeedFactory {
   return {
+    vault: (key) =>
+      createRevealVault({ key, fetch, sendFile, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     publisher: (key) => createRevealPublisher({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
@@ -703,17 +710,20 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       return { kind: 'not_linked' };
     },
     publicationsOf: async (creatorId) => {
-      const publisher = deps.salesFeeds.reveal?.publisher;
+      const { publisher, vault } = deps.salesFeeds.reveal ?? {};
       const kept = (await salesFeedKeys?.find('reveal')) ?? null;
-      if (publisher === undefined || kept?.key == null || kept.state !== 'connected') return null;
+      if (publisher === undefined || vault === undefined || kept?.key == null || kept.state !== 'connected')
+        return null;
       const links = [...(await ledger.modelLinks('reveal'))].filter(([, to]) => to.creatorId === creatorId);
       const [link, another] = links;
       if (link === undefined || another !== undefined) return null;
-      const [modelId, { platformAccountId }] = link;
-      return createRevealPublications(
-        PlatformAccountIdSchema.parse(platformAccountId),
-        publisher(kept.key)(modelId),
-      );
+      const [modelId, to] = link;
+      const id = PlatformAccountIdSchema.parse(to.platformAccountId);
+      return createRevealPublications(id, publisher(kept.key)(modelId), {
+        vault: vault(kept.key)(modelId),
+        link: (file, ref, now) =>
+          vaultStore.link({ creatorId, id, platform: 'reveal' }, { ...file, ref }, now),
+      });
     },
     routes: createConnectorRoutes({ sessions, accounts, linkUser: deps.linkUser }),
     jobs: {

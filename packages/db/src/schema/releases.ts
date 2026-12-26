@@ -9,6 +9,8 @@ import {
   RELEASE_SENDING_FAILURES,
   RELEASE_SENDING_STEPS,
   RELEASE_SENDINGS_PER_DAY_MAX,
+  RELEASE_SHELVING_FAILURES,
+  RELEASE_SHELVING_STEPS,
   RELEASE_TEXT_MAX,
   RELEASE_TITLE_MAX,
 } from '@impera/contracts';
@@ -32,6 +34,7 @@ import {
 import { user } from './auth';
 import { createdAt, enumCheck, enumText, id, notCreatorAccount, timestampTz, updatedAt } from './columns';
 import { contentDrops } from './content-drops';
+import { mediaAssets } from './media';
 import { creators, platformAccounts } from './tenancy';
 
 /*
@@ -358,6 +361,52 @@ export const releaseSendings = pgTable(
       using: ofHerTeam(t.creatorId),
       withCheck: sql`${ofHerTeam(t.creatorId)} and ${t.step} = 'removed'`,
     }),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+    pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
+    pgPolicy('preparing_update', {
+      for: 'update',
+      using: preparing(t.creatorId),
+      withCheck: preparing(t.creatorId),
+    }),
+  ],
+);
+
+/**
+ * A photo or a video of a release on its way into her vault at Reveal (ADR 0205, « rangement »): one row a medium and an
+ * account, for ever, so that none is put there twice. Written and read by the job alone.
+ */
+export const releaseShelvings = pgTable(
+  'release_shelvings',
+  {
+    mediaAssetId: uuid('media_asset_id')
+      .notNull()
+      .references(() => mediaAssets.id),
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    /** Its name there, never changed: a lost one is found by it. */
+    name: text('name').notNull(),
+    step: enumText('step').notNull(),
+    reason: enumText('reason'),
+    /** Its id in the vault. */
+    ref: text('ref'),
+    /** Since when it stands at this step. */
+    since: timestampTz('since').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'release_shelvings_pk', columns: [t.mediaAssetId, t.platformAccountId] }),
+    foreignKey({
+      name: 'release_shelvings_account_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    enumCheck('release_shelvings', t.step, RELEASE_SHELVING_STEPS),
+    enumCheck('release_shelvings', t.reason, RELEASE_SHELVING_FAILURES),
+    check('release_shelvings_failed_check', sql`(${t.step} = 'failed') = (${t.reason} is not null)`),
+    check('release_shelvings_kept_check', sql`(${t.step} = 'kept') = (${t.ref} is not null)`),
     pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
     pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
     pgPolicy('preparing_update', {

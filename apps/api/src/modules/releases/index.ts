@@ -9,12 +9,14 @@ import { releaseDays } from './application/days';
 import { prepareNext, type PrepareOutcome } from './application/prepare';
 import { publishReleases } from './application/publish';
 import { releaseReviews } from './application/reviews';
+import { shelveReleases } from './application/shelve';
 import { watchReleases, type WatchOutcome } from './application/watch';
 import type {
   PrepareDeps,
   PublishDeps,
   ReleaseBook,
   SessionAsked,
+  ShelveDeps,
   TellOwners,
   WatchDeps,
 } from './domain/ports';
@@ -25,6 +27,7 @@ import { createAgencyReleases, createHerReleases, type MediaRefusal } from './in
 import { createReleaseReviews } from './infra/db/review-reader';
 import { createSendingBook } from './infra/db/sending-book';
 import { createReleaseSettingsStore } from './infra/db/settings-store';
+import { createShelfBook } from './infra/db/shelf-book';
 import { createGatewayReleaseWriter } from './infra/gateway-writer';
 import { createReleaseRoutes, type RequireRole } from './infra/http/routes';
 
@@ -39,6 +42,8 @@ export interface ReleasesModule {
     prepare(creatorId: CreatorId): Promise<PrepareOutcome>;
     /** `releases.watch` for one creator: sessions gone taken back, what Impera programs at Reveal, removals nobody did told to the owners (§ 4). */
     watch(creatorId: CreatorId): Promise<WatchOutcome>;
+    /** `releases.shelve` for one creator: the media Impera will publish put into her vault at Reveal. How many. */
+    shelve(creatorId: CreatorId): Promise<number>;
   };
 }
 
@@ -60,6 +65,8 @@ export interface ReleasesDeps {
   readonly tellOwners: TellOwners;
   /** Her account at Reveal, for what Impera programs there itself; `null` while the server's switch is off. */
   readonly publisherOf: PublishDeps['publisherOf'] | null;
+  /** A photo or a video of her drops, for the time it takes to send it there. */
+  readonly openMedium: ShelveDeps['openMedium'];
   /** Tests only: another clock than the server's. */
   readonly clock?: () => Date;
 }
@@ -69,6 +76,7 @@ export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
   const book = createReleaseBook(deps.db);
   const { sessions, sessionAsked, withdrawnAmong, persona, tellOwners, publisherOf } = deps;
   const sendings = createSendingBook(deps.db, deps.mediaRefusal);
+  const shelf = createShelfBook(deps.db, deps.mediaRefusal);
   const writer = createGatewayReleaseWriter(deps.gateway);
   const mechanics = createReleaseMechanics(deps.db);
   const settings = createReleaseSettingsStore(deps.db);
@@ -106,6 +114,14 @@ export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
           creatorId,
           clock(),
         ),
+      shelve: (creatorId) =>
+        publisherOf === null
+          ? Promise.resolve(0)
+          : shelveReleases(
+              { sendings, shelf, publisherOf, tellOwners, openMedium: deps.openMedium },
+              creatorId,
+              clock,
+            ),
     },
   };
 }

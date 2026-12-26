@@ -694,6 +694,10 @@ release_sendings         (release_id, kind) → release_parts, creator_id, platf
                          text, media_refs, list_refs, is_public (ce qui a été demandé), asked_at?, since ; une ligne par
                          partie, écrite par la tâche avant l'appel ; l'équipe la lit et dit seulement qu'elle est
                          supprimée ; aucune suppression (ADR 0205, avenant du 26/12, migration 0383 provisoire)
+release_shelvings        (media_asset_id → media_assets, platform_account_id), creator_id, name (son nom dans le Vault), step
+                         (waiting, sending, adding, kept, failed), reason?, ref? (le numéro dans le Vault de Reveal), since ; une ligne par média et par
+                         compte, écrite et lue par la tâche seule, avant l'appel ; aucune suppression (ADR 0205, dernier
+                         avenant, migration 0384 provisoire)
 ```
 
 ## Commercial (phase 6, réservé)

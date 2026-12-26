@@ -296,6 +296,18 @@ export const RELEASE_SENDING_FAILURES = [
 export const ReleaseSendingFailureSchema = z.enum(RELEASE_SENDING_FAILURES);
 export type ReleaseSendingFailure = z.infer<typeof ReleaseSendingFailureSchema>;
 
+/**
+ * Where a photo or video on its way into her vault at Reveal stands (ADR 0205, « rangement »). `sending`: its bytes leave,
+ * nothing shows in the vault yet; `adding` is written before Reveal is asked to add it; `kept`: it is there.
+ */
+export const RELEASE_SHELVING_STEPS = ['waiting', 'sending', 'adding', 'kept', 'failed'] as const;
+export const ReleaseShelvingStepSchema = z.enum(RELEASE_SHELVING_STEPS);
+
+/** Why a person puts it in the vault by hand. */
+export const RELEASE_SHELVING_FAILURES = ['too_heavy', 'file_gone', 'refused', 'unconfirmed'] as const;
+export const ReleaseShelvingFailureSchema = z.enum(RELEASE_SHELVING_FAILURES);
+export type ReleaseShelvingFailure = z.infer<typeof ReleaseShelvingFailureSchema>;
+
 /** The bound of what the owner may type, never the value itself: Reveal takes no more in a day. */
 export const RELEASE_SENDINGS_PER_DAY_MAX = 200;
 

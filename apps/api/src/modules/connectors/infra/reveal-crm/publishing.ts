@@ -12,7 +12,7 @@ import {
 import { createRevealCrmClient, type RevealCrmOptions } from './client';
 import {
   RevealCreatedRefSchema,
-  RevealFanListsSchema,
+  RevealNamedListSchema,
   RevealPublicationSchema,
   RevealPublicationsPageSchema,
   RevealRefusalCodeSchema,
@@ -68,7 +68,7 @@ function bodyOf(answer: Answer): string {
 }
 
 /** An answer that came back and cannot be read says nothing of what Reveal did. */
-function read<S extends z.ZodType>(schema: S, answer: Answer): z.output<S> {
+export function readRevealAnswer<S extends z.ZodType>(schema: S, answer: Answer): z.output<S> {
   const value = parse(schema, bodyOf(answer));
   if (value === null) throw new RevealPublishingError('unavailable');
   return value;
@@ -125,7 +125,7 @@ export function createRevealPublisher(options: RevealCrmOptions): RevealPublishe
       const found: z.output<typeof RevealPublicationSchema>[] = [];
       let cursor: string | undefined;
       for (let page = 0; page < PAGES_MAX; page += 1) {
-        const { data, pageInfo } = read(
+        const { data, pageInfo } = readRevealAnswer(
           RevealPublicationsPageSchema,
           await call('GET', path, { modelId, take: String(PAGE_SIZE), cursor, ...query }),
         );
@@ -141,7 +141,7 @@ export function createRevealPublisher(options: RevealCrmOptions): RevealPublishe
     return {
       async program(publication) {
         const answer = await call('POST', PATHS[publication.kind], {}, requestOf(modelId, publication));
-        return read(RevealCreatedRefSchema, answer).id;
+        return readRevealAnswer(RevealCreatedRefSchema, answer).id;
       },
 
       async read(kind, ref) {
@@ -155,7 +155,7 @@ export function createRevealPublisher(options: RevealCrmOptions): RevealPublishe
         }
         const answer = await call('GET', `${PATHS[kind]}/${encodeURIComponent(ref)}`, {});
         if (isMissing(answer)) return null;
-        const one = read(RevealPublicationSchema, answer);
+        const one = readRevealAnswer(RevealPublicationSchema, answer);
         return isCancelled(one) ? null : shown(one);
       },
 
@@ -176,7 +176,7 @@ export function createRevealPublisher(options: RevealCrmOptions): RevealPublishe
           return (await list(PATHS.story, { status: 'active' })).some((one) => one.id === ref);
         const answer = await call('GET', `${PATHS[kind]}/${encodeURIComponent(ref)}`, {});
         if (isMissing(answer)) return false;
-        const one = read(RevealPublicationSchema, answer);
+        const one = readRevealAnswer(RevealPublicationSchema, answer);
         const { at } = shown(one);
         if (isCancelled(one) || (at !== null && at > now)) return false;
         // Reveal counts whom a Mass DM reached: none yet, and it has not left.
@@ -184,7 +184,10 @@ export function createRevealPublisher(options: RevealCrmOptions): RevealPublishe
       },
 
       async fanLists() {
-        const lists = read(RevealFanListsSchema, await call('GET', '/v1/fan-lists', { modelId }));
+        const lists = readRevealAnswer(
+          RevealNamedListSchema,
+          await call('GET', '/v1/fan-lists', { modelId }),
+        );
         return lists.map(({ id, name }) => ({ ref: id, name }));
       },
 

@@ -23,6 +23,8 @@ const HAND_BACK_MS = 60 * MINUTE_MS;
 const SEEN_WITHIN_MS = 15 * MINUTE_MS;
 /** A row left mid-call this long (the server's switch turned off) no longer holds the part's text. */
 const HELD_MS = 60 * MINUTE_MS;
+/** Reveal encodes a video « in a few minutes » once it is in the vault, and does not say when it is done. */
+export const VIDEO_ENCODING_MS = 10 * MINUTE_MS;
 /** The ceiling's window. */
 export const DAY_MS = 24 * 60 * MINUTE_MS;
 

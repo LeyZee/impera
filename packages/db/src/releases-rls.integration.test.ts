@@ -1,7 +1,9 @@
 import {
   ContentDropIdSchema,
   CreatorIdSchema,
+  MediaAssetIdSchema,
   newId,
+  PlatformAccountIdSchema,
   ReleaseIdSchema,
   TeamMemberIdSchema,
   UserIdSchema,
@@ -347,6 +349,49 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
     expect(await failure(preparing(nora, set(part.kind, { text: 'Autre' })))).toMatch(
       /neither a text nor an hour/u,
     );
+  });
+
+  it('what goes into her vault at Reveal is the job’s alone, and never deleted', async () => {
+    const shelved = s.releaseShelvings;
+    const [mediaAssetId, platformAccountId] = [newId(MediaAssetIdSchema), newId(PlatformAccountIdSchema)];
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx
+        .insert(s.platformAccounts)
+        .values({ id: platformAccountId, creatorId: nora, platform: 'reveal', handle: 'compte_test' });
+      await tx.insert(s.mediaAssets).values({
+        id: mediaAssetId,
+        creatorId: nora,
+        kind: 'image',
+        origin: 'creator',
+        storageKey: `media/${nora}/${mediaAssetId}`,
+        mime: 'image/jpeg',
+        bytes: 3,
+        sha256: '0'.repeat(64),
+      });
+    });
+    const add = (tx: Transaction) =>
+      tx.insert(shelved).values({
+        mediaAssetId,
+        platformAccountId,
+        creatorId: nora,
+        name: 'Une photo',
+        step: 'sending',
+        since: new Date(),
+      });
+    for (const refused of [() => asTeam(owner, add), () => asNora(add), () => preparing(ines, add)])
+      expect(await failure(refused())).toMatch(/row-level security/u);
+    await preparing(nora, add);
+    expect(await preparing(nora, (tx) => tx.select().from(shelved))).toHaveLength(1);
+    for (const none of [
+      asTeam(owner, (tx) => tx.select().from(shelved)),
+      asNora((tx) => tx.select().from(shelved)),
+      preparing(ines, (tx) => tx.select().from(shelved)),
+    ])
+      expect(await none).toEqual([]);
+    expect(await failure(preparing(nora, (tx) => tx.update(shelved).set({ step: 'kept' })))).toMatch(
+      /release_shelvings_kept_check/u,
+    );
+    expect(await failure(preparing(nora, (tx) => tx.delete(shelved)))).toMatch(/permission denied/u);
   });
 
   it('the tries of a session are the code’s alone', async () => {

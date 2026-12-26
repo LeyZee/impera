@@ -15,6 +15,7 @@ import type {
   ReleaseReview,
   ReleaseSaying,
   ReleaseSendingFailure,
+  ReleaseShelvingFailure,
   ReleaseSettings,
   ReleaseTexts,
 } from '@impera/contracts';
@@ -275,7 +276,46 @@ export interface ReleasePublisher {
   listNamed(name: string): Promise<string | null>;
   isOut(kind: ReleasePartKind, ref: string, now: Date): Promise<boolean | 'unknown'>;
   remove(kind: ReleasePartKind, ref: string): Promise<'removed' | 'already_leaving' | 'refused' | 'again'>;
+  /** One pass over a file put into her vault, never added twice: `move` writes each step before the next one. */
+  shelve(
+    deps: {
+      readonly open: OpenMedium;
+      readonly move: (from: ShelvingProgress, to: ShelvingProgress) => Promise<boolean>;
+      readonly clock: () => Date;
+    },
+    file: FileToShelve & { readonly folder: VaultFolder },
+    progress: ShelvingProgress,
+  ): Promise<ShelvingProgress>;
+  /** The one folder of her vault with this name; `null` when there is none, or two. */
+  vaultFolder(name: string): Promise<VaultFolder | null | 'unknown'>;
 }
+
+interface VaultFolder {
+  readonly ref: string;
+  readonly name: string;
+}
+
+interface FileToShelve {
+  readonly mediaAssetId: string;
+  readonly kind: 'image' | 'video';
+  /** Kept with its first step: a title changed since does not rename it. */
+  readonly name: string;
+}
+
+/** Where a file on its way into her vault stands. */
+export type ShelvingProgress =
+  | { readonly step: 'waiting' }
+  | { readonly step: 'sending' | 'adding'; readonly since: Date }
+  | { readonly step: 'kept'; readonly ref: string }
+  | { readonly step: 'failed'; readonly reason: ReleaseShelvingFailure };
+
+interface OpenedFile {
+  readonly path: string;
+  readonly mime: string;
+  readonly bytes: number;
+}
+/** Runs on a file brought to this machine for that time only; `gone`: it is erased; `no_room`: not now. */
+type OpenMedium = <T>(run: (medium: OpenedFile) => Promise<T>) => Promise<T | 'gone' | 'no_room'>;
 
 /** A part Impera takes, follows or takes back. */
 export interface PartToSend {
@@ -343,4 +383,33 @@ export interface PublishDeps {
   readonly publisherOf: (creatorId: CreatorId) => Promise<ReleasePublisher | null>;
   readonly persona: (creatorId: CreatorId) => Promise<ReleaseWriterPersona | null>;
   readonly tellOwners: TellOwners;
+}
+
+/** What goes into her vault, under the code's own name, one creator at a time. */
+export interface ShelfBook {
+  /** The photos and videos of this part her vault does not hold, in her order; none when one may not go out. */
+  missing(
+    creatorId: CreatorId,
+    part: PartToSend,
+    platformAccountId: string,
+  ): Promise<readonly (FileToShelve & { readonly progress: ShelvingProgress })[]>;
+  /** Writes `to` only if it still stands at `from`, and, before it leaves, if an approved part still needs it. */
+  move(
+    creatorId: CreatorId,
+    file: FileToShelve,
+    platformAccountId: string,
+    from: ShelvingProgress,
+    to: ShelvingProgress,
+    now: Date,
+  ): Promise<boolean>;
+}
+
+export interface ShelveDeps extends Pick<PublishDeps, 'publisherOf' | 'tellOwners'> {
+  readonly sendings: Pick<SendingBook, 'work'>;
+  readonly shelf: ShelfBook;
+  readonly openMedium: <T>(
+    creatorId: CreatorId,
+    mediaAssetId: string,
+    run: (medium: OpenedFile) => Promise<T>,
+  ) => Promise<T | 'gone' | 'no_room'>;
 }

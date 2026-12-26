@@ -36,8 +36,9 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 
 - `releases.prepare` (tous les quarts d'heure, `application/prepare.ts`) : la prochaine séance devient une sortie (ADR 0205 § 7). Une issue par créatrice : `off`, `full`, `nothing`, `no_persona`, `budget`, `unavailable` (l'IA en panne, rien de facturé), `unfit`, `refused`, `prepared`.
 - `releases.watch` (chaque minute, `application/watch.ts`) : une séance retirée retire ses parties (`media_gone` si c'est l'agence, `withdrawn` si c'est elle), Impera fait sa part dans Reveal si c'est ouvert (ci-dessous), puis le propriétaire entend parler d'un retrait que personne n'a fait.
+- `releases.shelve` (toutes les cinq minutes, `application/shelve.ts`) : les photos et vidéos des parties approuvées qu'Impera va programmer, et que le Vault n'a pas, y sont rangées (ci-dessous).
 
-Les deux tournent sous le rôle de l'application, une créatrice à la fois (`withTenantJob(…, 'releases', …)`). La base leur permet d'écrire une sortie, de retirer une partie et de dire où en est ce qu'Impera a programmé, jamais de changer un texte ni une heure.
+Les trois tournent sous le rôle de l'application, une créatrice à la fois (`withTenantJob(…, 'releases', …)`). La base leur permet d'écrire une sortie, de retirer une partie et de dire où en est ce qu'Impera a programmé, jamais de changer un texte ni une heure.
 
 ## Ce qu'Impera programme dans Reveal (avenant du 26/12/2026 au soir)
 
@@ -47,3 +48,4 @@ Les deux tournent sous le rôle de l'application, une créatrice à la fois (`wi
 - `move` écrit chaque étape avant l'appel suivant, sous le verrou de la sortie. Juste avant de demander, il relit tout : oui, texte, heure, média, geste, plafond.
 - Le Mass DM ne part que vers la liste « test » (`MASS_DM_LIST`). En changer est un changement de code, sur le mot écrit de Charles.
 - Un geste éteint ne programme plus rien, mais ce qui est déjà dans Reveal reste suivi et retiré.
+- Le rangement dans le Vault suit les mêmes interrupteurs. Une ligne `release_shelvings` par média et par compte (`infra/db/shelf-book.ts`) ; l'envoi est dans `connectors` (`application/shelve-reveal.ts`), le fichier vient de `content-drops` (`releasable.openMedium`). Le dossier, les noms et l'ordre sont dans `domain/shelving.ts`. Une vidéo n'est programmée que dix minutes après son rangement.

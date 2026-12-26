@@ -12,7 +12,14 @@ import { and, eq, inArray, schema, sql, withTenantJob, type Database, type Trans
 
 import { goesOutInPublic, programmed, say } from '../../domain/parts';
 import type { PartToSend, SendingBook, SendingProgress, SentPart } from '../../domain/ports';
-import { DAY_MS, gestureOpen, isLeaving, mayBeSent, NOTHING_PUBLISHED } from '../../domain/sending';
+import {
+  DAY_MS,
+  gestureOpen,
+  isLeaving,
+  mayBeSent,
+  NOTHING_PUBLISHED,
+  VIDEO_ENCODING_MS,
+} from '../../domain/sending';
 
 import { lockedRelease, releasesOf, write, type MediaRefusal, type StoredRelease } from './release-store';
 
@@ -50,16 +57,24 @@ function askedOf(row: Row): SentPart {
   }
 }
 
-/** The media a part goes out with, in their order, as her vault there names them; `null` when one is not there. */
+/**
+ * The media a part goes out with, in their order, as her vault there names them; `null` when one is not there, or is a
+ * video put there a moment ago, which Reveal is still encoding.
+ */
 async function mediaIn(
   tx: Transaction,
   part: PartToSend['part'],
   platformAccountId: string,
+  now: Date,
 ): Promise<string[] | null> {
   const { rows } = await tx.execute<{ ref: string | null }>(sql`
     select (select v.platform_media_id from media_platform_refs v
              where v.media_asset_id = f.media_asset_id and v.platform_account_id = ${platformAccountId}::uuid
                and v.removed_at is null
+               and not exists (select 1 from release_shelvings w
+                                where w.media_asset_id = f.media_asset_id and w.platform_account_id = v.platform_account_id
+                                  and w.ref = v.platform_media_id and f.kind = 'video'
+                                  and w.since > ${new Date(now.getTime() - VIDEO_ENCODING_MS).toISOString()}::timestamptz)
              order by v.platform_created_at, v.platform_media_id limit 1) as ref
       from content_drop_files f
      where f.drop_id = ${part.dropId}::uuid and f.replaced_at is null and f.state <> 'refused' and f.kind <> 'audio'
@@ -135,7 +150,7 @@ export function createSendingBook(db: Database, mediaRefusal: MediaRefusal): Sen
       return false;
     if (part.text !== asked.text || part.at.getTime() !== asked.at.getTime()) return false;
     if (await refused(tx, release, part)) return false;
-    const media = await mediaIn(tx, part, platformAccountId);
+    const media = await mediaIn(tx, part, platformAccountId, now);
     if (media?.join('\n') !== asked.mediaRefs.join('\n')) return false;
     return underCeiling(tx, creatorId, opened.perDay, now);
   };
@@ -190,7 +205,7 @@ export function createSendingBook(db: Database, mediaRefusal: MediaRefusal): Sen
     ready: (creatorId, { part, audience }, platformAccountId, now) =>
       asJob(creatorId, async (tx) => {
         if (await refused(tx, { audience }, part)) return 'media_missing';
-        const mediaRefs = await mediaIn(tx, part, platformAccountId);
+        const mediaRefs = await mediaIn(tx, part, platformAccountId, now);
         if (mediaRefs === null) return 'media_missing';
         const { perDay } = await publishingIn(tx, creatorId);
         return (await underCeiling(tx, creatorId, perDay, now)) ? { mediaRefs } : 'day_full';

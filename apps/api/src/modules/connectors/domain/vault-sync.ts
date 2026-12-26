@@ -1,5 +1,7 @@
 import type { CreatorId, PlatformAccountId, PlatformScript, VaultMedia } from '@impera/contracts';
 
+import type { FileToShelve } from './reveal-vault';
+
 type PlatformScriptMoment = NonNullable<PlatformScript['moment']>;
 
 /**
@@ -185,6 +187,15 @@ export interface VaultStore {
     now: Date,
   ): Promise<VaultSyncOutcome | null>;
   read(creatorId: CreatorId, userId: string): Promise<VaultRead | null>;
+  /**
+   * A media Impera put there itself (ADR 0205), linked to ours at once: the next sync then finds it linked, so that
+   * nothing offered is taken for a new media to sell. Replayable; a link already made is kept.
+   */
+  link(
+    account: Parameters<VaultStore['apply']>[0],
+    media: { readonly ref: string } & FileToShelve,
+    now: Date,
+  ): Promise<void>;
   /**
    * Where one media of her vault is, for its small picture (ADR 0138 § 4), as the person reading: `forbidden` when she
    * is not theirs to read (the owner, an active manager of her list), `null` when no media of hers still listed by

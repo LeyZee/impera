@@ -10,10 +10,16 @@ import {
   type RevealPublicationKind,
 } from '../../domain/reveal-publishing';
 import { createRevealPublisher } from '../../infra/reveal-crm/publishing';
-import { RevealFanListsSchema } from '../../infra/reveal-crm/wire';
+import { RevealNamedListSchema } from '../../infra/reveal-crm/wire';
 import { advanceRevealPublication, createRevealPublications, removeFromReveal } from '../publish-reveal';
 
 const MODEL = 'model_test_01';
+const unasked = () => Promise.reject(new Error('not asked in this case'));
+/** Nothing goes into the vault here: see `shelve-reveal.test.ts`. */
+const NO_SHELF = {
+  vault: { startUpload: unasked, send: unasked, add: unasked, named: unasked, folders: unasked },
+  link: unasked,
+};
 const NOW = new Date('2026-12-28T17:00:00.000Z');
 const AT = new Date('2026-12-28T19:00:00.000Z');
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -229,7 +235,7 @@ describe('createRevealPublications', () => {
 
   it.each(EACH)('says a $kind out only once its hour passed and Reveal shows it', async ({ publication }) => {
     const { crm, reveal, pass } = setup(publication);
-    const publications = createRevealPublications(account, reveal);
+    const publications = createRevealPublications(account, reveal, NO_SHELF);
     const done = await pass();
     const ref = 'ref' in done ? (done.ref ?? '') : '';
     expect(await publications.isOut(publication.kind, ref, NOW)).toBe(false);
@@ -245,20 +251,22 @@ describe('createRevealPublications', () => {
       baseUrl: FAKE_CRM_BASE_URL,
       fetch: () => Promise.resolve(Response.json({ id: 'dm', plannedAt: NOW.toISOString(), sentCount: 0 })),
     })(MODEL);
-    expect(await createRevealPublications(account, reveal).isOut('mass_dm', 'dm', later(1))).toBe(false);
+    expect(await createRevealPublications(account, reveal, NO_SHELF).isOut('mass_dm', 'dm', later(1))).toBe(
+      false,
+    );
     const away = createRevealPublisher({
       key: FAKE_CRM_KEY,
       baseUrl: FAKE_CRM_BASE_URL,
       fetch: () => Promise.reject(new Error('away')),
     })(MODEL);
-    const silent = createRevealPublications(account, away);
+    const silent = createRevealPublications(account, away, NO_SHELF);
     expect(await silent.isOut('post', 'post', later(1))).toBe('unknown');
     expect(await silent.listNamed('test')).toBeNull();
   });
 
   it('names one list or none', async () => {
     const { crm, reveal } = setup();
-    const publications = createRevealPublications(account, reveal);
+    const publications = createRevealPublications(account, reveal, NO_SHELF);
     crm.publications.lists.push(
       { id: 'a', name: ' Test', type: 'custom' },
       { id: 'b', name: 'tests', type: 'x' },
@@ -266,7 +274,7 @@ describe('createRevealPublications', () => {
     expect(await publications.listNamed('test')).toBe('a');
     crm.publications.lists.push({ id: 'c', name: 'TEST', type: 'custom' });
     expect(await publications.listNamed('test')).toBeNull();
-    expect(RevealFanListsSchema.parse({ data: [{ id: 'a', name: 'test' }] })).toHaveLength(1);
+    expect(RevealNamedListSchema.parse({ data: [{ id: 'a', name: 'test' }] })).toHaveLength(1);
   });
 });
 
