@@ -15,6 +15,7 @@ export type ConversationCommand =
   | 'expire_unanswered'
   | 'send_verified'
   | 'send_failed_final'
+  | 'send_left'
   | 'takeover'
   | 'handoff'
   | 'skip_reply'
@@ -51,6 +52,17 @@ const TRANSITIONS: Readonly<Record<ConversationCommand, Transitions>> = {
   expire_unanswered: { awaiting_approval: 'pending', pending: 'pending', sending: 'pending' },
   send_verified: { sending: 'idle', pending: 'pending' },
   send_failed_final: { sending: 'error', pending: 'error' },
+  // Nobody could tell whether it left, and it did: he has his answer. Anything that moved it since stands.
+  send_left: {
+    idle: 'idle',
+    pending: 'pending',
+    drafting: 'drafting',
+    awaiting_approval: 'awaiting_approval',
+    sending: 'sending',
+    human: 'human',
+    paused: 'paused',
+    error: 'idle',
+  },
   // From `human` too: a chatter takes a conversation the engine handed over, which closes its alert (ADR 0020).
   takeover: {
     idle: 'human',

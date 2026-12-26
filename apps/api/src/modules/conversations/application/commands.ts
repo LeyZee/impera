@@ -72,6 +72,7 @@ import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
 import { endTakeover } from './release';
 import { sendBlockedBy } from './send-gate';
+import { settleIfRead } from './settle-send';
 
 /**
  * Automatique switched on by a person (ADR 0046 § 8): its line of `audit_log`, then the security alert the urgent
@@ -583,6 +584,8 @@ export function createConversationCommands({
           },
           meta,
         );
+        if (!isInbound)
+          conversation = await settleIfRead(tx, conversation, message.text, { ...meta, actor: 'system' });
         // Every bubble of the placed draft left as it was: decided now (ADR 0086 § 5). As many bubbles but other words:
         // decided once no other follows for a moment, so his whole answer is kept. Fewer: its window decides.
         if (byHand !== null) {

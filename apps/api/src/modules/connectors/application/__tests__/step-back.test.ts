@@ -6,13 +6,13 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import type { KeyLinkedAccount } from '../../domain/key-reading';
+import type { KeyReadAccount } from '../../domain/key-reading';
 import type { IngestMessage } from '../../domain/ports';
 import type { SalesFeedResult } from '../../domain/sales-feed';
 import { createIngestSteppingBack } from '../step-back';
 
 const conversationId = ConversationIdSchema.parse('0199f2a0-0000-7000-8000-0000000000cc');
-const account: KeyLinkedAccount = {
+const account: KeyReadAccount = {
   id: PlatformAccountIdSchema.parse('0199f2a0-0000-7000-8000-0000000000aa'),
   creatorId: CreatorIdSchema.parse('0199f2a0-0000-7000-8000-0000000000bb'),
   platform: 'reveal',
@@ -22,6 +22,8 @@ const account: KeyLinkedAccount = {
   pausedUntil: null,
   config: ConnectorConfigSchema.parse({}),
   platformModelId: 'model_test_01',
+  keyReadAt: null,
+  keyReadProvedAt: null,
 };
 const input: Parameters<IngestMessage>[0] = {
   creatorId: account.creatorId,

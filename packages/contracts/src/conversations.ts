@@ -12,7 +12,7 @@ import {
 } from './enums';
 import { EventBodySchema } from './events';
 import { GuardCodeSchema } from './guards';
-import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema } from './ids';
+import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema, UserIdSchema } from './ids';
 import { CurrencySchema } from './money';
 import { FanStandingSchema } from './to-talk';
 
@@ -132,6 +132,11 @@ export const ConversationSummarySchema = z.object({
    * creator, who never reads it, and from an older server.
    */
   blocked: z.boolean().default(false),
+  /**
+   * In `error`, and nobody can tell whether the message left (« Peut-être parti »): someone looks on the platform before
+   * anything is sent again. False from an older server.
+   */
+  isSendUnsure: z.boolean().default(false),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 
@@ -181,6 +186,13 @@ export const ConversationDetailSchema = ConversationSummarySchema.extend({
    * again, recette CHAT-12), so that a person reads what did not leave and sends it in Reveal. `null` otherwise.
    */
   failedDraft: DraftViewSchema.nullable(),
+  /** When that send failed, and whether nobody can tell if it left. Null with no `failedDraft`, or from an older server. */
+  failedSend: z.object({ at: z.iso.datetime(), isUnsure: z.boolean() }).nullable().default(null),
+  /**
+   * Whether her messages can be taken back from the platform now: the sending key writes for this account (ADR 0213
+   * § 25). False from an older server.
+   */
+  canWithdraw: z.boolean().default(false),
   /**
    * Whether Impera may send through her account (its write guard, `ConnectorConfig.writes`): off, « Valider » would
    * only fail, so Suivi offers to copy the draft for Reveal instead (recette 04/12, L03-23). True from an older server.
@@ -208,6 +220,17 @@ export const MessageMediaViewSchema = ExternalMediaSchema.pick({ kind: true, isL
 });
 export type MessageMediaView = z.infer<typeof MessageMediaViewSchema>;
 
+/**
+ * A message of hers taken back from the platform: `asked` while nobody knows whether it is gone, `withdrawn` once it is.
+ * Its words stay readable here.
+ */
+export const MessageWithdrawalSchema = z.object({
+  state: z.enum(['asked', 'withdrawn']),
+  at: z.iso.datetime(),
+  by: z.object({ userId: UserIdSchema, name: z.string() }),
+});
+export type MessageWithdrawal = z.infer<typeof MessageWithdrawalSchema>;
+
 export const MessageViewSchema = z.object({
   id: MessageIdSchema,
   direction: MessageDirectionSchema,
@@ -222,6 +245,8 @@ export const MessageViewSchema = z.object({
   platformCreatedAt: z.iso.datetime(),
   /** A ready-made phrase he touched, not words of his own (ADR 0110). False from an older server. */
   touched: z.boolean().default(false),
+  /** Null when nobody took it back, or from an older server. */
+  withdrawal: MessageWithdrawalSchema.nullable().default(null),
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
 
@@ -265,6 +290,16 @@ export const ApproveDraftBodySchema = z.object({
   bubbles: z.array(z.string().trim().min(1).max(2_000)).min(1).max(10).optional(),
 });
 export const RejectDraftBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
+/** `POST …/drafts/:draftId/settle`: what the person saw on the platform of a send nobody could tell about. */
+export const SettleSendBodySchema = z.strictObject({ left: z.boolean() });
+/**
+ * `POST …/messages/:messageId/withdraw`: gone, refused by the platform (it is still there), or nobody knows (no answer,
+ * the message stays `asked`).
+ */
+export const WithdrawResultSchema = z.object({ outcome: z.enum(['withdrawn', 'refused', 'unknown']) });
+export type WithdrawResult = z.infer<typeof WithdrawResultSchema>;
+/** `POST …/messages/:messageId/withdrawal`: what the person saw on the platform of a message `asked`. */
+export const SettleWithdrawalBodySchema = z.strictObject({ gone: z.boolean() });
 export const TakeoverBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
 /**
  * How long « Annuler » stays after a cut, in seconds (maquette du 27/11): long enough to see the mistake, short enough

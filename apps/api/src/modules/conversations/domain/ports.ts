@@ -59,6 +59,8 @@ import type {
   JobPayload,
   MessageAuthor,
   MessageDirection,
+  MessageWithdrawal,
+  WithdrawResult,
   MessageId,
   MessageOrigin,
   MessageView,
@@ -308,7 +310,16 @@ interface MessageRepository {
   countForDraft(draftId: DraftId): Promise<number>;
   /** The texts of the messages that left for this draft, in the order they were sent (ADR 0086 § 5). */
   textsForDraft(draftId: DraftId): Promise<readonly string[]>;
-  /** The conversation's last `limit` messages, oldest first: what the engine reads. */
+  /** One message, to take it back; the caller holds the conversation's lock. */
+  find(id: MessageId): Promise<WithdrawableMessage | null>;
+  /** `null` forgets it was asked: the message is still there. */
+  setWithdrawal(
+    id: MessageId,
+    withdrawal: { readonly state: MessageWithdrawal['state']; readonly at: Date; readonly by: UserId } | null,
+  ): Promise<void>;
+  /** When the latest message of hers still there left, as the projection counts it; `null` when none is. */
+  lastOutboundAt(conversationId: ConversationId): Promise<Date | null>;
+  /** The conversation's last `limit` messages, oldest first, those taken back left out: what the engine reads. */
   history(conversationId: ConversationId, limit: number): Promise<readonly HistoryMessage[]>;
   /** The newest `limit` messages as the age watch reads them, oldest first: text and dates only. */
   forAgeWatch(conversationId: ConversationId, limit: number): Promise<readonly AgeWatchMessage[]>;
@@ -412,6 +423,10 @@ interface EventWriter {
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
   /** The bubbles written in this conversation that the platform's moderation refused: never asked again as they are. */
   refusedTexts(conversationId: ConversationId): Promise<ReadonlySet<string>>;
+  /** The last send, when it failed for good and nobody can tell whether it left; `null` once someone said. */
+  unsureSend(
+    conversationId: ConversationId,
+  ): Promise<{ readonly draftId: DraftId; readonly at: Date } | null>;
   /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
   fanSignsSince(
     conversationId: ConversationId,
@@ -871,6 +886,27 @@ export interface OutboundSender {
  * § 17), implemented by the `connectors` module. `false`: it could not be read, what is stored decides.
  */
 export type Reread = (conversation: ConversationKey, since: Date, correlationId: string) => Promise<boolean>;
+
+/**
+ * A message of hers taken back from the platform, implemented by the `connectors` module (ADR 0213 § 25): gone, refused
+ * (still there), or nobody knows. `null`: this account's messages cannot be taken back, nothing was asked.
+ */
+export type Withdraw = (
+  conversation: ConversationKey,
+  platformMessageId: string,
+) => Promise<WithdrawResult['outcome'] | null>;
+
+/** A message as taking it back needs it. */
+interface WithdrawableMessage {
+  readonly id: MessageId;
+  readonly conversationId: ConversationId;
+  readonly platformMessageId: string;
+  readonly direction: MessageDirection;
+  readonly priceMinor: number | null;
+  readonly isPaid: boolean;
+  readonly draftId: DraftId | null;
+  readonly withdrawal: MessageWithdrawal['state'] | null;
+}
 
 /** A media of a message, as the platform listed it. */
 interface HistoryMedia {

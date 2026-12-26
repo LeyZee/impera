@@ -80,6 +80,7 @@ export function commandFor(event: EventBody): ConversationCommand | null {
     const isFinal = event.payload.isFinal ?? event.payload.attempt >= LEGACY_MAX_SEND_ATTEMPTS;
     return isFinal ? 'send_failed_final' : null;
   }
+  if (event.type === 'send_settled') return event.payload.left ? 'send_left' : null;
   if (event.type === 'draft_expired' && event.payload.leavesFanWaiting === true) return 'expire_unanswered';
   // Given back while he waited, as the command saw it (recette L02-15): read from the event, never from the state.
   if (event.type === 'takeover_ended' && event.payload.leavesFanWaiting === true) return 'release_waiting';
@@ -112,6 +113,20 @@ export function applyEvent(
   }
   if (event.type === 'message_received' || event.type === 'message_sent') {
     return { ...projection, state, lastOutboundAt: at, unreadCount: 0 };
+  }
+  if (event.type === 'send_settled') {
+    const sentAt = new Date(event.payload.sentAt);
+    const { lastOutboundAt } = projection;
+    const isLater = event.payload.left && (lastOutboundAt === null || lastOutboundAt < sentAt);
+    return { ...projection, state, lastOutboundAt: isLater ? sentAt : lastOutboundAt };
+  }
+  if (event.type === 'message_withdrawn') {
+    const { lastOutboundAt } = event.payload;
+    return {
+      ...projection,
+      state,
+      lastOutboundAt: lastOutboundAt === null ? null : new Date(lastOutboundAt),
+    };
   }
   if (event.type === 'takeover_ended') {
     return { ...projection, state, routedToUserId: null };

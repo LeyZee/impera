@@ -61,6 +61,7 @@ export async function unpaidPpvsForRelaunch(
      where m.conversation_id = ${conversationId}::uuid
        and m.direction = 'outbound' and m.origin is null
        and m.price_minor is not null and m.price_minor > 0 and not m.is_paid
+       and m.withdrawal is distinct from 'withdrawn'
        and m.platform_created_at >= ${since.toISOString()}::timestamptz
      order by m.platform_created_at desc`);
   return result.rows.map((row) => {

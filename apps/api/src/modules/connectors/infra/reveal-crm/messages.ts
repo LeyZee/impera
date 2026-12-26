@@ -95,6 +95,15 @@ export function createRevealMessages(options: RevealCrmOptions): KeyMessageSende
       return { kind: 'failed', failure: answer.failure };
     },
 
+    async withdraw(platformConversationId, messageId) {
+      const answer = await call(
+        'DELETE',
+        `${messagesOf(platformConversationId, 'messages')}/${encodeURIComponent(messageId)}`,
+        {},
+      );
+      return answer.ok ? { ok: true, value: null } : { ok: false, failure: answer.failure };
+    },
+
     async showTyping(platformConversationId) {
       const answer = await call('POST', messagesOf(platformConversationId, 'typing'), {});
       return answer.ok ? { ok: true, value: null } : { ok: false, failure: answer.failure };

@@ -46,6 +46,10 @@ export interface FakeConversations {
   /** The conversation of this id as it stands now (a second call replaces it). */
   set(conversation: FakeExportConversation): void;
   clear(): void;
+  /** The messages of a conversation still there, oldest first. */
+  ids(conversation: string): string[];
+  /** He bought the media of this message. */
+  buy(conversation: string, message: string): void;
   /** What comes next of the messages sent: see each field. */
   readonly sending: {
     /** The body of an answer to a message taken. */
@@ -219,6 +223,26 @@ export function createFakeConversations(
     return reply.code(201).send(sending.answer === 'empty' ? {} : { message: { id } });
   });
 
+  // « Pas un message du fan, ni un PPV déjà payé »; the code of each refusal is not documented.
+  app.delete<{ Params: { id: string; messageId: string } }>(
+    '/v1/conversations/:id/messages/:messageId',
+    (request, reply) => {
+      const one = conversations.get(request.params.id);
+      if (one === undefined || !world.inScope(one.modelId))
+        return refusal(reply, 403, 'generic/not-authorized');
+      const message = one.messages.find(({ id }) => id === request.params.messageId);
+      if (message === undefined) return refusal(reply, 404, 'generic/not-found');
+      if (message.from === 'member' || message.bundle?.isPaid === true)
+        return refusal(reply, 400, 'generic/invalid-body');
+      conversations.set(one.id, { ...one, messages: one.messages.filter((other) => other !== message) });
+      if (sending.lose > 0) {
+        sending.lose -= 1;
+        return reply.code(502).send();
+      }
+      return reply.code(204).send();
+    },
+  );
+
   // The bot's list, newest first: what holds a message is not documented, only `storyReply` and its fields.
   app.get<{ Params: { id: string } }>('/v1/conversations/:id/messages', (request, reply) => {
     const query = Query.omit({ modelId: true }).safeParse(request.query);
@@ -258,6 +282,17 @@ export function createFakeConversations(
     typing,
     set: (conversation) => {
       conversations.set(conversation.id, conversation);
+    },
+    ids: (id) => (conversations.get(id)?.messages ?? []).map((message) => message.id),
+    buy: (id, messageId) => {
+      const one = conversations.get(id);
+      if (one === undefined) return;
+      const messages = one.messages.map((message) =>
+        message.id === messageId
+          ? { ...message, bundle: { price: 700, mediaIds: ['media_1'], ...message.bundle, isPaid: true } }
+          : message,
+      );
+      conversations.set(id, { ...one, messages });
     },
     clear: () => {
       conversations.clear();

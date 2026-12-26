@@ -4,6 +4,7 @@ import {
   CalibrationRatingIdSchema,
   ConversationIdSchema,
   CreatorIdSchema,
+  DraftIdSchema,
   EventIdSchema,
   ExternalMediaSchema,
   FanFlagsSchema,
@@ -15,6 +16,7 @@ import {
   MessageOriginSchema,
   MessageDirectionSchema,
   MessageIdSchema,
+  MessageWithdrawalSchema,
   newId,
   type CreatorId,
   type FanId,
@@ -40,7 +42,7 @@ import {
   cardRereadWindow,
   type CardReadRow,
 } from '../../domain/card-read-window';
-import { TEXT_REFUSED } from '../../domain/errors';
+import { SEND_UNSURE, TEXT_REFUSED } from '../../domain/errors';
 import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 import { bubbleIdempotencyKey } from '../../domain/rules';
@@ -50,6 +52,7 @@ import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fa
 import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
+import { stillThere } from './withdrawn';
 
 /** The key reads each minute (`connector.read_by_key`): older than this, it is no longer up to date. */
 const KEY_READ_FRESH_MS = 10 * 60_000;
@@ -86,7 +89,13 @@ function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transact
         createdAt: schema.messages.createdAt,
       })
       .from(schema.messages)
-      .where(and(eq(schema.messages.conversationId, conversationId), sql`${schema.messages.text} <> ''`))
+      .where(
+        and(
+          eq(schema.messages.conversationId, conversationId),
+          sql`${schema.messages.text} <> ''`,
+          stillThere,
+        ),
+      )
       .orderBy(sql`${schema.messages.platformCreatedAt} asc, ${schema.messages.id} asc`);
     return rows.map((row) => ({
       id: MessageIdSchema.parse(row.id),
@@ -319,11 +328,54 @@ function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transact
           .orderBy(schema.messages.platformCreatedAt, schema.messages.id);
         return rows.map((row) => row.text);
       },
+      async find(id) {
+        const [row] = await tx.select().from(schema.messages).where(eq(schema.messages.id, id));
+        if (row === undefined) return null;
+        return {
+          id: MessageIdSchema.parse(row.id),
+          conversationId: ConversationIdSchema.parse(row.conversationId),
+          platformMessageId: row.platformMessageId,
+          direction: MessageDirectionSchema.parse(row.direction),
+          priceMinor: row.priceMinor,
+          isPaid: row.isPaid,
+          draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
+          withdrawal: MessageWithdrawalSchema.shape.state.nullable().parse(row.withdrawal),
+        };
+      },
+      async setWithdrawal(id, withdrawal) {
+        await tx
+          .update(schema.messages)
+          .set({
+            withdrawal: withdrawal?.state ?? null,
+            withdrawnAt: withdrawal?.at ?? null,
+            withdrawnBy: withdrawal?.by ?? null,
+          })
+          .where(eq(schema.messages.id, id));
+      },
+      async lastOutboundAt(conversationId) {
+        // The journal's own dates, those the projection keeps, for the messages still there.
+        const [row] = await tx
+          .select({ at: sql<string | null>`max(${schema.conversationEvents.createdAt})` })
+          .from(schema.conversationEvents)
+          .innerJoin(
+            schema.messages,
+            sql`${schema.messages.id} = (${schema.conversationEvents.payload}->>'messageId')::uuid`,
+          )
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              inArray(schema.conversationEvents.type, ['message_sent', 'message_received']),
+              eq(schema.messages.direction, 'outbound'),
+              stillThere,
+            ),
+          );
+        return row?.at == null ? null : new Date(row.at);
+      },
       async history(conversationId, limit) {
         const rows = await tx
           .select()
           .from(schema.messages)
-          .where(eq(schema.messages.conversationId, conversationId))
+          .where(and(eq(schema.messages.conversationId, conversationId), stillThere))
           .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
           .limit(limit);
         return rows.reverse().map((row) => ({
@@ -372,6 +424,7 @@ function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transact
               eq(schema.messages.creatorId, creatorId),
               eq(schema.messages.direction, 'outbound'),
               sql`${schema.messages.text} <> ''`,
+              stillThere,
               // Her words, not the platform's automations (ADR 0110 § 6): a welcome repeats by design.
               sql`(${schema.messages.origin} is null or ${schema.messages.origin} not in ('welcome', 'expiration_reminder'))`,
             ),
@@ -676,6 +729,26 @@ function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transact
                 ? [body.payload.trigger]
                 : [],
           );
+      },
+      async unsureSend(conversationId) {
+        const [row] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              inArray(schema.conversationEvents.type, ['send_failed', 'send_settled']),
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        if (row === undefined) return null;
+        const { body, at } = toStoredEvent(row);
+        return body.type === 'send_failed' &&
+          body.payload.isFinal === true &&
+          body.payload.error === SEND_UNSURE
+          ? { draftId: body.payload.draftId, at }
+          : null;
       },
       async refusedTexts(conversationId) {
         const rows = await tx

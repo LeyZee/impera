@@ -345,13 +345,15 @@ async function facts(
     tx,
     z.object({ ...waitRow, unsure: z.boolean() }),
     sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name,
-               coalesce(s.created_at, c.updated_at) as since,
+               coalesce(s.at, c.updated_at) as since,
                coalesce(s.error = 'send_outcome_unknown', false) as unsure, ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         left join lateral (
-          select created_at, payload->>'error' as error from conversation_events e
-          where e.conversation_id = c.id and e.type = 'send_failed'
+          -- Once someone looked and it had not left, it is a send that failed like any other.
+          select coalesce((payload->>'sentAt')::timestamptz, created_at) as at, payload->>'error' as error
+          from conversation_events e
+          where e.conversation_id = c.id and e.type in ('send_failed', 'send_settled')
           order by e.seq desc limit 1) s on true
         where c.state = 'error' and ${MAY_BE_ANSWERED}`,
   );

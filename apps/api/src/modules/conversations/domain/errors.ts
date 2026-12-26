@@ -123,6 +123,27 @@ export class DraftConflict extends DomainError {
   }
 }
 
+/** No such message in this conversation. */
+export class MessageNotFound extends DomainError {
+  constructor() {
+    super('message_not_found', 'Message introuvable');
+  }
+}
+
+/** A message nobody can take back: his, one he bought, one already asked about, or an account the key does not write for. */
+export class WithdrawConflict extends DomainError {
+  constructor(reason: 'his' | 'bought' | 'already_asked' | 'not_asked' | 'no_key') {
+    super('message_withdraw_conflict', 'Ce message ne peut pas être retiré', { details: { reason } });
+  }
+}
+
+/** Nobody asks any more whether this send left: another person answered, or the message was read since. */
+export class SendSettledConflict extends DomainError {
+  constructor() {
+    super('send_settled_conflict', 'On sait déjà si ce message est parti');
+  }
+}
+
 /** A gesture of the copilot panel on a draft already settled otherwise: sent, expired, or rejected then placed. */
 export class CopilotDraftConflict extends DomainError {
   constructor() {
@@ -174,6 +195,9 @@ export class SendBlocked extends DomainError {
 
 /** The platform's moderation refused the words (a link, another network, a payment outside). */
 export const TEXT_REFUSED = 'platform_text_refused';
+
+/** The code of a send nobody can tell about, as the `connectors` module says it. */
+export const SEND_UNSURE = 'send_outcome_unknown';
 
 /** Why a draft stopped before its send, in the words of its `draft_expired` event. */
 export const BLOCKED_EXPIRY_REASONS: Readonly<Record<BlockedReason, string>> = {

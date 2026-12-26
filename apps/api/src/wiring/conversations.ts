@@ -62,6 +62,7 @@ export function wireConversations(
     fans: deps.fans,
     sender: deps.connectors.outboundSender,
     reread: deps.connectors.reread,
+    ...(deps.connectors.withdraw !== undefined && { withdraw: deps.connectors.withdraw }),
     requireRole,
     recentLogin,
     voice: agent.activeVoice,

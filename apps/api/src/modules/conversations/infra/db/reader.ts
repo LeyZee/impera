@@ -22,9 +22,11 @@ import {
   MessageAuthorSchema,
   MessageDirectionSchema,
   MessageIdSchema,
+  MessageWithdrawalSchema,
   PlatformSchema,
   type CreatorId,
   type MessageView,
+  type MessageWithdrawal,
   type ConversationDesire,
   type ConversationId,
   type ConversationDetail,
@@ -64,6 +66,7 @@ import { fanStandings, paidTables, spentOf, tiersAndRate } from './fan-standing'
 import { heldBy, holderFor } from './holds';
 import { openedLately, writeOpening } from './openings';
 import { cursorInstant, decodeCursor, decodeSeqCursor, encodeCursor, toDraft, toStoredEvent } from './rows';
+import { lastSendUnsure } from './withdrawn';
 
 const SwitchRowsSchema = z.array(z.object({ active: z.boolean() }));
 
@@ -147,7 +150,7 @@ async function lastMessages(
       from conversations c
       cross join lateral (
         select direction, text, platform_media from messages
-         where conversation_id = c.id
+         where conversation_id = c.id and withdrawal is distinct from 'withdrawn'
          order by platform_created_at desc, id desc limit 1) m
      where ${inArray(sql`c.id`, [...ids])}`);
   return new Map(
@@ -196,6 +199,7 @@ async function summaries(
         flags: sql`${schema.fans.flags}`,
       })} and not ${blockedSql(sql`${schema.fans.id}`)}`,
       blocked: sql<boolean>`${blockedSql(sql`${schema.fans.id}`)}`,
+      isSendUnsure: sql<boolean>`${schema.conversations.state} = 'error' and ${lastSendUnsure(sql`${schema.conversations.id}`)}`,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -236,6 +240,7 @@ async function summaries(
       lastMessage: latest.get(ConversationIdSchema.parse(row.id)) ?? null,
       touched: row.touched,
       blocked: row.blocked,
+      isSendUnsure: row.isSendUnsure,
     },
   }));
 }
@@ -354,6 +359,26 @@ function draftView(draft: DraftRow, names: ReadonlyMap<string, StepNames>): Draf
   };
 }
 
+/** When the send of this draft failed for good, and whether nobody can tell if it left. */
+async function failedSendOf(tx: Transaction, draft: DraftRow): Promise<ConversationDetail['failedSend']> {
+  const [last] = await tx
+    .select({
+      at: schema.conversationEvents.createdAt,
+      isUnsure: sql<boolean>`${lastSendUnsure(sql`${schema.conversationEvents.conversationId}`)}`,
+    })
+    .from(schema.conversationEvents)
+    .where(
+      and(
+        eq(schema.conversationEvents.conversationId, draft.conversationId),
+        eq(schema.conversationEvents.type, 'send_failed'),
+        sql`${schema.conversationEvents.payload}->>'draftId' = ${draft.id}`,
+      ),
+    )
+    .orderBy(sql`${schema.conversationEvents.seq} desc`)
+    .limit(1);
+  return last === undefined ? null : { at: last.at.toISOString(), isUnsure: last.isUnsure };
+}
+
 /** Whether the creator has this conversation (RLS: another creator's is not there). */
 async function exists(tx: Transaction, id: ConversationId): Promise<boolean> {
   const [row] = await tx
@@ -393,6 +418,40 @@ export function createDrizzleConversationReader(
   clock: Clock,
   mediaDescriptions: MediaDescriptions,
 ): ConversationReader {
+  /** Who took each of these messages back, and when; nothing is read when none was. */
+  const withdrawalsOf = async (
+    creatorId: CreatorId,
+    rows: readonly (typeof schema.messages.$inferSelect)[],
+  ): Promise<ReadonlyMap<string, MessageWithdrawal>> => {
+    const taken = rows.flatMap(({ id, withdrawal, withdrawnAt, withdrawnBy }) =>
+      withdrawal === null || withdrawnAt === null || withdrawnBy === null
+        ? []
+        : [{ id, state: withdrawal, at: withdrawnAt, by: withdrawnBy }],
+    );
+    if (taken.length === 0) return new Map();
+    const people = await withTenant(db, creatorId, (tx) =>
+      tx
+        .select({ id: schema.user.id, name: schema.user.name })
+        .from(schema.user)
+        .where(
+          inArray(
+            schema.user.id,
+            taken.map(({ by }) => by),
+          ),
+        ),
+    );
+    return new Map(
+      taken.map(({ id, state, at, by }) => [
+        id,
+        MessageWithdrawalSchema.parse({
+          state,
+          at: at.toISOString(),
+          by: { userId: by, name: people.find((one) => one.id === by)?.name ?? '' },
+        }),
+      ]),
+    );
+  };
+
   /** Stored messages as the reader shows them, newest first, their media described by the `media` module. */
   const views = async (
     creatorId: CreatorId,
@@ -402,6 +461,7 @@ export function createDrizzleConversationReader(
     const stored = rows.flatMap((row) => row.mediaIds.map((m) => MediaAssetIdSchema.parse(m)));
     const descriptions =
       stored.length === 0 ? new Map<string, string>() : await mediaDescriptions.of(creatorId, stored);
+    const withdrawals = await withdrawalsOf(creatorId, rows);
     return rows.map((row) => ({
       id: MessageIdSchema.parse(row.id),
       direction: MessageDirectionSchema.parse(row.direction),
@@ -414,6 +474,7 @@ export function createDrizzleConversationReader(
       draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
       platformCreatedAt: row.platformCreatedAt.toISOString(),
       touched: row.direction === 'inbound' && row.origin === 'hook',
+      withdrawal: withdrawals.get(row.id) ?? null,
     }));
   };
 
@@ -662,7 +723,11 @@ export function createDrizzleConversationReader(
           const names = await stepNamesOf(tx, id, stillUnsent ? [...drafts, failed] : drafts);
           // Her account's write guard: off, nothing leaves from Impera, a person copies the draft (L03-23).
           const [account] = await tx
-            .select({ config: schema.platformAccounts.connectorConfig })
+            .select({
+              config: schema.platformAccounts.connectorConfig,
+              keySendsUntil: schema.platformAccounts.keySendsUntil,
+              keyReadProvedAt: schema.platformAccounts.keyReadProvedAt,
+            })
             .from(schema.platformAccounts)
             .innerJoin(
               schema.conversations,
@@ -670,11 +735,18 @@ export function createDrizzleConversationReader(
             )
             .where(eq(schema.conversations.id, id));
           const guard = ConnectorConfigSchema.safeParse(account?.config ?? {});
+          const sendable = guard.success && guard.data.writes;
           return {
             ...summary,
             openDrafts: drafts.map((draft) => draftView(draft, names)),
             failedDraft: stillUnsent ? draftView(failed, names) : null,
-            sendable: guard.success && guard.data.writes,
+            failedSend: stillUnsent ? await failedSendOf(tx, failed) : null,
+            sendable,
+            canWithdraw:
+              sendable &&
+              account?.keyReadProvedAt != null &&
+              account.keySendsUntil !== null &&
+              account.keySendsUntil > clock.now(),
             lastOnlineAt: (await presenceOf(tx, summary.fanId))?.lastOnlineAt?.toISOString() ?? null,
           };
         },

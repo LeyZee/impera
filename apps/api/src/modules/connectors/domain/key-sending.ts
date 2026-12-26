@@ -42,6 +42,8 @@ interface KeyStep {
 export interface KeyMessageSender {
   /** The same `idempotencyKey` (a UUID) never makes two messages while the platform remembers it. */
   send(platformConversationId: string, message: KeyOutgoing, idempotencyKey: string): Promise<KeySendAnswer>;
+  /** Takes a message of hers back from his conversation; never one of his, nor a media he bought. */
+  withdraw(platformConversationId: string, messageId: string): Promise<SalesFeedResult<null>>;
   /** « En train d'écrire », a few seconds long. */
   showTyping(platformConversationId: string): Promise<SalesFeedResult<null>>;
 }

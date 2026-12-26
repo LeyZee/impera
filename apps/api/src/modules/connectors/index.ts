@@ -56,6 +56,7 @@ import {
   type VaultSyncAsked,
 } from './application/vault';
 import { createVaultFiles, type VaultFiles } from './application/vault-files';
+import { createWithdrawByKey } from './application/withdraw-by-key';
 import { createXConnection } from './application/x-connection';
 import type { FetchedAvatar } from './domain/avatar';
 import type { AvatarPorts } from './domain/avatar';
@@ -316,6 +317,8 @@ export interface ConnectorsModule {
   readonly outboundSender: OutboundSender;
   /** His conversation read again just before something leaves (ADR 0213 § 17). */
   readonly reread: ReturnType<typeof createReread>;
+  /** Takes a message of hers back with the sending key; absent while sending with the key is off. */
+  readonly withdraw?: ReturnType<typeof createWithdrawByKey>;
   /** The picture of the story his message answers (ADR 0213 § 20). */
   readonly storyPictures: StoryPictures;
   /**
@@ -756,6 +759,13 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   return {
     name: 'connectors',
     outboundSender: sender,
+    ...(deps.keySends != null && {
+      withdraw: createWithdrawByKey({
+        accounts,
+        store: keyReads,
+        keyOf: (account) => access.writerFor(account),
+      }),
+    }),
     writes: sender,
     reread,
     storyPictures: createStoryPictures({

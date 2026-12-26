@@ -22,6 +22,8 @@ import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
 import { createWriteMemoryJob } from './application/jobs/write-memory';
 import { createConversationReads, type ConversationReads } from './application/reads';
+import { createSettleSend } from './application/settle-send';
+import { createWithdrawals } from './application/withdraw';
 import { cardReadPlan } from './domain/card-read-window';
 import type {
   AgeWatch,
@@ -43,6 +45,7 @@ import type {
   Reread,
   ScriptTextsPlan,
   TypingRhythm,
+  Withdraw,
 } from './domain/ports';
 import { withTeamNote } from './domain/team-note';
 import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
@@ -89,6 +92,7 @@ export type {
   KeywordWatch,
   MemoryWriter,
   OutboundSender,
+  Withdraw,
 } from './domain/ports';
 
 /** Public entry point of the `conversations` module (ADR 0002). Other modules import this file only. */
@@ -176,6 +180,8 @@ export interface ConversationsDeps {
   readonly sender: OutboundSender;
   /** Implemented by the `connectors` module too: absent, a send trusts what the last reading stored. */
   readonly reread?: Reread;
+  /** Implemented by the `connectors` module too: absent, no message can be taken back. */
+  readonly withdraw?: Withdraw;
   readonly requireRole: RequireRole;
   /** `requireRecentLogin` (ADR 0016): recording a blind test needs a sign-in under 10 minutes. */
   readonly recentLogin: preValidationAsyncHookHandler;
@@ -295,6 +301,12 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         requireRole: deps.requireRole,
         recentLogin: deps.recentLogin,
         place: (gesture) => recordCopilotGesture({ uow, clock, commands }, gesture),
+        settleSend: createSettleSend({ uow, clock }),
+        withdrawals: createWithdrawals({
+          uow,
+          clock,
+          ...(deps.withdraw !== undefined && { withdraw: deps.withdraw }),
+        }),
       })(app, options);
       await createAlertHistoryRoutes(
         createDrizzleAlertHistory(deps.db),
