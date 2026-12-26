@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { KeyConversationReader, KeyMessage, KeyReadContext } from '../../domain/key-reading';
 import type { SalesFeedResult } from '../../domain/sales-feed';
 import { automationPattern, originOf, type Automations } from '../reveal/mapping';
+import { CLOCK_SKEW_MS, fingerprintOf } from '../reveal/sends';
 
 import { createRevealCrmClient, type RevealCrmOptions, type RevealRoute } from './client';
 
@@ -71,6 +72,9 @@ const MessageSchema = z.object({
       mediaIds: z.array(z.string().min(1)),
     })
     .nullable(),
+  /** The script step it was sent from, the campaign it belongs to; absent, the message says neither. */
+  scriptId: z.string().nullish(),
+  massDMId: z.string().nullish(),
 });
 type WireMessage = z.output<typeof MessageSchema>;
 
@@ -191,6 +195,35 @@ export function createRevealConversations(
             })),
           next: pageInfo.hasNextPage && pageInfo.endCursor !== after ? pageInfo.endCursor : null,
         },
+      };
+    },
+
+    async findSend({ platformConversationId, fingerprint, scriptRef, startedAt }) {
+      const read = await pages(
+        { template: `${CONVERSATIONS}/:id/messages`, id: platformConversationId },
+        { take: MESSAGES_TAKE, since: new Date(startedAt.getTime() - CLOCK_SKEW_MS).toISOString() },
+        MessageSchema,
+      );
+      if (!read.ok) return read;
+      const candidates = read.value.filter((message) => {
+        if (sideOf(message.author) !== 'hers' || (message.massDMId ?? null) !== null) return false;
+        // The export names the step a message came from: another step's, or a step where words were sent, is not it.
+        if (message.scriptId != null && message.scriptId !== scriptRef) return false;
+        if (Date.parse(message.createdAt) < startedAt.getTime() - CLOCK_SKEW_MS) return false;
+        const mediaIds = [...new Set([...message.mediaIds, ...(message.bundle?.mediaIds ?? [])])];
+        return fingerprintOf({ text: message.content, scriptRef, mediaIds }) === fingerprint;
+      });
+      const claimed = await context.ownIds(
+        platformConversationId,
+        candidates.map((message) => message.id),
+      );
+      // The oldest first: of two identical texts, the earlier is the one this attempt made.
+      const [found] = candidates
+        .filter((message) => !claimed.has(message.id))
+        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+      return {
+        ok: true,
+        value: found === undefined ? null : { ref: ref(found.id), sentAt: new Date(found.createdAt) },
       };
     },
 

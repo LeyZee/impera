@@ -70,13 +70,10 @@
   transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
 .st-use > .st-use__draw {
-  width: 92px;
-  height: 92px;
-  margin-bottom: var(--nv-space-2);
-}
-.st-use__draw .nv-ring__label {
+  width: 104px;
   font-size: var(--nv-text-title-2);
   font-weight: 600;
+  margin-bottom: var(--nv-space-2);
 }
 .st-use__name {
   display: grid;

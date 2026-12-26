@@ -31,6 +31,13 @@
   --nv-on-neon: #ffffff;
   --nv-neon-ink: #ff8fa0;
   --nv-neon-soft: rgba(255, 42, 77, 0.14);
+  /* A tube of light (« Enlacés », 25/12): the rose beside the neon, its white heart, how strong its halo is, the glass
+   * of a tube off and the one that lights next. */
+  --nv-tube-rose: var(--nv-neon-ink);
+  --nv-tube-heart: #fff3f5;
+  --nv-tube-halo: 1;
+  --nv-tube-glass: rgba(255, 255, 255, 0.17);
+  --nv-tube-next: rgba(255, 255, 255, 0.42);
   /* Focus is warm white: a red ring on every focused field read as an error (review 19/10). */
   --nv-focus: #f6d4dc;
 
@@ -238,6 +245,12 @@
   --nv-neon-solid: #d0002c;
   --nv-neon-ink: #b0002a;
   --nv-neon-soft: rgba(208, 0, 44, 0.09);
+  /* By day the tube is a full line: no white heart, a breath of halo; the ink rose would be a second red. */
+  --nv-tube-rose: #e0557c;
+  --nv-tube-heart: transparent;
+  --nv-tube-halo: 0.42;
+  --nv-tube-glass: rgba(60, 10, 30, 0.17);
+  --nv-tube-next: rgba(60, 10, 30, 0.4);
   --nv-focus: #3a1a26;
 
   --nv-select: rgba(60, 10, 30, 0.07);
