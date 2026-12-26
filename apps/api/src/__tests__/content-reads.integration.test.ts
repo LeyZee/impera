@@ -122,6 +122,7 @@ describe('reads of her drops and scripts, for the MCP server', () => {
       adminDb: app.adminDb.db,
       bucket: null,
       requireRole: app.requireRole,
+      recentLogin: () => Promise.resolve(),
       scriptVersions: {
         frozen: (versionId) => scripts.frozenVersion(versionId),
         card: (versionId, key, variant, moment) => scripts.frozenCard(versionId, key, variant, moment),

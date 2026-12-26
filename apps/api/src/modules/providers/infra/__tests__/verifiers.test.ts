@@ -16,6 +16,7 @@ import { createXaiVerifier } from '../xai.verifier';
 interface FakeReply {
   readonly status: number;
   readonly body: unknown;
+  readonly location?: string;
 }
 
 let replies = new Map<string, FakeReply>();
@@ -31,7 +32,10 @@ beforeAll(async () => {
     seenHeaders.push(req.headers);
     const path = (req.url ?? '').split('?')[0] ?? '';
     const reply = replies.get(path) ?? { status: 404, body: { error: 'not found' } };
-    res.writeHead(reply.status, { 'content-type': 'application/json' });
+    res.writeHead(reply.status, {
+      'content-type': 'application/json',
+      ...(reply.location === undefined ? {} : { location: reply.location }),
+    });
     res.end(JSON.stringify(reply.body));
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -55,6 +59,12 @@ beforeEach(() => {
 
 describe('xAI', () => {
   const verifier = () => createXaiVerifier({ fetch: realFetch, baseUrl });
+
+  it('never follows a redirect with the key', async () => {
+    replies.set('/v1/api-key', { status: 302, body: {}, location: '/elsewhere' });
+    expect(await verifier().verify('xai-FAKE', {})).toMatchObject({ ok: false, kind: 'unreachable' });
+    expect(seenHeaders).toHaveLength(1);
+  });
 
   it('accepts a key with access to grok-4.7 and reads its name', async () => {
     replies.set('/v1/api-key', {
