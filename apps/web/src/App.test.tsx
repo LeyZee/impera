@@ -38,7 +38,7 @@ describe('App before any session', () => {
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
     render(<App />);
-    expect(screen.getByRole('status', { name: 'Chargement d’Impera' })).toBeDefined();
+    expect(screen.getByRole('main', { name: 'Chargement d’Impera' })).toBeDefined();
   });
 
   it('asks to sign in only when the server says there is no session', async () => {

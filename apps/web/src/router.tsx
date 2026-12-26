@@ -17,7 +17,6 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
-  lazyRouteComponent,
   Outlet,
   redirect,
   useRouter,
@@ -36,10 +35,10 @@ import {
   sheetOf,
   sheetsFor,
 } from './creators/search';
-import { usePhone } from './her-phone/phone';
+import { isPhoneWidth, usePhone } from './her-phone/phone';
 import { openDrop } from './her-phone/store';
 import { pageChange, pageChangesPlay } from './her-phone/transition';
-import { screen } from './lib/screen';
+import { lazyScreen, screen } from './lib/screen';
 import { parsePaySearch } from './payroll/model';
 import { CreatorRewardRevealGate } from './rewards/CreatorRewardRevealGate';
 import { playsTheGame } from './rewards/api';
@@ -66,156 +65,109 @@ import { AppShell } from './shell/AppShell';
 import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
+import { ScreenPending } from './shell/ScreenPending';
 import { ACCOUNT_SECURITY, canOpen, HELP_PATH, railOf, sectionOf, securityPathOf } from './shell/nav';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
 
 // Each screen is downloaded when it is first shown, not with the app's first load. The router waits for the file
 // before it changes page, and starts fetching it as soon as a link is hovered or touched (`defaultPreload`). A route
 // that picks between several screens says which with `screen`.
-const HerKnownPage = lazyRouteComponent(() => import('./ask-her/her/HerKnownPage'), 'HerKnownPage');
-const HerQuestionsPage = lazyRouteComponent(
-  () => import('./ask-her/her/HerQuestionsPage'),
-  'HerQuestionsPage',
-);
-const CreatorsPage = lazyRouteComponent(() => import('./creators/CreatorsPage'), 'CreatorsPage');
-const HelpPage = lazyRouteComponent(() => import('./help/HelpPage'), 'HelpPage');
-const HerContents = lazyRouteComponent(() => import('./her-phone/contents/HerContents'), 'HerContents');
-const HerGains = lazyRouteComponent(() => import('./her-phone/gains/HerGains'), 'HerGains');
-const HerDayPage = lazyRouteComponent(() => import('./her-phone/week/HerDayPage'), 'HerDayPage');
-const HerWeek = lazyRouteComponent(() => import('./her-phone/week/HerWeek'), 'HerWeek');
-const LyahOverviewPage = lazyRouteComponent(
-  () => import('./lyah/overview/LyahOverviewPage'),
-  'LyahOverviewPage',
-);
-const ExtensionLinkPage = lazyRouteComponent(() => import('./pwa/ExtensionLinkPage'), 'ExtensionLinkPage');
-const ExtensionPage = lazyRouteComponent(() => import('./pwa/ExtensionPage'), 'ExtensionPage');
-const InstallPage = lazyRouteComponent(() => import('./pwa/InstallPage'), 'InstallPage');
-const NotificationsPage = lazyRouteComponent(() => import('./pwa/NotificationsPage'), 'NotificationsPage');
-const RevealHelpPage = lazyRouteComponent(() => import('./pwa/RevealHelpPage'), 'RevealHelpPage');
-const AgendaPage = lazyRouteComponent(() => import('./screens/agenda/AgendaPage'), 'AgendaPage');
-const ContentPage = lazyRouteComponent(() => import('./screens/content/ContentPage'), 'ContentPage');
-const ScriptPage = lazyRouteComponent(() => import('./screens/content/ScriptPage'), 'ScriptPage');
-const DashboardPage = lazyRouteComponent(() => import('./screens/dashboard/DashboardPage'), 'DashboardPage');
-const AgencyPage = lazyRouteComponent(() => import('./screens/dashboard/agency/AgencyPage'), 'AgencyPage');
-const ManagerPage = lazyRouteComponent(
-  () => import('./screens/dashboard/manager/ManagerPage'),
-  'ManagerPage',
-);
-const AnswerPage = lazyRouteComponent(() => import('./screens/fans/AnswerPage'), 'AnswerPage');
-const HerProfilePage = lazyRouteComponent(() => import('./screens/me/HerProfilePage'), 'HerProfilePage');
-const MyAccountPage = lazyRouteComponent(() => import('./screens/me/MyAccountPage'), 'MyAccountPage');
-const MyCalendarLinkPage = lazyRouteComponent(
-  () => import('./screens/me/MyCalendarLinkPage'),
-  'MyCalendarLinkPage',
-);
-const MyFilePage = lazyRouteComponent(() => import('./screens/me/MyFilePage'), 'MyFilePage');
-const MyHome = lazyRouteComponent(() => import('./screens/me/MyHome'), 'MyHome');
-const MyLinksPage = lazyRouteComponent(() => import('./screens/me/MyLinksPage'), 'MyLinksPage');
-const MyOwnInvoicesPage = lazyRouteComponent(
-  () => import('./screens/me/MyOwnInvoicesPage'),
-  'MyOwnInvoicesPage',
-);
-const MyReviewPage = lazyRouteComponent(() => import('./screens/me/MyReviewPage'), 'MyReviewPage');
-const MyTrophiesPage = lazyRouteComponent(() => import('./screens/me/MyTrophiesPage'), 'MyTrophiesPage');
-const HerOrdersEntry = lazyRouteComponent(() => import('./screens/orders/HerOrdersEntry'), 'HerOrdersEntry');
-const HerOrdersPage = lazyRouteComponent(() => import('./screens/orders/HerOrdersPage'), 'HerOrdersPage');
-const CommissionsPage = lazyRouteComponent(() => import('./screens/pay/CommissionsPage'), 'CommissionsPage');
-const EntriesPage = lazyRouteComponent(() => import('./screens/pay/EntriesPage'), 'EntriesPage');
-const ExportsPage = lazyRouteComponent(() => import('./screens/pay/ExportsPage'), 'ExportsPage');
-const GoalsPage = lazyRouteComponent(() => import('./screens/pay/GoalsPage'), 'GoalsPage');
-const InvoicesPage = lazyRouteComponent(() => import('./screens/pay/InvoicesPage'), 'InvoicesPage');
-const MyInvoicesPage = lazyRouteComponent(() => import('./screens/pay/MyInvoicesPage'), 'MyInvoicesPage');
-const PeriodPage = lazyRouteComponent(() => import('./screens/pay/PeriodPage'), 'PeriodPage');
-const PeriodsPage = lazyRouteComponent(() => import('./screens/pay/PeriodsPage'), 'PeriodsPage');
-const MyPlanningPage = lazyRouteComponent(
-  () => import('./screens/planning/MyPlanningPage'),
-  'MyPlanningPage',
-);
-const PublicationsPage = lazyRouteComponent(
+const HerKnownPage = lazyScreen(() => import('./ask-her/her/HerKnownPage'), 'HerKnownPage');
+const HerQuestionsPage = lazyScreen(() => import('./ask-her/her/HerQuestionsPage'), 'HerQuestionsPage');
+const CreatorsPage = lazyScreen(() => import('./creators/CreatorsPage'), 'CreatorsPage');
+const HelpPage = lazyScreen(() => import('./help/HelpPage'), 'HelpPage');
+const HerContents = lazyScreen(() => import('./her-phone/contents/HerContents'), 'HerContents');
+const HerGains = lazyScreen(() => import('./her-phone/gains/HerGains'), 'HerGains');
+const HerDayPage = lazyScreen(() => import('./her-phone/week/HerDayPage'), 'HerDayPage');
+const HerWeek = lazyScreen(() => import('./her-phone/week/HerWeek'), 'HerWeek');
+const LyahOverviewPage = lazyScreen(() => import('./lyah/overview/LyahOverviewPage'), 'LyahOverviewPage');
+const ExtensionLinkPage = lazyScreen(() => import('./pwa/ExtensionLinkPage'), 'ExtensionLinkPage');
+const ExtensionPage = lazyScreen(() => import('./pwa/ExtensionPage'), 'ExtensionPage');
+const InstallPage = lazyScreen(() => import('./pwa/InstallPage'), 'InstallPage');
+const NotificationsPage = lazyScreen(() => import('./pwa/NotificationsPage'), 'NotificationsPage');
+const RevealHelpPage = lazyScreen(() => import('./pwa/RevealHelpPage'), 'RevealHelpPage');
+const AgendaPage = lazyScreen(() => import('./screens/agenda/AgendaPage'), 'AgendaPage');
+const ContentPage = lazyScreen(() => import('./screens/content/ContentPage'), 'ContentPage');
+const ScriptPage = lazyScreen(() => import('./screens/content/ScriptPage'), 'ScriptPage');
+const DashboardPage = lazyScreen(() => import('./screens/dashboard/DashboardPage'), 'DashboardPage');
+const AgencyPage = lazyScreen(() => import('./screens/dashboard/agency/AgencyPage'), 'AgencyPage');
+const ManagerPage = lazyScreen(() => import('./screens/dashboard/manager/ManagerPage'), 'ManagerPage');
+const AnswerPage = lazyScreen(() => import('./screens/fans/AnswerPage'), 'AnswerPage');
+const HerProfilePage = lazyScreen(() => import('./screens/me/HerProfilePage'), 'HerProfilePage');
+const MyAccountPage = lazyScreen(() => import('./screens/me/MyAccountPage'), 'MyAccountPage');
+const MyCalendarLinkPage = lazyScreen(() => import('./screens/me/MyCalendarLinkPage'), 'MyCalendarLinkPage');
+const MyFilePage = lazyScreen(() => import('./screens/me/MyFilePage'), 'MyFilePage');
+const MyHome = lazyScreen(() => import('./screens/me/MyHome'), 'MyHome');
+const MyLinksPage = lazyScreen(() => import('./screens/me/MyLinksPage'), 'MyLinksPage');
+const MyOwnInvoicesPage = lazyScreen(() => import('./screens/me/MyOwnInvoicesPage'), 'MyOwnInvoicesPage');
+const MyReviewPage = lazyScreen(() => import('./screens/me/MyReviewPage'), 'MyReviewPage');
+const MyTrophiesPage = lazyScreen(() => import('./screens/me/MyTrophiesPage'), 'MyTrophiesPage');
+const HerOrdersEntry = lazyScreen(() => import('./screens/orders/HerOrdersEntry'), 'HerOrdersEntry');
+const HerOrdersPage = lazyScreen(() => import('./screens/orders/HerOrdersPage'), 'HerOrdersPage');
+const CommissionsPage = lazyScreen(() => import('./screens/pay/CommissionsPage'), 'CommissionsPage');
+const EntriesPage = lazyScreen(() => import('./screens/pay/EntriesPage'), 'EntriesPage');
+const ExportsPage = lazyScreen(() => import('./screens/pay/ExportsPage'), 'ExportsPage');
+const GoalsPage = lazyScreen(() => import('./screens/pay/GoalsPage'), 'GoalsPage');
+const InvoicesPage = lazyScreen(() => import('./screens/pay/InvoicesPage'), 'InvoicesPage');
+const MyInvoicesPage = lazyScreen(() => import('./screens/pay/MyInvoicesPage'), 'MyInvoicesPage');
+const PeriodPage = lazyScreen(() => import('./screens/pay/PeriodPage'), 'PeriodPage');
+const PeriodsPage = lazyScreen(() => import('./screens/pay/PeriodsPage'), 'PeriodsPage');
+const MyPlanningPage = lazyScreen(() => import('./screens/planning/MyPlanningPage'), 'MyPlanningPage');
+const PublicationsPage = lazyScreen(
   () => import('./screens/publications/PublicationsPage'),
   'PublicationsPage',
 );
-const PublicationsTodayPage = lazyRouteComponent(
-  () => import('./screens/publications/TodayPage'),
-  'TodayPage',
-);
-const PublicationsWeekPage = lazyRouteComponent(() => import('./screens/publications/WeekPage'), 'WeekPage');
-const ReleasePage = lazyRouteComponent(() => import('./screens/releases/ReleasePage'), 'ReleasePage');
-const SchedulePage = lazyRouteComponent(() => import('./screens/releases/SchedulePage'), 'SchedulePage');
-const EarningsPage = lazyRouteComponent(() => import('./screens/sales/EarningsPage'), 'EarningsPage');
-const HerFansPage = lazyRouteComponent(() => import('./screens/sales/HerFansPage'), 'HerFansPage');
-const AiModelsPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'AiModelsPage');
-const AgentsPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'AgentsPage');
-const AiUsagePage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'AiUsagePage');
-const AlertsPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'AlertsPage');
-const BackupsPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'BackupsPage');
-const BillingPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'BillingPage');
-const PayRulesPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'PayRulesPage');
-const SalesFeedPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'SalesFeedPage');
-const SecurityPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'SecurityPage');
-const SettingsHome = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'SettingsHome');
-const SettingsLayout = lazyRouteComponent(
-  () => import('./screens/settings/SettingsLayout'),
-  'SettingsLayout',
-);
-const SettingsNotFound = lazyRouteComponent(
-  () => import('./screens/settings/SettingsLayout'),
-  'SettingsNotFound',
-);
-const TelegramPage = lazyRouteComponent(() => import('./screens/settings/SettingsLayout'), 'TelegramPage');
-const SourcesPage = lazyRouteComponent(() => import('./screens/sources/SourcesPage'), 'SourcesPage');
-const AnnouncementsPage = lazyRouteComponent(
-  () => import('./screens/team/AnnouncementsPage'),
-  'AnnouncementsPage',
-);
-const MemberFilePage = lazyRouteComponent(() => import('./screens/team/MemberFilePage'), 'MemberFilePage');
-const MembersPage = lazyRouteComponent(() => import('./screens/team/MembersPage'), 'MembersPage');
-const PlanningPage = lazyRouteComponent(() => import('./screens/team/PlanningPage'), 'PlanningPage');
-const ReportsPage = lazyRouteComponent(() => import('./screens/team/ReportsPage'), 'ReportsPage');
-const RevealPage = lazyRouteComponent(() => import('./screens/team/RevealPage'), 'RevealPage');
-const CreatorTodayPage = lazyRouteComponent(
-  () => import('./screens/today/CreatorTodayPage'),
-  'CreatorTodayPage',
-);
-const TodayPage = lazyRouteComponent(() => import('./screens/today/TodayPage'), 'TodayPage');
-const HerArrivalPage = lazyRouteComponent(
-  () => import('./screens/today/arrival/HerArrivalPage'),
-  'HerArrivalPage',
-);
-const ChatterTrackingPage = lazyRouteComponent(
+const PublicationsTodayPage = lazyScreen(() => import('./screens/publications/TodayPage'), 'TodayPage');
+const PublicationsWeekPage = lazyScreen(() => import('./screens/publications/WeekPage'), 'WeekPage');
+const ReleasePage = lazyScreen(() => import('./screens/releases/ReleasePage'), 'ReleasePage');
+const SchedulePage = lazyScreen(() => import('./screens/releases/SchedulePage'), 'SchedulePage');
+const EarningsPage = lazyScreen(() => import('./screens/sales/EarningsPage'), 'EarningsPage');
+const HerFansPage = lazyScreen(() => import('./screens/sales/HerFansPage'), 'HerFansPage');
+const AiModelsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AiModelsPage');
+const AgentsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AgentsPage');
+const AiUsagePage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AiUsagePage');
+const AlertsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AlertsPage');
+const BackupsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'BackupsPage');
+const BillingPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'BillingPage');
+const PayRulesPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'PayRulesPage');
+const SalesFeedPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SalesFeedPage');
+const SecurityPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SecurityPage');
+const SettingsHome = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SettingsHome');
+const SettingsLayout = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SettingsLayout');
+const SettingsNotFound = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SettingsNotFound');
+const TelegramPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'TelegramPage');
+const SourcesPage = lazyScreen(() => import('./screens/sources/SourcesPage'), 'SourcesPage');
+const AnnouncementsPage = lazyScreen(() => import('./screens/team/AnnouncementsPage'), 'AnnouncementsPage');
+const MemberFilePage = lazyScreen(() => import('./screens/team/MemberFilePage'), 'MemberFilePage');
+const MembersPage = lazyScreen(() => import('./screens/team/MembersPage'), 'MembersPage');
+const PlanningPage = lazyScreen(() => import('./screens/team/PlanningPage'), 'PlanningPage');
+const ReportsPage = lazyScreen(() => import('./screens/team/ReportsPage'), 'ReportsPage');
+const RevealPage = lazyScreen(() => import('./screens/team/RevealPage'), 'RevealPage');
+const CreatorTodayPage = lazyScreen(() => import('./screens/today/CreatorTodayPage'), 'CreatorTodayPage');
+const TodayPage = lazyScreen(() => import('./screens/today/TodayPage'), 'TodayPage');
+const HerArrivalPage = lazyScreen(() => import('./screens/today/arrival/HerArrivalPage'), 'HerArrivalPage');
+const ChatterTrackingPage = lazyScreen(
   () => import('./screens/tracking/ChatterTrackingPage'),
   'ChatterTrackingPage',
 );
-const TrackingPage = lazyRouteComponent(() => import('./screens/tracking/TrackingPage'), 'TrackingPage');
-const AlertHistoryPage = lazyRouteComponent(
+const TrackingPage = lazyScreen(() => import('./screens/tracking/TrackingPage'), 'TrackingPage');
+const AlertHistoryPage = lazyScreen(
   () => import('./screens/tracking/history/AlertHistoryPage'),
   'AlertHistoryPage',
 );
-const ChannelPostPage = lazyRouteComponent(
-  () => import('./screens/train/ChannelPostPage'),
-  'ChannelPostPage',
-);
-const CorrectionsPage = lazyRouteComponent(
-  () => import('./screens/train/CorrectionsPage'),
-  'CorrectionsPage',
-);
-const PlaygroundPage = lazyRouteComponent(() => import('./screens/train/PlaygroundPage'), 'PlaygroundPage');
-const TrainLayout = lazyRouteComponent(() => import('./screens/train/TrainLayout'), 'TrainLayout');
-const StructuresPage = lazyRouteComponent(() => import('./scripts/StructuresPage'), 'StructuresPage');
-const AccountSecurityPage = lazyRouteComponent(
-  () => import('./security/AccountSecurityPage'),
-  'AccountSecurityPage',
-);
-const InstagramReturnPage = lazyRouteComponent(
+const ChannelPostPage = lazyScreen(() => import('./screens/train/ChannelPostPage'), 'ChannelPostPage');
+const CorrectionsPage = lazyScreen(() => import('./screens/train/CorrectionsPage'), 'CorrectionsPage');
+const PlaygroundPage = lazyScreen(() => import('./screens/train/PlaygroundPage'), 'PlaygroundPage');
+const TrainLayout = lazyScreen(() => import('./screens/train/TrainLayout'), 'TrainLayout');
+const StructuresPage = lazyScreen(() => import('./scripts/StructuresPage'), 'StructuresPage');
+const AccountSecurityPage = lazyScreen(() => import('./security/AccountSecurityPage'), 'AccountSecurityPage');
+const InstagramReturnPage = lazyScreen(
   () => import('./settings/instagram/InstagramReturnPage'),
   'InstagramReturnPage',
 );
-const Vitrine = lazyRouteComponent(() => import('./shell/Vitrine'), 'Vitrine');
-const MyStockPage = lazyRouteComponent(() => import('./stock/MyStockPage'), 'MyStockPage');
-const WeeklyReviewPage = lazyRouteComponent(
-  () => import('./weekly-review/WeeklyReviewPage'),
-  'WeeklyReviewPage',
-);
+const Vitrine = lazyScreen(() => import('./shell/Vitrine'), 'Vitrine');
+const MyStockPage = lazyScreen(() => import('./stock/MyStockPage'), 'MyStockPage');
+const WeeklyReviewPage = lazyScreen(() => import('./weekly-review/WeeklyReviewPage'), 'WeeklyReviewPage');
 
 /** What every screen can read: who is signed in, and how to sign out. Given by `App` once the session is known. */
 export interface RouterContext {
@@ -2186,9 +2138,10 @@ const buildRouter = (context: RouterContext, history?: RouterHistory) =>
     defaultNotFoundComponent: NotFoundPage,
     // A screen that throws says so in French, the rail kept, never the router's « Something went wrong! » (CHT-06).
     defaultErrorComponent: ErrorPage,
-    // Only the first opening can wait on a screen's file with nothing to show yet: the breathing dot, never a blank.
+    // A screen whose file or data is slow to come shows its shape after a moment. On her phone the page shown stays
+    // until the next one is there, so that it slides once.
     defaultPendingComponent: ScreenPending,
-    defaultPendingMs: 200,
+    defaultPendingMs: context.user.role === 'creator' && isPhoneWidth() ? Infinity : 200,
     defaultPendingMinMs: 0,
     // A creator's phone slides from one page to the next; every other screen changes at once (maquette du 24/12).
     ...(pageChangesPlay() ? { defaultViewTransition: { types: pageChange } } : {}),
@@ -2196,14 +2149,6 @@ const buildRouter = (context: RouterContext, history?: RouterHistory) =>
   });
 
 export type AppRouter = ReturnType<typeof buildRouter>;
-
-function ScreenPending(): JSX.Element {
-  return (
-    <div className="grid min-h-[40dvh] place-items-center" aria-busy="true">
-      <span className="nv-dot nv-dot--live" role="status" aria-label="Chargement de la page" />
-    </div>
-  );
-}
 
 /** `history` is for tests, which start on an address of their choosing. */
 export function createAppRouter(context: RouterContext, history?: RouterHistory): AppRouter {

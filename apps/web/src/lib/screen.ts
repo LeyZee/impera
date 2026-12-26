@@ -1,4 +1,24 @@
-/** A screen loaded on demand (`lazyRouteComponent`): `preload` fetches its file, and is gone once it is there. */
+import { lazyRouteComponent } from '@tanstack/react-router';
+
+/** A screen's file that did not come: no network, or a deployment removed it. */
+export class ScreenFileError extends Error {
+  override name = 'ScreenFileError';
+}
+
+/**
+ * `lazyRouteComponent`, without its reload of the page when the file is missing: nobody's page is reloaded for them,
+ * `ErrorPage` offers « Réessayer ».
+ */
+export const lazyScreen: typeof lazyRouteComponent = (importer, exportName) =>
+  lazyRouteComponent(
+    () =>
+      importer().catch((cause: unknown) => {
+        throw new ScreenFileError('Screen file not loaded', { cause });
+      }),
+    exportName,
+  );
+
+/** A screen loaded on demand (`lazyScreen`): `preload` fetches its file, and is gone once it is there. */
 interface Loadable {
   readonly preload?: (() => Promise<unknown> | undefined) | undefined;
 }

@@ -7,6 +7,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
+import { withOpening } from './src/opening/page';
+
 /**
  * Stamps the build into the copied `sw.js` (`const VERSION = '…'`, and the list of its scripts and stylesheets in
  * `const FILES = []`, which the worker copies): the browser offers « Mettre à jour » only when the
@@ -52,6 +54,19 @@ function stampServiceWorker(): Plugin {
   };
 }
 
+/** The opening screen, part of the page itself: it paints before the app's stylesheet and code arrive (src/opening). */
+function writeOpening(): Plugin {
+  const read = (file: string): string =>
+    readFileSync(fileURLToPath(new URL(`./src/opening/${file}`, import.meta.url)), 'utf8');
+  return {
+    name: 'impera-opening',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (page) => withOpening(page, { markup: read('opening.html'), css: read('opening.css') }),
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // The address the dev server forwards /v1 to, from `.env.development`. It never reaches the bundle: the app always
   // calls `/v1` on its own origin, and in production the web container's nginx forwards it (nginx.conf.template).
@@ -62,7 +77,7 @@ export default defineConfig(({ mode }) => {
     'VITE_',
   ).VITE_API_PROXY_TARGET;
   return {
-    plugins: [react(), tailwindcss(), stampServiceWorker()],
+    plugins: [react(), tailwindcss(), writeOpening(), stampServiceWorker()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // One stylesheet for the whole app, loaded at once: a screen's own file would otherwise arrive when it is first
     // opened and change which rule wins according to the pages seen before. Its sheets are grouped so that they keep
