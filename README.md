@@ -109,7 +109,7 @@ Le rôle choisit le menu, et le serveur vérifie les droits à chaque demande : 
 
 <p align="center"><sub>À gauche et au centre, l'appli de la créatrice : une chose à la fois, un anneau qui s'allume avec sa semaine, et un « + » pour déposer. À droite, la journée du chatteur.</sub></p>
 
-Rien à télécharger sur un store : c'est une page web qui s'installe sur l'écran d'accueil, avec notifications et connexion par Face ID ou empreinte. Chaque écran se télécharge seulement quand on l'ouvre, pour démarrer plus vite sur un réseau faible.
+Rien à télécharger sur un store : c'est une page web qui s'installe sur l'écran d'accueil, avec notifications et connexion par Face ID ou empreinte. L'appli s'ouvre sans attendre le reste : les autres écrans se chargent ensuite, en fond.
 
 ## Lyah
 
