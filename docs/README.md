@@ -4,7 +4,7 @@ Pour découvrir le produit, commence par le [README du dépôt](../README.md). P
 
 | Je cherche… | C'est ici |
 |---|---|
-| Comment c'est construit | [`architecture/`](architecture/overview.md), dont [le moteur de Lyah](architecture/ai-engine.md) |
+| Comment c'est construit | [`architecture/`](architecture/overview.md), dont [Lyah en bref](architecture/lyah.md) et [son moteur](architecture/ai-engine.md) |
 | La règle en vigueur sur un sujet | [`regles/`](regles/README.md) |
 | Pourquoi on a choisi ça | [`adr/`](adr/README.md), les décisions |
 | Installer, déployer, dépanner | [`runbooks/`](runbooks/README.md), dont [l'installation locale](runbooks/local-dev.md) |
