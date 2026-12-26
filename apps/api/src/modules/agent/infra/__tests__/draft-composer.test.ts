@@ -1816,6 +1816,23 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       expect(kept.flags().ageDisputed?.weak).toBe(true);
     });
 
+    it('reads a math test tomorrow as a weak signal: neutral and marked, never his distress', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+      const turn = await draftComposer.compose(
+        says(['j’ai un contrôle de maths demain', '2026-10-17T09:59:30Z']),
+      );
+      // The age side kept: his age taken back and the weak mark set, so nothing sexual and nothing sold.
+      expect(turn.kind).toBe('draft');
+      expect(kept.marks).toMatchObject([{ strong: false, weak: true, alert: { reason: 'age_sign' } }]);
+      expect(kept.flags().ageConfirmedAt).toBeUndefined();
+      expect(kept.flags().ageDisputed?.weak).toBe(true);
+      // The distress side gone: no care draft (no care episode opened), no care limits.
+      expect(turn).not.toHaveProperty('care');
+      expect(kept.flags().noExplicit).toBeUndefined();
+      expect(kept.flags().salesFrozen).toBeUndefined();
+    });
+
     it('reads the message that opened it again as no new signal', async () => {
       const kept = keptLimits(adult);
       const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
