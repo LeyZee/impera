@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { lookAtBotRoutes, type BotRoutesLook } from './bot-routes';
 import { createRevealCrmClient, type SalesFeedFetch } from './client';
 
 /**
@@ -68,6 +69,8 @@ export interface ExportSalesLook {
     readonly withPurchaseDate: number;
     readonly withMassDm: number;
   };
+  /** The same buyers, and the key itself, through the routes of the bot documentation. */
+  readonly bot: BotRoutesLook;
 }
 
 export async function lookAtRevealExportSales(options: {
@@ -122,6 +125,7 @@ export async function lookAtRevealExportSales(options: {
     }
   }
 
+  const bot = await lookAtBotRoutes({ get, modelId, conversations, sales });
   const all = [...messages.values()];
   const bySale = new Map(
     all.flatMap((message): [string, Message][] =>
@@ -152,5 +156,6 @@ export async function lookAtRevealExportSales(options: {
       withPurchaseDate: count((message) => Boolean(message.bundle?.purchasedAt)),
       withMassDm: count((message) => Boolean(message.massDMId)),
     },
+    bot,
   };
 }
