@@ -9,7 +9,7 @@
   Et <b>Lyah</b>, un agent IA qui prépare les réponses dans la voix de la créatrice.
 </p>
 
-<p align="center"><sub><b>In English:</b> the CRM of a content creator agency (chats, team, content, payroll), with an AI agent that drafts replies for a human to send.</sub></p>
+<p align="center"><sub><b>In English:</b> the CRM of a content creator agency: chats, team, content and payroll in one place.</sub></p>
 
 <p align="center">
   <img alt="En production depuis le 4 décembre 2026" src="https://img.shields.io/badge/en_production-depuis_le_4_décembre_2026-e5173f?style=flat-square">
@@ -152,6 +152,7 @@ Au **26 décembre 2026** :
 | **Prêt, à mettre en ligne** | L'écran Messages repensé et la fiche du fan unique, « Demander à la modèle » dans le CRM et le copilote, l'appli téléphone de la créatrice et ses notifications, le suivi des commandes de fans, le bilan d'une sortie, l'identité néon et une ouverture plus rapide, une liaison avec Reveal qui se rétablit seule |
 | **Codé, pas encore allumé** | Lyah sur les vraies conversations, et sa mémoire longue des fans |
 | **En préparation** | La publication automatique sur Instagram, X et Reveal : le serveur sait déjà publier sur Instagram et X, rien ne l'appelle encore |
+| **Prévu ensuite** | L'ouverture à d'autres agences, par abonnement et sur invitation dans un premier temps : chacune créera son espace, guidée pas à pas. Pas encore disponible |
 
 Les captures montrent la version prête, donc parfois une longueur d'avance sur la version en ligne.
 

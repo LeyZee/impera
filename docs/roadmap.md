@@ -13,6 +13,7 @@
 > | **6** Commerce avancé | Codé pour l'essentiel : coffre décrit, commandes de fans, ventes par vendeur, message groupé d'une sortie et son bilan (ADR 0205) |
 > | **7** Instagram | Commencé : lecture seule des chiffres, idées et légendes. Le serveur sait publier par l'API officielle, mais rien ne l'appelle et aucun compte n'est branché en écriture. Même état pour X (ADR 0177) |
 > | **8** Plateforme propre | Pas commencée |
+> | **Autres agences** (demande de Charles, 26/12/2026) | Prévu après la mise en ligne, rien n'est codé : par abonnement et sur invitation dans un premier temps, chaque agence créera son espace, guidée pas à pas |
 >
 > L'équipe et la paie, prévues en parallèle, sont en service. L'état court et à jour est dans le [README](../README.md), section « Où on en est ».
 

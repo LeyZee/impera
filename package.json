@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
-  "description": "Le CRM d'une agence de créatrices de contenu : conversations, équipe, contenu et paie, avec Lyah, un agent IA qui prépare les réponses.",
+  "description": "Le CRM d'une agence de créatrices de contenu : conversations, équipe, contenu et paie au même endroit.",
   "packageManager": "pnpm@10.17.0",
   "engines": {
     "node": ">=22.13.0 <23",
