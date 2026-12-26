@@ -214,7 +214,7 @@ describe('Trophées de la créatrice : gains notés une fois, sa vitrine, la lec
       'perfect_day',
     ]);
     expect(trophyCase.streaks).toEqual([
-      { kind: 'day', current: 8, best: 8 },
+      { kind: 'day', current: 8, best: 8, run: { milestone: 7, next: 14, pause: null } },
       { kind: 'delivery', current: 1, best: 2 },
     ]);
     expect(trophyCase.items.find((item) => item.kind === 'day_streak_14')?.progress).toEqual({

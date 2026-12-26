@@ -1,4 +1,4 @@
-import type { ToTalkFan } from '@impera/contracts';
+import type { ToTalk, ToTalkFan } from '@impera/contracts';
 
 export { FAN_TIER_WORDS as TIER_WORDS } from '@impera/contracts';
 
@@ -63,4 +63,21 @@ export function whenOf(fan: ToTalkFan, now: Date): { readonly text: string; read
   // Under a day, « rien depuis 0 jours » says nothing: a new one not answered yet is to welcome.
   if (days === 0) return { text: fan.tier === 'new' ? 'à accueillir' : 'calme aujourd’hui', long: false };
   return { text: `rien depuis ${plural(days, 'jour', 'jours')}`, long: false };
+}
+
+/** The fan to write to now, and why him. */
+export interface FirstFan {
+  readonly fan: ToTalkFan;
+  readonly creatorId: string;
+  readonly why: 'waiting' | 'newcomer' | 'silent';
+}
+
+/** The method's order: a payer who waits, then a new one, then a big payer gone quiet. */
+export function firstFanOf(data: ToTalk | undefined, creatorId: string): FirstFan | null {
+  const [waiting] = data?.waiting ?? [];
+  if (waiting !== undefined) return { fan: waiting, creatorId, why: 'waiting' };
+  const [newcomer] = data?.newcomers ?? [];
+  if (newcomer !== undefined) return { fan: newcomer, creatorId, why: 'newcomer' };
+  const [silent] = data?.silent ?? [];
+  return silent === undefined ? null : { fan: silent, creatorId, why: 'silent' };
 }

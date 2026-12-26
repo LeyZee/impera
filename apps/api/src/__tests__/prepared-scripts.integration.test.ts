@@ -455,6 +455,7 @@ describe('the scripts in preparation', () => {
     const scripts = await app.modules.scripts.forJobs.accountScripts(nora, noraAccount);
     expect(scripts.find((each) => each.id === copy)?.ours).toEqual({
       preparedScriptId: ours,
+      offered: true,
       description: 'Un soir de pluie inventé.',
       moment: 'night',
       // Each step carries its rhythm and the agency's texts (ADR 0112 § 4, § 9 bis); none written here but the teaser.

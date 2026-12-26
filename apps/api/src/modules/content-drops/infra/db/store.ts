@@ -12,7 +12,7 @@ import {
   DropCategorySchema,
   DropFileStateSchema,
   DropMediaKindSchema,
-  IdeaDropCategorySchema,
+  SentDropCategorySchema,
   DropMimeSchema,
   DropStateSchema,
   kindOfMime,
@@ -64,6 +64,7 @@ import {
   ContentDropIdConflict,
   ContentDropNotFound,
   ContentDropRequestUnprocessable,
+  ContentDropOrderUnprocessable,
   ContentDropReadyVideoUnprocessable,
   ContentDropScriptUnprocessable,
   ContentDropSettled,
@@ -73,6 +74,7 @@ import {
   ContentRequestNotFound,
   ContentRequestStructureUnprocessable,
   MediumErasedMeanwhile,
+  EXPORT_SENTENCES,
 } from '../../domain/errors';
 import type {
   AgencyContentStore,
@@ -85,6 +87,7 @@ import type {
   ScriptContentRequest,
   ReceiptStore,
   ScriptDropEntry,
+  OrderTakesDrop,
   ReadyVideoLines,
 } from '../../domain/ports';
 import { keptUntil } from '../../domain/retention';
@@ -98,8 +101,11 @@ import { shotMoment } from '../../domain/shot-moment';
 import { enqueueDescription } from './description-queue';
 import { enqueueThumbnail } from './thumbnail-queue';
 
-/** No grid wired (tests, a module without custom orders): no type is offered, so no video to sell is dropped. */
-const NO_READY_VIDEOS: ReadyVideoLines = () => Promise.resolve([]);
+/** No custom orders wired (tests): no type is offered and no order waits, so neither is dropped. */
+const NO_SOURCES: DropSources = {
+  readyVideos: () => Promise.resolve([]),
+  orderTakesDrop: () => Promise.resolve(false),
+};
 
 const { auditLog, contentDropFiles, contentDrops, contentRequests } = schema;
 
@@ -276,7 +282,9 @@ async function contentIn(tx: Transaction, forCreator: boolean): Promise<CreatorC
     })
     .from(contentDrops)
     .where(
-      sql`${contentDrops.requestId} is null and ${contentDrops.redoSentence} is not null
+      // A fan's order asked again is said on the order itself.
+      sql`${contentDrops.requestId} is null and ${contentDrops.customOrderId} is null
+        and ${contentDrops.redoSentence} is not null
         and ${contentDrops.withdrawnAt} > now() - make_interval(days => ${REDONE_SHOWN_DAYS})`,
     )
     .orderBy(sql`${contentDrops.withdrawnAt} desc`);
@@ -336,6 +344,32 @@ async function typeChecked(
   if (!offered) throw new ContentDropReadyVideoUnprocessable('Ce type de vidéo n’est plus proposé');
 }
 
+/** What a drop is checked against outside this module: the owner's types, and the fans' orders waiting for her. */
+export interface DropSources {
+  readonly readyVideos: ReadyVideoLines;
+  readonly orderTakesDrop: OrderTakesDrop;
+}
+
+/**
+ * A fan's order is answered by its own category, and that category answers nothing else (audit des workflows, 24/12): an
+ * order of hers, to do now. That it is hers is held by the base too (`content_drops_custom_order_fk`).
+ */
+async function orderChecked(
+  body: CreateContentDropBody,
+  creatorId: string,
+  orderTakesDrop: OrderTakesDrop,
+): Promise<void> {
+  if (body.category !== 'custom_order') {
+    if (body.customOrderId !== null)
+      throw new ContentDropOrderUnprocessable('Seule une commande d’un fan nomme sa commande');
+    return;
+  }
+  if (body.customOrderId === null)
+    throw new ContentDropOrderUnprocessable('Ouvre la commande du fan pour déposer ce qu’il attend');
+  if (body.requestId !== null || !(await orderTakesDrop(creatorId, body.customOrderId)))
+    throw new ContentDropOrderUnprocessable();
+}
+
 /**
  * A drop and its declared files, by her or by the agency for her (ADR 0044 § 1): its format checked first, a script
  * only from her open request of that category, a request answered once. A replay of the same drop answers it.
@@ -345,18 +379,23 @@ async function dropIn(
   creatorId: string,
   userId: string,
   body: CreateContentDropBody,
-  readyVideos: ReadyVideoLines,
+  sources: DropSources,
 ): Promise<ContentDrop> {
   const known = await readDrop(tx, body.id);
   if (known !== undefined) {
     const stored = await viewOf(tx, known);
-    if (!sameDrop(stored, body) || known.readyVideoId !== body.readyVideoId)
+    if (
+      !sameDrop(stored, body) ||
+      known.readyVideoId !== body.readyVideoId ||
+      known.customOrderId !== body.customOrderId
+    )
       throw new ContentDropIdConflict();
     return stored;
   }
   const refusals = dropRefusals(body);
   if (refusals.length > 0) throw new ContentDropFormatUnprocessable(refusals);
-  await typeChecked(body, creatorId, readyVideos);
+  await typeChecked(body, creatorId, sources.readyVideos);
+  await orderChecked(body, creatorId, sources.orderTakesDrop);
   if (needsRequest(body.category) && body.requestId === null) throw new ContentDropScriptUnprocessable();
   if (body.requestId !== null) {
     const request = await readRequest(tx, body.requestId);
@@ -366,8 +405,10 @@ async function dropIn(
     // Locked, so that her refusal and her drop never cross: the one that waits finds the other done.
     if (request.state !== 'open' || (await readRequest(tx, body.requestId, true)) === undefined)
       throw new ContentDropRequestUnprocessable();
-    await nothingKeptGivesWay(tx, userId, body.requestId);
+    await nothingKeptGivesWay(tx, userId, eq(contentDrops.requestId, body.requestId));
   }
+  if (body.customOrderId !== null)
+    await nothingKeptGivesWay(tx, userId, eq(contentDrops.customOrderId, body.customOrderId));
   try {
     await tx.insert(contentDrops).values({
       id: body.id,
@@ -376,6 +417,7 @@ async function dropIn(
       sentence: body.sentence,
       requestId: body.requestId,
       readyVideoId: body.readyVideoId,
+      customOrderId: body.customOrderId,
       createdBy: userId,
     });
     await tx.insert(contentDropFiles).values(
@@ -394,6 +436,8 @@ async function dropIn(
     if (failure?.code !== '23505') throw error;
     if (failure.constraint === 'content_drops_request_live_unique')
       throw new ContentDropRequestUnprocessable();
+    if (failure.constraint === 'content_drops_custom_order_live_unique')
+      throw new ContentDropOrderUnprocessable('Cette commande a déjà son dépôt');
     // An id another creator's drop or file holds, which this reader does not see.
     throw new ContentDropIdConflict();
   }
@@ -403,14 +447,18 @@ async function dropIn(
 }
 
 /**
- * A drop of this request where nothing could be kept (blocked) no longer answers it (trou 7 du 21/11): her new drop for
+ * A drop of this request, or of this fan's order, where nothing could be kept (blocked) no longer answers it (trou 7 du 21/11): her new drop for
  * it withdraws it first, with nothing to erase but its trace. Locked; a drop the job moved meanwhile is left as it is.
  */
-export async function nothingKeptGivesWay(tx: Transaction, userId: string, requestId: string): Promise<void> {
+export async function nothingKeptGivesWay(
+  tx: Transaction,
+  userId: string,
+  answers: ReturnType<typeof eq>,
+): Promise<void> {
   const [blocked] = await tx
     .select({ id: contentDrops.id })
     .from(contentDrops)
-    .where(and(eq(contentDrops.requestId, requestId), eq(contentDrops.state, 'blocked')))
+    .where(and(answers, eq(contentDrops.state, 'blocked')))
     .for('update');
   if (blocked === undefined) return;
   await tx
@@ -536,6 +584,9 @@ async function redoFileIn(
 ): Promise<void> {
   const drop = await readDrop(tx, dropId);
   if (drop === undefined || drop.state === 'withdrawn') throw new ContentDropNotFound();
+  // What a fan ordered is asked again whole, from his order: she answers it with one drop.
+  if (drop.category === 'custom_order')
+    throw new ContentDropOrderUnprocessable('Redemande-la en entier depuis sa commande');
   if (!mayRedo(drop)) throw new ContentDropSettled();
   const [file] = await tx
     .select()
@@ -637,7 +688,7 @@ async function replaceFileIn(
 
 export function createDrizzleCreatorContentStore(
   db: Database,
-  readyVideos: ReadyVideoLines = NO_READY_VIDEOS,
+  sources: DropSources = NO_SOURCES,
 ): CreatorContentStore {
   return {
     replaceFile: (userId, dropId, fileId, body, now) =>
@@ -646,7 +697,7 @@ export function createDrizzleCreatorContentStore(
       ),
     content: (userId) => withCreatorAccount(db, userId, (tx) => contentIn(tx, true)),
     drop: (userId, body) =>
-      withCreatorAccount(db, userId, (tx, creatorId) => dropIn(tx, creatorId, userId, body, readyVideos)),
+      withCreatorAccount(db, userId, (tx, creatorId) => dropIn(tx, creatorId, userId, body, sources)),
     withdraw: (userId, dropId, now) =>
       withCreatorAccount(db, userId, (tx) => withdrawIn(tx, userId, dropId, 'creator', now)),
     refuse: (userId, requestId, reason, now) =>
@@ -837,7 +888,7 @@ async function sentDropIn(tx: Transaction, dropId: string): Promise<SentDrop> {
     )
     .then((result) => result.rows);
   return {
-    category: IdeaDropCategorySchema.parse(row.category),
+    category: SentDropCategorySchema.parse(row.category),
     createdAt: row.createdAt,
     dayRank: Math.max(1, rank?.rank ?? 1),
     // Her row is read under the same policies: the drop would not be either without it.
@@ -863,6 +914,9 @@ async function confirmDropExportIn(
   now: Date,
 ): Promise<ContentDrop> {
   const sent = await sentDropIn(tx, dropId);
+  // Sent to its fan, it closes with his order (`orderDropSentIn`), never beside it.
+  if (sent.category === 'custom_order')
+    throw new ContentDropOrderUnprocessable('Marque-la envoyée depuis sa commande');
   if (isRevealPublicCategory(sent.category)) {
     const refusal = publicOutputRefusal(await publicVisualsIn(tx, dropId));
     if (refusal !== null) throw new ContentDropExportUnprocessable(refusal);
@@ -874,7 +928,11 @@ async function confirmDropExportIn(
  * Each live kept visual of a drop with its latest validated description's intensity (recette L08-B01): what the guard
  * of a public output reads. A vocal has no description and shows nothing: it is left out.
  */
-async function publicVisualsIn(tx: Transaction, dropId: string): Promise<PublicOutputMedia[]> {
+async function publicVisualsIn(
+  tx: Transaction,
+  dropId: string,
+  fileId: string | null = null,
+): Promise<PublicOutputMedia[]> {
   const rows = await tx.execute<{ validated: boolean; intensity: string | null }>(sql`
     select shown.id is not null as validated, shown.content ->> 'intensity' as intensity
       from content_drop_files f
@@ -885,8 +943,30 @@ async function publicVisualsIn(tx: Transaction, dropId: string): Promise<PublicO
          limit 1
       ) shown on true
      where f.drop_id = ${dropId}::uuid and f.replaced_at is null
+       and (${fileId}::uuid is null or f.id = ${fileId}::uuid)
        and f.state in ('kept', 'duplicate') and f.kind <> 'audio'`);
   return rows.rows.map((row) => ({ validated: row.validated, intensity: row.intensity }));
+}
+
+/**
+ * Why a drop, or one file of it, may not go out on Reveal, in the sentence the agency reads; `null` when it may. It is
+ * no longer there, or it goes out in public without a validated description that says it is soft enough. Read in the
+ * caller's transaction, under its policies (a release, ADR 0205 § 5).
+ */
+export async function outgoingMediaRefusalIn(
+  tx: Transaction,
+  media: { readonly dropId: string; readonly fileId: string | null; readonly isPublic: boolean },
+): Promise<string | null> {
+  const live = await tx.execute(sql`
+    select 1 from content_drop_files f join content_drops d on d.id = f.drop_id
+     where f.drop_id = ${media.dropId}::uuid and d.state <> 'withdrawn' and f.replaced_at is null
+       and (${media.fileId}::uuid is null or f.id = ${media.fileId}::uuid)
+       and f.state in ('kept', 'duplicate')
+     limit 1`);
+  if (live.rows.length === 0) return 'Ce média n’est plus dans son dépôt : la sortie attend un autre média';
+  if (!media.isPublic) return null;
+  const refusal = publicOutputRefusal(await publicVisualsIn(tx, media.dropId, media.fileId));
+  return refusal === null ? null : EXPORT_SENTENCES[refusal];
 }
 
 /**
@@ -940,10 +1020,28 @@ async function markExportedIn(
   return viewOf(tx, updated);
 }
 
+/**
+ * « Marquer envoyée » on a fan's order: its live drop is out with it, in the caller's transaction and under its policies
+ * (`custom-orders`), its originals then kept as any drop put out. Nothing when none is there, or it is out already.
+ */
+export async function orderDropSentIn(
+  tx: Transaction,
+  userId: string,
+  orderId: string,
+  now: Date,
+): Promise<void> {
+  const [live] = await tx
+    .select({ id: contentDrops.id, state: contentDrops.state })
+    .from(contentDrops)
+    .where(and(eq(contentDrops.customOrderId, orderId), sql`${contentDrops.state} <> 'withdrawn'`));
+  if (live === undefined || !EXPORTABLE_STATES.has(live.state)) return;
+  await markExportedIn(tx, userId, live.id, now, { category: 'custom_order' });
+}
+
 /** `withTenantMember` for the owner and an active manager; a chatter is refused before any read. */
 export function createDrizzleAgencyContentStore(
   db: Database,
-  readyVideos: ReadyVideoLines = NO_READY_VIDEOS,
+  sources: DropSources = NO_SOURCES,
 ): AgencyContentStore {
   const asTeam = <T>(creatorId: string, userId: string, run: (tx: Transaction) => Promise<T>): Promise<T> =>
     withTenantMember(db, creatorId, userId, async (tx, scope) => {
@@ -959,7 +1057,7 @@ export function createDrizzleAgencyContentStore(
   return {
     content: (creatorId, userId) => asTeam(creatorId, userId, (tx) => contentIn(tx, false)),
     drop: (creatorId, userId, body) =>
-      asTeam(creatorId, userId, (tx) => dropIn(tx, creatorId, userId, body, readyVideos)),
+      asTeam(creatorId, userId, (tx) => dropIn(tx, creatorId, userId, body, sources)),
     withdraw: (creatorId, userId, dropId, now) =>
       asTeam(creatorId, userId, (tx) => withdrawIn(tx, userId, dropId, 'agency', now)),
 
@@ -988,6 +1086,9 @@ export function createDrizzleAgencyContentStore(
           throw new ContentDropReadyVideoUnprocessable(
             'Une vidéo à vendre se dépose avec son type : retire ce dépôt et dépose-la à nouveau',
           );
+        // Nor does what a fan ordered: it is his, whatever it shows.
+        if (row.customOrderId !== null)
+          throw new ContentDropOrderUnprocessable('Ce dépôt répond à la commande d’un fan');
         // Her own choice is kept; a correction back to it clears the mark.
         const herChoice = row.correctedFrom ?? row.category;
         const back = herChoice === category;
@@ -1484,7 +1585,8 @@ export function createDrizzleReceiptStore(adminDb: Database): ReceiptStore {
           // photo and video gets its reduced picture for the agency's screen (SC-04 lot c4), whatever her switch.
           if (inserted.length > 0 && media.kind !== 'audio') {
             const job = { creatorId: drop.creatorId, mediaAssetId: known.id, correlationId };
-            await enqueueDescription(tx, job, null);
+            // What a fan ordered is his alone: no model reads it, nothing is ever proposed from it.
+            if (drop.category !== 'custom_order') await enqueueDescription(tx, job, null);
             await enqueueThumbnail(tx, job, null);
           }
           await tx

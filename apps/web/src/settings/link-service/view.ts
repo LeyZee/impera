@@ -2,12 +2,6 @@ import type { LinkServiceStatus } from '@impera/contracts';
 
 import { dayTime } from '@/settings/sales-feed/view';
 
-/** The dot of the card: grey without a key, green with one, red when the key kept can no longer be read. */
-export function dotOf(status: LinkServiceStatus): 'off' | 'ok' | 'bad' {
-  if (status.state === 'connected') return 'ok';
-  return status.state === 'needs_reconnect' ? 'bad' : 'off';
-}
-
 /** The one line under the title: what is true of the key now, and what to do about it. */
 export function lineOf(status: LinkServiceStatus): string {
   switch (status.state) {

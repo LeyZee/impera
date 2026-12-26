@@ -301,7 +301,7 @@ Un donut, une jauge ou une petite courbe se dessine de la même façon sur tous 
 | Donut et légende côte à côte | | `nv-donut-row` | rien : en colonne sous 720 px |
 | Une pastille de série | | `nv-key` (dans `nv-keys` pour une légende en ligne) | `--_c` |
 | Un avancement de 0 à 100 % | `<Meter>` | `nv-meter` | `--_c` (encre des données par défaut), hauteur |
-| L'envie d'un fan, en feu (copilote) | | `nv-heat`, `__track`, `__fill`, `__mark`, `__word`, `__note` ; `nv-flame`, `__body`, `__core` ; `nv-sparks`, `nv-spark-dot` | `--_w` et `--_wn` (remplissage, sans chiffre affiché), `--_m` (le trait du moment de vendre), `--_c` (`fireAt(niveau)`), `data-lit`, `data-rest`, `data-party` |
+| L'envie d'un fan, en feu (le panneau copilote a sa propre jauge en encre) | | `nv-heat`, `__track`, `__fill`, `__mark`, `__word`, `__note` ; `nv-flame`, `__body`, `__core` ; `nv-sparks`, `nv-spark-dot` | `--_w` et `--_wn` (remplissage, sans chiffre affiché), `--_m` (le trait du moment de vendre), `--_c` (`fireAt(niveau)`), `data-lit`, `data-rest`, `data-party` |
 | Une part d'un tout, son chiffre au milieu | `<Ring>` | `nv-ring` | `--_c` (néon par défaut), ce qui s'écrit au milieu |
 | Où en est une chose sur un court chemin (envoyé, vu, réglé) | `<Steps>` | `nv-steps` | `--_c` (encre des données par défaut ; ambre ou danger selon l'écran), l'heure sous chaque étape |
 | La petite courbe d'une tuile | `<Spark>` | `nv-spark`, `--up` / `--down` | les valeurs, le sens |

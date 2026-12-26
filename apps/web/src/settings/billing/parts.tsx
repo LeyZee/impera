@@ -1,16 +1,24 @@
 import type { JSX, ReactNode } from 'react';
 
-/** A card of Réglages › Facturation: its title, what it prints and where, and its « Changer ». */
+import { Fold } from '@/shell/Fold';
+import { StateWord } from '@/shell/StateWord';
+
+/** A line of Réglages › Facturation: what it is, what it says in a few words, then all of it and its « Changer ». */
 export function Card({
-  index,
   title,
+  sum,
+  warn = false,
   sub,
   action = 'Changer',
   onChange,
   children,
 }: {
-  index: number;
   title: string;
+  /** What it holds, without opening it. */
+  sum: string;
+  /** Something is missing in it. */
+  warn?: boolean;
+  /** Where the invoice prints it. */
   sub: string;
   /** The button's word: « Changer » a setting, « Nouvelle version » of a text that never changes. */
   action?: string;
@@ -18,23 +26,22 @@ export function Card({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="nv-plate rp-account nv-enter" style={{ '--nv-i': Math.min(index + 1, 8) }}>
-      <div className="rp-account__head">
-        <div className="rp-account__who">
-          <h2 className="nv-h2 rp-account__name">{title}</h2>
-          <p className="rp-account__handle">{sub}</p>
+    <Fold title={title} sum={<StateWord tone={warn ? 'warn' : 'quiet'}>{sum}</StateWord>}>
+      <div className="bf-card">
+        <div className="bf-card__head">
+          <p className="tm-hint">{sub}</p>
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            aria-label={`${action} : ${title}`}
+            onClick={onChange}
+          >
+            {action}
+          </button>
         </div>
-        <button
-          type="button"
-          className="nv-btn nv-btn--soft nv-btn--sm"
-          aria-label={`${action} : ${title}`}
-          onClick={onChange}
-        >
-          {action}
-        </button>
+        {children}
       </div>
-      <div className="bf-card__body">{children}</div>
-    </div>
+    </Fold>
   );
 }
 

@@ -6,7 +6,7 @@ import { payoutDelayText, payRefusalText } from '@/payroll/model';
 import '@/payroll/pay.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
-import { Failure } from '@/shell/states';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 /** A whole number of business days the owner may announce, or null for a typo. */
 function parseDelay(text: string): number | null {
@@ -30,56 +30,33 @@ export function PayoutDelay(): JSX.Element {
   const data = settings.data;
 
   return (
-    <div className="nv-plate rp-account rp-account--setting nv-enter">
-      <div className="rp-account__head">
-        <div className="rp-account__who">
-          <p className="nv-h3 rp-account__name">Délai de versement</p>
-          <p className="rp-account__handle">annoncé à l’équipe dans Commissions</p>
-        </div>
-        {data === undefined ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            Changer
-          </button>
-        )}
-      </div>
-      {data === undefined ? (
-        settings.isError ? (
-          <Failure
-            inline
-            onRetry={() => {
-              void settings.refetch();
-            }}
-          />
-        ) : (
-          <div className="sc-skeleton" aria-hidden="true">
-            <i />
-          </div>
-        )
-      ) : (
-        <div className="rp-account__now">
-          {/* A chip in the chip's column either way, so that the line starts where every card's does (GES-12). */}
-          {data.payoutDelayBusinessDays === null ? (
-            <span className="rp-chip rp-chip--neutral">Pas encore</span>
-          ) : (
-            <span className="rp-chip rp-chip--ok">En vigueur</span>
-          )}
-          <p className="rp-account__rules">
-            {data.payoutDelayBusinessDays === null
-              ? 'Aucun délai annoncé'
-              : payoutDelayText(data.payoutDelayBusinessDays)}
-          </p>
-          <p className="rp-account__since">
-            {data.payoutDelayBusinessDays === null
-              ? 'Commissions ne dit pas quand un relevé validé est versé : annonce un délai pour éviter les questions.'
-              : 'Commissions le dit à chaque membre sous ses relevés validés. Le délai ne change aucun montant.'}
-          </p>
-        </div>
+    <SettingLine
+      name="Délai de versement"
+      value={
+        data === undefined
+          ? undefined
+          : data.payoutDelayBusinessDays === null
+            ? 'Aucun délai annoncé'
+            : payoutDelayText(data.payoutDelayBusinessDays)
+      }
+      tone={data?.payoutDelayBusinessDays === null ? 'warn' : 'quiet'}
+      hint="Dit à chaque membre dans Commissions, sous ses relevés validés."
+      failed={settings.isError}
+      onRetry={() => {
+        void settings.refetch();
+      }}
+    >
+      {data === undefined ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label="Délai de versement : changer"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Changer
+        </button>
       )}
       {open && data !== undefined ? (
         <DelayDialog
@@ -89,7 +66,7 @@ export function PayoutDelay(): JSX.Element {
           }}
         />
       ) : null}
-    </div>
+    </SettingLine>
   );
 }
 

@@ -7,6 +7,7 @@ import {
   SALES_FEED_MISMATCH_DAYS_MAX,
   type ConnectionSignal,
   type JobPayload,
+  type NextPayout,
   type PayPeriod,
   type Platform,
   type Result,
@@ -28,6 +29,7 @@ import {
 
 import { fortnightBefore, mismatchDays, type CheckedAccount } from '../domain/auto-check';
 import type { AvatarPorts } from '../domain/avatar';
+import { askedPeriods, chatterPeriodRows, chatterPeriodsDue } from '../domain/chatter-periods';
 import { isLastingOutage, nextUnreachableRun, type UnreachableRun } from '../domain/connection-outage';
 import {
   chatterStatsRows,
@@ -51,6 +53,7 @@ import {
 } from '../domain/errors';
 import { proposeImports } from '../domain/model-import';
 import { sightingChanges } from '../domain/model-sightings';
+import { estimateNextPayout, payoutOpensOn, payoutReadsFrom, payoutRuleOf } from '../domain/next-payout';
 import type { Clock, JobLogger } from '../domain/ports';
 import {
   buildCheckReport,
@@ -58,6 +61,7 @@ import {
   readDashboardExport,
   type CheckSources,
 } from '../domain/reliability-check';
+import { salesFeedTimeZone } from '../domain/sale-days';
 import {
   errorKindOf,
   unknownValueSignals,
@@ -99,8 +103,28 @@ const DELIVERY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** With a working webhook, the minute's reading becomes an hourly catch-up; a delivery wakes it in between. */
 const CATCH_UP_MS = 60 * 60 * 1000;
+/** A sale read this long after it was made, and that no delivery announced: the webhook is not doing its work. */
+const DELIVERY_LATE_MS = 5 * 60 * 1000;
+/**
+ * A refused key is tried again after an hour, then twice as long each time, up to a day: the platform also refuses while
+ * its API is cut (403), and nobody has to paste the same key again for that.
+ */
+const RETRY_REFUSED_MS = 60 * 60 * 1000;
+const RETRY_REFUSED_MAX_MS = DAY_MS;
 /** A mismatch of the automatic check is looked at again a day later: a late line or refund may have come since. */
 const RECHECK_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** Refunds being decided, read again from the platform at most this often: Paie opens often, the answer moves rarely. */
+const ASKED_REFUNDS_TTL_MS = 10 * 60 * 1000;
+/** A failed reading of them is tried again sooner, never at each opening of the screen. */
+const ASKED_REFUNDS_RETRY_MS = 60 * 1000;
+/**
+ * The register is in the order the platform recorded the sales, not of their dates (a 3-D Secure confirmed late): it is
+ * read again from a sale made this long before the first one the next transfer pays, so that none is skipped.
+ */
+const ORDER_MARGIN_MS = 2 * DAY_MS;
+/** Without a reading that went through for a day, the sales behind an estimate are said to be late. */
+const LATE_READING_MS = DAY_MS;
 
 /** An account the automatic check compares, as the pay rules say it (the `scheduling` module's read). */
 interface AutoCheckedAccount extends CheckedAccount {
@@ -201,6 +225,12 @@ export interface SalesFeeds {
     body: SalesFeedCheckBody,
     by: string | null,
   ): Promise<Result<SalesFeedCheckReport, SalesFeedRefusal>>;
+  /**
+   * The agency's next transfer, estimated from the register and the platform's public rule (ADR 0204), for the owner.
+   * Calls the platform at most every ten minutes, for the refunds being decided: the register keeps a sale's status as
+   * first read. Nothing is written.
+   */
+  nextPayout(platform: Platform): Promise<NextPayout>;
   /** The latest report kept, `null` before any check. */
   lastCheck(platform: Platform): Promise<SalesFeedLastCheck>;
   /** The models listed last with no link and not set aside, for the owner's badge (ADR 0069 § 5). */
@@ -261,6 +291,19 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   /** When each platform's model list was last looked at, in the worker that reads; a restart looks at once. */
   const watchedAt = new Map<Platform, number>();
   const teamWatchedAt = new Map<Platform, number>();
+  /** When a refused key is tried again, in the worker that reads. */
+  const refusedRetry = new Map<Platform, { readonly at: number; readonly wait: number }>();
+  /** When a sale came that the webhook had not announced: read each minute again, until a delivery comes. */
+  const webhookSilentAt = new Map<Platform, number>();
+  /** The refunds being decided as last read, ids only (`nextPayout`). */
+  const askedRefunds = new Map<
+    Platform,
+    {
+      readonly from: string | null;
+      readonly at: number;
+      readonly answer: Promise<ReadonlySet<string> | null>;
+    }
+  >();
 
   /**
    * One reading of the model list kept (ADR 0069 § 5): the sightings, a signal for a linked model gone or banned (sent
@@ -427,7 +470,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       return;
     }
     const range = dailyStatsRange(now, feed.timeZone, {
-      fullReadAt: await store.fullReadAt(platform),
+      fullReadAt: (await store.readingState(platform)).fullReadAt,
       keyVerifiedAt: stored.verifiedAt,
     });
     await store.countCall(platform, day);
@@ -467,18 +510,75 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         },
         'chatter statistics not read this time: the feed is left as it is',
       );
-      return;
+      // Asked to slow down, nothing more is asked; any other failure here says nothing of the links read next.
+      if (failure.kind === 'rate_limited') return;
+    } else {
+      const chatterRows = chatterStatsRows(platform, byChatter.value, links);
+      await store.recordChatters(chatterRows, clock.now());
+      logger.info(
+        { platform, from: range.from, to: range.to, rows: chatterRows.length },
+        'chatter statistics read',
+      );
     }
-    const chatterRows = chatterStatsRows(platform, byChatter.value, links);
-    await store.recordChatters(chatterRows, clock.now());
-    logger.info(
-      { platform, from: range.from, to: range.to, rows: chatterRows.length },
-      'chatter statistics read',
-    );
 
     // The tracking links and their days (ADR 0177 § 6): two more calls, counted and kept under the same reserve. They
     // only serve steering: missed, the rest of the reading stays, and the next hour reads the same days again.
     await readTrackingLinks(store, platform, feed, range, day, links, stored, logger, correlationId);
+  }
+
+  /**
+   * « Son travail dans Reveal » (ADR 0092, avenant du 24/12/2026): the four periods of the card, once a day up to
+   * yesterday, and again each hour while the platform has not finished counting. Kept only once all four are read. A
+   * refused key speaks for the whole feed; any other failure leaves the figures kept, dated as they are.
+   */
+  async function readChatterPeriods(
+    store: DailyStatsStore,
+    platform: Platform,
+    logger: JobLogger,
+    correlationId: string,
+  ): Promise<void> {
+    // The key as the reading before left it: refused or paused a moment ago, it is not asked again.
+    const stored = await deps.keys?.find(platform);
+    const { pausedUntil } = await ledger.cursorOf(platform);
+    const now = clock.now();
+    if (stored?.key == null || stored.state !== 'connected' || (pausedUntil !== null && pausedUntil > now))
+      return;
+    const feed = factoryOf(platform).create(stored.key);
+    const day = calendarDayAt(now, feed.timeZone);
+    const { chatterPeriods } = await store.readingState(platform);
+    const to = chatterPeriodsDue(now, day, chatterPeriods, stored.verifiedAt);
+    if (to === null) return;
+    const read = [];
+    for (const asked of askedPeriods(to)) {
+      if (!statsCallAllowed(await store.callsOn(platform, day))) {
+        logger.warn({ platform, day }, 'chatter periods not read: the day’s reserve of calls is reached');
+        return;
+      }
+      await store.countCall(platform, day);
+      const answer = await feed.chatterPeriod({ from: asked.from, to: asked.to });
+      if (!answer.ok) {
+        const { failure } = answer;
+        await store.chatterPeriodsFailed(platform, clock.now());
+        if (failure.kind === 'refused') {
+          await onFailure(platform, stored, failure, logger, correlationId);
+          return;
+        }
+        logger.warn(
+          {
+            platform,
+            reason: 'chatter_periods_unread',
+            kind: failure.kind,
+            ...(failure.kind === 'unexpected_answer' ? { detail: failure.detail } : {}),
+          },
+          'chatter periods not read this time: the feed is left as it is',
+        );
+        return;
+      }
+      read.push({ asked, answer: answer.value });
+    }
+    const rows = chatterPeriodRows(platform, to, read, await store.links(platform));
+    await store.recordChatterPeriods(platform, to, rows, clock.now());
+    logger.info({ platform, to, rows: rows.totals.length, complete: rows.complete }, 'chatter periods read');
   }
 
   /** The feed of the saved key, or `null` when there is none that works. */
@@ -486,6 +586,46 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     const stored = await deps.keys?.find(platform);
     if (stored?.key == null || stored.state !== 'connected') return null;
     return factoryOf(platform).create(stored.key);
+  }
+
+  /** The sales recorded after `from` whose refund is being decided, read now; `null` when the platform did not say. */
+  async function readAskedRefunds(
+    platform: Platform,
+    from: string | null,
+  ): Promise<ReadonlySet<string> | null> {
+    const feed = await liveFeed(platform);
+    if (feed === null) return null;
+    const asked = new Set<string>();
+    let position = from;
+    for (let page = 0; page < MAX_PAGES_PER_RUN; page += 1) {
+      const read = await feed.readSales(position);
+      if (!read.ok) return null;
+      for (const line of read.value.sales) {
+        if (line.event === 'sale' && line.status === 'refund_asked') asked.add(line.platformSaleId);
+      }
+      if (!read.value.hasMore) return asked;
+      position = read.value.endPosition ?? position;
+    }
+    return null;
+  }
+
+  /** The same, kept for a while; two screens opened together share one reading. */
+  async function askedRefundsOf(
+    platform: Platform,
+    from: string | null,
+  ): Promise<ReadonlySet<string> | null> {
+    const now = clock.now().getTime();
+    const kept = askedRefunds.get(platform);
+    if (kept?.from === from) {
+      const known = await kept.answer;
+      if (now - kept.at < (known === null ? ASKED_REFUNDS_RETRY_MS : ASKED_REFUNDS_TTL_MS)) return known;
+    }
+    const answer = readAskedRefunds(platform, from);
+    askedRefunds.set(platform, { from, at: now, answer });
+    return answer.catch((error: unknown) => {
+      askedRefunds.delete(platform);
+      throw error;
+    });
   }
 
   /** The photo's copy, or why it was not made (CRM-07 a2b). */
@@ -612,6 +752,69 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     }
   }
 
+  /** The webhook at the platform with this key, in place of the one kept, which only the key that made it can remove. */
+  async function registerWebhook(
+    platform: Platform,
+    feed: PlatformSalesFeed,
+    maker: PlatformSalesFeed,
+    by: KeyActor,
+  ): Promise<SalesFeedFailure | null> {
+    const store = webhooksOrThrow();
+    const url = deps.webhookUrl(platform);
+    if (url === null) throw new SalesFeedWebhookUrlUnprocessable();
+    const existing = await store.find(platform);
+    const created = await feed.createWebhook(url);
+    // Webhooks not opened by the support (403), key refused, platform away: nothing changes here.
+    if (!created.ok) return created.failure;
+    if (existing !== null) await maker.deleteWebhook(existing.platformWebhookId);
+    await store.save(platform, created.value, url, clock.now(), by);
+    return null;
+  }
+
+  /**
+   * Another key took the place of the one that made the webhook: revoked, it would take the deliveries with it without
+   * a word. Made again with the new key; refused, it is removed, the screen offers it again and the minute reads.
+   */
+  async function moveWebhook(
+    platform: Platform,
+    feed: PlatformSalesFeed,
+    replaced: string | null,
+    by: KeyActor,
+  ): Promise<void> {
+    const kept = (await deps.webhooks?.find(platform)) ?? null;
+    if (kept === null || replaced === null) return;
+    const maker = factoryOf(platform).create(replaced);
+    const failure =
+      deps.webhookUrl(platform) === null
+        ? 'no_url'
+        : await registerWebhook(platform, feed, maker, by).catch(() => 'unsaved');
+    if (failure === null) return;
+    await maker.deleteWebhook(kept.platformWebhookId);
+    await webhooksOrThrow().remove(platform, by);
+  }
+
+  /** A key refused before, tried again once its wait is over; `true` when the platform takes it again. */
+  async function takenAgain(
+    stored: StoredSalesFeedKey,
+    feed: PlatformSalesFeed,
+    correlationId: string,
+  ): Promise<boolean> {
+    const { platform } = stored;
+    const now = clock.now().getTime();
+    const retry = refusedRetry.get(platform);
+    if (retry === undefined || now < retry.at) {
+      if (retry === undefined)
+        refusedRetry.set(platform, { at: now + RETRY_REFUSED_MS, wait: RETRY_REFUSED_MS });
+      return false;
+    }
+    const wait = Math.min(retry.wait * 2, RETRY_REFUSED_MAX_MS);
+    refusedRetry.set(platform, { at: now + wait, wait });
+    if (!(await feed.verify()).ok) return false;
+    if ((await keysOrThrow().markState(stored, 'connected', null)) === null) return false;
+    await tell(platform, { state: 'back' }, correlationId);
+    return true;
+  }
+
   async function onFailure(
     platform: Platform,
     stored: StoredSalesFeedKey,
@@ -622,8 +825,9 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     const keys = keysOrThrow();
     const kind = errorKindOf(failure);
     if (failure.kind === 'refused') {
-      const before = await keys.markState(platform, 'needs_reconnect', kind);
-      if (before?.state !== 'needs_reconnect') {
+      const before = await keys.markState(stored, 'needs_reconnect', kind);
+      if (before === null) return;
+      if (before.state !== 'needs_reconnect') {
         await ledger.signal(platform, { kind: 'needs_reconnect', errorKind: kind }, false, correlationId);
       }
       await tell(platform, { state: 'down', reason: 'refused' }, correlationId);
@@ -640,9 +844,10 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     if (failure.kind === 'rate_limited') {
       await ledger.pause(platform, new Date(clock.now().getTime() + failure.retryAfterMs));
     }
-    const before = await keys.markState(platform, stored.state, kind);
+    const before = await keys.markState(stored, stored.state, kind);
+    if (before === null) return;
     if (failure.kind === 'unexpected_answer') {
-      if (before?.lastErrorKind !== 'unexpected_answer') {
+      if (before.lastErrorKind !== 'unexpected_answer') {
         await ledger.signal(platform, { kind: 'unexpected_answer' }, false, correlationId);
       }
       // Paths only, never values (adapter): nothing of a fan reaches the log.
@@ -660,11 +865,13 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   ): Promise<void> {
     const { platform } = stored;
     const factory = registry[platform];
-    if (factory === undefined || stored.key === null || stored.state !== 'connected') return;
+    if (factory === undefined || stored.key === null) return;
     const cursor = await ledger.cursorOf(platform);
     const now = clock.now();
     if (cursor.pausedUntil !== null && cursor.pausedUntil > now) return;
     const feed = factory.create(stored.key);
+    if (stored.state === 'connected') refusedRetry.delete(platform);
+    else if (!(await takenAgain(stored, feed, correlationId))) return;
     if (now.getTime() - (watchedAt.get(platform) ?? 0) >= WATCH_MODELS_MS) {
       watchedAt.set(platform, now.getTime());
       const listed = await feed.listModels();
@@ -681,10 +888,13 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     if (!woken && cursor.readAt !== null && now.getTime() - cursor.readAt.getTime() < CATCH_UP_MS) {
       const webhook = await deps.webhooks?.find(platform);
       // A webhook whose secret still opens: its deliveries wake the reading, the minute has nothing to add.
-      if (webhook?.secret != null) return;
+      const silentAt = webhookSilentAt.get(platform);
+      const isSilent = silentAt !== undefined && (webhook?.lastDeliveryAt?.getTime() ?? 0) <= silentAt;
+      if (webhook?.secret != null && !isSilent) return;
     }
     let position = cursor.position;
     const totals = { pages: 0, recorded: 0, quarantined: 0, duplicates: 0 };
+    let isLate = false;
     for (let page = 0; page < MAX_PAGES_PER_RUN; page += 1) {
       const read = await feed.readSales(position);
       if (!read.ok) {
@@ -697,6 +907,9 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         break;
       }
       totals.pages += 1;
+      isLate ||=
+        result.recorded + result.quarantined > 0 &&
+        read.value.sales.some((sale) => now.getTime() - Date.parse(sale.occurredAt) > DELIVERY_LATE_MS);
       totals.recorded += result.recorded;
       totals.quarantined += result.quarantined;
       totals.duplicates += result.duplicates;
@@ -713,8 +926,13 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       if (!read.value.hasMore) break;
     }
     unreachable.delete(platform);
+    // The first reading ever, or after a stop, finds old sales too: read each minute until a delivery comes, no more.
+    if (!woken && isLate && (await deps.webhooks?.find(platform)) != null) {
+      webhookSilentAt.set(platform, now.getTime());
+      logger.warn({ platform }, 'sales came that the webhook had not announced: read each minute again');
+    }
     if (stored.lastErrorKind !== null) {
-      await keysOrThrow().markState(platform, 'connected', null);
+      await keysOrThrow().markState(stored, 'connected', null);
       // An answer after a failure: back, if a `down` was published.
       await tell(platform, { state: 'back' }, correlationId);
     }
@@ -870,7 +1088,9 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       const verified = await feed.verify();
       // Refused, rate-limited or unreachable: nothing is kept, a key already saved stays as it was.
       if (!verified.ok) return err(refusal(errorKindOf(verified.failure)));
+      const replaced = (await keys.find(platform))?.key ?? null;
       await keys.save(platform, key, verified.value, clock.now(), by);
+      if (replaced !== key) await moveWebhook(platform, feed, replaced, by);
       unreachable.delete(platform);
       await tell(platform, { state: 'back' }, `sales_feed_key:${platform}`);
       await linkByHandle(platform, feed);
@@ -887,17 +1107,11 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
 
     async connectWebhook(platform, by) {
       factoryOf(platform);
-      const store = webhooksOrThrow();
+      webhooksOrThrow();
       const feed = await liveFeed(platform);
       if (feed === null) throw new SalesFeedNotConnected();
-      const url = deps.webhookUrl(platform);
-      if (url === null) throw new SalesFeedWebhookUrlUnprocessable();
-      const existing = await store.find(platform);
-      const created = await feed.createWebhook(url);
-      // Webhooks not opened by the support (403), key refused, platform away: nothing changes here.
-      if (!created.ok) return err(refusal(errorKindOf(created.failure)));
-      if (existing !== null) await feed.deleteWebhook(existing.platformWebhookId);
-      await store.save(platform, created.value, url, clock.now(), by);
+      const failure = await registerWebhook(platform, feed, feed, by);
+      if (failure !== null) return err(refusal(errorKindOf(failure)));
       return ok(await statusOf(platform));
     },
 
@@ -994,6 +1208,42 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       return { total: byPlatform.reduce((sum, row) => sum + row.count, 0), byPlatform: [...byPlatform] };
     },
 
+    async nextPayout(platform) {
+      factoryOf(platform);
+      const [stored, cursor] = await Promise.all([
+        deps.keys?.find(platform) ?? Promise.resolve(null),
+        ledger.cursorOf(platform),
+      ]);
+      const now = clock.now();
+      const state = stored?.state ?? 'not_connected';
+      const { readAt } = cursor;
+      const reading =
+        state === 'needs_reconnect'
+          ? 'refused'
+          : readAt !== null && now.getTime() - readAt.getTime() > LATE_READING_MS
+            ? 'late'
+            : 'current';
+      const lastReadAt = readAt?.toISOString() ?? null;
+      const rule = payoutRuleOf(platform);
+      const timeZone = salesFeedTimeZone(platform);
+      if (state === 'not_connected' || readAt === null || rule === null || timeZone === null) {
+        return { payout: null, reading, lastReadAt };
+      }
+      const today = calendarDayAt(now, timeZone);
+      // A day wider: each line is then placed on its own day, in the platform's zone.
+      const from = new Date(Date.parse(payoutReadsFrom(today, rule)) - DAY_MS);
+      const lines = await ledger.checkLines(platform, from, new Date(now.getTime() + DAY_MS));
+      const opens = Date.parse(payoutOpensOn({ today, timeZone, lines }, rule)) - DAY_MS - ORDER_MARGIN_MS;
+      const before = lines.filter((line) => line.event === 'sale' && line.occurredAt.getTime() < opens);
+      const [latest] = before.toSorted((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
+      const asked = await askedRefundsOf(platform, latest?.position ?? null);
+      return {
+        payout: estimateNextPayout({ today, timeZone, lines, askedRefunds: asked }, rule),
+        reading,
+        lastReadAt,
+      };
+    },
+
     async lastCheck(platform) {
       factoryOf(platform);
       return { last: await ledger.lastCheck(platform) };
@@ -1027,6 +1277,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       if (deps.keys === null || store === undefined) return;
       for (const stored of await deps.keys.list()) {
         await readStatsOne(store, stored, logger, correlationId);
+        await readChatterPeriods(store, stored.platform, logger, correlationId);
       }
     },
 

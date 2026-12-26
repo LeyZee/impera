@@ -159,6 +159,9 @@ describe('Ta semaine, her one list', () => {
     serve();
     show(true);
     expect(await screen.findByRole('heading', { name: 'Ta progression' })).toBeDefined();
+    // The ring says it; no sentence says it again.
+    expect(screen.getByRole('img', { name: /sur \d+ cette semaine$/u })).toBeDefined();
+    expect(screen.queryByText(/Tu as déjà fait/u)).toBeNull();
     expect(await screen.findByRole('heading', { name: 'Prochain tournage' })).toBeDefined();
   });
 });

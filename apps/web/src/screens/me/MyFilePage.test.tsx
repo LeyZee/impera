@@ -112,6 +112,44 @@ function confirmInPrompt(within_: HTMLElement): void {
 const REAUTH = { status: 403, code: 'reauthentication_forbidden' } as const;
 
 describe('Moi › Dossier', () => {
+  it('counts where to pay him first when it is missing, and leads to it', async () => {
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      input.endsWith('/payout-destination')
+        ? Promise.resolve(
+            new Response(JSON.stringify({ memberId: THEO.id, method: null, changedAt: null, details: null })),
+          )
+        : answer(input, init),
+    );
+    renderPage();
+    const needs = await screen.findByRole('list', { name: 'Ce qui manque' });
+    await waitFor(() => {
+      expect(within(needs).getAllByRole('listitem')[0]?.textContent).toContain('Où te verser');
+    });
+    expect(document.getElementById('dossier-payout')).not.toBeNull();
+  });
+
+  it('leads only to what is his to do, and lights one button: where he is paid comes first', async () => {
+    server.file = fileOf({ profile: null, regimes: [] });
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      input.endsWith('/payout-destination')
+        ? Promise.resolve(
+            new Response(JSON.stringify({ memberId: THEO.id, method: null, changedAt: null, details: null })),
+          )
+        : answer(input, init),
+    );
+    renderPage();
+    const needs = await screen.findByRole('list', { name: 'Ce qui manque' });
+    await within(needs).findByRole('button', { name: /Où te verser/u });
+    expect(within(needs).getByRole('button', { name: /Identité/u })).toBeDefined();
+    expect(within(needs).getByText('Régime de facturation')).toBeDefined();
+    expect(within(needs).queryByRole('button', { name: /par le propriétaire/u })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remplir mon dossier' }).className).not.toContain(
+      'nv-btn--neon',
+    );
+  });
+
   it('asks an empty file to be filled, with the fields of his country, and sends it', async () => {
     server.file = fileOf({ profile: null, regimes: [] });
     renderPage();
@@ -164,7 +202,7 @@ describe('Moi › Dossier', () => {
     server.file = fileOf({ profile: profileOf({ verifiedAt: null }) });
     renderPage();
     const identity = await waitFor(() => panelOf('Identité'));
-    expect(within(identity).getByText('En attente de vérification').getAttribute('data-tone')).toBe('wait');
+    expect(within(identity).getByText('En attente de vérification').getAttribute('data-tone')).toBe('quiet');
     expect(within(identity).getByText('Théo Exemple')).toBeTruthy();
     expect(within(identity).getByText('Rue 12, quartier Exemple, Cotonou')).toBeTruthy();
     expect(within(identity).getByText('THEO')).toBeTruthy();
@@ -186,7 +224,7 @@ describe('Moi › Dossier', () => {
     const texts = await waitFor(() => panelOf('Contrat et mandat'));
     const contract = await waitFor(() => itemOf(texts, 'Contrat de prestation'));
     expect(contract.textContent).toContain('Version 1, acceptée le 30 octobre 2026');
-    expect(within(contract).getByText('Accepté').getAttribute('data-tone')).toBe('ok');
+    expect(within(contract).getByText('Accepté').getAttribute('data-tone')).toBe('quiet');
     const mandate = itemOf(texts, 'Mandat de facturation');
     expect(mandate.textContent.replace(NBSP, ' ')).toContain(
       'Version 2, nouvelle : tu avais accepté la version 1 le 30 octobre 2026.',
@@ -286,7 +324,7 @@ describe('Moi › Dossier', () => {
     expect(
       within(certificate).getByText(/^Ton attestation se termine le 31 décembre/u).textContent,
     ).toContain('Sans celle de 2027');
-    expect(within(certificate).getByText('Acceptée').getAttribute('data-tone')).toBe('ok');
+    expect(within(certificate).getByText('Acceptée').getAttribute('data-tone')).toBe('quiet');
     expect(within(certificate).getByRole('button', { name: 'Déposer une nouvelle' })).toBeTruthy();
     // The refused one stays kept under it, its reason said, its file erased.
     const older = within(certificate).getByText('Une pièce précédente').closest('details');

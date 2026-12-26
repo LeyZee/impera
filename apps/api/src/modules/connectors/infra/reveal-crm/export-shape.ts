@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { SalesFeedFetch } from './adapter';
+import type { SalesFeedFetch } from './client';
 
 /**
  * A look at the shape of Reveal's conversation export (ADR 0050, avenant du 24/12/2026) before any code reads it: its
@@ -93,6 +93,7 @@ export async function lookAtRevealExport(options: {
     const search = new URLSearchParams({ modelId: options.modelId, ...query });
     const response = await options.fetch(`${options.baseUrl ?? BASE_URL}${path}?${search.toString()}`, {
       headers: { 'x-api-key': options.key, accept: 'application/json' },
+      redirect: 'error',
       signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });
     const body = response.status === 200 ? jsonOf(await response.text()) : null;

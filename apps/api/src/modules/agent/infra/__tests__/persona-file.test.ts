@@ -26,6 +26,15 @@ describe('the demo read by the playground, the evals and the simulated fans', ()
   });
 });
 
+describe('her portrait (Charles 24/12/2026)', () => {
+  it('opens the sheet the models read, once, never in the middle of it', () => {
+    const { personaSheet } = demo('v0.8.0');
+    expect(personaSheet.startsWith('"Son portrait : ')).toBe(true);
+    expect(personaSheet.split('Son portrait').length).toBe(2);
+    expect(personaSheet).not.toContain('Description de la conversation');
+  });
+});
+
 describe('her switch spaced out (Charles 04/12)', () => {
   const demoText = readFileSync(
     fileURLToPath(new URL('../../../../../../../personas/demo/v0.8.0.yaml', import.meta.url)),

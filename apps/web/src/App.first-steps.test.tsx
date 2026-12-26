@@ -108,14 +108,14 @@ describe('App at an account’s first steps (recette 27/11, A8)', () => {
     serve({ codesKept: true, welcomed: true });
     render(<App />);
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+      expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeTruthy();
     });
     expect(screen.queryByText('Bienvenue, Théo')).toBeNull();
     cleanup();
     serve(undefined);
     render(<App />);
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+      expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeTruthy();
     });
     expect(screen.queryByText('Bienvenue, Théo')).toBeNull();
   });
@@ -146,7 +146,7 @@ describe('App at an account’s first steps (recette 27/11, A8)', () => {
     render(<App />);
     await vi.waitFor(() => {
       expect(calls).toEqual(['/v1/me/first-steps/backup-codes']);
-      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+      expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeTruthy();
     });
     expect(screen.queryByLabelText('Codes de secours')).toBeNull();
     expect(codesUnconfirmed()).toBe(true);

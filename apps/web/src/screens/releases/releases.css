@@ -1,0 +1,690 @@
+/*
+ * A release (ADR 0205): its card with three parts side by side, the guided page that schedules them, and her three
+ * contents in Contenu. Amber is what waits, green what someone saw online, red what must be deleted now.
+ */
+
+.rl-card {
+  display: grid;
+  gap: var(--nv-space-6);
+}
+/* Alone on its page, a card keeps its own height: the page's row would stretch it down the screen. */
+.nv-page > .rl-page,
+.nv-page > .rl-guided {
+  align-self: start;
+}
+.rl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.rl-head__words {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.rl-head__words h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  margin: 0;
+}
+.rl-head__words p {
+  margin: var(--nv-space-1) 0 0;
+  color: var(--nv-ink-muted);
+}
+.rl-head__words p[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.rl-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+.rl-note,
+.rl-dialog__text {
+  margin: 0;
+}
+.rl-note {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+
+/* ── The three parts ── */
+.rl-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--nv-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rl-part {
+  display: grid;
+  grid-template-rows: auto 190px 1fr auto auto;
+  gap: var(--nv-space-3);
+  align-content: start;
+  min-width: 0;
+}
+.rl-part p {
+  margin: 0;
+}
+.rl-part__head {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding-bottom: var(--nv-space-3);
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.rl-part__name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rl-part__head time {
+  font-size: var(--nv-text-headline);
+  font-weight: 600;
+}
+/* Taken out of the line's height: the three pictures start on the same line. */
+.rl-trial {
+  margin-block: calc(var(--nv-space-1) * -1);
+  padding: 0 var(--nv-space-2);
+  border: 1px solid var(--nv-plate-edge);
+  border-radius: var(--nv-radius-control);
+  font-size: var(--nv-text-caption);
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.rl-part__text {
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+.rl-part__words {
+  display: grid;
+  gap: var(--nv-space-3);
+  align-content: start;
+}
+.rl-part__hers strong {
+  display: block;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 500;
+  color: var(--nv-warning);
+}
+/* The Mass DM reads as the message he gets. */
+.rl-part__text[data-bubble] {
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-md) var(--nv-radius-md) var(--nv-radius-md) var(--nv-radius-xs);
+  background: var(--nv-fill-soft);
+}
+.rl-part__who {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.rl-part__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  min-height: 36px;
+}
+.rl-part__acts {
+  display: flex;
+  gap: var(--nv-space-2);
+}
+/* `.nv-btn` sets its own margin and comes after this sheet. */
+.rl-part__foot > .rl-part__edit {
+  margin-inline-start: auto;
+}
+.rl-status {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.rl-status[data-tone='good'] {
+  color: var(--nv-success);
+}
+.rl-status[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.rl-status[data-tone='bad'] {
+  color: var(--nv-danger);
+}
+.rl-part[data-out] .rl-part__name,
+.rl-part[data-out] time {
+  text-decoration: line-through;
+}
+.rl-part[data-out] .rl-pic,
+.rl-part[data-out] .rl-part__text,
+.rl-part[data-out] .rl-part__who {
+  opacity: 0.4;
+}
+/* Only a phone folds a part that asks nothing. */
+.rl-part__fold {
+  display: none;
+}
+
+/* ── What goes out: one picture, or the first ones of the session ── */
+.rl-pic {
+  display: grid;
+  gap: var(--nv-space-1);
+  height: 190px;
+  overflow: hidden;
+  border-radius: var(--nv-radius-control);
+}
+.rl-pic__one {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink-faint);
+}
+.rl-pic__one img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rl-pic__one em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--nv-media-scrim);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--nv-media-ink);
+}
+.rl-pic[data-count='1'] {
+  justify-self: start;
+  aspect-ratio: 3 / 4;
+}
+.rl-pic[data-kind='story'][data-count='1'] {
+  aspect-ratio: 9 / 16;
+}
+.rl-pic[data-count='2'] {
+  grid-template-columns: 1fr 1fr;
+}
+.rl-pic[data-count='3'],
+.rl-pic[data-count='4'] {
+  grid-template: 1fr 1fr / 2fr 1fr 1fr;
+}
+.rl-pic[data-count='3'] > :first-child,
+.rl-pic[data-count='4'] > :first-child {
+  grid-row: 1 / 3;
+}
+.rl-pic[data-count='3'] > :not(:first-child),
+.rl-pic[data-count='4'] > :last-child {
+  grid-column: 2 / 4;
+}
+
+/* ── Her days ── */
+.rl-page {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.rl-days {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.rl-days > h2 {
+  margin: 0;
+}
+.rl-day {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.rl-day[data-listed] {
+  position: relative;
+  padding: var(--nv-space-3) 0;
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.rl-day[data-listed]:last-child {
+  border: 0;
+}
+.rl-day__words {
+  flex: 1;
+  min-width: 0;
+}
+.rl-day__words strong {
+  font-weight: 600;
+}
+.rl-day__words strong[data-tone='warn'],
+.rl-verdict[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.rl-day__words p {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.rl-day__change .nv-icon {
+  display: none;
+}
+.rl-days__more {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--nv-target-min);
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.rl-days__more:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.rl-days__more[aria-expanded='true'] .nv-icon {
+  rotate: 180deg;
+}
+@media (hover: hover) {
+  .rl-days__more:hover {
+    background: var(--nv-select);
+    color: var(--nv-ink);
+  }
+}
+.rl-hours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--nv-space-3);
+  margin-top: var(--nv-space-2);
+}
+.rl-hours__one {
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.rl-hours__one > span {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rl-hours__one input {
+  width: 100%;
+  text-align: center;
+}
+.rl-verdict {
+  margin: 0 0 var(--nv-space-1);
+}
+
+/* ── Retoucher ── */
+.rl-edit {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.rl-edit__hers {
+  margin: 0;
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+}
+.rl-edit .rl-edit__take {
+  justify-self: start;
+  margin-top: var(--nv-space-1);
+}
+.rl-edit__when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--nv-space-3);
+}
+
+/* ── Programmer dans Reveal ── */
+.rl-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--nv-space-3);
+  margin: 0 0 var(--nv-space-4);
+  padding: 0;
+  list-style: none;
+}
+.rl-rail__step {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: var(--nv-target-min);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border: 1px solid var(--nv-plate-edge);
+  border-radius: var(--nv-radius-card);
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
+.rl-rail__step:disabled {
+  cursor: default;
+}
+.rl-rail__step:hover:not(:disabled),
+.rl-rail__step[aria-current='step'] {
+  background: var(--nv-select);
+  color: var(--nv-ink);
+}
+.rl-rail__step:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.rl-rail__name {
+  flex: 1;
+  font-weight: 500;
+}
+.rl-rail__hour {
+  font-size: var(--nv-text-footnote);
+}
+.rl-step {
+  display: grid;
+  grid-template: auto 1fr / 240px minmax(0, 1fr);
+  column-gap: var(--nv-space-8);
+}
+.rl-step__head,
+.rl-step__body {
+  grid-column: 2;
+}
+.rl-step__media {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  gap: var(--nv-space-3);
+  align-content: start;
+}
+.rl-step__media .rl-pic {
+  width: 100%;
+  height: 320px;
+  aspect-ratio: auto;
+}
+.rl-step__head > * {
+  margin: 0;
+}
+.rl-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+  margin: var(--nv-space-4) 0 var(--nv-space-2);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-fill-soft);
+}
+.rl-copy p {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rl-set > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-3) 0;
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.rl-set > div:last-child {
+  border: 0;
+}
+.rl-set dt {
+  color: var(--nv-ink-muted);
+}
+.rl-set dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: end;
+}
+.rl-step__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-4);
+}
+.rl-step__acts > :first-child {
+  margin-inline-end: auto;
+}
+.rl-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+
+/* ── Hers ── */
+.rl-hers__body p {
+  margin: 0;
+}
+.rl-hers__list {
+  margin: var(--nv-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rl-hers__list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-4) 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.rl-hers__list > li:last-child {
+  padding-bottom: 0;
+}
+.rl-hers .rl-pic {
+  flex: none;
+  width: 64px;
+  height: 84px;
+  aspect-ratio: auto;
+}
+.rl-hers [data-out] .rl-pic {
+  opacity: 0.4;
+}
+.rl-hers [data-out] h3 {
+  text-decoration: line-through;
+}
+.rl-hers__body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rl-hers__body p {
+  color: var(--nv-ink-muted);
+}
+.rl-hers__body p[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.rl-hers__acts {
+  flex: none;
+  display: flex;
+  gap: var(--nv-space-1);
+}
+
+@media (max-width: 720px) {
+  .rl-day {
+    flex-wrap: wrap;
+  }
+  .rl-day__words {
+    flex-basis: 60%;
+  }
+  .rl-day > .nv-btn {
+    width: 100%;
+  }
+  /* In a list the whole row opens her days, and « Demander une séance » stays under its words, above it. */
+  .rl-day[data-listed] {
+    padding-inline-end: var(--nv-space-8);
+    align-items: flex-start;
+  }
+  .rl-day[data-listed] .rl-day__words {
+    flex-basis: calc(100% - 36px - var(--nv-space-4));
+  }
+  .rl-day[data-listed] .rl-day__change {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    justify-content: flex-end;
+  }
+  .rl-day[data-listed] .rl-day__change span {
+    display: none;
+  }
+  .rl-day[data-listed] .rl-day__change .nv-icon {
+    display: block;
+  }
+  .rl-day[data-listed] .rl-day__ask {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    margin-inline-start: calc(36px + var(--nv-space-4));
+  }
+  .rl-head__words {
+    flex-basis: 200px;
+  }
+  .rl-acts {
+    width: 100%;
+  }
+  .rl-acts > * {
+    flex: 1;
+  }
+  /* The way to Reveal first and on its own line, the answers under it. */
+  .rl-acts .rl-reveal {
+    order: -1;
+    flex: 0 0 100%;
+  }
+  .rl-dialog__foot {
+    display: grid;
+    justify-content: stretch;
+  }
+  .rl-parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rl-part {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .rl-part__head,
+  .rl-part__foot {
+    grid-column: 1 / -1;
+  }
+  .rl-part .rl-pic {
+    grid-row: 2 / 4;
+    height: 148px;
+  }
+  .rl-part .rl-pic:not([data-count='1']) {
+    width: 112px;
+  }
+  .rl-part__who {
+    align-self: end;
+  }
+  .rl-part__acts,
+  .rl-part__acts > * {
+    flex: 1;
+  }
+  .rl-part__fold {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: var(--nv-target-min);
+    height: var(--nv-target-min);
+    margin: calc(var(--nv-space-3) * -1) calc(var(--nv-space-3) * -1) calc(var(--nv-space-3) * -1) 0;
+    border: 0;
+    background: none;
+    color: var(--nv-ink-faint);
+  }
+  .rl-part__fold[aria-expanded='true'] svg {
+    rotate: 180deg;
+  }
+  .rl-part[data-shut] {
+    gap: 0;
+  }
+  .rl-part[data-shut] .rl-part__head {
+    padding: 0;
+    border: 0;
+  }
+  .rl-part[data-shut] .rl-pic,
+  .rl-part[data-shut] .rl-part__text,
+  .rl-part[data-shut] .rl-part__who,
+  .rl-part[data-shut] .rl-part__edit {
+    display: none;
+  }
+  .rl-part[data-shut] .rl-part__foot {
+    min-height: 0;
+  }
+  .rl-rail {
+    gap: var(--nv-space-2);
+  }
+  .rl-rail__step {
+    flex-direction: column;
+    gap: var(--nv-space-1);
+    padding: var(--nv-space-3) var(--nv-space-1);
+    text-align: center;
+  }
+  .rl-step {
+    grid-template: none / minmax(0, 1fr);
+    gap: var(--nv-space-4);
+  }
+  .rl-step > * {
+    grid-area: auto;
+  }
+  .rl-step__media {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .rl-step__media .rl-pic {
+    width: 84px;
+    height: 120px;
+  }
+  .rl-step__media .rl-pic:not([data-count='1']) {
+    width: 120px;
+  }
+  /* « Télécharger les 9 fichiers » is wider than what the picture leaves: it goes on two lines. */
+  .rl-step__media .nv-btn {
+    height: auto;
+    min-height: var(--nv-target-min);
+    padding-block: var(--nv-space-2);
+    white-space: normal;
+  }
+  .rl-copy {
+    display: grid;
+    margin-top: 0;
+  }
+  /* In the order of the gestures: open Reveal, say it is done, or leave it for later. */
+  .rl-step__acts > * {
+    flex: 0 0 100%;
+  }
+  .rl-step__acts > :first-child {
+    order: 1;
+  }
+  .rl-end .nv-btn {
+    width: 100%;
+  }
+  .rl-hers__list > li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .rl-hers__body {
+    flex-basis: 60%;
+  }
+  .rl-hers__acts {
+    width: 100%;
+  }
+  .rl-hers__acts > * {
+    flex: 1;
+  }
+}

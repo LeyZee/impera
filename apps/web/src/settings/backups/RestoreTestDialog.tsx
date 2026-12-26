@@ -516,11 +516,6 @@ function Done({ test, onClose }: { test: RestoreTest; onClose: () => void }): JS
   return (
     <div className="bk-dialog__body nv-swap" key="done">
       <p className="bk-done">
-        <span
-          className="bk-dot"
-          data-tone={test.rowCountMismatches === 0 ? 'ok' : 'warn'}
-          aria-hidden="true"
-        />
         {test.rowCountMismatches === 0
           ? `Essai du ${day} : restauré en ${durationOf(test.durationSeconds)}, toutes les lignes retrouvées.`
           : `Essai du ${day} : ${String(test.rowCountMismatches)} ${test.rowCountMismatches > 1 ? 'tables différaient' : 'table différait'}.`}

@@ -9,7 +9,7 @@ import {
   type ContractorFileDocument,
   type ContractText,
 } from '@impera/contracts';
-import { useId, useState, type JSX, type ReactNode, type SyntheticEvent } from 'react';
+import { useId, useState, type JSX, type SyntheticEvent } from 'react';
 
 import { BeninGuide } from './BeninGuide';
 
@@ -45,6 +45,7 @@ import { DayField, NO_SUCH_DAY } from '@/scheduling/DayField';
 import { weightText } from '@/settings/billing/model';
 import { BILLING_LEAD } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
+import { StateWord } from '@/shell/StateWord';
 import { Panel } from '@/shell/layout';
 
 /**
@@ -100,16 +101,6 @@ export function Refusal({ refusal }: { refusal: InvoiceRefusal | null }): JSX.El
   );
 }
 
-type Tone = 'ok' | 'wait' | 'warn';
-
-function StateWord({ tone, children }: { tone: Tone; children: ReactNode }): JSX.Element {
-  return (
-    <span className="cf-state" data-tone={tone}>
-      {children}
-    </span>
-  );
-}
-
 /** The identity his invoices print: who, where, his registration, as the file holds it, with the owner's check. */
 export function IdentityFacts({
   file,
@@ -124,13 +115,13 @@ export function IdentityFacts({
   if (profile === null) return null;
   return (
     <div className="rp-sec">
-      <div className="cf-state">
+      <div className="cf-states">
         {profile.verifiedAt === null ? (
-          <StateWord tone={reader.checks ? 'warn' : 'wait'}>
+          <StateWord tone={reader.checks ? 'warn' : 'quiet'}>
             {reader.checks ? 'À vérifier' : 'En attente de vérification'}
           </StateWord>
         ) : (
-          <StateWord tone="ok">Vérifié le {dayText(profile.verifiedAt, timeZone)}</StateWord>
+          <StateWord tone="quiet">Vérifié le {dayText(profile.verifiedAt, timeZone)}</StateWord>
         )}
       </div>
       <dl className="tm-facts cf-facts">
@@ -187,9 +178,9 @@ export function TextsPanel({
                 </div>
                 <div className="cf-item__states">
                   {standing.kind === 'none' ? (
-                    <StateWord tone="wait">Pas encore publié</StateWord>
+                    <StateWord tone="quiet">Pas encore publié</StateWord>
                   ) : standing.kind === 'accepted' ? (
-                    <StateWord tone="ok">Accepté</StateWord>
+                    <StateWord tone="quiet">Accepté</StateWord>
                   ) : (
                     <StateWord tone="warn">{reader.self ? 'À accepter' : 'Pas encore accepté'}</StateWord>
                   )}
@@ -302,12 +293,12 @@ function standingWord(standing: DocumentStanding, reader: FileReader): JSX.Eleme
       return <StateWord tone="warn">À envoyer</StateWord>;
     case 'pending':
       return (
-        <StateWord tone={reader.checks ? 'warn' : 'wait'}>
+        <StateWord tone={reader.checks ? 'warn' : 'quiet'}>
           {reader.checks ? 'À examiner' : 'En attente'}
         </StateWord>
       );
     case 'accepted':
-      return <StateWord tone="ok">Acceptée</StateWord>;
+      return <StateWord tone="quiet">Acceptée</StateWord>;
     case 'expired':
       // Amber, never red: a document to renew is a warning (the guide).
       return <StateWord tone="warn">Échue</StateWord>;

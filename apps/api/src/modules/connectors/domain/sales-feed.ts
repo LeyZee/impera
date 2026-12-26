@@ -6,6 +6,7 @@ import type {
   Platform,
   PlatformChatter,
   PlatformChatterDailyStat,
+  PlatformChatterPeriod,
   PlatformDailyStat,
   PlatformModel,
   PlatformSale,
@@ -20,8 +21,10 @@ import type {
   SalesFeedSignal,
 } from '@impera/contracts';
 
+import type { KeyConversationReader, KeyReadContext } from './key-reading';
 import type { ImportableCreator } from './model-import';
 import type { ModelSighting, SightingChanges } from './model-sightings';
+import type { PlatformScriptsWriter } from './platform-scripts-writer';
 import type { CheckLine } from './reliability-check';
 
 /**
@@ -76,6 +79,8 @@ export interface PlatformSalesFeed {
   listChatters(): Promise<SalesFeedResult<readonly PlatformChatter[]>>;
   dailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformDailyStat[]>>;
   chatterDailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformChatterDailyStat[]>>;
+  /** A whole period by member of the platform's team, each fan counted once, 31 days at most; no amount. */
+  chatterPeriod(range: DateRange): Promise<SalesFeedResult<PlatformChatterPeriod>>;
   /** The tracking links of the key's models with their totals (ADR 0177 § 6); amounts in euros, minor units. */
   trackingLinks(): Promise<SalesFeedResult<readonly PlatformTrackingLink[]>>;
   /** The days of those links with activity, in the platform's zone (ADR 0177 § 6). */
@@ -113,6 +118,10 @@ export interface SalesFeedFactory {
   isPlausibleKey(key: string): boolean;
   /** Checks a delivery's signature and time against the webhook's secret before anything of it is read. */
   readDelivery(request: DeliveryRequest): DeliveryRead;
+  /** Our scripts created there with the key (ADR 0161 § 9); absent for a platform whose key creates none. */
+  readonly scripts?: (key: string) => PlatformScriptsWriter;
+  /** Her conversations read there with the key (ADR 0050); absent for a platform whose key reads none. */
+  readonly conversations?: (key: string, modelId: string, context: KeyReadContext) => KeyConversationReader;
 }
 
 /** One factory per platform that has a sales feed (Reveal's CRM API only, today). */
@@ -197,9 +206,12 @@ export interface SalesFeedKeyStore {
     at: Date,
     by: KeyActor,
   ): Promise<void>;
-  /** The state and last error after a read; the previous ones, to signal a change once, or `null` without a key. */
+  /**
+   * The state and last error after a read made with this very key; the previous ones, to signal a change once. `null`
+   * without a key, or once another took its place: a call the old key was refused says nothing of the new one.
+   */
   markState(
-    platform: Platform,
+    read: Pick<StoredSalesFeedKey, 'platform' | 'verifiedAt'>,
     state: StoredSalesFeedKey['state'],
     lastErrorKind: SalesFeedErrorKind | null,
   ): Promise<Pick<StoredSalesFeedKey, 'state' | 'lastErrorKind'> | null>;
@@ -232,6 +244,11 @@ export interface LinkedAccount {
 /** A link as stored: `linkedBy` null when it was posed by the handle at connection. */
 interface ModelLink extends LinkedAccount {
   readonly linkedBy: string | null;
+}
+
+/** A check's line with where it sits in the register: reading after a line gives every later one again (ADR 0204). */
+export interface RegisterLine extends CheckLine {
+  readonly position: string;
 }
 
 interface FeedAccount extends LinkedAccount {
@@ -326,7 +343,7 @@ export interface SalesLedger {
    * For the reliability check (CRM-02): the sales recorded or quarantined between `from` (included) and `to`
    * (excluded), and every refund read since `from`, whatever its sale. No fan data.
    */
-  checkLines(platform: Platform, from: Date, to: Date): Promise<readonly CheckLine[]>;
+  checkLines(platform: Platform, from: Date, to: Date): Promise<readonly RegisterLine[]>;
   /** Keeps a check's report, never rewritten (CRM-02); `clean` by `isCleanMatch`, `by` the user who ran it. */
   recordCheck(report: SalesFeedCheckReport, clean: boolean, by: string | null): Promise<void>;
   /** The platform's latest report, by when it was made; `null` before any check. */

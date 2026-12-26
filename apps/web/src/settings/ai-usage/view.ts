@@ -39,15 +39,19 @@ export const USES: Readonly<
   voice: {
     label: 'Écrire les messages',
     note: 'la voix de la créatrice, chaque réponse aux fans',
-    colour: SERIES[0],
+    colour: 'var(--nv-mean-lyah)',
   },
   brain: {
     label: 'Décider quoi répondre',
     note: 'lire la conversation et choisir le geste',
-    colour: SERIES[1],
+    colour: 'var(--nv-ink)',
   },
-  sense: { label: 'Regarder les médias', note: 'photos, vidéos et vocaux décrits', colour: SERIES[2] },
-  trend_watch: { label: 'Veille des tendances', note: 'les idées de contenu', colour: SERIES[3] },
+  sense: {
+    label: 'Regarder les médias',
+    note: 'photos, vidéos et vocaux décrits',
+    colour: 'var(--nv-ink-muted)',
+  },
+  trend_watch: { label: 'Veille des tendances', note: 'les idées de contenu', colour: 'var(--nv-ink-faint)' },
   instagram_comment: {
     label: 'Commentaires Instagram',
     note: 'ses réponses sous ses publications',
@@ -63,6 +67,11 @@ export const USES: Readonly<
     note: 'les textes écrits sur ton clic dans l’éditeur',
     colour: OTHER,
   },
+  release_texts: {
+    label: 'Textes des sorties',
+    note: 'story, post et Mass DM écrits pour ses séances',
+    colour: OTHER,
+  },
   judge: { label: 'Tests de qualité', note: 'les évaluations de Lyah', colour: OTHER },
   probe: { label: 'Essais réels', note: 'tes essais des services', colour: OTHER },
 };
@@ -74,6 +83,7 @@ const FOLDED_USES: readonly AiUsageUse[] = [
   'instagram_comment',
   'instagram_caption',
   'script_writer',
+  'release_texts',
 ];
 
 /** « 3,42 € », to the cent; under a cent « 0,004 € », so a cheap call never reads as free. */
@@ -157,11 +167,6 @@ const partsOf = (providers: readonly AiUsageProviderSpend[]): number[] =>
 
 const coveredOf = (providers: readonly AiUsageProviderSpend[]): number[] =>
   PROVIDERS.map((p) => providers.find((one) => one.provider === p.key)?.coveredEur ?? 0);
-
-/** « dont 3,20 € couverts par l’abonnement », or nothing when the subscription paid nothing. */
-export function coveredText(eur: number): string | null {
-  return eur > 0 ? `dont ${eurText(eur)} couverts par l’abonnement` : null;
-}
 
 export function dayColumns(usage: AiUsage): Column[] {
   return usage.days.map((day) => ({
@@ -355,16 +360,27 @@ export function runwayText(card: AiCredits): string {
   return `${span} au rythme actuel, jusqu’au ${longDay(card.runsOutOn)}.`;
 }
 
-/** The badge beside the provider's name. */
-export const CREDIT_BADGE: Readonly<Record<AiCreditState, string>> = {
-  ok: 'Tranquille',
-  low: 'Recharger bientôt',
-  critical: 'Recharger maintenant',
-  empty: 'Épuisés',
-  unknown_pace: 'Rythme à venir',
-  included: 'Abonnement',
-  quota_reached: 'Quota épuisé',
+/** How a service stands when no count of days says it. */
+const CREDIT_WORD: Readonly<Record<AiCreditState, string>> = {
+  ok: 'tranquille',
+  low: 'à recharger bientôt',
+  critical: 'à recharger maintenant',
+  empty: 'épuisés',
+  unknown_pace: 'rythme à venir',
+  included: 'abonnement',
+  quota_reached: 'quota épuisé',
 };
+
+/** The same as `runwayText`, in the few words a line leaves: « environ 3 jours ». */
+export function runwayShort(card: AiCredits): string {
+  if (card.mode === 'credits' && card.quotaRefusedAt !== null) return 'appels refusés';
+  if (card.mode === 'subscription' || card.state === 'empty' || card.daysLeft === null)
+    return CREDIT_WORD[card.state];
+  if (card.daysLeft < 1) return 'moins d’un jour';
+  if (card.daysLeft >= 60) return 'plus de deux mois';
+  const days = Math.floor(card.daysLeft);
+  return `environ ${String(days)} jour${days > 1 ? 's' : ''}`;
+}
 
 /** Share of a 30-day bar the runway fills: the card's little gauge (0 to 100). */
 export function runwayShare(card: AiCredits): number {
@@ -383,10 +399,9 @@ const CHARACTERS_PER_VOICE_NOTE = 100;
 
 export type VoiceTone = 'ok' | 'warn' | 'bad';
 
-export const VOICE_BADGE: Readonly<Record<VoiceTone, string>> = {
-  ok: 'Disponible',
-  warn: 'Bientôt épuisé',
-  bad: 'Épuisé',
+export const VOICE_WORD: Readonly<Record<Exclude<VoiceTone, 'ok'>, string>> = {
+  warn: 'bientôt épuisé',
+  bad: 'épuisé',
 };
 
 export const voiceLeft = (voice: AiUsageVoice): number => Math.max(0, voice.limit - voice.used);
@@ -404,6 +419,12 @@ export function voiceTone(voice: AiUsageVoice): VoiceTone {
 
 export const charactersText = (n: number): string => Math.round(n).toLocaleString('fr-FR');
 
+/** « 75 vocaux »: what the characters left are worth. */
+export function voiceNotes(voice: AiUsageVoice): string {
+  const notes = Math.floor(voiceLeft(voice) / CHARACTERS_PER_VOICE_NOTE);
+  return `${notes.toLocaleString('fr-FR')} ${notes > 1 ? 'vocaux' : 'vocal'}`;
+}
+
 /** « environ 75 vocaux, le mois revient le 1er décembre ». */
 export function voiceRunway(voice: AiUsageVoice): string {
   const notes = Math.floor(voiceLeft(voice) / CHARACTERS_PER_VOICE_NOTE);
@@ -413,7 +434,7 @@ export function voiceRunway(voice: AiUsageVoice): string {
       : `, le mois revient le ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(new Date(voice.resetsAt)).replace(/^1 /u, '1er ')}`;
   return notes === 0
     ? `Plus aucun vocal possible ce mois${reset}`
-    : `Environ ${notes.toLocaleString('fr-FR')} ${notes > 1 ? 'vocaux' : 'vocal'} encore${reset}`;
+    : `Environ ${voiceNotes(voice)} encore${reset}`;
 }
 
 export const VOICE_FREE_NOTE =

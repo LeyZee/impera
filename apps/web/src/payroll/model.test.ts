@@ -40,6 +40,7 @@ import {
   entryTargets,
   fcfaText,
   firstOpenPeriod,
+  flowLeft,
   flowOf,
   gaugePercent,
   goalSpanBps,
@@ -289,7 +290,7 @@ describe('a statement’s marks', () => {
     });
     expect(myPayoutHold(documents, 'identity_incomplete').yours).toBe(true);
     expect(myPayoutHold(documents, 'identity_unverified')).toMatchObject({
-      text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Rien à faire de ton côté.',
+      text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture.',
       yours: false,
     });
     expect(myPayoutHold(documents, 'agency_missing').yours).toBe(false);
@@ -482,6 +483,12 @@ describe('the money of a statement', () => {
         plain(`${step.label} | ${step.op} | ${step.amount}`),
       ),
     ).toContain('Hors TVA | TVA 20 % | 100,00 €');
+    // Drawn under the steps, one share a step, down to his part; nothing to draw below zero.
+    const left = flowLeft(withVat);
+    expect(left).toHaveLength(flowOf(withVat, 2_500, 'reveal', true).length);
+    expect(left[0]).toBe(1);
+    expect([...left]).toEqual(left.toSorted((a, b) => b - a));
+    expect(flowLeft({ ...withVat, grossEurMinor: -100 })).toEqual([]);
     expect(flowOf({ ...withVat, vatBps: 0 }, 2_500, 'reveal', true).map((step) => step.label)).not.toContain(
       'Hors TVA',
     );

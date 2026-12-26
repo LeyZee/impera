@@ -45,6 +45,16 @@ export const TRACKING_LINKS: readonly FakeTrackingLink[] = [
     createdAt: '2026-10-28T08:00:00.000Z',
     clicksBefore: 0,
   },
+  // The sandbox's own model (ADR 0075): without a link of hers, « Sources » would stay empty in the demo.
+  {
+    trackingLinkId: 'link_recette_insta',
+    modelId: 'model_recette_lina',
+    name: 'Insta @lina',
+    trackingCode: 'RcLnInst',
+    userName: 'lina-test-recette',
+    createdAt: '2026-10-05T10:00:00.000Z',
+    clicksBefore: 0,
+  },
 ];
 
 /** A stable number in [0, modulo) from a text. */

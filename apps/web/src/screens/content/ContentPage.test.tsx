@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import {
+  CONTENT_DROP_ORDER_UNPROCESSABLE,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
+  CustomOrderIdSchema,
   ScriptStructureIdSchema,
   ScriptStructureVersionIdSchema,
 } from '@impera/contracts';
@@ -59,6 +61,9 @@ function serve(content: object, answers: Record<string, (body: unknown) => Respo
   return calls;
 }
 
+// The page's two sub-tabs are links: read with their router in MyStockPage.test.tsx.
+vi.mock('./ContentNav', () => ({ ContentNav: () => null }));
+
 function show(): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -109,24 +114,10 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(tiles).toHaveLength(8);
     expect(tiles.some((name) => name.includes('Script'))).toBe(false);
     expect(tiles.some((name) => name.includes('Insta'))).toBe(false);
-    // Each of Reveal's tiles carries the Agenda's mark and colour of its kind, never an emoji (choice of 21/11); the
-    // kinds the Agenda has no colour for keep theirs.
-    const marks = [...document.querySelectorAll('.ct-tile .ct-kind')].map((mark) =>
-      mark.getAttribute('data-need'),
-    );
-    expect(marks.slice(0, 4)).toEqual(['feed_shoot', 'feed_video', 'reveal_story', 'mass_dm']);
-    expect(marks.slice(4)).toEqual([null, null, null, null]);
-    // Theirs sits on the same plate as the drawn marks, in neutral (Design, 27/11).
-    const plates = [...document.querySelectorAll('.ct-tile .ct-kind')].map((mark) =>
-      mark.classList.contains('wk-kind'),
-    );
-    expect(plates).toEqual(Array.from({ length: 8 }, () => true));
-    expect(document.querySelector('.ct-tile .ct-kind svg.wk-icon')).not.toBeNull();
-    expect(
-      document.querySelector<HTMLElement>('.ct-tile .ct-kind')?.style.getPropertyValue('--wk-feed_shoot'),
-    ).toBe('var(--wk-sw-rose)');
-    const reveal = [...document.querySelectorAll('.ct-tile')].slice(0, 4).map((tile) => tile.textContent);
-    expect(reveal.join(' ')).not.toMatch(/📸|🎥|✨|💌/u);
+    // Each tile carries the drawn icon of its kind, never an emoji nor a colour of its own (« ok maquette » du 23/12).
+    expect(document.querySelectorAll('.ct-tile .ct-kind svg')).toHaveLength(8);
+    const said = [...document.querySelectorAll('.ct-tile')].map((tile) => tile.textContent).join(' ');
+    expect(said).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
   it('lists her requests, the nearest first, a late one in amber', async () => {
@@ -503,6 +494,67 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(screen.queryByRole('heading', { name: 'À tourner' })).toBeNull();
   });
 
+  it('opens on a fan’s order, bound to it, and says when it no longer waits', async () => {
+    const orderId = CustomOrderIdSchema.parse('0192f3a0-0000-7000-8000-000000000003');
+    const order = {
+      id: orderId,
+      fanName: 'Léo',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'video',
+      minutes: 3,
+      details: { what: 'Un message inventé' },
+      suggestedMinor: null,
+      priceMinor: 5000,
+      depositMinor: 2500,
+      fanSpentMinor: 0,
+      instagram: null,
+      answerBy: null,
+      cam: null,
+      deliverBy: null,
+      lateTold: false,
+      createdAt: '2026-11-04T10:00:00.000Z',
+      updatedAt: '2026-11-04T10:00:00.000Z',
+    };
+    const calls = serve(
+      { requests: [], drops: [] },
+      {
+        'GET /v1/creator-space/custom-orders': () => Response.json({ orders: [order] }),
+        'POST /v1/creator-space/drops': () =>
+          Response.json(
+            {
+              error: {
+                code: CONTENT_DROP_ORDER_UNPROCESSABLE,
+                message: 'Refusée',
+                details: {},
+                requestId: 'req-test',
+              },
+            },
+            { status: 422 },
+          ),
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ContentPage onOpenScript={openScript} orderId={orderId} />
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Pour Léo' });
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_1.HEIC', 'heic')]);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Déposer' }));
+    expect(await within(dialog).findByText(/^Cette commande n’attend plus rien/u)).toBeDefined();
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      category: 'custom_order',
+      customOrderId: orderId,
+      readyVideoId: null,
+    });
+  });
+
   it('keeps the files in the order she sets: numbered, moved up or down, sent in that order', async () => {
     const calls = serve({ requests: [], drops: [] });
     show();
@@ -657,7 +709,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Réessayer' }, { timeout: 4000 }));
     expect(await within(dialog).findByRole('radio', { name: 'Type A' })).toBeDefined();
-    expect(within(dialog).getByRole('button', { name: 'Déposer' })).toBeDefined();
+    expect(within(dialog).getByRole('button', { name: 'Choisir dans ma galerie' })).toBeDefined();
   });
 
   it('asks no type for any other drop', async () => {
