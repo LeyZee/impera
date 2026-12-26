@@ -198,6 +198,8 @@ describe('the rail of each role', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/aujourdhui');
     });
+    // The first screen's file is fetched before anything is drawn.
+    await screen.findByRole('navigation', { name: 'Navigation' });
     expect(tabs()).toEqual(['Aujourd’hui', 'Messages', 'Planning', 'Commissions', 'Moi']);
     expect(screen.getByText('Chatteur')).toBeDefined();
     // No Dashboard in his rail: no agent pill reading it either.

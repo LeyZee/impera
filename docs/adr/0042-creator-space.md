@@ -97,6 +97,7 @@ La lecture fonctionnelle d'Imperium du 02/11 (hors dépôt) a donné la chaîne 
 - À la déconnexion, l'abonnement Web Push de l'appareil est retiré.
 - Une coche faite hors ligne part avec une clé d'idempotence et l'heure de l'appareil ; le serveur décide du jour dans le fuseau de la créatrice et refuse une coche vieille de plus de 48 h.
 - La barre de la créatrice devient : **Aujourd'hui · Agenda · Ventes · Contenu · Moi**. Aujourd'hui porte sa journée, qui chatte pour elle et les dernières ventes ; Ventes porte ses gains, ses ventes et ses fans (une conversation s'ouvre depuis un fan) ; Contenu porte ses dépôts et ses publications (ADR 0044) ; Moi porte son profil, ses notifications et son lien iCal. L'onglet Persona que la créatrice a aujourd'hui passe dans Moi. Sur ordinateur, la créatrice a les mêmes cinq onglets.
+- *Avenant du 26/12/2026 (ouverture plus rapide, demandé par Charles) :* chaque écran se télécharge à sa première ouverture ; la feuille de style reste unique, dans l'ordre fixé par `apps/web/src/styles.ts`. Le service worker copie à l'installation tous les scripts et styles de sa version (aucune donnée de compte) et garde ceux de la version précédente : une page restée ouverte pendant une mise en ligne trouve encore ses écrans, et l'app les ouvre hors ligne. Une connexion redemande ces copies, la déconnexion les ayant vidées.
 - Vérifié sur un iPhone (Safari) et un Android d'entrée de gamme (Chrome), Nuit et Jour, mouvement réduit, avec la barre de finition de `docs/design/README.md`.
 
 ## Ordre
