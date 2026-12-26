@@ -278,20 +278,24 @@ export function proposalOf(
 
 function onDutyWords(hour: number, weekdays: readonly number[], team: Week, lyah: Week | null): string {
   const without = weekdays.filter((weekday) => team[weekday - 1]?.[hour] !== true);
-  if (without.length === 0) {
-    const until = Math.min(
-      ...weekdays.map(
-        (weekday) =>
-          runsOf(team[weekday - 1] ?? []).find((run) => run.from <= hour && hour < run.to)?.to ?? hour,
-      ),
-    );
-    return `Chatteur en poste jusqu’à ${hourWord(until)}`;
-  }
+  const held = weekdays.filter((weekday) => !without.includes(weekday));
+  // The earliest end among them: true of every one.
+  const until = Math.min(
+    ...held.map(
+      (weekday) =>
+        runsOf(team[weekday - 1] ?? []).find((run) => run.from <= hour && hour < run.to)?.to ?? hour,
+    ),
+  );
+  const onShift = `chatteur en poste jusqu’à ${hourWord(until)}`;
+  if (without.length === 0) return capital(onShift);
   const alone = without.filter((weekday) => lyah?.[weekday - 1]?.[hour] !== true);
-  if (alone.length === 0)
-    return without.length === weekdays.length
-      ? 'Lyah répond seule à cette heure-là'
-      : `Lyah répond seule ${theDays(without)}`;
-  const who = lyah === null ? 'Personne de l’équipe en poste' : 'Personne en poste';
-  return alone.length === weekdays.length ? `${who} à cette heure-là` : `${who} ${theDays(alone)}`;
+  const [who, days] =
+    alone.length === 0
+      ? ['Lyah répond seule', without]
+      : [lyah === null ? 'Personne de l’équipe en poste' : 'Personne en poste', alone];
+  if (days.length === weekdays.length) return `${who} à cette heure-là`;
+  // Some days nobody, some days Lyah: only the worst is said, « les autres jours » would mix hers with the team's.
+  if (days.length < without.length) return `${who} ${theDays(days)}`;
+  const others = held.length === 1 ? capital(theDays(held)) : 'Les autres jours';
+  return `${who} ${theDays(days)}. ${others}, ${onShift}`;
 }

@@ -52,6 +52,10 @@
   color: var(--nv-ink-muted);
   text-wrap: pretty;
 }
+/* Right under its title: the card's own gap would part them. */
+.fo .fo-lead {
+  margin-top: calc(var(--nv-space-1) - var(--nv-space-4));
+}
 .fo .fo-note,
 .fo-hours + .fo-note {
   margin: var(--nv-space-3) 0 0;
@@ -207,7 +211,7 @@
   padding: var(--nv-space-3) 0;
   border-top: 1px solid var(--nv-hairline);
 }
-.fo-lines li > .nv-icon {
+.fo-lines li > svg {
   flex: none;
   color: var(--nv-ink-muted);
 }

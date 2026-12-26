@@ -39,6 +39,7 @@ import { DaysDialog } from '@/screens/releases/DaysDialog';
 import { useReleaseDays } from '@/screens/releases/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
+import { NavIcon } from '@/shell/NavIcon';
 import { Answer } from '@/shell/answer/Answer';
 import { useFloatingTip } from '@/shell/figures/tip';
 import type { IconName } from '@/shell/icons';
@@ -244,7 +245,8 @@ function Best({
 
 interface LineOf {
   readonly key: string;
-  readonly icon: IconName;
+  /** The team's own mark is the menu's. */
+  readonly icon: IconName | 'team';
   readonly title: string;
   readonly detail: string;
   /** Its gesture; `null`, nothing this reader may change. */
@@ -287,7 +289,7 @@ function Day({
       ? null
       : {
           key: 'gap',
-          icon: gap.who === 'lyah' ? 'lyah' : 'chatter',
+          icon: gap.who === 'lyah' ? 'lyah' : 'team',
           title: gapTitle(gap),
           detail: `Jusqu’à ${fansWords(gap.online)}`,
           gesture: (className) => (
@@ -387,7 +389,11 @@ function Day({
       <ul className="fo-lines">
         {lines.map((line, at) => (
           <li key={line.key} data-go={line.gesture === null ? undefined : ''}>
-            <Icon name={line.icon} {...(line.icon === 'lyah' ? { className: 'fo-lyah' } : {})} />
+            {line.icon === 'team' ? (
+              <NavIcon name="team" />
+            ) : (
+              <Icon name={line.icon} size={20} {...(line.icon === 'lyah' ? { className: 'fo-lyah' } : {})} />
+            )}
             <div className="nv-num">
               <b>{line.title}</b>
               <small>{line.detail}</small>

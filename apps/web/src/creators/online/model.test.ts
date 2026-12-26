@@ -161,12 +161,25 @@ describe('the Mass DM', () => {
 
   it('says who is missing, day by day', () => {
     const onDuty = (team: Week, lyah: Week | null) =>
-      proposalOf(onlineOf(), [1, 7], 1110, { team, lyah })?.onDuty;
+      plain(proposalOf(onlineOf(), [1, 7], 1110, { team, lyah })?.onDuty);
     const monday = neverWeek.map((_, day) => (day === 0 ? held(16, 23) : held(0, 0)));
-    expect(onDuty(monday, neverWeek)).toBe('Personne en poste le dimanche');
-    expect(onDuty(monday, null)).toBe('Personne de l’équipe en poste le dimanche');
-    expect(onDuty(monday, every(held(0, 24)))).toBe('Lyah répond seule le dimanche');
+    expect(onDuty(monday, neverWeek)).toBe(
+      'Personne en poste le dimanche. Le lundi, chatteur en poste jusqu’à 23 h',
+    );
+    expect(onDuty(monday, null)).toBe(
+      'Personne de l’équipe en poste le dimanche. Le lundi, chatteur en poste jusqu’à 23 h',
+    );
+    expect(onDuty(monday, every(held(0, 24)))).toBe(
+      'Lyah répond seule le dimanche. Le lundi, chatteur en poste jusqu’à 23 h',
+    );
     expect(onDuty(neverWeek, neverWeek)).toBe('Personne en poste à cette heure-là');
+    // Several others: the earliest end is told, true of them all.
+    const twoHeld = neverWeek.map((_, day) =>
+      day === 0 ? held(16, 23) : day === 1 ? held(16, 22) : held(0, 0),
+    );
+    expect(plain(proposalOf(onlineOf(), [1, 2, 7], 1110, { team: twoHeld, lyah: neverWeek })?.onDuty)).toBe(
+      'Personne en poste le dimanche. Les autres jours, chatteur en poste jusqu’à 22 h',
+    );
   });
 
   it('proposes nothing while no hour stands out', () => {
