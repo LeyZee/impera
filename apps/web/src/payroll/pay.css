@@ -886,20 +886,9 @@
   gap: var(--nv-space-4) var(--nv-space-6);
 }
 .py-goal .py-goal__ring {
-  flex: none;
-  width: 112px;
-  height: 112px;
-}
-.py-goal__ring svg {
-  width: 100%;
-  height: 100%;
-}
-/* The team is in ink, never lit: the glow stays a curve's. */
-.py-goal__ring .nv-ring__value {
-  filter: none;
-}
-.py-goal .py-goal__ring .nv-ring__label {
+  width: 144px;
   font-size: var(--nv-text-title-2);
+  font-weight: 600;
 }
 .py-goal__say {
   flex: 1 1 180px;

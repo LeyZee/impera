@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 
 import {
   CreatorIdSchema,
+  CreatorMorningReadSchema,
+  CreatorMorningSettingsReadSchema,
   MorningBriefReadSchema,
   MorningBriefSettingsSchema,
   newId,
@@ -36,9 +38,11 @@ describe('/v1/morning-brief', () => {
   let now = NOW;
   let ownerId = '';
   let otherId = '';
+  let linaId = '';
+  let mayaId = '';
   const lina = newId(CreatorIdSchema);
   const maya = newId(CreatorIdSchema);
-  const cookies = { owner: '', other: '', manager: '', creator: '' };
+  const cookies = { owner: '', other: '', manager: '', creator: '', maya: '' };
 
   const call = (method: 'GET' | 'PUT', url: string, who: keyof typeof cookies, body?: object) =>
     server.inject({
@@ -165,7 +169,14 @@ describe('/v1/morning-brief', () => {
     cookies.manager = (
       await account('manager@example.test', { role: 'operator', creatorIds: [lina, maya] })
     ).cookie;
-    cookies.creator = (await account('lina@example.test', { role: 'creator', creatorIds: [lina] })).cookie;
+    ({ userId: linaId, cookie: cookies.creator } = await account('lina@example.test', {
+      role: 'creator',
+      creatorIds: [lina],
+    }));
+    ({ userId: mayaId, cookie: cookies.maya } = await account('maya@example.test', {
+      role: 'creator',
+      creatorIds: [maya],
+    }));
   });
 
   beforeEach(async () => {
@@ -286,5 +297,101 @@ describe('/v1/morning-brief', () => {
       { ...ON, silentFromDays: 8 },
     ])
       expect((await call('PUT', `${BRIEF}/settings`, 'owner', wrong)).statusCode).toBe(400);
+  });
+
+  describe('« Ton matin », hers', () => {
+    const MORNING = '/v1/creator-space/morning';
+    const morning = async (who: 'creator' | 'maya' = 'creator') => {
+      const response = await call('GET', MORNING, who);
+      expect(response.statusCode, response.body).toBe(200);
+      return CreatorMorningReadSchema.parse(response.json()).morning;
+    };
+    const kept = () =>
+      test.admin.db
+        .select()
+        .from(schema.notificationDeliveries)
+        .where(eq(schema.notificationDeliveries.reason, 'creator_morning'));
+
+    it('gives her own yesterday at 9, without her asking, and nothing of anyone else', async () => {
+      const read = await morning();
+      expect(read).toMatchObject({
+        day: '2026-12-20',
+        complete: true,
+        currency: 'EUR',
+        creatorMinor: 7_000,
+        sold: [{ saleType: 'ppv', count: 2 }],
+        usualMinor: 3_000,
+        sinceMidnightMinor: 700,
+      });
+      // Neither the seller, nor the fan, nor the agency's part.
+      expect(JSON.stringify(read)).not.toMatch(/agent_test|fan_test|agency|chatter/u);
+      expect((await morning('maya'))?.creatorMinor).toBe(0);
+      now = new Date('2026-12-21T07:30:00Z');
+      expect(await morning()).toBeNull();
+    });
+
+    it('leaves once seen, on her account alone, and refuses a day not over', async () => {
+      const seen = (day: string) => call('PUT', `${MORNING}/seen`, 'creator', { day });
+      expect((await seen('2026-12-21')).statusCode).toBe(422);
+      expect((await seen('2026-12-20')).statusCode).toBe(204);
+      expect(await morning()).toBeNull();
+      expect(await morning('maya')).not.toBeNull();
+      // Seeing a card changes nothing of her settings.
+      const settings = await call('GET', `${MORNING}/settings`, 'creator');
+      expect(CreatorMorningSettingsReadSchema.parse(settings.json())).toEqual({
+        enabled: true,
+        hour: 9,
+        nextAt: '2026-12-22T08:00:00.000Z',
+      });
+      now = new Date('2026-12-22T08:30:00Z');
+      expect((await morning())?.day).toBe('2026-12-21');
+    });
+
+    it('rings each creator once at her hour, her part only, and nobody who has nothing to hear', async () => {
+      const { jobs } = app.modules.morningBrief;
+      expect(await jobs.announceCreators(new Date('2026-12-21T07:02:00Z'))).toMatchObject({ asked: 0 });
+      // Maya: no sale, no story asked of her yet.
+      const run = await jobs.announceCreators(NOW);
+      expect(run).toMatchObject({ kind: 'rung', failed: 0, waiting: 0 });
+      await jobs.announceCreators(NOW);
+      const rows = await kept();
+      const hers = rows.filter((row) => row.userId === linaId);
+      expect(hers).toHaveLength(1);
+      expect(hers[0]).toMatchObject({ decision: 'rang', url: '/', objectKey: 'creator_morning:2026-12-21' });
+      expect(`${hers[0]?.title ?? ''} ${hers[0]?.body ?? ''}`).toMatch(/70/u);
+      expect(rows.some((row) => row.userId === ownerId)).toBe(false);
+      const maya1 = rows.find((row) => row.userId === mayaId);
+      expect(maya1?.title ?? 'Un jour calme hier').toBe('Un jour calme hier');
+    });
+
+    it('waits for the sales to be read, and gives no figure when they never are', async () => {
+      const { jobs } = app.modules.morningBrief;
+      await readAt('2026-12-20T20:40:00Z');
+      expect(await jobs.announceCreators(new Date('2026-12-21T08:02:00Z'))).toMatchObject({
+        asked: 0,
+        waiting: 2,
+      });
+      await jobs.announceCreators(new Date('2026-12-21T10:02:00Z'));
+      for (const row of await kept()) expect(row.title).toBe('Ton bilan d’hier arrive');
+      expect(await morning()).toMatchObject({ complete: false, usualMinor: null, bestOfMonth: false });
+    });
+
+    it('rings at the hour she chose, or not at all, the card there either way', async () => {
+      const { jobs } = app.modules.morningBrief;
+      const choose = (body: object) => call('PUT', `${MORNING}/settings`, 'creator', body);
+      expect((await choose({ enabled: false, hour: 7 })).statusCode).toBe(200);
+      await jobs.announceCreators(NOW);
+      expect((await kept()).filter((row) => row.userId === linaId)).toHaveLength(0);
+      expect(await morning()).not.toBeNull();
+      expect((await choose({ enabled: true, hour: 24 })).statusCode).toBe(400);
+    });
+
+    it('is a creator’s alone', async () => {
+      for (const who of ['owner', 'manager'] as const) {
+        expect((await call('GET', MORNING, who)).statusCode).toBe(403);
+        expect((await call('GET', `${MORNING}/settings`, who)).statusCode).toBe(403);
+      }
+      expect((await call('GET', BRIEF, 'creator')).statusCode).toBe(403);
+    });
   });
 });

@@ -27,6 +27,7 @@ async function read(
   sessions: readonly ReleaseSession[],
   standing: Partial<PreparingStanding> = {},
   persona = true,
+  asked: string | null = null,
 ) {
   let looked = 0;
   const deps: DaysDeps = {
@@ -48,6 +49,7 @@ async function read(
       looked += 1;
       return Promise.resolve(sessions);
     },
+    sessionAsked: (_, { from, before }) => Promise.resolve(asked !== null && asked >= from && asked < before),
     persona: () =>
       Promise.resolve(persona ? { creatorName: 'Lina', personaSheet: 'fiche', blocking: () => [] } : null),
   };
@@ -84,6 +86,15 @@ describe('her days, as the screens read them', () => {
     const attempts = new Map([[waiting.dropId, { tries: 1, triedAt: NOW }]]);
     expect((await read([waiting], { attempts })).next?.lacks).toBeNull();
     expect((await read([waiting], {}, false)).next?.lacks).toBe('persona');
+  });
+
+  it('says one is already asked, so she is never asked twice for the same day (recette 24/12)', async () => {
+    const lacks = async (asked: string) => (await read([], {}, true, asked)).next?.lacks;
+    expect(await lacks('2026-11-20')).toBe('session_asked');
+    // Overdue, or due too late for that day: another one may be asked.
+    expect(await lacks('2026-11-19')).toBe('session');
+    expect(await lacks('2026-11-21')).toBe('session');
+    expect((await read([session('soft')], {}, true, '2026-11-20')).next?.lacks).toBeNull();
   });
 
   it('looks for no session when no day waits for one', async () => {

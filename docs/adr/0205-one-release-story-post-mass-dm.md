@@ -53,7 +53,7 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 - **Le code choisit, le modèle écrit.** Le post prend la séance entière. La story prend le média le plus doux. Le Mass DM prend une autre photo douce ou suggestive s'il y en a une. Sans média qui convienne, la partie n'existe pas. L'accroche de la story et celle du post viennent de la rotation (ADR 0190).
 - Une séance qui montre plus que suggestif n'est pas préparée : la nudité ne sort qu'en contenu vendu. Le propriétaire en est prévenu une fois.
 - Le prompt `voice/release` rend le titre, ce que Lyah pourra en dire et les textes. Le code les relit : ni prix, ni lien, ni nudité, ni lieu, jamais deux fois le même texte. Le Mass DM parle à une seule personne, finit par une question et ne prétend pas être pour lui seul. Refusés, ils sont réécrits une fois.
-- **Le coût est borné** : deux appels par essai, deux essais par séance à plusieurs heures d'écart, puis le propriétaire est prévenu et la séance reste à faire à la main. Un essai est compté avant d'être payé. Le plafond d'IA du jour s'applique, et l'usage se lit à part (« Textes des sorties »).
+- **Le coût est borné** : deux appels par essai, deux essais par séance à plusieurs heures d'écart, puis le propriétaire est prévenu et la séance reste à faire à la main. Un essai est compté avant d'être payé ; il ne l'est plus quand aucun modèle n'a répondu et que rien n'a été facturé (panne, quota vide), sinon deux pannes laissaient la séance à la main pour de bon. Le plafond d'IA du jour s'applique, et l'usage se lit à part (« Textes des sorties »).
 - Rien ne sort : la sortie attend le oui de l'agence comme si une personne l'avait préparée.
 - Pas encore : le choix « pour tout le monde » au dépôt. Toute sortie préparée est pour ses fans.
 
@@ -78,3 +78,17 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 
 - **Un écran de plus** : la sortie prend place dans Diffusion et dans « À toi ».
 - **Marquer « en ligne » à l'heure prévue** : faux dès qu'un post est refusé ou retiré.
+
+## Avenant du 25/12/2026 : Impera programme elle-même la sortie, par la session
+
+Charles, 25/12/2026 : « Il faut que Impera publie automatiquement », puis « Par ta session Reveal, dès maintenant » sur une carte. Cet avenant remplace « Impera n'envoie rien » (§ 1) et le geste « programmer à la main » pour les sorties. Rien n'est codé à cette date.
+
+- **Le chemin est celui des envois de l'agent** : la session capturée (ADR 0050). Reveal n'a pas validé ce chemin pour les posts, les stories et les Mass DM ; Charles a choisi en connaissance de ce risque. Quand Reveal ouvre l'écriture par la clé officielle, le connecteur y passe et le reste ne change pas.
+- **Reveal programme, Impera ne fait que déposer.** Après le oui, chaque partie est créée dans Reveal avec son heure. La session n'a donc besoin d'être ouverte qu'à ce moment-là, pas à l'heure de sortie. Session expirée : la partie attend, l'écran le dit, et la main reste possible.
+- **Un interrupteur à part, éteint par défaut**, distinct de la garde d'écriture qui ouvre les messages de l'agent : publier ne fait jamais écrire à un fan, et l'inverse non plus. Le propriétaire seul l'allume.
+- **Le oui reste** : rien n'est programmé sans lui (§ 1, § 3). Le mode automatique avec droit de retrait suit l'ADR 0136 § 6, inchangé.
+- **Jamais deux fois** : « en cours » est écrit avant l'appel ; une réponse perdue fait relire ce qui est programmé dans Reveal, jamais renvoyer à l'aveugle.
+- « Programmé » et « en ligne » ne sont dits vérifiés que lus dans Reveal ; sinon ils restent déclarés (§ 2). Un retrait supprime la partie programmée dans Reveal et ne le dit fait qu'une fois relu.
+- Les médias et les destinataires passent par les mêmes règles : ADR 0136 § 5 et § 11, ADR 0137 § 2.
+- **Avant le code**, une capture anonymisée des écritures (post, story, Mass DM, suppression) : leurs formes exactes ne sont pas dans `docs/reference/reveal-api-observed.md`, et le code ne les devine pas.
+- **Le premier envoi réel** attend le mot écrit de Charles, qui nomme l'action et le compte ; le premier Mass DM part vers la liste du seul compte de test.

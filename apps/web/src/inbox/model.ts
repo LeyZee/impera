@@ -28,7 +28,7 @@ export type InboxLine =
       readonly count: number;
       readonly oldest: Pick<CreatorTodo, 'creatorName' | 'waitingMinutes'>;
     }
-  /** A grave fan (a possible minor, consent, distress): never summed up, always its own red line. */
+  /** A grave fan (consent, distress): never summed up, always its own red line. */
   | { readonly kind: 'grave-fan'; readonly key: string; readonly level: 'urgent'; readonly todo: CreatorTodo }
   /** What her creators wrote to the agency, answered in place. */
   | {
@@ -54,7 +54,7 @@ export const LEVEL_WORDS: Readonly<
 > = {
   urgent: { word: 'Urgent', hint: null },
   today: { word: 'Avant ce soir', hint: null },
-  later: { word: null, hint: 'quand tu peux' },
+  later: { word: null, hint: 'Quand tu peux' },
 };
 
 /** Red is urgent, amber is before tonight, plain waits for the morning (ADR 0188 § 2). */
@@ -114,10 +114,16 @@ function fansLine({ fans, unanswered, stopped, creators, now }: InboxSources): I
   return longest === undefined ? null : { ...line, count: waiting.length, oldest: longest };
 }
 
+/**
+ * A fan who has a line of his own: grave, and something to do about it. His age is not (Charles, 24/12): everything is
+ * cut already, it is said on his conversation and in the list « Âge à vérifier » of her fans.
+ */
+export const hasOwnLine = (one: CreatorTodo): boolean => one.tone === 'bad' && one.kind !== 'minor';
+
 /** Every line, urgent first; inside a level, the order its source gave. */
 export function inboxLines(sources: InboxSources): InboxLine[] {
   const lines: InboxLine[] = [];
-  for (const todo of sources.fans.filter((one) => one.tone === 'bad'))
+  for (const todo of sources.fans.filter(hasOwnLine))
     lines.push({
       kind: 'grave-fan',
       key: `fan:${todo.creatorId}:${todo.conversationId}:${todo.kind}`,

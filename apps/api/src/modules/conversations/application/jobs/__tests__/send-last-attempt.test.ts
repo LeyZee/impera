@@ -137,7 +137,12 @@ function world(
       salesState: unused,
     },
     jobs: { enqueue: () => Promise.resolve() },
-    gate: { blockedReason, fanFlags: () => Promise.resolve(flags) },
+    gate: {
+      blockedReason,
+      lastVisit: () => Promise.resolve(null),
+      isReadByKey: () => Promise.resolve(false),
+      fanFlags: () => Promise.resolve(flags),
+    },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },
     automatic: { personaActive: unused, decided: unused, latestBlindTest: unused, recordBlindTest: unused },
     audit: { record: unused },

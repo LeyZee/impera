@@ -29,7 +29,7 @@ function messageWithoutNul(message: ExternalMessage): ExternalMessage {
  * skipped. Returns how many messages were new.
  */
 export async function ingestConversation(
-  connector: PlatformConnector,
+  connector: Pick<PlatformConnector, 'fetchMessages'>,
   ingest: IngestMessage,
   account: ConnectorAccount,
   snapshot: ConversationSnapshot,

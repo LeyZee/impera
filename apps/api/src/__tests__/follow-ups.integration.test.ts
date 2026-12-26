@@ -289,6 +289,63 @@ describe('conversation.follow_up', () => {
     expect(await row(conversationId)).toMatchObject({ state: 'pending' });
   });
 
+  /** What the platform says of him, as the connector keeps it. */
+  async function stands(conversationId: ConversationId, blocked: boolean, lastOnlineAt: Date | null) {
+    const { fanId } = await row(conversationId);
+    const said = { blocked, lastOnlineAt, readAt: clock.now() };
+    await test.admin.db
+      .insert(schema.fanPlatformPresence)
+      .values({ fanId, creatorId, ...said })
+      .onConflictDoUpdate({ target: schema.fanPlatformPresence.fanId, set: said });
+  }
+
+  it('waits for his return before writing to him again, then follows up', async () => {
+    const conversationId = await answered('fu-away');
+    const payload = await payloadOf(conversationId);
+    const left = new Date(clock.now().getTime() - HOUR_S * 1_000);
+    clock.advance(12 * HOUR_S);
+    await stands(conversationId, false, left);
+    composer.inputs.length = 0;
+    await runFollowUp(payload);
+    expect(composer.inputs).toHaveLength(0);
+    expect(await row(conversationId)).toMatchObject({ state: 'idle' });
+    const [again] = await followUpJob(conversationId);
+    expect(again?.run_at.getTime()).toBeGreaterThan(clock.now().getTime());
+    expect(await payloadOf(conversationId)).toMatchObject({ anchorAt: payload.anchorAt, step: 0 });
+
+    clock.advance(12 * HOUR_S);
+    await stands(conversationId, false, clock.now());
+    await runFollowUp(await payloadOf(conversationId));
+    expect(composer.inputs).toHaveLength(1);
+    expect(await row(conversationId)).toMatchObject({ state: 'awaiting_approval' });
+  });
+
+  it('writes nothing to a fan blocked on the platform: no follow-up, no answer, no send', async () => {
+    const conversationId = await answered('fu-blocked');
+    await stands(conversationId, true, null);
+    composer.inputs.length = 0;
+    await runFollowUp(await payloadOf(conversationId));
+    expect((await events(conversationId)).at(-1)).toBe('follow_up_cancelled');
+
+    await stands(conversationId, false, null);
+    await fanWrites('fu-blocked');
+    clock.advance(60);
+    await conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, NO_LOG);
+    const draftId = await latestDraft(conversationId);
+    await stands(conversationId, true, null);
+    await expect(conversations.approveDraft({ ...command(conversationId), draftId })).rejects.toMatchObject({
+      code: 'fan_blocked_conflict',
+    });
+    await stands(conversationId, false, null);
+    await conversations.approveDraft({ ...command(conversationId), draftId });
+    await stands(conversationId, true, null);
+    await conversations.jobs.send({ creatorId, conversationId, draftId, correlationId: 'test' }, NO_LOG, 1);
+    expect(await events(conversationId)).toContain('draft_expired');
+    const inputs = composer.inputs.length;
+    await conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, NO_LOG);
+    expect(composer.inputs).toHaveLength(inputs);
+  });
+
   it('never follows up a conversation a human holds', async () => {
     const conversationId = await answered('fu-human');
     const payload = await payloadOf(conversationId);

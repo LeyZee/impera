@@ -74,7 +74,7 @@ Il n'apparaît que là où il filtre l'écran (Dashboard, Créatrices, Suivi ›
 
 ### Coque
 
-Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, flou épais et voile dense pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche (ses boutons y prennent le rayon plein) et la feuille « Plus ». La page garde sous la barre la place de remonter sa dernière ligne entière. Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
+Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, ce qui flotte est en verre liquide (choix de Charles du 06/12) : la barre d'onglets est une capsule de verre qui flotte à 12 px du bord (`.nv-glass-bar`, fond presque plein sur un flou épais : au bord d'une bande aussi basse, le flou seul s'efface et laisse lire la page pour qu'aucune ligne de la page ne se lise entre ses libellés), comme la barre d'enregistrement d'une fiche (ses boutons y prennent le rayon plein) et la feuille « Plus ». La page garde sous la barre la place de remonter sa dernière ligne entière. Le contenu reste plat. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
 
 ### Barre d'éditeur
 
@@ -83,6 +83,17 @@ Un écran qui modifie un objet (atelier des structures, fiche avec enregistremen
 ### Navigation
 
 Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Jamais trois. Une action n'est jamais un onglet.
+
+### L'appli de la modèle au téléphone
+
+Sous 820 px, son espace a ses propres écrans (`apps/web/src/her-phone/`, ADR 0212), sur les mêmes couleurs, textes et icônes. Ce qui lui est propre, et à elle seule (`:root[data-app='creator']`) :
+
+- **Arrondis** : cartes 20 px, boutons en pilule, feuilles 28 px en haut, carré d'une icône 12 px.
+- **Une page** : un titre, une chose allumée. Ce qu'on fait est une carte, ce qu'on lit est une ligne (`Row`), avec sa flèche seulement si elle ouvre quelque chose.
+- **Une page ouverte** : retour rond à gauche, nom au centre, jamais d'onglets. `PageHeader` le fait seul.
+- **Une fenêtre** : une feuille qui monte du bas, tirée vers le bas pour la fermer.
+- **Le mot qui passe** (« C'est fait », « Annuler ») : en bas, au-dessus de la barre.
+- **Cible** : 44 px au moins. Un geste a toujours son bouton.
 
 ### Couleur
 
@@ -108,9 +119,12 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 | Aujourd'hui du chatteur | la courbe de sa commission sur la quinzaine, en néon rouge |
 | Dashboard du manager | le trait de maintenant sur la ligne de temps de la nuit |
 | Lyah › Aperçu                                                     | la courbe de ce qu'elle vend, en violet                                 |
+| Semaine de la créatrice (téléphone)                               | l'anneau de sa semaine (« Enlacés »)                                    |
+| Moi de la créatrice (téléphone)                                   | la tresse de sa série                                                   |
+| Paie › Objectifs                                                  | l'anneau de l'objectif collectif                                        |
 | Tout autre écran, et tout écran qui n'a pas de vraie courbe à lui | rien : il reste plat                                                    |
 
-- **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
+- **Le néon dit la courbe du héros et ce qu'on a accompli** (« Enlacés », ci-dessous). Jamais un retard, une alerte ou un statut. Un seul halo au repos par écran. Aucun autre graphique, chiffre ou jauge ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
 - **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro. Sans vente, sans objectif et sans période à comparer, la courbe est un trait gris fin et la carte est plus basse.
 - **Sous la courbe**, une lueur de sa couleur descend et s'éteint avant les dates. Rien d'autre derrière elle.
 - **La courbe s'arrête à maintenant** quand la période court encore : une lampe marque ce point, et l'objectif est accroché au bout de la période, en pointillé. Dates et légende vont dessous.
@@ -122,6 +136,29 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 - **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche, sans halo, même en grand avant sa première nuit. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
 - **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
 - **Jamais** : une personne, un corps ou une silhouette dans la lumière, un montant sous le portrait d'une créatrice.
+
+### L'ouverture
+
+Maquette « L'ouverture d'Impera », validée par Charles le 26/12/2026 (carte : « OK maquette, code-la »). Brique : `apps/web/src/opening/`, écrite dans la page elle-même, donc visible avant le code de l'appli.
+
+- **Le buste du logo est en verre dans le noir ; le laurier s'allume, et sa lumière montre le visage.** Une seule lumière, le nom en encre. Tout est allumé en moins de 0,7 s.
+- **Elle ne fait jamais attendre** : aucune durée minimale. L'appli prête, l'écran s'efface et quitte la page, même à moitié allumé. Rien ne se montre avant 0,15 s (0,25 s sur grand écran), pour qu'une ouverture rapide ne clignote pas.
+- **Un seul écran pour toute l'ouverture** : la lecture de la session le garde tel quel, sans rejouer l'allumage.
+- **L'onde qui parcourt les feuilles tourne en boucle, pour cette attente seulement.** C'est la seule lumière qui boucle ; partout ailleurs elle court une fois. Avec moins d'animations, tout est fixe.
+- **Si ça dure** : une phrase à 6 s, « Réessayer » à 12 s, qui recharge l'adresse ouverte.
+
+### Enlacés : ce qu'on a accompli
+
+Maquette choisie par Charles le 25/12/2026 (« OK maquette, Enlacés »). Brique : `apps/web/src/shell/figures/neon/` (`NeonRing`, `StreakBraid`).
+
+- **L'anneau** : deux tubes, un rouge (`--nv-neon`) et un rose (`--nv-tube-rose`), sur un même cercle. Ils partent du haut, dans le sens des aiguilles, et se croisent aux quarts : l'avancement se lit sans le chiffre. Le chiffre reste en encre, au milieu.
+- **Plein, l'anneau devient le laurier du logo** : les tubes s'éteignent, les feuilles s'ouvrent à leur place. Un dessin à la fois.
+- **Des anneaux côte à côte** (ce qu'elle a d'avance) sont allumés sans halo. Le halo vient au complet, et un instant sur celui qui vient d'être nourri. À côté d'une courbe de héros, jamais de halo. La teinte du type reste sur son icône.
+- **La série** : une maille par jour, qui s'élargit vers la médaille. Le jour manqué que la série pardonne est en pointillé d'encre, et une phrase le dit sans reproche. Rien ne s'affiche avant le deuxième jour, et une série finie ne se dit jamais comme une perte.
+- **Un anneau de parts** (`nv-donut`) : un tube net par part, dans sa teinte. Seule la part touchée grossit et brille.
+- **Le halo est fait de traits superposés**, sans filtre ni flou ; seules l'opacité et la longueur d'un trait bougent, et rien ne tourne en boucle. Sans animation si le téléphone le demande. De jour, le trait est plein, sans cœur blanc.
+- **Sous 80 px**, l'anneau reste en encre (`nv-ring`) : deux tubes ne s'y liraient plus.
+- **Jamais** : un corps, une silhouette, un nœud ou une rose d'enseigne.
 
 ### Le grand graphique d'une période
 

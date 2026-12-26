@@ -22,6 +22,8 @@ export interface CopilotLive {
   readonly trace: CopilotTrace | null;
   /** His limits; `null` when they do not read (fail closed: `limits_unread`). */
   readonly flags: FanFlags | null;
+  /** Blocked on the platform by her side: said as « Ne plus lui écrire ». */
+  readonly blocked: boolean;
   readonly careSince: Date | null;
   readonly careClosedAt: Date | null;
   /** A human holds the conversation: the gesture is to hand over. */
@@ -50,7 +52,7 @@ export function copilotCuts(live: CopilotLive, now: Date): CopilotCut[] {
     now.getTime() - live.careClosedAt.getTime() < CARE_EXIT_DAYS * DAY_MS
   )
     cuts.push('care_exit');
-  if (flags?.doNotContact === true) cuts.push('do_not_contact');
+  if (flags?.doNotContact === true || live.blocked) cuts.push('do_not_contact');
   if (flags?.salesFrozen !== undefined) cuts.push('sales_frozen');
   if (flags === null) cuts.push('limits_unread');
   return cuts;

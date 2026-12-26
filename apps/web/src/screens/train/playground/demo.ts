@@ -10,6 +10,7 @@ import {
   type PlaygroundAvailability,
   type PlaygroundDesire,
   type PlaygroundMedia,
+  type PlaygroundRefusals,
   type PlaygroundState,
   type Verdict,
 } from '@impera/contracts';
@@ -23,6 +24,7 @@ import type { Turn } from './model';
  */
 
 const HOUR = 3_600_000;
+const NO_REFUSALS: PlaygroundRefusals = { refusals: [], replayCostEur: 0 };
 // Night is 22:00 to 06:59 her time, as on the server.
 const DAY_STARTS = 7;
 const NIGHT_STARTS = 22;
@@ -735,6 +737,11 @@ export function createDemoClient(start: Date = new Date('2026-10-17T22:40:00+02:
       ),
     // The demo plays the invented persona: no creator, so no bank (ADR 0102 § 1).
     bank: () => later(() => ({ examples: [] })),
+    // Nor any refusal kept: nothing to replay (ADR 0103 § 7).
+    refusals: () => later(() => NO_REFUSALS),
+    replayRefusals: () => later(() => NO_REFUSALS),
+    judgeRefusal: () => later(() => NO_REFUSALS),
+    undoRefusal: () => later(() => NO_REFUSALS),
     withdrawExample: () => later(() => ({ examples: [] })),
   };
 }

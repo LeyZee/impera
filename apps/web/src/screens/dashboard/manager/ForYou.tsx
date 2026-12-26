@@ -10,6 +10,7 @@ import { Fill } from './TonightCard';
 import { laterHoles, tonightOf, type Hole } from './tonight';
 import { fansWait, holeWait, reportsWait, waitsOf, type Wait } from './waits';
 
+import { hasOwnLine } from '@/inbox/model';
 import { useReports } from '@/reports/api';
 import { useLeaves, useSwaps } from '@/scheduling/api';
 import { addDays, dayOf, readerZone, zonedInstant } from '@/scheduling/time';
@@ -46,7 +47,9 @@ export function ForYou({
   const [filling, setFilling] = useState<Hole | null>(null);
   const zone = calendar?.settings.timeZone ?? readerZone();
   const today = dayOf(now, zone);
-  const { items, written } = useTodoLines(false, reviewsReports);
+  const members = useMembers();
+  const ownMemberId = members.data?.find((member) => member.userId === userId)?.id ?? null;
+  const { items, written } = useTodoLines(false, reviewsReports, ownMemberId);
   const urgent = useFansWaiting(opensTracking);
   const fans = useWaiting(opensTracking);
   const reports = useReports(null, reviewsReports);
@@ -55,19 +58,18 @@ export function ForYou({
     from: zonedInstant(today, 0, zone).toISOString(),
     to: zonedInstant(addDays(today, LEAVES_AHEAD), 0, zone).toISOString(),
   });
-  const members = useMembers();
   const tonight = calendar === undefined ? null : tonightOf(calendar, now);
   const waits = waitsOf({
     hole: holeWait(tonight?.holes ?? [], now, zone),
     fans: opensTracking ? fansWait(fans.data, creators, now) : null,
     reports: reviewsReports ? reportsWait(reports.data, now) : null,
     todos: items,
-    grave: urgent.fans.filter((one) => one.tone === 'bad'),
+    grave: urgent.fans.filter(hasOwnLine),
     swaps: swaps.data,
     leaves: leaves.data,
     later: calendar === undefined || tonight === null ? [] : laterHoles(calendar, tonight.to, zone, now),
     written: written.length,
-    ownMemberId: members.data?.find((member) => member.userId === userId)?.id ?? null,
+    ownMemberId,
     zone,
   });
   const pending =

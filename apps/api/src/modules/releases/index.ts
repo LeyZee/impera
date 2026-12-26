@@ -8,7 +8,7 @@ import { releaseDays } from './application/days';
 import { prepareNext, type PrepareOutcome } from './application/prepare';
 import { releaseReviews } from './application/reviews';
 import { watchReleases, type WatchOutcome } from './application/watch';
-import type { PrepareDeps, ReleaseBook, TellOwners, WatchDeps } from './domain/ports';
+import type { PrepareDeps, ReleaseBook, SessionAsked, TellOwners, WatchDeps } from './domain/ports';
 import { createReleaseMechanics } from './infra/db/mechanics';
 import { createReleaseBook } from './infra/db/release-book';
 import { createAgencyReleases, createHerReleases, type MediaRefusal } from './infra/db/release-store';
@@ -39,6 +39,7 @@ export interface ReleasesDeps {
   readonly mediaRefusal: MediaRefusal;
   /** Her sessions that may go out, and those that left her drops: the drops' to say too. */
   readonly sessions: PrepareDeps['sessions'];
+  readonly sessionAsked: SessionAsked;
   readonly withdrawnAmong: WatchDeps['withdrawnAmong'];
   /** Her public voice and its guards (`agent`), from her active persona. */
   readonly persona: PrepareDeps['persona'];
@@ -52,7 +53,7 @@ export interface ReleasesDeps {
 export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
   const clock = deps.clock ?? (() => new Date());
   const book = createReleaseBook(deps.db);
-  const { sessions, withdrawnAmong, persona, tellOwners } = deps;
+  const { sessions, sessionAsked, withdrawnAmong, persona, tellOwners } = deps;
   const writer = createGatewayReleaseWriter(deps.gateway);
   const mechanics = createReleaseMechanics(deps.db);
   const settings = createReleaseSettingsStore(deps.db);
@@ -63,7 +64,7 @@ export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
       agency: createAgencyReleases(deps.db, deps.mediaRefusal),
       hers: createHerReleases(deps.db),
       settings,
-      days: (actor, now) => releaseDays({ settings, book, sessions, persona }, actor, now),
+      days: (actor, now) => releaseDays({ settings, book, sessions, persona, sessionAsked }, actor, now),
       reviews: (actor, now) => releaseReviews({ settings, reviews }, actor, now),
       herReview: (userId, now) => reviews.hers(userId, now),
       requireRole: deps.requireRole,

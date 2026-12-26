@@ -104,8 +104,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       : blocked === null
         ? 'Plus valable à l’envoi'
         : BLOCKED_EXPIRY_REASONS[blocked];
-    // Stopped before anything answered the fan: the conversation waits again, so the resume answers him (MOT-03).
-    const leavesFanWaiting = blocked !== null && fanAwaitsAnswer(conversation);
+    // Stopped before anything answered the fan: the conversation waits again, so the resume answers him (MOT-03);
+    // a fan blocked waits for nothing.
+    const leavesFanWaiting = blocked !== null && blocked !== 'fan_blocked' && fanAwaitsAnswer(conversation);
     await appendEvent(
       tx,
       conversation,

@@ -62,11 +62,16 @@ const CLOSED_TABLES = [
   'owner_removals',
   'password_reset_links',
   'sales_feed_stats_calls',
+  'telegram_arrivals',
   'telegram_channels',
+  'telegram_invites',
   'telegram_link_codes',
   'telegram_private_links',
   'view_as_sessions',
   'view_as_settings',
+  'x_accounts',
+  'x_apps',
+  'x_connect_states',
 ];
 
 /**

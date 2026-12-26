@@ -1,4 +1,5 @@
 import {
+  ContentRequestIdSchema,
   ConversationIdSchema,
   CreatorIdSchema,
   FanIdSchema,
@@ -29,6 +30,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
+import { addDays } from '../modules/scheduling/pure';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
@@ -388,6 +390,33 @@ describe('her releases (ADR 0205)', () => {
     expect(await read('elsewhere')).toMatchObject([
       { creatorId: ines, settings: { ...settings, days: [1, 7] }, next: { lacks: 'session' } },
     ]);
+    // Asked of her once: nobody is told to ask it again, until its day has passed (recette 24/12).
+    const next = (await read('owner'))[0]?.next?.day ?? '';
+    const request = { creatorId: ines, category: 'feed_shoot' as const, reason: 'Pour la sortie' };
+    await test.admin.db.insert(schema.contentRequests).values({
+      ...request,
+      id: newId(ContentRequestIdSchema),
+      dueOn: '2020-01-01',
+      origin: 'agency',
+      createdBy: ownerId,
+    });
+    expect((await read('owner'))[0]?.next?.lacks).toBe('session');
+    const [open] = await test.admin.db
+      .insert(schema.contentRequests)
+      .values({
+        ...request,
+        id: newId(ContentRequestIdSchema),
+        dueOn: addDays(next, -1),
+        origin: 'agency',
+        createdBy: ownerId,
+      })
+      .returning({ id: schema.contentRequests.id });
+    expect((await read('elsewhere'))[0]?.next?.lacks).toBe('session_asked');
+    await test.admin.db
+      .update(schema.contentRequests)
+      .set({ state: 'cancelled', decidedAt: new Date() })
+      .where(eq(schema.contentRequests.id, open?.id ?? ''));
+    expect((await read('owner'))[0]?.next?.lacks).toBe('session');
     for (const who of ['chatter', 'ines'] as const)
       expect((await call('GET', '/release-days', who)).statusCode).toBe(403);
     const lines = await test.admin.db

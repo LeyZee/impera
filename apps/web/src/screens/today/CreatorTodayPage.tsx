@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { JSX } from 'react';
 
 import { DecisionStack } from './DecisionStack';
+import { useHerArrival } from './arrival/api';
+import { isVoiceMissing } from './arrival/model';
 import { ForHer } from './day/ForHer';
 import { HerAhead } from './day/HerAhead';
 import { HerFans } from './day/HerFans';
@@ -18,6 +20,13 @@ import {
 import { HerLimits } from './her-limits/HerLimits';
 import { ToAgencyCard } from './to-agency/ToAgencyCard';
 
+import { useHerQuestions } from '@/ask-her/api';
+import { KnownLine } from '@/ask-her/her/KnownLine';
+import { HerMonthLine } from '@/her-morning/HerMonthLine';
+import { HerMorningCard } from '@/her-morning/HerMorningCard';
+import { useHerMorning } from '@/her-morning/api';
+import { usePhone } from '@/her-phone/phone';
+import { HerToday } from '@/her-phone/today/HerToday';
 import { useCreatorOnDuty } from '@/scheduling/api';
 import { addDays, dayOf, longDay, minuteOf, mondayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
@@ -29,6 +38,8 @@ import { useCreatorDay } from '@/screens/agenda/day-api';
 import { planOf } from '@/screens/agenda/model';
 import { useContent } from '@/screens/content/api';
 import { dueNow, toShoot, type ToShoot } from '@/screens/content/model';
+import { useLiveSends } from '@/screens/content/sends';
+import { useHerOrders } from '@/screens/orders/api';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -36,10 +47,22 @@ import './creator-today.css';
 
 /**
  * Aujourd'hui, the creator's (CR-02, ADR 0042 § 8; maquette validée par Charles le 23/12): the page she opens in the
- * morning (CREA-19). Her part of the month; the one thing to do, beside who answers her fans; her day, her week and her
- * advance in rings; then what she tells her team, by their display name alone (ADR 0023). Read in her own time.
+ * morning (CREA-19). Yesterday until she has seen it, then her part of the month; the one thing to do, beside who
+ * answers her fans; her day, her week and her advance in rings; then what she tells her team, by their display name
+ * alone (ADR 0023). Read in her own time. Her phone has its own page (`HerToday`).
  */
-export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element {
+export function CreatorTodayPage({
+  name = '',
+  viewed = false,
+}: {
+  name?: string;
+  /** Read in a view: this device is the viewer's. */
+  viewed?: boolean;
+}): JSX.Element {
+  return usePhone() ? <HerToday name={name} viewed={viewed} /> : <DeskToday name={name} />;
+}
+
+function DeskToday({ name }: { name: string }): JSX.Element {
   const now = useNow();
   const today = dayOf(now, readerZone());
   // Her agenda and who answers her fans are two reads of one server: when it is silent, the page says it once, on top,
@@ -52,6 +75,7 @@ export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element 
   // Tomorrow's too: she sees the evening before what to shoot (recette L04-03).
   const due =
     content === undefined ? [] : dueNow(toShoot(content.requests, content.drops), addDays(today, 1));
+  const { morning, pending } = useHerMorning();
   return (
     <Page className="hrd-page">
       <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" />
@@ -64,12 +88,22 @@ export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element 
             }}
           />
         ) : null}
-        <HerMoney name={name} now={now} />
+        {/* Yesterday first, until « C'est vu »; her month then waits in one line (ADR 0202, avenant). */}
+        {pending ? (
+          <Skeleton label="Chargement de tes ventes…">
+            <SkeletonCard lines={3} />
+          </Skeleton>
+        ) : morning === null ? (
+          <HerMoney name={name} now={now} />
+        ) : (
+          <HerMorningCard morning={morning} now={now} />
+        )}
         <div className="first-row hrd-now">
           <div className="hrd-column">
             {/* What waits on her answer comes before the rest, one question at a time (ADR 0164). */}
             <Decisions />
             <Todo now={now} today={today} due={due} quiet={down} />
+            {morning === null ? null : <HerMonthLine now={now} />}
           </div>
           <HerFans now={now} today={today} />
         </div>
@@ -81,6 +115,7 @@ export function CreatorTodayPage({ name = '' }: { name?: string }): JSX.Element 
         <section className="nv-plate hrd-team" aria-label="Ton équipe">
           <ToAgencyCard />
           <HerLimits today={today} />
+          <KnownLine />
         </section>
       </div>
     </Page>
@@ -145,6 +180,11 @@ function Todo({
   const read = useAgenda(monday, sunday);
   const { agenda } = useWithPending(read.data);
   const day = useCreatorDay().data;
+  const questions = useHerQuestions().data?.toAnswer.length ?? 0;
+  const orders = useHerOrders();
+  const welcome = useHerArrival().data;
+  const drops = useContent().data?.drops;
+  const sends = useLiveSends();
   const asked = (useDecisions().data?.length ?? 0) > 0;
   if (agenda === undefined && !read.isError)
     return (
@@ -152,16 +192,26 @@ function Todo({
         <SkeletonCard lines={2} />
       </Skeleton>
     );
+  const zone = agenda?.timeZone ?? readerZone();
   const lines = todoOf({
+    questions,
     due,
+    orders: orders.data ?? [],
     plan: agenda === undefined ? null : planOf(agenda, agenda.today),
     proposals: agenda?.suggestions.length ?? 0,
+    arrival: welcome?.messages.filter((one) => !one.read).length ?? 0,
+    // Her drops not read yet: nothing is said to be missing.
+    voiceMissing:
+      welcome !== undefined && drops !== undefined && isVoiceMissing(welcome.messages, drops, sends),
     today,
-    minute: minuteOf(now, agenda?.timeZone ?? readerZone()),
+    minute: minuteOf(now, zone),
+    zone,
+    now,
   });
   const essential = day?.lines.find((line) => line.essential && line.done < line.target);
   // Never « Rien ne t'attend » over an agenda not read, nor under a question that waits on her (MOD-01).
-  const silent = lines.length === 0 && essential === undefined && (agenda === undefined || asked);
+  const silent =
+    lines.length === 0 && essential === undefined && (agenda === undefined || asked || orders.isError);
   return (
     <>
       {/* A copy kept on her phone says so: being updated, or old, and why (CRE-02). */}

@@ -105,7 +105,7 @@ function renderPage(user: Me, initial = `/paie/objectifs?quinzaine=${NOV1}`): vo
     path: '/paie/objectifs',
     validateSearch: parsePaySearch,
     component: function Page() {
-      const { quinzaine } = page.useSearch();
+      const { quinzaine } = parsePaySearch(page.useSearch());
       const navigate = page.useNavigate();
       return (
         <GoalsPage
@@ -214,7 +214,9 @@ describe('Paie › Objectifs', () => {
     renderPage(OWNER);
     await screen.findByText(/^Encore/u);
     expect(text(document.querySelector('.py-goal__value'))).toBe('Encore 1 000,00 €');
-    expect(screen.getByRole('img', { name: /^33\s% de l’objectif à ce jour$/u })).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: /^33\s% de l’objectif à ce jour$/u }).hasAttribute('data-glow'),
+    ).toBe(true);
     expect(text(screen.getByText(/de net sur/u))).toBe('500,00 € de net sur 1 500,00 €');
     expect(text(screen.getByText(/^prévu le/u))).toBe(
       'prévu le dimanche 15 novembre : 1 500,00 €, 100 %, +25,00 € par chatteur',
@@ -376,7 +378,10 @@ describe('Paie › Objectifs', () => {
       'Close le lundi 2 novembre à 9 h 41 : l’objectif de cette quinzaine ne change plus.',
     );
     expect(text(document.querySelector('.py-goal__value'))).toBe('225,00 € ont manqué');
-    expect(screen.getByRole('img', { name: /^85\s% de l’objectif atteint$/u })).toBeTruthy();
+    // A goal missed is never lit; the one still running is (nuit-pro.md).
+    expect(
+      screen.getByRole('img', { name: /^85\s% de l’objectif atteint$/u }).hasAttribute('data-glow'),
+    ).toBe(false);
     expect(ticks()).toEqual(['80 %+10 € (atteint)', '100 %+25 €']);
     expect(screen.queryByRole('button', { name: 'Changer' })).toBeNull();
   });

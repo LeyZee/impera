@@ -33,13 +33,22 @@ describe('the line of her days', () => {
   });
 
   it('says what the next day lacks', () => {
-    const lacking = (lacks: 'session' | 'persona') => ({ next: { day: '2027-03-13', lacks } });
+    const lacking = (lacks: 'session' | 'session_asked' | 'persona') => ({
+      next: { day: '2027-03-13', lacks },
+    });
     expect(line(lacking('session'))).toEqual({
       title: 'Aucune séance prête pour samedi',
       detail: DETAIL,
       missing: true,
     });
     expect(line(lacking('session'), false).title).toBe('Lina : aucune séance prête pour samedi');
+    // Already asked: nothing is left to do but wait for her.
+    expect(line(lacking('session_asked'))).toEqual({
+      title: 'Séance demandée pour samedi',
+      detail: DETAIL,
+      missing: false,
+    });
+    expect(line(lacking('session_asked'), false).title).toBe('Lina : séance demandée pour samedi');
     expect(line(lacking('persona'))).toMatchObject({
       title: 'La fiche de Lina n’est pas active',
       missing: true,

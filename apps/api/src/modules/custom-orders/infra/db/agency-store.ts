@@ -5,16 +5,21 @@ import {
   CustomOrderCardSchema,
   CustomOrderViewSchema,
   customDepositMinor,
+  CustomDetailsSchema,
   CustomFormatSchema,
   CustomOrderStateSchema,
+  CustomTicketSchema,
   newId,
+  ticketStart,
   type AdvanceCustomOrderBody,
   type AgreeCamTimeBody,
   type CamTimeRefusal,
   type CreatorId,
+  type CustomDetails,
   type CustomOrderId,
   type CustomOrderState,
   type CustomOrderView,
+  type CustomTicket,
   type DecideCustomOrderBody,
 } from '@impera/contracts';
 import {
@@ -32,12 +37,15 @@ import {
 import {
   agreedCamAt,
   camSlotOf,
+  heldCam,
   needsCamSlot,
   unreachable,
   type CamDelays,
+  type CamInterval,
   type CamSlotPorts,
 } from '../../domain/cam';
-import type { CustomPriceActor } from '../../domain/ports';
+import type { CustomPriceActor, OrderAnswer } from '../../domain/ports';
+import { hourWords } from '../../domain/ticket';
 
 type SQL = ReturnType<typeof sql>;
 
@@ -110,6 +118,7 @@ const COLUMNS = {
   camStartsAt: customOrders.camStartsAt,
   camEndsAt: customOrders.camEndsAt,
   depositSaleId: customOrders.depositSaleId,
+  ticket: customOrders.ticket,
   // His latest conversation with her, to open from the card.
   conversationId: sql<
     string | null
@@ -163,6 +172,17 @@ export async function one(
   return row;
 }
 
+/** Her drops that answer the orders (audit des workflows, 24/12): kept by `content-drops`, asked here, never read. */
+export interface OrderDrops {
+  /** What answers each of these orders of hers; an order nothing answers is absent. */
+  answers(
+    creatorId: CreatorId,
+    orderIds: readonly CustomOrderId[],
+  ): Promise<ReadonlyMap<CustomOrderId, OrderAnswer>>;
+  /** The order's drop is out with it, in the transaction that delivers it. */
+  sentIn(tx: Transaction, actor: CustomPriceActor, orderId: CustomOrderId, now: Date): Promise<void>;
+}
+
 /** Where her cams are looked for: her dispos cam and her absence, read by the modules that own them. */
 export interface CamAgenda {
   readonly room: (
@@ -170,8 +190,15 @@ export interface CamAgenda {
     ask: Parameters<CamSlotPorts['room']>[0],
   ) => ReturnType<CamSlotPorts['room']>;
   readonly absence: (creatorId: CreatorId, at: Date) => ReturnType<CamSlotPorts['absence']>;
+  /** Every free part of her dispos cam, two weeks ahead, on her clock. */
+  readonly openings: (
+    creatorId: CreatorId,
+    ask: { readonly from: Date; readonly busy: readonly CamInterval[] },
+  ) => Promise<{ readonly timeZone: string; readonly parts: readonly CamInterval[] }>;
   /** Her cam delays as Charles typed them; null while one is empty, and then no cam is booked by the code. */
   readonly delays: (creatorId: CreatorId) => Promise<CamDelays | null>;
+  /** How long her yes keeps its hour for a fan who has not paid; null while Charles typed none. */
+  readonly holdMinutes: (creatorId: CreatorId) => Promise<number | null>;
 }
 
 /** The cams booked with her, paid and not cancelled, that meet `[from, to)`: what her agenda shows. */
@@ -200,14 +227,41 @@ export async function bookedCamsBetween(
   );
 }
 
-/** The cams booked with her and still to happen or happening: what a new one never falls on. */
+/**
+ * The cams a new one never falls on: those booked with her and still to happen or happening, and the hours her yes
+ * keeps for a fan who has not paid yet.
+ */
 export async function bookedCams(
   tx: Transaction,
+  agenda: Pick<CamAgenda, 'holdMinutes'>,
   creatorId: CreatorId,
   now: Date,
   /** The order being moved: never in the way of itself. */
   except?: CustomOrderId,
 ): Promise<{ startsAt: Date; endsAt: Date }[]> {
+  const others = except === undefined ? undefined : sql`${customOrders.id} <> ${except}`;
+  const holdMinutes = await agenda.holdMinutes(creatorId);
+  const promised = await tx
+    .select({
+      ticket: customOrders.ticket,
+      minutes: customOrders.minutes,
+      decidedAt: customOrders.decidedAt,
+    })
+    .from(customOrders)
+    .where(
+      and(
+        eq(customOrders.creatorId, creatorId),
+        eq(customOrders.state, 'creator_yes'),
+        sql`${customOrders.ticket} is not null`,
+        others,
+      ),
+    );
+  const held = promised.flatMap(({ ticket, minutes, decidedAt }) => {
+    const hour = ticketHour(ticket);
+    if (hour === null || minutes === null || decidedAt === null) return [];
+    const kept = heldCam({ startsAt: new Date(hour), minutes, decidedAt }, holdMinutes, now);
+    return kept === null ? [] : [kept];
+  });
   const rows = await tx
     .select({ startsAt: customOrders.camStartsAt, endsAt: customOrders.camEndsAt })
     .from(customOrders)
@@ -216,17 +270,44 @@ export async function bookedCams(
         eq(customOrders.creatorId, creatorId),
         eq(customOrders.state, 'deposit_paid'),
         sql`${customOrders.camEndsAt} > ${now}`,
-        except === undefined ? undefined : sql`${customOrders.id} <> ${except}`,
+        others,
       ),
     );
-  return rows.flatMap((row) =>
+  const booked = rows.flatMap((row) =>
     row.startsAt === null || row.endsAt === null ? [] : [{ startsAt: row.startsAt, endsAt: row.endsAt }],
   );
+  return [...booked, ...held];
 }
 
 /** One cam placed at a time for her, until the transaction ends. */
 const lockCams = (tx: Transaction, creatorId: CreatorId) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cam:${creatorId}`}))`);
+
+/** An hour a person set, against her booked cams and her days away as they are now. */
+export const agreedHour = (
+  tx: Transaction,
+  agenda: CamAgenda,
+  creatorId: CreatorId,
+  startsAt: string,
+  minutes: number | null,
+  now: Date,
+  except?: CustomOrderId,
+): ReturnType<typeof agreedCamAt> =>
+  agreedCamAt(
+    {
+      absence: (day) => agenda.absence(creatorId, day),
+      booked: () => bookedCams(tx, agenda, creatorId, now, except),
+    },
+    new Date(startsAt),
+    minutes,
+    now,
+  );
+
+/** The hour of a ticket's cam, hers when she moved it; null for any other order. */
+export function ticketHour(stored: unknown): string | null {
+  const ticket = CustomTicketSchema.safeParse(stored);
+  return ticket.success ? ticketStart(ticket.data) : null;
+}
 
 /**
  * The slot booked for a call or a video call paid in full (ADR 0159 § 5): her first room in her dispos cam, or none.
@@ -236,15 +317,23 @@ export async function bookCam(
   tx: Transaction,
   agenda: CamAgenda,
   creatorId: CreatorId,
+  /** The order it is for: the hour her yes keeps for him is no obstacle to him. */
+  orderId: CustomOrderId,
   minutes: number,
   now: Date,
+  /** The hour a ticket already agreed with him (ADR 0211): that one or none, never another behind his back. */
+  agreed: string | null = null,
 ): Promise<{ camStartsAt: Date; camEndsAt: Date } | Record<string, never>> {
   await lockCams(tx, creatorId);
+  if (agreed !== null) {
+    const kept = await agreedHour(tx, agenda, creatorId, agreed, minutes, now, orderId);
+    return 'refused' in kept ? {} : { camStartsAt: kept.cam.startsAt, camEndsAt: kept.cam.endsAt };
+  }
   const slot = await camSlotOf(
     {
       room: (ask) => agenda.room(creatorId, ask),
       absence: (at) => agenda.absence(creatorId, at),
-      booked: () => bookedCams(tx, creatorId, now),
+      booked: () => bookedCams(tx, agenda, creatorId, now, orderId),
     },
     minutes,
     now,
@@ -278,7 +367,7 @@ export async function moveOrder(
   const format = CustomFormatSchema.nullable().parse(before.format);
   const cam =
     to === 'deposit_paid' && needsCamSlot(format) && before.minutes !== null
-      ? await bookCam(tx, agenda, creatorId, before.minutes, at)
+      ? await bookCam(tx, agenda, creatorId, orderId, before.minutes, at, ticketHour(before.ticket))
       : {};
   await tx
     .update(customOrders)
@@ -315,6 +404,37 @@ export async function decideOrder(
   const current = await one(tx, creatorId, orderId);
   if (current === undefined) return { kind: 'not_found' };
   const format = CustomFormatSchema.nullable().parse(current.format);
+  const ticket = CustomTicketSchema.safeParse(current.ticket);
+  let moved: { ticket: CustomTicket; details: CustomDetails } | Record<string, never> = {};
+  // Her yes is to one hour, his or « Une autre heure »: it is kept for him while he pays, so it must be free now. Two
+  // answers of hers at once wait for each other: no two fans are ever told yes for the same hour (ADR 0211).
+  const hour = ticket.success ? (body.startsAt ?? ticketStart(ticket.data)) : null;
+  if (
+    ticket.success &&
+    hour !== null &&
+    ticketStart(ticket.data) !== null &&
+    current.state === 'awaiting_creator'
+  ) {
+    await lockCams(tx, creatorId);
+    const agreed = await agreedHour(tx, agenda, creatorId, hour, current.minutes, new Date(), orderId);
+    if ('refused' in agreed) return { kind: 'cam_refused', why: agreed.refused };
+    if (body.startsAt !== undefined) {
+      const { startsAt } = agreed.cam;
+      const [creator] = await tx
+        .select({ timeZone: creators.timezone })
+        .from(creators)
+        .where(eq(creators.id, creatorId));
+      if (creator === undefined) return { kind: 'not_found' };
+      // Whoever reads the order in short reads her hour too, never the one she moved.
+      moved = {
+        ticket: { ...ticket.data, herStartsAt: startsAt.toISOString() },
+        details: {
+          ...CustomDetailsSchema.parse(current.details),
+          availability: hourWords(startsAt, creator.timeZone),
+        },
+      };
+    }
+  }
   return moveOrder(
     tx,
     agenda,
@@ -322,12 +442,40 @@ export async function decideOrder(
     orderId,
     'creator_yes',
     actor,
-    { priceMinor: body.priceMinor, depositMinor: customDepositMinor(format, body.priceMinor), ...decided },
+    {
+      priceMinor: body.priceMinor,
+      depositMinor: customDepositMinor(format, body.priceMinor),
+      ...decided,
+      ...moved,
+    },
     { priced: true, ...details },
   );
 }
 
-export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAgenda): CustomOrderAgencyStore {
+export function createDrizzleCustomOrderAgencyStore(
+  db: Database,
+  agenda: CamAgenda,
+  drops: OrderDrops,
+): CustomOrderAgencyStore {
+  /** What she dropped beside each order, read after the orders: the drops have their own module and their own reader. */
+  const withDrops = async (
+    creatorId: CreatorId,
+    orders: readonly CustomOrderView[],
+  ): Promise<CustomOrderView[]> => {
+    const answers = await drops.answers(
+      creatorId,
+      orders.map((order) => order.id),
+    );
+    return orders.map((order) => ({ ...order, drop: answers.get(order.id)?.drop ?? null }));
+  };
+  const moved = async (
+    creatorId: CreatorId,
+    move: CustomOrderMove | null,
+  ): Promise<CustomOrderMove | null> => {
+    if (move?.kind !== 'moved') return move;
+    const [order] = await withDrops(creatorId, [move.order]);
+    return order === undefined ? move : { kind: 'moved', order };
+  };
   /** `fn` under her RLS when the actor may: `read` the owner or an active manager who follows her; else the owner. */
   const as = <T>(
     creatorId: CreatorId,
@@ -346,8 +494,8 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
     });
 
   return {
-    list: (creatorId, scope, actor) =>
-      as(creatorId, actor, 'read', async (tx) => {
+    list: async (creatorId, scope, actor) => {
+      const orders = await as(creatorId, actor, 'read', async (tx) => {
         const rows = await select(
           tx,
           scope === 'active'
@@ -359,14 +507,23 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
           false,
         );
         return rows.map(viewOf);
-      }),
+      });
+      return orders === null ? null : withDrops(creatorId, orders);
+    },
 
     decide: (creatorId, orderId, body, actor) =>
       as(creatorId, actor, 'answer', (tx) => decideOrder(tx, agenda, creatorId, orderId, body, actor)),
 
-    advance: (creatorId, orderId, body, actor) =>
-      as(creatorId, actor, 'answer', (tx) =>
-        moveOrder(tx, agenda, creatorId, orderId, body.to, actor, {}, {}),
+    advance: async (creatorId, orderId, body, actor) =>
+      moved(
+        creatorId,
+        await as(creatorId, actor, 'answer', async (tx) => {
+          const move = await moveOrder(tx, agenda, creatorId, orderId, body.to, actor, {}, {});
+          // « Marquer envoyée »: what she dropped for it is out too, both or neither.
+          if (move.kind === 'moved' && body.to === 'delivered')
+            await drops.sentIn(tx, actor, orderId, new Date());
+          return move;
+        }),
       ),
 
     agreeCamTime: (creatorId, orderId, body, actor) =>
@@ -381,14 +538,14 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
         if (unreachable(before.fanFlags)) return { kind: 'cam_refused', why: 'paused' };
         await lockCams(tx, creatorId);
         const at = new Date();
-        const agreed = await agreedCamAt(
-          {
-            absence: (day) => agenda.absence(creatorId, day),
-            booked: () => bookedCams(tx, creatorId, at, orderId),
-          },
-          new Date(body.startsAt),
+        const agreed = await agreedHour(
+          tx,
+          agenda,
+          creatorId,
+          body.startsAt,
           before.minutes ?? body.minutes ?? null,
           at,
+          orderId,
         );
         if ('refused' in agreed) return { kind: 'cam_refused', why: agreed.refused };
         await tx

@@ -631,23 +631,6 @@
   text-align: right;
   color: var(--nv-danger);
 }
-.nv-bubble--draft.is-set-aside {
-  color: var(--nv-ink-faint);
-  background: transparent;
-  outline-color: var(--nv-hairline);
-  text-decoration: line-through;
-  text-decoration-color: var(--nv-ink-faint);
-}
-.pg-verdict {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
-/* The trainer's note under the reason, which decides the destination. */
-.pg-verdict__note {
-  display: block;
-  font-weight: 400;
-}
 .pg-gest__q {
   margin: 0 auto 0 0;
   color: var(--nv-ink-muted);
@@ -781,28 +764,6 @@
   gap: 10px;
   padding: 12px 14px 14px;
   border-top: 1px solid var(--nv-hairline);
-}
-.pg-lesson {
-  --_radius: var(--nv-radius-lg);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 12px 10px 14px;
-  animation: nv-shell-rise var(--nv-dur-slow) var(--nv-ease-spring) both;
-}
-.pg-lesson__q {
-  flex: 1;
-  min-width: 180px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 17px;
-}
-.pg-lesson__q small {
-  display: block;
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--nv-ink-muted);
 }
 .pg-composer {
   display: flex;
@@ -1292,6 +1253,72 @@
     grid-template-columns: minmax(0, 1fr) 288px;
   }
 }
+/* « Voir tes refus »: the list and the refusal read beside it (corrections.css). */
+.pg-refusals__back {
+  justify-self: start;
+}
+.pg-refusals {
+  min-height: 0;
+  display: grid;
+  gap: var(--nv-card-gap);
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rj-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2) var(--nv-space-3);
+  margin-top: var(--nv-space-2);
+}
+.rj-error {
+  margin: 0;
+  color: var(--nv-danger);
+}
+.rj-state.is-open {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.rj-moment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  width: 100%;
+  margin-top: var(--nv-space-4);
+}
+.rj-moment .nv-bubble {
+  max-width: min(80%, 460px);
+  animation: none;
+}
+.rj-quiet > p {
+  color: var(--nv-ink-muted);
+}
+/* His own version is the one read, whatever stands above it. */
+.rj-quiet > .rj-mine ~ p {
+  color: var(--nv-ink);
+}
+.rj-mine {
+  margin-top: var(--nv-space-3);
+}
+.rj-act {
+  width: 100%;
+  margin-top: var(--nv-space-4);
+}
+.rj-line {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.rj-act .pg-rej {
+  align-items: flex-start;
+  max-width: none;
+}
+.rj-act .pg-rej .pg-chips {
+  justify-content: flex-start;
+}
+.pg-edit.rj-edit {
+  width: 100%;
+}
 /*
  * Phone: one column. The conversation fills the screen above the tab bar, composer at its foot, as in Messages;
  * the explanation, the fan and the rate come under it, in the column's own scroll.
@@ -1376,6 +1403,14 @@
   .pg-bar {
     display: none;
   }
+  /* What was refused stays one tap away: the button alone, over the conversation. */
+  .pg-see {
+    order: 0;
+    min-height: 44px;
+  }
+  .pg:has(.pg-see) > .pg-main {
+    height: calc(100cqh - 44px - var(--nv-card-gap));
+  }
   /* Opaque: through the glass, the conversation and the composer read under the choices (PRO-21 captures). */
   .pg-setup.is-sheet {
     position: absolute;
@@ -1428,9 +1463,49 @@
   }
 }
 
+/* One refusal read alone: what he can do of it stays in view, over the end of the page. */
+@media (max-width: 899px) {
+  .pg-refusals__back,
+  .nv-btn.rj-back {
+    min-height: 44px;
+  }
+  .nv-btn.rj-back {
+    margin-left: calc(-1 * var(--nv-space-3));
+  }
+  .rj-run > .nv-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+  .rj-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rj-act:has(> .pg-gest) {
+    position: sticky;
+    bottom: 0;
+    width: auto;
+    align-self: stretch;
+    margin: var(--nv-space-4) calc(-1 * var(--nv-plate-pad)) calc(-1 * var(--nv-plate-pad));
+    padding: var(--nv-space-3) var(--nv-plate-pad);
+    border-top: 1px solid var(--nv-hairline);
+    border-radius: 0 0 var(--nv-radius-card) var(--nv-radius-card);
+    background: linear-gradient(var(--nv-plate), var(--nv-plate)), var(--nv-void);
+  }
+  .rj-act .pg-gest__q {
+    width: 100%;
+  }
+  .rj-act .pg-gest > .nv-btn {
+    flex: 1;
+    min-height: 44px;
+  }
+  .rj-act .nv-chip {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pg-gest,
-  .pg-lesson,
   .pg > *,
   .pg-empty,
   .pg-fan__opt,

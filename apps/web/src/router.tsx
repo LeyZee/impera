@@ -19,12 +19,15 @@ import {
   createRouter,
   Outlet,
   redirect,
+  useRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, type JSX } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, type JSX } from 'react';
 
 import { followCreator } from './agent/followed';
 import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
+import { HerKnownPage } from './ask-her/her/HerKnownPage';
+import { HerQuestionsPage } from './ask-her/her/HerQuestionsPage';
 import { CreatorsPage } from './creators/CreatorsPage';
 import { useCreators } from './creators/api';
 import {
@@ -36,6 +39,13 @@ import {
   sheetsFor,
 } from './creators/search';
 import { HelpPage } from './help/HelpPage';
+import { HerContents } from './her-phone/contents/HerContents';
+import { HerGains } from './her-phone/gains/HerGains';
+import { usePhone } from './her-phone/phone';
+import { openDrop } from './her-phone/store';
+import { pageChange, pageChangesPlay } from './her-phone/transition';
+import { HerDayPage } from './her-phone/week/HerDayPage';
+import { HerWeek } from './her-phone/week/HerWeek';
 import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
 import { parsePaySearch } from './payroll/model';
 import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
@@ -116,6 +126,7 @@ import { RevealPage } from './screens/team/RevealPage';
 import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
 import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
 import { TodayPage } from './screens/today/TodayPage';
+import { HerArrivalPage } from './screens/today/arrival/HerArrivalPage';
 import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
 import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
@@ -481,7 +492,7 @@ const tracking = createRoute({
     }
   },
   component: function Tracking() {
-    const { conversation, creatrice, alerte, fan } = tracking.useSearch();
+    const { conversation, creatrice, alerte, fan, chez, filtre } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
@@ -500,19 +511,39 @@ const tracking = createRoute({
       canAddCreator: user.role === 'owner',
       liftsStop: user.role === 'owner',
     };
-    if (agencyTracking(user))
+    if (agencyTracking(user)) {
+      const only = CreatorIdSchema.safeParse(chez);
+      // Kept with the line open: its reload and « Précédent » find the same list again.
+      const narrowed = {
+        ...(chez === undefined ? {} : { chez }),
+        ...(filtre === undefined ? {} : { filtre }),
+      };
       return (
         <AnswerPage
           nav={<SuiviNav agency />}
           canAddCreator={user.role === 'owner'}
+          liftsStop={user.role === 'owner'}
           opened={openedFan(fan, creatrice)}
           onOpen={(open) =>
             void navigate({
-              search: open === null ? {} : { fan: open.conversationId, creatrice: open.creatorId },
+              search:
+                open === null
+                  ? narrowed
+                  : { fan: open.conversationId, creatrice: open.creatorId, ...narrowed },
+            })
+          }
+          view={{ creatorId: only.success ? only.data : null, touched: filtre === 'phrase' }}
+          onView={(view) =>
+            void navigate({
+              search: {
+                ...(view.creatorId === null ? {} : { chez: view.creatorId }),
+                ...(view.touched ? { filtre: 'phrase' } : {}),
+              },
             })
           }
         />
       );
+    }
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
@@ -533,7 +564,7 @@ const trackingConversations = createRoute({
     }
   },
   component: function TrackingConversations() {
-    const { conversation, creatrice } = trackingConversations.useSearch();
+    const { conversation, creatrice, alerte } = trackingConversations.useSearch();
     const navigate = trackingConversations.useNavigate();
     const chosen = useScopedCreator(true);
     const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
@@ -542,6 +573,7 @@ const trackingConversations = createRoute({
       <TrackingPage
         selected={conversation ?? null}
         selectedCreator={creatrice ?? null}
+        alertAt={alerte ?? null}
         onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide
         canAddCreator={user.role === 'owner'}
@@ -585,6 +617,16 @@ const trackingAlerts = createRoute({
   },
 });
 
+/** « Tes premiers messages », hers, opened from Aujourd'hui (Charles, 24/12): any other account goes home. */
+const herArrival = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/premiers-messages',
+  beforeLoad: ({ context }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    if (context.user.role !== 'creator') throw redirect({ to: '/aujourdhui', replace: true });
+  },
+  component: HerArrivalPage,
+});
 const today = createRoute({
   getParentRoute: () => rootRoute,
   path: '/aujourdhui',
@@ -593,7 +635,7 @@ const today = createRoute({
     const { user } = rootRoute.useRouteContext();
     return user.role === 'creator' ? (
       <>
-        <CreatorTodayPage name={user.name} />
+        <CreatorTodayPage name={user.name} viewed={user.viewAs !== null} />
         <CreatorRewardRevealGate user={user} />
       </>
     ) : (
@@ -601,9 +643,28 @@ const today = createRoute({
     );
   },
 });
+const hersOnly = ({ context }: { context: { user: Me } }): void => {
+  if (context.user.role === 'creator') return;
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+  throw redirect({ to: '/aujourdhui', replace: true, state: { notice: NOT_YOURS } });
+};
+/** What her team asks her, one question at a time (ADR 0210). */
+const herQuestions = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/questions',
+  beforeLoad: hersOnly,
+  component: HerQuestionsPage,
+});
+const herKnown = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/aujourdhui/ce-que-ton-equipe-sait',
+  beforeLoad: hersOnly,
+  component: HerKnownPage,
+});
 /**
  * Agenda, the creator's alone (CR-05, ADR 0042 § 8): her day (`?jour=`), her week (`?vue=semaine`) or her month
- * (`?vue=mois`). Any other account is sent home by the root, as this section is not on its rail.
+ * (`?vue=mois`); on her phone, her
+ * week in one view, and a day hour by hour (`?vue=jour`). Any other account is sent home by the root, as this section is not on its rail.
  */
 const agenda = createRoute({
   getParentRoute: () => rootRoute,
@@ -612,32 +673,39 @@ const agenda = createRoute({
   component: function Agenda() {
     const { user } = rootRoute.useRouteContext();
     const search = agenda.useSearch();
+    const phone = usePhone();
     const navigate = agenda.useNavigate();
     return (
       <>
         <CreatorRewardRevealGate user={user} />
-        <AgendaPage
-          day={search.jour ?? null}
-          view={viewOf(search)}
-          orders={<HerOrdersEntry />}
-          onDay={(day) =>
-            void navigate({
-              search: ({ vue }) => ({
-                ...(day === null ? {} : { jour: day }),
-                ...(vue === undefined ? {} : { vue }),
-              }),
-              replace: true,
-            })
-          }
-          onView={(view) =>
-            void navigate({
-              search: ({ jour }) => ({
-                ...(jour === undefined ? {} : { jour }),
-                ...vueOf(view),
-              }),
-            })
-          }
-        />
+        {!phone ? (
+          <AgendaPage
+            day={search.jour ?? null}
+            view={viewOf(search)}
+            orders={<HerOrdersEntry />}
+            onDay={(day) =>
+              void navigate({
+                search: ({ vue }) => ({
+                  ...(day === null ? {} : { jour: day }),
+                  ...(vue === undefined ? {} : { vue }),
+                }),
+                replace: true,
+              })
+            }
+            onView={(view) =>
+              void navigate({
+                search: ({ jour }) => ({
+                  ...(jour === undefined ? {} : { jour }),
+                  ...vueOf(view),
+                }),
+              })
+            }
+          />
+        ) : search.vue === 'jour' ? (
+          <HerDayPage day={search.jour ?? null} />
+        ) : (
+          <HerWeek day={search.jour ?? null} />
+        )}
       </>
     );
   },
@@ -656,11 +724,29 @@ const herOrders = createRoute({
   component: function HerOrders() {
     const { commande } = herOrders.useSearch();
     const navigate = herOrders.useNavigate();
+    const phone = usePhone();
+    const { history } = useRouter();
+    // Her phone's one arrow leads from an order to the list: back when she came from it, in its place when a card or a
+    // notification led her here, so that the next one leaves the page.
+    const fromList = useRef(false);
+    useEffect(() => {
+      if (commande === undefined) fromList.current = false;
+    }, [commande]);
     return (
       <HerOrdersPage
         selected={commande ?? null}
-        onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
-        onDeposit={() => void navigate({ to: '/contenu' })}
+        onSelect={(id) => {
+          if (id !== null) {
+            fromList.current = commande === undefined;
+            void navigate({ search: { commande: id } });
+          } else if (phone && fromList.current) history.back();
+          else void navigate({ search: {}, replace: phone });
+        }}
+        onDeposit={(id) => {
+          // On her phone the sheet opens over the order: she never leaves her page to drop something.
+          if (phone) openDrop({ kind: 'order', order: id });
+          else void navigate({ to: '/contenu', search: { commande: id } });
+        }}
       />
     );
   },
@@ -679,7 +765,9 @@ const sales = createRoute({
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({ to: '/chiffres/fans', search, replace: true });
   },
-  component: EarningsPage,
+  component: function Gains() {
+    return usePhone() ? <HerGains /> : <EarningsPage />;
+  },
 });
 const herFans = createRoute({
   getParentRoute: () => rootRoute,
@@ -724,26 +812,47 @@ const content = createRoute({
   // the coffre's and her day's, on a tile of hers (recette MOD-06).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { readonly demande?: string; readonly depot?: DropCategory } => {
+  ): { readonly demande?: string; readonly depot?: DropCategory; readonly commande?: CustomOrderId } => {
     const { demande, depot } = search;
+    const order = CustomOrderIdSchema.safeParse(search['commande']);
     const tile = DROP_TILES.find((category) => category === depot);
     return {
       ...(typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {}),
       ...(tile === undefined ? {} : { depot: tile }),
+      ...(order.success ? { commande: order.data } : {}),
     };
   },
   component: function Content() {
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
-    const { demande, depot } = content.useSearch();
+    const { demande, depot, commande } = content.useSearch();
+    const phone = usePhone();
+    const forget = useCallback(
+      () =>
+        // From a fan's order on a computer, back to it: it says at once what became of it.
+        void (commande === undefined || phone
+          ? navigate({ to: '/contenu', replace: true })
+          : navigate({ to: '/agenda/commandes', search: { commande }, replace: true })),
+      [navigate, commande, phone],
+    );
     return (
       <>
-        <ContentPage
-          onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
-          asked={demande ?? null}
-          tile={depot ?? null}
-          onAsked={() => void navigate({ to: '/contenu', replace: true })}
-        />
+        {phone ? (
+          <HerContents
+            asked={demande ?? null}
+            tile={depot ?? null}
+            orderId={commande ?? null}
+            onAsked={forget}
+          />
+        ) : (
+          <ContentPage
+            onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
+            asked={demande ?? null}
+            tile={depot ?? null}
+            orderId={commande ?? null}
+            onAsked={forget}
+          />
+        )}
         <CreatorRewardRevealGate user={user} />
       </>
     );
@@ -757,6 +866,8 @@ const contentStock = createRoute({
   component: function ContentStock() {
     const { categorie } = contentStock.useSearch();
     const navigate = contentStock.useNavigate();
+    const phone = usePhone();
+    if (phone && categorie === undefined) return <HerContents first="stock" />;
     return (
       <MyStockPage
         opened={
@@ -1785,6 +1896,9 @@ const routeTree = rootRoute.addChildren([
   fansList,
   fansOld,
   today,
+  herQuestions,
+  herKnown,
+  herArrival,
   agenda,
   agendaMoved,
   sales,
@@ -1852,6 +1966,8 @@ const buildRouter = (context: RouterContext, history?: RouterHistory) =>
     defaultNotFoundComponent: NotFoundPage,
     // A screen that throws says so in French, the rail kept, never the router's « Something went wrong! » (CHT-06).
     defaultErrorComponent: ErrorPage,
+    // A creator's phone slides from one page to the next; every other screen changes at once (maquette du 24/12).
+    ...(pageChangesPlay() ? { defaultViewTransition: { types: pageChange } } : {}),
     ...(history === undefined ? {} : { history }),
   });
 

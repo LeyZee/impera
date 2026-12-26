@@ -5,6 +5,7 @@ import {
   Ban,
   Bell,
   Calendar,
+  Camera,
   Check,
   ChartLine,
   ChevronDown,
@@ -25,28 +26,35 @@ import {
   FileText,
   Flame,
   Gift,
+  Globe,
   Heart,
   HeartHandshake,
   CircleHelp,
   CircleSmall,
+  Clapperboard,
   Image,
   Images,
   Inbox,
   Info,
+  Leaf,
   Link,
   Lock,
   LogOut,
+  MapPin,
   MessageCircle,
+  Minus,
   Mic,
   Moon,
   Pencil,
   Phone,
   Plug,
   Plus,
+  Radio,
   ReceiptText,
   RotateCcw,
   ScanEye,
   Search,
+  Send,
   Settings,
   Shield,
   ShoppingBasket,
@@ -84,6 +92,7 @@ export const ICONS = {
   back: ChevronLeft,
   expand: ChevronDown, // a disclosure, a menu
   add: Plus,
+  less: Minus,
   close: X,
   edit: Pencil,
   remove: Trash2,
@@ -132,7 +141,8 @@ export const ICONS = {
   inbox: Inbox,
   phone: Phone,
   photo: Image,
-  video: Video,
+  video: Video, // a video media, a call with the camera
+  film: Clapperboard, // a video to film for one fan: never a cam
   voice: Mic,
   voicemail: Voicemail, // a vocal left « après le bip »
   document: FileText,
@@ -140,6 +150,12 @@ export const ICONS = {
   story: CircleFadingPlus, // gone in a day, the mark every network gives it
   gift: Gift, // offered, never sold
   forSale: Tag, // sold outside a script
+  shoot: Camera, // she shoots, with nothing said of what comes out of it
+  live: Radio, // on air, right now for everybody
+  publish: Send, // a publication that goes out
+  web: Globe, // her networks, outside Reveal
+  place: MapPin, // a rendez-vous: somewhere to be
+  personal: Leaf, // her own time
   calendar: Calendar,
   notifications: Bell,
   security: Shield,

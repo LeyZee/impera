@@ -1,15 +1,13 @@
-import type { NotificationOutcome, NotificationRequest } from '@impera/contracts';
+import type { CreatorId, NotificationOutcome, NotificationRequest } from '@impera/contracts';
 
-import {
-  creatorNoticeKey,
-  creatorNoticeKind,
-  creatorNoticeMessage,
-  creatorNoticeReason,
-} from '../domain/creator-notices';
-import type { CreatorNoticeSource } from '../domain/ports';
+import { camReminderDue, creatorNoticeRequest, ringsAtOnce } from '../domain/creator-notices';
+import type { ChoicesStore, CreatorNoticeSource } from '../domain/ports';
 
 export interface CreatorNoticesDeps {
-  readonly notices: CreatorNoticeSource;
+  readonly notices: Pick<CreatorNoticeSource, 'between'>;
+  readonly choices: Pick<ChoicesStore, 'get'>;
+  /** Her first moment after `at`, as she chose it; null while she chose none (`creator-questions`). */
+  readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
   readonly notify: (request: NotificationRequest, at: Date) => Promise<NotificationOutcome>;
 }
 
@@ -20,32 +18,28 @@ export interface CreatorNoticesDeps {
 const CREATOR_NOTICES_LOOKBACK_MS = 30 * 60_000;
 
 /**
- * `notifications.creator_notices` (trou 9 du 21/11): each thing the agency asked of a creator in the last half hour is
- * told to each of her accounts, once, held in her quiet hours and within her daily cap like a question of hers
- * (`decision`), on the sort she may turn off (ADR 0150 § 16 ter). Returns what became of each notification.
+ * `notifications.creator_notices` (trou 9 du 21/11): what cannot wait for a creator's moment is told to each of her
+ * accounts, once; the rest is left to `notifyCreatorMoment`. Her reminder before a cam rings as long before as each
+ * account chose. Returns what became of each notification.
  */
 export async function notifyCreatorNotices(
   deps: CreatorNoticesDeps,
   at: Date,
 ): Promise<readonly NotificationOutcome[]> {
-  const notices = await deps.notices.between(new Date(at.getTime() - CREATOR_NOTICES_LOOKBACK_MS), at);
+  const from = new Date(at.getTime() - CREATOR_NOTICES_LOOKBACK_MS);
   const outcomes: NotificationOutcome[] = [];
-  for (const notice of notices) {
-    const message = creatorNoticeMessage(notice.subject);
-    for (const userId of notice.accounts)
-      outcomes.push(
-        await deps.notify(
-          {
-            userId,
-            reason: creatorNoticeReason(notice.subject),
-            objectKey: creatorNoticeKey(notice.subject),
-            timeZone: notice.timeZone,
-            message,
-            kind: creatorNoticeKind(notice.subject),
-          },
-          at,
-        ),
-      );
+  for (const notice of await deps.notices.between(from, at)) {
+    const { subject, timeZone } = notice;
+    const mayWait = subject.kind === 'fan_order' || subject.kind === 'content_request';
+    if (mayWait && !ringsAtOnce(notice, await deps.momentAfter(notice.creatorId, notice.since))) continue;
+    for (const userId of notice.accounts) {
+      if (subject.kind === 'cam_reminder') {
+        const minutes = (await deps.choices.get(userId)).camReminderMinutes ?? subject.minutes;
+        const cam = { startsAt: new Date(subject.startsAt), paidAt: subject.paidAt, minutes };
+        if (!camReminderDue(cam, from, at)) continue;
+      }
+      outcomes.push(await deps.notify({ userId, ...creatorNoticeRequest(subject, at, timeZone) }, at));
+    }
   }
   return outcomes;
 }

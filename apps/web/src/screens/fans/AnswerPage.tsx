@@ -1,34 +1,48 @@
-import type { CreatorId, CreatorSummary, FanWaitingItem } from '@impera/contracts';
-import { useQuery } from '@tanstack/react-query';
+import {
+  FAN_WAITING_PER_CREATOR_MAX,
+  type ConversationSummary,
+  type CreatorId,
+  type CreatorSummary,
+  type CreatorTodo,
+  type FanWaitingItem,
+} from '@impera/contracts';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { FANS_ERRORS, fansErrorKind, useWaiting } from './api';
-import './fans.css';
-import './answer-page.css';
 import {
   ANSWER_GROUPS,
   STATE_WORDS,
   answerGroupOf,
-  byUrgency,
-  capsuleOf,
-  countLine,
-  lockWhy,
+  answerOrder,
   shownStates,
   waitOf,
-  whoLine,
+  type AnswerGroup,
+  type AnswerView,
 } from './model';
-import { AiCapsule, CutIslands, nameOf, useAiSwitch, useNow } from './parts';
+import { nameOf, useNow } from './parts';
 
+import { toneOf } from '@/agent/queue';
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
+import { ViewChoice } from '@/scheduling/ViewChoice';
+import {
+  FanGroup,
+  OutageBan,
+  focusLine,
+  lastWords,
+  waitingTitle,
+  type FanLineView,
+} from '@/screens/tracking/FanList';
 import { Reader } from '@/screens/tracking/Reader';
-import { todosAcrossQuery } from '@/screens/tracking/api';
+import { StopNotice, useStops } from '@/screens/tracking/StopNotice';
+import { fetchConversations, todosAcrossQuery } from '@/screens/tracking/api';
+import { todoLabel } from '@/screens/tracking/reader-model';
 import '@/screens/tracking/tracking.css';
-import { Avatar } from '@/shell/Avatar';
+import { STOP_SITUATION, outageZone } from '@/screens/tracking/view';
 import { Icon } from '@/shell/Icon';
-import { Answer, Shares } from '@/shell/answer/Answer';
-import { Page, PageHeader, Panel } from '@/shell/layout';
+import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 import { useBesideList } from '@/shell/useBesideList';
@@ -39,112 +53,238 @@ export interface Open {
   readonly conversationId: string;
 }
 
+/** The groups whose fans wait for a person: « Fan suivant » never stops on one Lyah or someone else has. */
+const FOR_A_PERSON: ReadonlySet<AnswerGroup> = new Set(['failed', 'ready', 'nobody']);
+
+/** The causes the group of a line already says, or the banner of an outage. */
+const SAID_BY_GROUP: ReadonlySet<string> = new Set([
+  'awaiting_approval',
+  'unanswered',
+  'send_failed',
+  'llm_unavailable',
+]);
+
+/** Everyone who waits, across every creator followed. */
+const EVERYONE: AnswerView = { creatorId: null, touched: false };
+
+/** How often the last words of the fans are read again, as « Toutes » does. */
+const REFRESH_MS = 30_000;
+
 /**
- * « À répondre » (écran des fans, maquette validée le 27/11), in place of Suivi for the owner and an active manager:
- * across every creator they follow, how many wait, then who they are by who takes care of them, who waits longest first
- * in each. A line opens his conversation beside the list, with Lyah's switch and a link to all her fans; on a computer
- * the first is open already. Read only: one answers in Reveal.
+ * « À répondre » (« ok maquette », 24/12), in place of Suivi for the owner and an active manager: one workspace as tall
+ * as the screen. Across every creator they follow, how many wait, then who they are by who takes care of them, who waits
+ * longest first in each; his conversation beside the list, the first open already on a computer; his sheet at the end.
+ * Read only: one answers in Reveal.
  */
 export function AnswerPage({
   nav,
   canAddCreator,
+  liftsStop = false,
   opened,
   onOpen,
+  view,
+  onView,
 }: {
   nav: ReactNode;
   canAddCreator: boolean;
+  /** The owner lifts an emergency stop; a manager is told to warn him (recette CHAT-07). */
+  liftsStop?: boolean;
   /**
    * The line open, when the address holds it (recette 04/12, L07-11), with the way to change it; left out, the page
    * keeps it itself.
    */
   opened?: Open | null;
   onOpen?: (open: Open | null) => void;
+  /** What the list is narrowed to, when the address holds it, with the way to change it; else the page keeps it. */
+  view?: AnswerView;
+  onView?: (view: AnswerView) => void;
 }): JSX.Element {
   const waiting = useWaiting();
   const creators = useCreators();
+  // Her stop holds every draft of this list too: said above it, as « Toutes » does (recette du 25/12).
+  const stops = useStops(creators.data ?? []);
   const now = useNow();
-  const { cuts, failure, switchAi, undo } = useAiSwitch();
   const [own, setOwn] = useState<Open | null>(null);
   const open = opened === undefined ? own : opened;
   const setOpen = onOpen ?? setOwn;
+  const [ownView, setOwnView] = useState<AnswerView>(EVERYONE);
+  const { creatorId: only, touched } = view ?? ownView;
+  const setView = onView ?? setOwnView;
   const page = waiting.data;
-  const items = byUrgency(page?.items ?? [], now);
+  const items = (page?.items ?? []).filter(
+    (item) => (only === null || item.creatorId === only) && (!touched || item.touched),
+  );
   const creatorOf = (creatorId: string): Creator =>
     creators.data?.find((one) => one.id === creatorId) ?? { displayName: 'Sa créatrice', tint: null };
-  // Lyah wrote and waits for a yes: these are one click from their answer.
   const todos = useQuery(todosAcrossQuery);
-  const ready = new Set(
-    (todos.data?.items ?? [])
-      .filter((todo) => todo.kind === 'awaiting_approval')
-      .map((todo) => todo.conversationId),
+  // His last words are those of « Toutes », read creator by creator under the same key: the waiting list itself never
+  // carries a message (ADR 0124).
+  const conversations = useQueries({
+    queries: [...new Set(items.map((item) => item.creatorId))].map((creatorId) => ({
+      queryKey: ['conversations', creatorId],
+      queryFn: () => fetchConversations(creatorId),
+      refetchInterval: REFRESH_MS,
+    })),
+  });
+  const summaries = new Map<string, ConversationSummary>(
+    conversations.flatMap((query) => query.data?.items ?? []).map((one) => [one.id, one]),
   );
-  const waitingCount = page?.counts.unanswered ?? 0;
+  const counts = only === null ? page?.counts : page?.perCreator.find((one) => one.creatorId === only);
+  const everyone = counts?.unanswered ?? 0;
+  const touchedCount = counts?.touched ?? 0;
+  const waitingCount = touched ? touchedCount : everyone;
+  const listedWaiting = items.filter((item) => item.waitingSince !== null).length;
+  const onlyName = only === null ? null : creatorOf(only).displayName;
+  const aiOutage = todos.data?.aiOutage ?? null;
+  const todoOf = (item: FanWaitingItem): CreatorTodo | undefined =>
+    todos.data?.items.find((one) => one.conversationId === item.conversationId);
+  const groupOf = (item: FanWaitingItem): AnswerGroup =>
+    answerGroupOf(item, now, {
+      summary: item.conversationId === null ? undefined : summaries.get(item.conversationId),
+      todo: todoOf(item)?.kind,
+      outage: aiOutage !== null,
+    });
   const groups = ANSWER_GROUPS.map((group) => ({
     ...group,
-    items: items.filter((item) => answerGroupOf(item, now, ready) === group.key),
+    items: answerOrder(
+      items.filter((item) => groupOf(item) === group.key),
+      touched,
+    ),
   })).filter((group) => group.items.length > 0);
   // Beside the list, the first of them is open already: nobody answers him, or he waits longest.
   const beside = useBesideList();
   const first = groups
     .find((group) => group.key !== 'calm')
     ?.items.find((item) => item.conversationId !== null);
-  const shown =
-    open ??
-    (beside && first !== undefined && first.conversationId !== null
-      ? { creatorId: first.creatorId, conversationId: first.conversationId }
-      : null);
+  const shown = open ?? (beside && first !== undefined ? openOf(first) : null);
   const shownItem = items.find((item) => item.conversationId === shown?.conversationId);
+  const queue = groups
+    .filter((group) => FOR_A_PERSON.has(group.key))
+    .flatMap((group) => group.items.flatMap((item) => openOf(item) ?? []));
+  const at = queue.findIndex((one) => one.conversationId === shown?.conversationId);
+  const next = [...queue.slice(at + 1), ...queue.slice(0, Math.max(0, at))][0];
+
+  const viewOf = (item: FanWaitingItem, group: AnswerGroup): FanLineView => {
+    const summary = item.conversationId === null ? undefined : summaries.get(item.conversationId);
+    const todo = todoOf(item);
+    const isFailed = group === 'failed';
+    const [state] = shownStates(item.states).shown;
+    const stateTone = state === undefined ? null : STATE_WORDS[state].tone;
+    const creator = creatorOf(item.creatorId);
+    return {
+      key: `${item.creatorId}:${item.fanId}`,
+      conversationId: item.conversationId,
+      name: nameOf(item),
+      creator: { displayName: creator.displayName, tint: creator.tint ?? null },
+      when: waitOf(item, now).text,
+      tone:
+        isFailed || (todo !== undefined && toneOf(todo) === 'bad')
+          ? 'bad'
+          : group === 'nobody' || (group === 'human' && waitOf(item, now).tone === 'bad')
+            ? 'strong'
+            : null,
+      reason:
+        state !== undefined
+          ? STATE_WORDS[state].label
+          : isFailed
+            ? 'Pas parti'
+            : group === 'ready' && stops.isStopped(item.creatorId)
+              ? STOP_SITUATION.label
+              : item.touched && !touched
+                ? 'Phrase touchée'
+                : todo !== undefined && !SAID_BY_GROUP.has(todo.kind)
+                  ? todoLabel(todo)
+                  : null,
+      reasonTone: stateTone === 'bad' ? 'danger' : stateTone === 'warn' ? 'warn' : null,
+      words: lastWords(summary?.lastMessage ?? null),
+      spentMinor: item.paidEver.eurMinor,
+    };
+  };
 
   const list = (
-    <Panel className="fa-panel ans-list">
-      {failure === null ? null : (
-        <p className="fa-failure" role="alert">
-          {failure}
-        </p>
-      )}
-      {waiting.isError && page === undefined ? (
-        fansErrorKind(waiting.error) === 'unavailable' ? (
-          <Failure
-            inline
-            onRetry={() => {
-              void waiting.refetch();
+    <div className="tr-side ws-list">
+      <div className="ws-list__head">
+        <h2 className="nv-h2 ws-list__title nv-num" role="status">
+          {page === undefined ? 'Fans qui attendent' : waitingTitle(waitingCount)}
+        </h2>
+        {onlyName === null ? null : (
+          <button
+            type="button"
+            className="nv-chip ws-only"
+            aria-label={`Chez ${onlyName} : voir toutes les créatrices`}
+            onClick={() => {
+              setView({ creatorId: null, touched });
+            }}
+          >
+            Chez {onlyName}
+            <Icon name="close" size={16} />
+          </button>
+        )}
+        {page === undefined || (!touched && touchedCount === 0) ? null : (
+          <ViewChoice
+            label="Qui montrer"
+            options={[
+              { id: 'all', label: `Tous ${String(everyone)}` },
+              { id: 'touched', label: `Phrase touchée ${String(touchedCount)}` },
+            ]}
+            value={touched ? 'touched' : 'all'}
+            onChange={(id) => {
+              setView({ creatorId: only, touched: id === 'touched' });
             }}
           />
-        ) : (
-          <p className="fa-empty" role="alert">
+        )}
+      </div>
+      <div className="ws-list__rows">
+        {aiOutage === null ? null : (
+          <OutageBan
+            outage={aiOutage}
+            zone={outageZone((creators.data ?? []).map((creator) => creator.timezone))}
+          />
+        )}
+        {waiting.isError && page === undefined ? (
+          <p className="ws-none" role="alert">
             {FANS_ERRORS[fansErrorKind(waiting.error)]}
           </p>
-        )
-      ) : waiting.isPending ? (
-        <Skeleton className="fa-skeleton">
-          {[0, 1, 2].map((row) => (
-            <i key={row} className="nv-skeleton__bar fa-skeleton__row" />
-          ))}
-        </Skeleton>
-      ) : (
-        groups.map((group) => (
-          <Group
-            key={group.key}
-            title={group.title}
-            says={group.says}
-            urgent={group.key === 'nobody'}
-            items={group.items}
-            now={now}
-            creatorOf={creatorOf}
-            openId={shown?.conversationId ?? null}
-            onOpen={(item) => {
-              if (item.conversationId !== null)
-                setOpen({ creatorId: item.creatorId, conversationId: item.conversationId });
-            }}
-          />
-        ))
-      )}
-    </Panel>
+        ) : waiting.isPending ? (
+          <Skeleton label="Chargement des fans qui attendent…">
+            {[0, 1, 2].map((row) => (
+              <i key={row} className="nv-skeleton__bar" />
+            ))}
+          </Skeleton>
+        ) : (
+          groups.map((group) => (
+            <FanGroup
+              key={group.key}
+              title={group.title}
+              lines={group.items.map((item) => viewOf(item, group.key))}
+              openId={shown?.conversationId ?? null}
+              onOpen={(conversationId) => {
+                const item = group.items.find((one) => one.conversationId === conversationId);
+                if (item !== undefined) setOpen(openOf(item));
+              }}
+            />
+          ))
+        )}
+        {page !== undefined && items.length === 0 ? (
+          <p className="ws-none">
+            {touched
+              ? 'Tous ceux qui ont touché une phrase ont leur réponse.'
+              : 'Tous ses fans ont leur réponse.'}
+          </p>
+        ) : null}
+        {listedWaiting < waitingCount ? (
+          <p className="ws-none">
+            {`Les ${String(FAN_WAITING_PER_CREATOR_MAX)} qui attendent depuis le plus longtemps${only === null && (creators.data?.length ?? 0) > 1 ? ' chez chaque créatrice' : ''}. Les autres viennent ensuite.`}
+          </p>
+        ) : null}
+      </div>
+    </div>
   );
 
   return (
-    <Page className={open === null ? 'ans-page' : 'ans-page ans-page--reading tr-is-reading'}>
+    <Page className={open === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader title={screenLabel('/suivi')} tabs={nav} />
+      <StopNotice stops={stops} liftsStop={liftsStop} />
       {creators.isSuccess && creators.data.length === 0 ? (
         canAddCreator ? (
           <Empty
@@ -162,7 +302,13 @@ export function AnswerPage({
             Les fans des créatrices qui te sont confiées arrivent ici.
           </Empty>
         )
-      ) : page !== undefined && groups.length === 0 ? (
+      ) : waiting.isError && page === undefined && fansErrorKind(waiting.error) === 'unavailable' ? (
+        <Failure
+          onRetry={() => {
+            void waiting.refetch();
+          }}
+        />
+      ) : page !== undefined && groups.length === 0 && only === null && !touched ? (
         <Empty
           plate
           icon={<Icon name="done" size={20} />}
@@ -174,179 +320,41 @@ export function AnswerPage({
           }
         />
       ) : (
-        <>
-          {page === undefined ? null : (
-            <div className="ans-top">
-              <Answer
-                role="status"
-                label={waitingCount === 0 ? 'Personne n’attend' : 'Attendent une réponse'}
-                value={countLine(waitingCount)}
-                beside={
-                  <Shares
-                    label="Qui s’en occupe"
-                    told={(fans) => `${String(fans)} ${fans === 1 ? 'fan' : 'fans'}`}
-                    parts={groups
-                      .filter((group) => group.key !== 'calm')
-                      .map((group) => ({
-                        key: group.key,
-                        label: group.title,
-                        value: group.items.length,
-                        // Alone, her violet is whole; quieter only beside the answers that are ready.
-                        colour:
-                          group.key === 'lyah' && !groups.some((one) => one.key === 'ready')
-                            ? 'var(--nv-mean-lyah)'
-                            : group.colour,
-                      }))}
-                  />
-                }
-              />
-            </div>
+        <div className="tr-layout ws">
+          {list}
+          {shown === null ? null : (
+            <Reader
+              key={shown.conversationId}
+              creatorId={shown.creatorId}
+              conversationId={shown.conversationId}
+              canDecide
+              backLabel={screenLabel('/suivi')}
+              creatorName={
+                <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', shown.creatorId)}>
+                  {creatorOf(shown.creatorId).displayName}
+                </Link>
+              }
+              holderName={shownItem?.holderName ?? null}
+              onNext={
+                next === undefined
+                  ? undefined
+                  : () => {
+                      setOpen(next);
+                    }
+              }
+              onClose={() => {
+                setOpen(null);
+                focusLine(shown.conversationId);
+              }}
+            />
           )}
-          <div className="tr-layout ans-layout">
-            <div className="tr-side fa-side">{list}</div>
-            {shown === null ? null : (
-              <Reader
-                key={shown.conversationId}
-                creatorId={shown.creatorId}
-                conversationId={shown.conversationId}
-                canDecide
-                backLabel={screenLabel('/suivi')}
-                creatorLink={
-                  <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', shown.creatorId)}>
-                    chez {creatorOf(shown.creatorId).displayName}, tous ses fans
-                  </Link>
-                }
-                aiSwitch={
-                  shownItem === undefined ? undefined : (
-                    <span className="ans-ai">
-                      Lyah
-                      <AiCapsule
-                        capsule={capsuleOf(shownItem)}
-                        name={nameOf(shownItem)}
-                        why={lockWhy(shownItem)}
-                        onSwitch={(to) => void switchAi(shownItem.creatorId, shownItem, to)}
-                      />
-                    </span>
-                  )
-                }
-                onClose={() => {
-                  setOpen(null);
-                }}
-              />
-            )}
-          </div>
-        </>
+        </div>
       )}
-      <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
     </Page>
   );
 }
 
+const openOf = (item: FanWaitingItem): Open | null =>
+  item.conversationId === null ? null : { creatorId: item.creatorId, conversationId: item.conversationId };
+
 type Creator = Pick<CreatorSummary, 'displayName' | 'tint'>;
-
-/** The lines a group shows before « Voir les N autres ». */
-const GROUP_SHOWN = 5;
-
-/** Those a same hand takes care of: the most pressing first, the rest behind one line. */
-function Group({
-  title,
-  says,
-  urgent,
-  items,
-  now,
-  creatorOf,
-  openId,
-  onOpen,
-}: {
-  title: string;
-  says: string;
-  urgent: boolean;
-  items: readonly FanWaitingItem[];
-  now: Date;
-  creatorOf: (creatorId: string) => Creator;
-  openId: string | null;
-  onOpen: (item: FanWaitingItem) => void;
-}): JSX.Element {
-  const [all, setAll] = useState(false);
-  const hers = new Set(items.map((item) => item.creatorId));
-  const only = hers.size === 1 && items[0] !== undefined ? creatorOf(items[0].creatorId).displayName : null;
-  // One more is shown rather than hidden alone; the one open is never behind the fold.
-  const openAt = items.findIndex((item) => item.conversationId !== null && item.conversationId === openId);
-  const whole = all || items.length <= GROUP_SHOWN + 1 || openAt >= GROUP_SHOWN;
-  const lines = whole ? items : items.slice(0, GROUP_SHOWN);
-  return (
-    <section className="ans-group" aria-label={title}>
-      <h2 className="nv-eyebrow ans-group__title">
-        <b>{title}</b>
-        <span className="ans-group__count nv-num">
-          {items.length}
-          {only === null ? '' : ` chez ${only}`}
-        </span>
-      </h2>
-      <ul className="nv-list ans-rows">
-        {lines.map((item) => {
-          const creator = creatorOf(item.creatorId);
-          const wait = waitOf(item, now);
-          const isOpen = item.conversationId !== null && item.conversationId === openId;
-          const { shown } = shownStates(item.states);
-          const under =
-            shown.map((state) => STATE_WORDS[state].label).join(', ') ||
-            whoShort(item, now, only === null ? creator : null);
-          const row = (
-            <>
-              <Avatar kind="creator" name={creator.displayName} tint={creator.tint ?? null} size={32} />
-              <span className="nv-convo__main">
-                <span className="nv-convo__name ans-row__name">{nameOf(item)}</span>
-                {under === '' ? null : <span className="nv-convo__preview">{under}</span>}
-              </span>
-              <span className="nv-convo__side ans-row__side">
-                <b className={urgent ? 'nv-num ans-row__wait ans-row__wait--bad' : 'nv-num ans-row__wait'}>
-                  {item.waitingSince === null ? 'Répondu' : wait.text}
-                </b>
-                {item.waitingSince === null ? null : <span className="ans-row__says">{says}</span>}
-              </span>
-            </>
-          );
-          return (
-            <li key={`${item.creatorId}:${item.fanId}`}>
-              {item.conversationId === null ? (
-                <div className="nv-convo ans-row">{row}</div>
-              ) : (
-                <button
-                  type="button"
-                  className="nv-convo tr-row tr-row--open ans-row"
-                  aria-label={`${nameOf(item)} : ouvrir sa conversation`}
-                  aria-current={isOpen ? 'true' : undefined}
-                  onClick={() => {
-                    onOpen(item);
-                  }}
-                >
-                  {row}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {whole ? null : (
-        <button
-          type="button"
-          className="ans-more"
-          onClick={() => {
-            setAll(true);
-          }}
-        >
-          Voir les {items.length - lines.length} autres
-          <Icon name="expand" />
-        </button>
-      )}
-    </section>
-  );
-}
-
-/** Under his name: whose fan he is, unless the title of his group says it (`creator` null), and who holds him when it is worth a word. */
-function whoShort(item: FanWaitingItem, now: Date, creator: Creator | null): string {
-  const held = item.holder === 'human' && item.hold?.by === 'member' ? whoLine(item, now).text : null;
-  const hers = creator === null ? null : `chez ${creator.displayName}`;
-  return [hers, held].filter((part) => part !== null).join(', ');
-}

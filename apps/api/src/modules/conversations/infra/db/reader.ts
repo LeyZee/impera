@@ -17,6 +17,7 @@ import {
   ExternalMediaSchema,
   FanIdSchema,
   GuardCodeSchema,
+  LAST_MESSAGE_MAX,
   MediaAssetIdSchema,
   MessageAuthorSchema,
   MessageDirectionSchema,
@@ -26,9 +27,11 @@ import {
   type MessageView,
   type ConversationDesire,
   type ConversationId,
+  type ConversationDetail,
   type ConversationSummary,
   type DraftScriptStepView,
   type DraftView,
+  type LastMessage,
   type MessageMediaView,
   type ConversationState,
   type UserId,
@@ -46,6 +49,7 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
+import { blockedSql, touchedOnlySql } from '../../../fans';
 import type {
   Clock,
   ConversationReader,
@@ -55,7 +59,8 @@ import type {
 } from '../../domain/ports';
 import type { ToTalkCandidate } from '../../domain/to-talk';
 
-import { paidTables, spentOf, tiersAndRate } from './fan-standing';
+import { presenceOf } from './fan-presence';
+import { fanStandings, paidTables, spentOf, tiersAndRate } from './fan-standing';
 import { heldBy, holderFor } from './holds';
 import { openedLately, writeOpening } from './openings';
 import { cursorInstant, decodeCursor, decodeSeqCursor, encodeCursor, toDraft, toStoredEvent } from './rows';
@@ -77,6 +82,7 @@ const ToTalkRowsSchema = z.array(
     draft_ready: z.boolean(),
     fan_id: z.string(),
     display_name: z.string(),
+    blocked: z.boolean(),
     first_seen_at: when.pipe(z.date()),
     flags: z.unknown(),
     last_inbound_at: when,
@@ -121,13 +127,52 @@ const lastInboundOnPlatform = sql`(select max(${schema.messages.platformCreatedA
     value === null ? null : value instanceof Date ? value : new Date(value),
 );
 
+const LastMessageRowsSchema = z.array(
+  z.object({
+    conversation_id: ConversationIdSchema,
+    direction: MessageDirectionSchema,
+    text: z.string(),
+    platform_media: z.array(ExternalMediaSchema),
+  }),
+);
+
+/** The latest message of each conversation, its first words only. */
+async function lastMessages(
+  tx: Transaction,
+  ids: readonly ConversationId[],
+): Promise<ReadonlyMap<ConversationId, LastMessage>> {
+  if (ids.length === 0) return new Map();
+  const result = await tx.execute(sql`
+    select c.id as conversation_id, m.direction, left(m.text, ${LAST_MESSAGE_MAX}) as text, m.platform_media
+      from conversations c
+      cross join lateral (
+        select direction, text, platform_media from messages
+         where conversation_id = c.id
+         order by platform_created_at desc, id desc limit 1) m
+     where ${inArray(sql`c.id`, [...ids])}`);
+  return new Map(
+    LastMessageRowsSchema.parse(result.rows).map((row) => [
+      row.conversation_id,
+      {
+        from: row.direction === 'inbound' ? 'fan' : 'us',
+        text: row.text,
+        media: row.platform_media[0]?.kind ?? null,
+      },
+    ]),
+  );
+}
+
+/** A summary with all of his standing; what a list keeps of it for a chatter is `ConversationReads.list`'s. */
+type WholeSummary = ConversationSummary & Pick<ConversationDetail, 'standing'>;
+
 async function summaries(
   tx: Transaction,
+  creatorId: CreatorId,
   where: ReturnType<typeof and>,
   limit: number,
   now: Date,
   readerId: UserId,
-): Promise<{ summary: ConversationSummary; cursorAt: string }[]> {
+): Promise<{ summary: WholeSummary; cursorAt: string }[]> {
   const rows = await tx
     .select({
       id: schema.conversations.id,
@@ -145,6 +190,12 @@ async function summaries(
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
       fanFlags: schema.fans.flags,
+      touched: sql<boolean>`${touchedOnlySql({
+        conversationId: sql`${schema.conversations.id}`,
+        state: sql`${schema.conversations.state}`,
+        flags: sql`${schema.fans.flags}`,
+      })} and not ${blockedSql(sql`${schema.fans.id}`)}`,
+      blocked: sql<boolean>`${blockedSql(sql`${schema.fans.id}`)}`,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -153,6 +204,17 @@ async function summaries(
     .where(where)
     .orderBy(sql`${schema.conversations.updatedAt} desc, ${schema.conversations.id} desc`)
     .limit(limit);
+  const standings = await fanStandings(
+    tx,
+    creatorId,
+    rows.map((row) => FanIdSchema.parse(row.fanId)),
+    now,
+  );
+  // Nothing of a fan whose age is in doubt is repeated outside his conversation.
+  const latest = await lastMessages(
+    tx,
+    rows.filter((row) => ageStateOf(row.fanFlags) === null).map((row) => ConversationIdSchema.parse(row.id)),
+  );
   return rows.map((row) => ({
     cursorAt: row.cursorAt,
     summary: {
@@ -170,6 +232,10 @@ async function summaries(
       careSince: row.careSince?.toISOString() ?? null,
       ageMuted: ageMutedOf(row.fanFlags),
       ageState: ageStateOf(row.fanFlags),
+      standing: standings.get(FanIdSchema.parse(row.fanId)) ?? null,
+      lastMessage: latest.get(ConversationIdSchema.parse(row.id)) ?? null,
+      touched: row.touched,
+      blocked: row.blocked,
     },
   }));
 }
@@ -347,6 +413,7 @@ export function createDrizzleConversationReader(
       isPaid: row.isPaid,
       draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
       platformCreatedAt: row.platformCreatedAt.toISOString(),
+      touched: row.direction === 'inbound' && row.origin === 'hook',
     }));
   };
 
@@ -381,6 +448,7 @@ export function createDrizzleConversationReader(
         const after = decodeCursor(page.cursor);
         const rows = await summaries(
           tx,
+          creatorId,
           and(
             after === null
               ? undefined
@@ -407,6 +475,7 @@ export function createDrizzleConversationReader(
                  exists (select 1 from drafts d where d.conversation_id = conversations.id
                    and d.status = 'pending') as draft_ready,
                  conversations.fan_id, f.display_name, f.first_seen_at, f.flags,
+                 ${blockedSql(sql`f.id`)} as blocked,
                  -- On the platform's clock as the list reads it; Impera's own time before a message is kept.
                  coalesce((select max(m.platform_created_at) from messages m
                    where m.conversation_id = conversations.id and m.direction = 'inbound'),
@@ -449,6 +518,7 @@ export function createDrizzleConversationReader(
             // A flag that no longer reads holds him as a doubt would: never listed by mistake.
             ageDisputed: !flags.success || f.ageDisputed !== undefined,
             doNotContact: f.doNotContact === true,
+            blocked: row.blocked,
             noFollowUp: f.salesFrozen !== undefined || f.fragile === true,
             inSilence: row.in_silence,
           };
@@ -536,7 +606,14 @@ export function createDrizzleConversationReader(
         db,
         creatorId,
         async (tx) => {
-          const [found] = await summaries(tx, eq(schema.conversations.id, id), 1, clock.now(), userId);
+          const [found] = await summaries(
+            tx,
+            creatorId,
+            eq(schema.conversations.id, id),
+            1,
+            clock.now(),
+            userId,
+          );
           if (found === undefined) return null;
           const { summary } = found;
           const drafts = await tx
@@ -598,6 +675,7 @@ export function createDrizzleConversationReader(
             openDrafts: drafts.map((draft) => draftView(draft, names)),
             failedDraft: stillUnsent ? draftView(failed, names) : null,
             sendable: guard.success && guard.data.writes,
+            lastOnlineAt: (await presenceOf(tx, summary.fanId))?.lastOnlineAt?.toISOString() ?? null,
           };
         },
         SNAPSHOT_READ,

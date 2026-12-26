@@ -139,6 +139,20 @@ describe('what the card says and asks', () => {
     );
   });
 
+  it('says under each part who took it back, her only when she did (recette 24/12)', () => {
+    const under = (removalReason: ReleasePart['removalReason']) => {
+      const view = release(all({ state: 'removed', removalReason }));
+      return view.parts.map((part) => statusOf(view, part, NOW)?.text);
+    };
+    expect(under('withdrawn')).toEqual(['Retirée par Lina', 'Retiré par Lina', 'Retiré par Lina']);
+    expect(under('media_gone')).toEqual([
+      'Retirée avec la séance',
+      'Retiré avec la séance',
+      'Retiré avec la séance',
+    ]);
+    expect(under('post_not_online')[2]).toBe('Retiré, le post n’est pas sorti');
+  });
+
   it('lets the session speak as soon as the agency took one part out, whatever she took back before', () => {
     const hers: Partial<ReleasePart> = { removalReason: 'withdrawn', said: MARC };
     const agencys: Partial<ReleasePart> = { removalReason: 'media_gone', said: MARC };

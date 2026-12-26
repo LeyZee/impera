@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ReleaseDays } from '@impera/contracts';
+import { CreatorIdSchema, type ReleaseDays } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 import { DaysLine, DaysSection } from './DaysSection';
 import { useReleaseDays } from './api';
-import { daysOf, LINA, NOW } from './fixture';
+import { daysOf, LINA, NOW, RELEASE } from './fixture';
 
 const URL = `/v1/creators/${LINA}/release-settings`;
 
@@ -94,6 +94,22 @@ describe('the days of her releases', () => {
     expect((await screen.findByRole('dialog')).textContent).toContain('Demander un contenu');
     expect(screen.getByRole('radio', { name: /Séance boudoir/u }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByLabelText('Pourquoi')).toHaveProperty('value', 'Pour la sortie de samedi');
+  });
+
+  it('no longer offers to ask once a session is asked (recette 24/12)', async () => {
+    serve([daysOf({ next: { day: '2027-03-13', lacks: 'session_asked' } })]);
+    show(<Section />);
+    expect(await screen.findByText('Séance demandée pour samedi')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Demander une séance/u })).toBeNull();
+  });
+
+  it('names whom each request is for when several are listed', async () => {
+    const next = { day: '2027-03-13', lacks: 'session' as const };
+    const nora = { ...daysOf({ next }), creatorId: CreatorIdSchema.parse(RELEASE), creatorName: 'Nora' };
+    serve([daysOf({ next }), nora]);
+    show(<Section />);
+    expect(await button('Demander une séance à Lina')).toBeTruthy();
+    expect(await button('Demander une séance à Nora')).toBeTruthy();
   });
 
   it('opens her persona when that is what is missing, for the owner alone', async () => {

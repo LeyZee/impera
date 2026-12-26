@@ -49,6 +49,9 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   // Her memories of a fan go with his facts, a year after his last contact (ADR 0198 § 8).
   fan_memories: ['delete'],
   fan_threads: ['delete'],
+  // The team's note about him on the platform too (ADR 0018, avenant du 25/12/2026).
+  fan_platform_notes: ['delete'],
+  fan_platform_presence: ['delete'],
   invitation_links: ['insert', 'update'],
   invoice_counters: ['insert', 'update'],
   invoice_events: ['insert'],
@@ -108,10 +111,12 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   shift_templates: ['update'],
   shifts: ['insert'],
   team_members: ['update'],
+  telegram_arrivals: ['insert', 'update'],
   telegram_bots: ['insert', 'update'],
   telegram_channels: ['insert', 'update'],
   telegram_chats: ['insert', 'update', 'delete'],
   telegram_deliveries: ['insert', 'update'],
+  telegram_invites: ['insert'],
   telegram_link_codes: ['insert', 'delete'],
   telegram_private_links: ['insert', 'update', 'delete'],
   telegram_routes: ['insert', 'delete'],
@@ -124,6 +129,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   view_as_sessions: ['insert'],
   view_as_settings: ['insert'],
   worker_heartbeats: ['insert', 'update', 'delete'],
+  // The owner's gestures, and the renewal of the tokens by the job that posts (ADR 0177 § 1).
+  x_accounts: ['insert', 'update', 'delete'],
+  x_apps: ['insert', 'update'],
+  x_connect_states: ['insert', 'delete'],
 };
 
 /**
@@ -139,12 +148,19 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
  * What he notes beside a creator's tracking links (ADR 0206) is his steering, read by no job.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
+ * What her team asks her and what she answers (ADR 0210) are read and written under a person's context, one creator at a
+ * time: the job that rings at her moments included.
  * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
 const CLOSED: readonly string[] = [
   'chatter_remarks',
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
+  'creator_question_asks',
+  'creator_question_moments',
+  'creator_question_settings',
+  'creator_question_uses',
+  'creator_questions',
   'creator_revenue_objectives',
   'cut_verdicts',
   'fan_boosts',
@@ -154,6 +170,7 @@ const CLOSED: readonly string[] = [
   'inbox_snoozes',
   'mcp_gestures',
   'morning_brief_settings',
+  'notification_choices',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
   'owner_weekly_reviews',

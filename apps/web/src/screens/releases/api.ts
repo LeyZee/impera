@@ -114,6 +114,10 @@ export function useHerReleaseReview(): UseQueryResult<HerReleaseReview | null> {
   });
 }
 
+/** What her next day lacks is the server's to say: read again once a session is asked of her. */
+export const readDaysAgain = (client: QueryClient): Promise<void> =>
+  client.invalidateQueries({ queryKey: DAYS_KEY });
+
 export const saveReleaseSettings = (
   creatorId: CreatorId,
   settings: ReleaseSettings,
@@ -204,4 +208,4 @@ export const useReleaseGesture = (): Gesture<Release> => useListGesture<Release>
 export const useHerReleaseGesture = (): Gesture<HerRelease> => useListGesture<HerRelease>(HER_RELEASES_KEY);
 /** The day to come is the server's to say: read again before the dialog closes. */
 export const useDaysGesture = (): Gesture<ReleaseSettings> =>
-  useGesture<ReleaseSettings>(RELEASES_KEY, (client) => client.invalidateQueries({ queryKey: DAYS_KEY }));
+  useGesture<ReleaseSettings>(RELEASES_KEY, readDaysAgain);

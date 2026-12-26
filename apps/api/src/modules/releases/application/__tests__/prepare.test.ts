@@ -38,7 +38,7 @@ const BAD: ReleaseTexts = { ...GOOD, massDm: 'Coucou vous, robe ou jean ?' };
 /** Invented creator, sessions, hours and texts only (ADR 0010). */
 function world(
   sessions: readonly ReleaseSession[],
-  answers: readonly (ReleaseTexts | 'budget' | 'failed')[],
+  answers: readonly (ReleaseTexts | 'budget' | 'unavailable' | 'failed')[],
   standing: Partial<PreparingStanding> = {},
 ) {
   const asked: WritingRequest[] = [];
@@ -173,6 +173,22 @@ describe('a session becomes a release (ADR 0205 § 7)', () => {
     expect(await run()).toBe('budget');
     expect(attempts.get(one.dropId)?.tries).toBe(0);
     expect(await run()).toBe('prepared');
+  });
+
+  it('does not count a run no model answered, however long the outage (recette 24/12)', async () => {
+    const one = session();
+    const { run, told, attempts } = world([one], ['unavailable', 'unavailable', 'unavailable', GOOD]);
+    for (let outage = 0; outage < 3; outage += 1) expect(await run()).toBe('unavailable');
+    expect(attempts.get(one.dropId)?.tries).toBe(0);
+    expect(told).toEqual([]);
+    expect(await run()).toBe('prepared');
+  });
+
+  it('counts the run when the first answer was paid, even if its rewrite finds no model', async () => {
+    const one = session();
+    const { run, attempts } = world([one], [BAD, 'unavailable']);
+    expect(await run()).toBe('refused');
+    expect(attempts.get(one.dropId)?.tries).toBe(1);
   });
 
   it('never prepares a session that shows more than suggestive: told once, the next one takes its turn', async () => {

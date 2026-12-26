@@ -15,6 +15,7 @@ import { McpReadRefused, type GesturePort } from '../modules/mcp';
 /** What the chatters read in Suivi: sentences of ours, never an agent's (ADR 0026 § 5). */
 const REJECTED: Readonly<Record<RejectReason, string>> = {
   sounds_ai: 'Refusé par un agent connecté : la réponse sonne faux',
+  too_cold: 'Refusé par un agent connecté : trop froide',
   out_of_character: 'Refusé par un agent connecté : ce n’est pas elle',
   too_long: 'Refusé par un agent connecté : trop long',
   too_early_sexual: 'Refusé par un agent connecté : trop tôt',

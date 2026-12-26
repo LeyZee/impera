@@ -324,12 +324,16 @@
   .quay__axis {
     inset-inline: var(--nv-space-4);
   }
-  .quay[data-phone='bleed'] {
+  .quay:is([data-phone='bleed'], [data-phone='slim']) {
     margin-inline: calc(-1 * var(--nv-space-4));
     border-radius: 0;
     background: none;
   }
-  .quay[data-phone='bleed']::after {
+  /* The page's title stands over it: the words start at its top. */
+  .quay[data-phone='slim'] .quay__words {
+    padding-top: 0;
+  }
+  .quay:is([data-phone='bleed'], [data-phone='slim'])::after {
     display: none;
   }
   .quay__beside {
