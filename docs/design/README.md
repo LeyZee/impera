@@ -1,10 +1,26 @@
-# Guide design : Impera « Liquid Glass »
+# Guide design : Impera
 
 Dernière revue : 2026-10-25 (images refaites depuis le CRM). Fiche : D-01. Code : `packages/design-system` (ADR 0015).
 
-> **Changé en partie depuis le 04/12/2026** ([ADR 0179](../adr/0179-nuit-pro-flat-surfaces-grid-and-templates.md), « Nuit pro », choisi par Charles) : le verre et les capsules quittent le contenu et les contrôles de page, la mise en page suit [`nuit-pro.md`](nuit-pro.md). Le texte ci-dessous reste valable pour ce que Nuit pro ne change pas, et pour les écrans pas encore migrés.
+> **Changé en partie depuis le 04/12/2026** ([ADR 0179](../adr/0179-nuit-pro-flat-surfaces-grid-and-templates.md), « Nuit pro », choisi par Charles) : le verre et les capsules quittent le contenu et les contrôles de page, la mise en page suit [`nuit-pro.md`](nuit-pro.md). Le texte ci-dessous reste valable pour ce que Nuit pro ne change pas.
+>
+> **Avenant du 25/12/2026** : tous les écrans du CRM sont passés à Nuit pro (harmonisation terminée le 25/12). Pour un écran nouveau, lis d'abord [`nuit-pro.md`](nuit-pro.md) ; quand les deux pages se contredisent, elle gagne. Le « Liquid Glass » qui donnait son nom à ce guide ne vaut plus que pour ce qui flotte et pour la barre du téléphone.
 
 ## En images
+
+### Aujourd'hui (Nuit pro, 25/12/2026)
+
+![Dashboard, thème Nuit](../readme/ecrans/dashboard-nuit.webp)
+
+![Dashboard, thème Jour](../readme/ecrans/dashboard-jour.webp)
+
+![Messages : les fans qui attendent, la conversation, la fiche du fan](../readme/ecrans/messages-nuit.webp)
+
+![Sur téléphone : l'appli de la créatrice et la journée du chatteur](../readme/ecrans/telephones-nuit.webp)
+
+### Avant Nuit pro (23/10/2026)
+
+Gardées comme trace de la première refonte. Ne pas s'en servir comme modèle, sauf la palette, la typographie et le logo, à vérifier dans `tokens.css`.
 
 Captures du CRM refait (23/10), prises dans Chromium à 2×, mouvement réduit, avec des données inventées (prénoms fictifs, aucune vraie conversation). La palette et la typographie sont rendues depuis le package lui-même : les valeurs affichées sont lues dans `tokens.css` au moment de la capture. Si une image et le CSS divergent, le CSS a raison et l'image est à refaire.
 
@@ -29,7 +45,7 @@ Demandée par Charles le 19/10 : le CRM faisait « cheap » et « daté ». La r
 - **Deux couches.** Le verre (`nv-glass`) est réservé à la couche qui flotte : navigation, barres d'outils, contrôles (segments, sous-onglets), menus, info-bulles, feuilles, dialogues. Le contenu (listes, chiffres, formulaires, graphiques) n'est pas en verre : il se pose sur le fond, groupé par l'espace, ou sur une plaque (`nv-plate`), un souffle de lumière et un filet, sans flou ni ombre.
 - **Un verre clair, pas laiteux.** Voile léger, saturation forte (les couleurs derrière restent vivantes), reflet spéculaire sur le bord haut et, plus doux, sur le bord bas, et un fin anneau sombre qui le détache du fond (iOS 27). Plus il est grand, plus il est profond (`nv-glass--thick`, `nv-glass--float`).
 - **Une seule lumière.** Le fond est une nuit presque noire avec une seule source néon au-dessus de la page et son ombre lie-de-vin très loin dessous, plus un grain fin qui empêche les dégradés de faire des bandes.
-- **Le néon est une lumière, pas une couleur d'interface.** Il sert à l'action principale de l'écran (une seule), à l'état « allumé » (interrupteur), au chiffre dont parle l'écran, à l'icône de l'onglet actif et aux urgences. Il ne sert plus à sélectionner : une sélection est une lumière neutre (`select`, `select-strong`), une puce cochée est remplie d'encre, une étiquette « déclarée » (`nv-tag--declared`) est une pastille neutre. Une étiquette qui porte une catégorie (`nv-tag--tint`, couleur passée par `--_c`) a un fond teinté léger et un point plein de cette couleur, ses mots restent à l'encre. L'anneau de focus est blanc chaud : un anneau rouge sur chaque champ actif se lisait comme une erreur. Ce qui reste à corriger dans un formulaire est ambre, comme tout avertissement.
+- **Le néon est une lumière, pas une couleur d'interface.** Il sert à l'action principale de l'écran (une seule), à l'état « allumé » (interrupteur, vert depuis le 21/11), au chiffre dont parle l'écran, à l'icône de l'onglet actif et aux urgences. Il ne sert plus à sélectionner : une sélection est une lumière neutre (`select`, `select-strong`), une puce cochée est remplie d'encre, une étiquette « déclarée » (`nv-tag--declared`) est une pastille neutre. Une étiquette qui porte une catégorie (`nv-tag--tint`, couleur passée par `--_c`) a un fond teinté léger et un point plein de cette couleur, ses mots restent à l'encre. L'anneau de focus est blanc chaud : un anneau rouge sur chaque champ actif se lisait comme une erreur. Ce qui reste à corriger dans un formulaire est ambre, comme tout avertissement.
 - **Seul ce qui demande une main luit.** Le titre du Dashboard ne brille (halo du texte) qu'en ambre ou en rouge ; un état calme garde une lueur de fond atténuée et des mots sans halo. En Jour, un halo coloré derrière une encre sombre fait une tache : la lueur s'efface et le texte reste net.
 - **De grands titres.** Titre de page en `large-title` gras, aligné à gauche ; titres de section en `title-2`, phrase en minuscules avec sa ligne de lecture dessous. Plus de sourcils en capitales espacées. Les chiffres et les heures sont en Geist à chiffres tabulaires, plus en police de code.
 - **Un seul ressort.** Trois courbes d'une même famille (`ease-spring-smooth`, `ease-spring`, `ease-spring-bouncy`, comme les ressorts de SwiftUI) ; ce qui se déplace ou change de taille prend l'une d'elles. Un bouton pressé cède comme un gel (plus large que haut) et revient. Le verre se matérialise (`nv-materialize` : flou qui se lève et petite échelle) au lieu d'apparaître en fondu ; un menu naît du bouton qui l'ouvre.
