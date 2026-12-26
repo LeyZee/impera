@@ -1,4 +1,4 @@
-import { retryAfterMs, type SalesFeedFetch } from './client';
+import type { SalesFeedFetch } from './client';
 
 /** Reveal's documentation of 26/12/2026: 300 calls a minute for a key, whatever it calls. */
 const WINDOW_MS = 60_000;
@@ -8,39 +8,29 @@ const BACKGROUND_CALLS = 200;
 /** `reply`: an answer to a fan depends on it. `background`: it can wait a minute (sales, statistics, notes, polls). */
 export type KeyCallUse = 'reply' | 'background';
 
-interface Pace {
-  /** The instants of the calls of the last minute, in order. */
-  calls: number[];
-  /** The platform asked to wait until then. */
-  heldUntil: number;
-}
-
 /**
  * The calls of one key shared between its uses (ADR 0213 § 21): the background is told to wait, as the platform itself
- * would tell it, before it takes the calls an answer needs, or as long as the platform asks. An answer is never held
- * here: the platform alone refuses it. Counted in this process only, where the reads and the sends are both made.
+ * would tell it, before it takes the calls an answer needs. An answer is never held here: the platform alone refuses it,
+ * and each reader then waits as it always did. Counted in this process only, where the reads and the sends are both made.
  */
 export function createKeyPace(
   fetch: SalesFeedFetch,
   now: () => Date = () => new Date(),
 ): (use: KeyCallUse) => SalesFeedFetch {
-  const paces = new Map<string, Pace>();
+  /** By key, the instants of its calls of the last minute, in order. */
+  const callsOf = new Map<string, number[]>();
   return (use) => async (url, init) => {
     const key = init.headers['x-api-key'] ?? '';
-    const pace = paces.get(key) ?? { calls: [], heldUntil: 0 };
-    paces.set(key, pace);
     const at = now().getTime();
-    pace.calls = pace.calls.filter((call) => call > at - WINDOW_MS);
+    const calls = (callsOf.get(key) ?? []).filter((call) => call > at - WINDOW_MS);
+    callsOf.set(key, calls);
     // « En train d'écrire » is a courtesy: it never takes the place of a message.
     if (use === 'background' || url.endsWith('/typing')) {
-      const waitMs = Math.max(pace.heldUntil - at, untilRoom(pace.calls, at));
+      const waitMs = untilRoom(calls, at);
       if (waitMs > 0) return waitAnswer(waitMs);
     }
-    pace.calls.push(at);
-    const response = await fetch(url, init);
-    if (response.status === 429)
-      pace.heldUntil = now().getTime() + retryAfterMs(response.headers.get('retry-after'), now());
-    return response;
+    calls.push(at);
+    return fetch(url, init);
   };
 }
 

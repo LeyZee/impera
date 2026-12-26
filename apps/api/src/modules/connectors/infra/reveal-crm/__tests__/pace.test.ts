@@ -7,16 +7,12 @@ const URL = 'https://crm.invalid/v1/sales';
 
 function world() {
   const clock = { at: Date.parse('2026-12-26T18:00:00.000Z') };
-  const platform: { status: number; retryAfter: string | null; calls: number } = {
-    status: 200,
-    retryAfter: null,
-    calls: 0,
-  };
+  const platform = { calls: 0 };
   const fetch: SalesFeedFetch = () => {
     platform.calls += 1;
     return Promise.resolve({
-      status: platform.status,
-      headers: { get: () => platform.retryAfter },
+      status: 200,
+      headers: { get: () => null },
       text: () => Promise.resolve('{}'),
     });
   };
@@ -56,17 +52,6 @@ describe('the calls of a key, shared (ADR 0213 § 21)', () => {
     await fill();
     expect((await call('background', { key: 'k2' })).status).toBe(200);
     clock.at += 60_000;
-    expect((await call('background')).status).toBe(200);
-  });
-
-  it('keeps the background quiet as long as the platform asks', async () => {
-    const { clock, platform, call } = world();
-    Object.assign(platform, { status: 429, retryAfter: '30' });
-    expect((await call('reply')).status).toBe(429);
-    Object.assign(platform, { status: 200, retryAfter: null });
-    expect(await call('background')).toEqual({ status: 429, retryAfter: '30' });
-    expect((await call('reply')).status).toBe(200);
-    clock.at += 30_000;
     expect((await call('background')).status).toBe(200);
   });
 });
