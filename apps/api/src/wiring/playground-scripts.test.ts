@@ -26,6 +26,7 @@ const media = (ref: string, described = true) => ({
   inVault: true,
   imported: true,
   mediaAssetId: null,
+  durationSeconds: null,
   described,
   offered: false,
   description: described

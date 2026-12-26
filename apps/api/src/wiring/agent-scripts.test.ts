@@ -32,6 +32,7 @@ const media = (ref: string, described = true) => ({
   inVault: true,
   imported: true,
   mediaAssetId: null,
+  durationSeconds: null,
   described,
   offered: false,
   description: null,
@@ -126,6 +127,21 @@ const linearSteps = [
 const linear = script('seq-1', linearSteps, { ours: oursOf(linearSteps) });
 
 describe('her native scripts as the agent decides on them (ADR 0098)', () => {
+  it('reads how long the videos of a step last together, only when every one is known (ADR 0098, 24/12)', () => {
+    const video = (ref: string, durationSeconds: number | null) => ({
+      ...media(ref),
+      kind: 'video' as const,
+      durationSeconds,
+    });
+    const withVideos = (videos: ReturnType<typeof video>[]) => {
+      const steps = [{ ...step(0, 'step-v', 1_500), media: [media('photo-1'), ...videos] }];
+      return agentScriptViewOf(script('seq-v', steps, { ours: oursOf(steps) }))?.steps[0];
+    };
+    expect(withVideos([video('video-1', 30), video('video-2', 17)])?.videoSeconds).toBe(47);
+    expect(withVideos([video('video-1', 30), video('video-2', null)])).not.toHaveProperty('videoSeconds');
+    expect(withVideos([])).not.toHaveProperty('videoSeconds');
+  });
+
   it('reads a step as a bridge, an offered media or a paid one, with its own ref and our description', () => {
     const view = agentScriptViewOf(linear);
     expect(view?.steps).toEqual([

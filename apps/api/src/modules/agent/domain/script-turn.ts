@@ -106,6 +106,12 @@ export interface ScriptTurn {
    * later, once they went or another day, is no finale of now.
    */
   readonly finale?: boolean;
+  /**
+   * The step decided was already written as sent in his stored run, at this time, and Reveal never listed it: its send
+   * was cut short (his message during her shoot expired the draft, avenant du 24/12/2026 à l'ADR 0098). Its shoot is
+   * never announced again: it goes when the first one ends (`shootOf`).
+   */
+  readonly resentSince?: Date;
 }
 
 /** A script no longer in her catalogue: its run keeps its state, and nothing of it can go out. */
@@ -254,6 +260,13 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   const decision: ScriptStepDecision =
     !mayAct && !noStep(decided) ? { kind: 'none', reason: 'held' } : decided;
 
+  // A step written as sent that Reveal never listed goes again with the time it was first written: the end of her
+  // shoot stays that of her first announcement, however many messages he writes before it goes.
+  const resentSince =
+    decision.kind === 'send_step' && stored?.scriptRef === decision.step.scriptRef
+      ? stored.steps.find((step) => step.stepIndex === decision.step.stepIndex && step.outcome === 'sent')
+          ?.sentAt
+      : undefined;
   let opened: RunChange | null = null;
   let script: PlatformScriptView | null = null;
   let priceMismatch: ScriptTurn['priceMismatch'] = null;
@@ -275,7 +288,7 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
         type: 'step_sent',
         stepIndex: decision.step.stepIndex,
         stepRef: decision.step.stepRef,
-        at: now,
+        at: resentSince ?? now,
       });
       if (!sent.ok) {
         final = { kind: 'none', reason: 'no_script' };
@@ -317,14 +330,22 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     stored?.status === 'open' && run?.status === 'bought_out' && run.endedAt?.getTime() === now.getTime();
   const finale = boughtOut || (thanks && final.kind === 'send_step');
   const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
+  const resent = resentSince !== undefined && final.kind === 'send_step';
+  // Written again at its first time, the run is the one stored: still written, since the step goes with the draft only
+  // once its run was.
+  const moved =
+    resent && current !== null && changed(current) === null
+      ? { run: current, events: journalOf(stored, current, taken) }
+      : changed(current);
   return {
     decision: final,
     script,
-    moved: changed(current),
+    moved,
     followed: changed(run),
     opened,
     priceMismatch,
     ...(stepPrice !== undefined && { stepPrice }),
     ...(finale && { finale }),
+    ...(resent && { resentSince }),
   };
 }

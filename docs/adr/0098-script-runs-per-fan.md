@@ -178,3 +178,14 @@ Demande de Charles du 23/12/2026 : tester de fond en comble la vente et l'envoi 
 5. **Une étape payante sans média ne part jamais.** Le connecteur la refuse (`script_step_media_missing`) et le script n'est plus proposé : le prix voyage avec le média, le texte seul serait parti gratuitement.
 
 Reste ouvert : le § 11 (`closed_by_human` à la reprise par un humain) et la fin du § 10 (`no_answer`) ne sont appelés par aucun code ; l'événement existe dans le domaine, rien ne l'envoie.
+
+## Avenant du 24/12/2026 : le tournage annoncé
+
+Décision de Charles du 23/12/2026 : avant une étape payante qui envoie une vidéo, elle peut lui dire qu'elle la tourne maintenant, rien que pour lui, et raconter ce qu'elle filme ; l'étape part quand la vidéo est « tournée », jamais avant. Une attente froide (« attends deux minutes » sans rien derrière) reste interdite.
+
+1. **La durée vient du coffre.** La synchronisation lit la durée de chaque vidéo (`media_platform_refs.duration_seconds`) ; le catalogue de l'agent porte, par étape, la somme des durées de ses vidéos (`videoSeconds`) seulement quand toutes sont connues. Une photo seule, une vidéo de durée inconnue, ou une durée au-delà d'une borne technique contre une durée mal lue (`MAX_SHOOT_SECONDS`, pas une règle de la méthode) : pas de tournage, l'étape part comme avant.
+2. **Seulement l'étape payante, par sa première branche** (`shootOf`) : c'est la branche dont la durée a été lue. Une autre branche choisie : pas de tournage.
+3. **La voix le dit, le code le tient.** Le bloc de l'étape reçoit une ligne « Tournage » : elle s'y met tout de suite et raconte au présent seulement ce que décrit la fiche du média, en gardant le moment fort pour l'achat, jamais « en direct ». Sur ce tour, `waiting_bubble` n'est pas lue (l'attente qu'elle nomme est celle que le code tient) ; de `stock_media_made_his`, seule la famille « tournée pour toi » passe, sa demande, ses mots et son prénom restent lus.
+4. **L'envoi attend la fin du tournage.** Le brouillon garde `shootSeconds` avec son étape. Le job d'envoi envoie ses bulles ; l'étape part quand la durée est passée depuis la dernière bulle (heure lue sur ce qui est parti, donc la même après une reprise), par un envoi replanifié.
+5. **S'il écrit pendant le tournage.** Son message fait expirer le brouillon. Le tour suivant redécide : s'il part, refuse ou a joui, l'étape ne part pas (les règles habituelles du tour). Sinon le déroulé sait que l'étape avait été écrite envoyée sans que Reveal la liste (`resentSince`) : elle lui répond court, comme quelqu'un qui a une main prise, sans annoncer un nouveau tournage (ligne « Tournage en cours »), et l'étape part à la fin du premier tournage ; fin déjà passée, elle part aussitôt.
+6. **Éteint par défaut** (`SHOOT_NARRATION=off`) : il s'allume sur le mot de Charles. Le bac à sable ne le joue pas encore.

@@ -64,6 +64,9 @@ interface StatusChange {
 interface WorldOptions {
   readonly draft?: Draft;
   readonly scriptTexts?: SendDeps['scriptTexts'];
+  /** Messages of the draft already out when the send starts, the last one at `lastSentAt`. */
+  readonly alreadySent?: number;
+  readonly lastSentAt?: Date;
 }
 
 function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, options: WorldOptions = {}) {
@@ -71,6 +74,8 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
   const enqueued: { readonly task: string; readonly payload: unknown; readonly spec: unknown }[] = [];
   const sending = options.draft ?? draft;
   const failures: { readonly error: string; readonly isFinal: boolean | undefined }[] = [];
+  const steps: string[] = [];
+  let lastSentAt = options.lastSentAt ?? null;
   let current: Conversation = conversation;
   const tx: Transaction = {
     conversations: {
@@ -90,8 +95,12 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       isAgentStopDue: unused,
     },
     messages: {
-      insertIfNew: () => Promise.resolve(true),
-      countForDraft: () => Promise.resolve(0),
+      insertIfNew: (message) => {
+        lastSentAt = message.platformCreatedAt;
+        return Promise.resolve(true);
+      },
+      countForDraft: () => Promise.resolve(options.alreadySent ?? 0),
+      lastSentAtForDraft: () => Promise.resolve(lastSentAt),
       textsForDraft: unused,
       history: unused,
       forAgeWatch: unused,
@@ -158,8 +167,13 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
   const sender: OutboundSender = {
     sendText: send,
     sendMedia: unused,
-    sendStep: () =>
-      Promise.resolve({ messageRef: { platform: 'reveal', id: 'msg_step' }, sentAt: now.toISOString() }),
+    sendStep: (_conversation, step) => {
+      steps.push(step.stepRef);
+      return Promise.resolve({
+        messageRef: { platform: 'reveal', id: 'msg_step' },
+        sentAt: now.toISOString(),
+      });
+    },
     verifySent: () => Promise.resolve({ status: 'not_found' }),
   };
   const job = createSendJob({
@@ -175,7 +189,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     draftId: draft.id,
     correlationId: 'corr-1',
   };
-  return { changes, failures, enqueued, run: (attempt: number) => job(payload, logger, attempt) };
+  return { changes, failures, enqueued, steps, run: (attempt: number) => job(payload, logger, attempt) };
 }
 
 describe('conversation.send', () => {
@@ -277,6 +291,86 @@ describe('conversation.send', () => {
         expect(enqueued.filter((job) => job.task === 'conversation.script_after_media')).toEqual([]);
         expect(changes).toEqual([{ status: 'sent', decision: undefined }]);
       }
+    });
+  });
+
+  describe('the step whose video she shoots now (avenant du 24/12/2026 à l’ADR 0098)', () => {
+    const shot: Draft = {
+      ...draft,
+      scriptStep: {
+        scriptRef: 'seq-demo',
+        stepIndex: 2,
+        stepRef: 'step-demo-2',
+        priceMinor: 1_700,
+        hasMedia: true,
+        idempotencyKey: 'script-step:conv_01:seq-demo:1:2',
+        shootSeconds: 41,
+      },
+    };
+    const sent = () =>
+      Promise.resolve({
+        messageRef: { platform: 'reveal' as const, id: 'msg_1' },
+        sentAt: now.toISOString(),
+      });
+
+    it('sends her words, then the step only once the video’s length has passed, by a send of its own', async () => {
+      const { enqueued, steps, changes, run } = world(sent, {}, { draft: shot });
+      await run(1);
+      expect(steps).toEqual([]);
+      expect(changes).toEqual([]);
+      expect(enqueued).toEqual([
+        {
+          task: 'conversation.send',
+          payload: {
+            creatorId: conversation.creatorId,
+            conversationId: conversation.id,
+            draftId: draft.id,
+            correlationId: 'corr-1',
+          },
+          spec: {
+            queueName: `conv:${conversation.id}`,
+            maxAttempts: MAX_SEND_ATTEMPTS,
+            runAt: new Date(now.getTime() + 41_000),
+          },
+        },
+      ]);
+    });
+
+    it('keeps the same hour when a send resumes with her words already out', async () => {
+      const { enqueued, steps, run } = world(
+        sent,
+        {},
+        {
+          draft: shot,
+          alreadySent: 1,
+          lastSentAt: new Date(now.getTime() - 10_000),
+        },
+      );
+      await run(1);
+      expect(steps).toEqual([]);
+      expect(enqueued.map((job) => job.spec)).toEqual([
+        {
+          queueName: `conv:${conversation.id}`,
+          maxAttempts: MAX_SEND_ATTEMPTS,
+          runAt: new Date(now.getTime() + 31_000),
+        },
+      ]);
+    });
+
+    it('sends the step once her shoot is over', async () => {
+      const { enqueued, steps, changes, run } = world(
+        sent,
+        {},
+        {
+          draft: shot,
+          alreadySent: 1,
+          lastSentAt: new Date(now.getTime() - 41_000),
+        },
+      );
+      await run(1);
+      expect(steps).toEqual(['step-demo-2']);
+      expect(enqueued.filter((job) => job.task === 'conversation.send')).toEqual([]);
+      expect(changes).toEqual([{ status: 'sent', decision: undefined }]);
     });
   });
 

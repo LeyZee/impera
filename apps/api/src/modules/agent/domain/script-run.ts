@@ -44,6 +44,12 @@ interface PlatformScriptStepView {
   /** The vault media the step sends, by their platform ref: a media he already received rules out a script (§ 6). */
   readonly mediaRefs: readonly string[];
   /**
+   * How long the videos the step sends last together, in seconds, when every one of them is known (the vault sync):
+   * « attends, je te tourne ça » waits that long before the step goes (avenant du 24/12/2026 à l'ADR 0098). Absent: no
+   * video, or one of unknown length, and she never says she is shooting it.
+   */
+  readonly videoSeconds?: number;
+  /**
    * What the step's media carry in the closed vocabulary, when the catalogue gives it (lot Scripts, after #1029): its
    * intensities set how frank she may be once he has seen it (`registerOf`). Absent today.
    */

@@ -165,6 +165,11 @@ export interface DraftScriptStep {
   readonly hasMedia: boolean;
   /** One key per conversation, script and step: a replay never sends it twice (ADR 0018 § 5). */
   readonly idempotencyKey: string;
+  /**
+   * She shoots its video now (avenant du 24/12/2026 à l'ADR 0098): the step goes this many seconds after her last
+   * bubble, as long as the video lasts. Absent, right after her bubbles.
+   */
+  readonly shootSeconds?: number;
 }
 
 /** A fact read in the fan's messages, kept with the draft until a human approves it (P3-02). */
@@ -306,6 +311,8 @@ interface MessageRepository {
   insertIfNew(message: NewMessage): Promise<boolean>;
   /** Bubbles of this draft already on the platform; a retried send resumes after them. */
   countForDraft(draftId: DraftId): Promise<number>;
+  /** When the last message of this draft left, as the platform dated it; `null` before any. */
+  lastSentAtForDraft(draftId: DraftId): Promise<Date | null>;
   /** The texts of the messages that left for this draft, in the order they were sent (ADR 0086 § 5). */
   textsForDraft(draftId: DraftId): Promise<readonly string[]>;
   /** The conversation's last `limit` messages, oldest first: what the engine reads. */

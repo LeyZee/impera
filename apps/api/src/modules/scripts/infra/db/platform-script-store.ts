@@ -238,6 +238,7 @@ const LinkRowSchema = z.object({
   shown_detailed: z.string().nullable(),
   shown_reasons: z.array(DescriptionReviewReasonSchema).nullable(),
   shown_validated: z.boolean().nullable(),
+  duration_seconds: z.number().int().nonnegative().nullable(),
 });
 
 /**
@@ -264,7 +265,7 @@ async function vaultLinksOf(
     sql`, `,
   );
   const result = await tx.execute(sql`
-    select l.platform_account_id, l.platform_media_id, l.media_asset_id,
+    select l.platform_account_id, l.platform_media_id, l.media_asset_id, l.duration_seconds,
       (select md.id from ${schema.mediaDescriptions} md
         where md.media_asset_id = l.media_asset_id and md.validated_at is not null and md.content ? 'detailed'
         order by md.validated_at desc, md.created_at desc, md.id desc
@@ -290,6 +291,7 @@ async function vaultLinksOf(
         `${row.platform_account_id}:${row.platform_media_id}`,
         {
           mediaAssetId: row.media_asset_id,
+          durationSeconds: row.duration_seconds,
           descriptionId: row.description_id,
           imported: row.imported,
           offered: row.offered,

@@ -109,6 +109,17 @@ const BASE_TEXT_LABELS: Readonly<Record<VoiceBaseTextMoment, string>> = {
     'Texte de base de l’agence pour l’unique relance de cette étape : adapte-le, garde son sens, sans reproche, sans remise, sans rien promettre de plus que ce que contient l’envoi. Tu ne sais pas s’il l’a ouvert : ne lui dis jamais qu’il l’a vu ou ouvert.',
 };
 
+/**
+ * The shoot of the step's video (avenant du 24/12/2026 à l'ADR 0098): code holds the step for the video's length, so the
+ * wait she names is the one code keeps. Never a cold wait, never more than the step sends, never « en direct ».
+ */
+const SHOOTING_LINES: Readonly<Record<'starts' | 'ongoing', string>> = {
+  starts:
+    'Tournage : tu vas la tourner maintenant, rien que pour lui. Dis-lui que tu t’y mets tout de suite et raconte en quelques mots, au présent, seulement ce que décrit « Ce que contient l’envoi », joueuse, en gardant le moment fort pour quand il l’ouvrira, sans jamais dire que c’est en direct. La vidéo part quand elle est tournée, pas dans ce message.',
+  ongoing:
+    'Tournage en cours : tu es encore en train de la tourner. Réponds-lui court, comme quelqu’un qui a une main prise, sans annoncer un nouveau tournage ni rien en dire de plus. La vidéo part quand elle est tournée, pas dans ce message.',
+};
+
 /** The script step code decided (ADR 0098 § 5), as the voice reads it: every value written by code or the agency. */
 function scriptStepBlock(step: VoiceScriptStep): string {
   const lines = [
@@ -120,6 +131,7 @@ function scriptStepBlock(step: VoiceScriptStep): string {
       ? ''
       : `Sa façon d’acheter : ${BUYER_TYPE_LABELS[step.buyerType]} (le prix reste celui du bloc).`,
     step.baseText === undefined ? '' : `${BASE_TEXT_LABELS[step.baseText.moment]}\n« ${step.baseText.text} »`,
+    step.shooting === undefined ? '' : SHOOTING_LINES[step.shooting],
   ].filter((line) => line !== '');
   return wrapUntrusted('script_step', lines.join('\n'));
 }

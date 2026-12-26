@@ -305,6 +305,8 @@ export type PlatformScriptSource = (account: ImportAccount) => Promise<readonly 
 interface VaultLink {
   /** The media it is, once its file is read (ADR 0099 § 7); `null` before. */
   readonly mediaAssetId: string | null;
+  /** How long its video lasts, as the vault sync read it (`media_platform_refs`); `null` unknown or not a video. */
+  readonly durationSeconds?: number | null;
   /**
    * The latest description of its media a human validated (ADR 0083, ADR 0030 § 3), by its row: what the script's
    * identity is written from (SC-04 lot c8); `null` while there is none.

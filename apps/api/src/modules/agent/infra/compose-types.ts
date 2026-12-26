@@ -116,6 +116,11 @@ export interface ComposeTurnInput {
    */
   readonly voiceLeads?: true;
   /**
+   * Before a paid step whose video has a known length, she says she shoots it now and what she films, and the step
+   * waits that long (`SHOOT_NARRATION`, avenant du 24/12/2026 à l'ADR 0098, `shootOf`), read at the turn's time. Absent, never.
+   */
+  readonly shootNarration?: { readonly now: Date };
+  /**
    * A draft cut by guards of meaning only is read a second time by a model before it is cut (`GUARD_CONFIRM`, avenant du
    * 10/12/2026 à l'ADR 0193). Absent, cut as before.
    */

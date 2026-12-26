@@ -229,6 +229,31 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     }
   };
 
+  /**
+   * When her shoot ends, still ahead, the step waiting for it (avenant du 24/12/2026 à l'ADR 0098): her last bubble's
+   * time plus the video's length, read from what left, so a send resumed after a stop keeps the same hour. Past, or no
+   * bubble out: `null`, the step goes now. Ahead: a send of its own is queued for then.
+   */
+  async function deferredForShoot(
+    payload: JobPayload<'conversation.send'>,
+    seconds: number,
+  ): Promise<Date | null> {
+    return uow.inTenant(payload.creatorId, async (tx) => {
+      const sendable = await lockSendable(tx, payload, true);
+      if (sendable === null) return null;
+      const last = await tx.messages.lastSentAtForDraft(sendable.draft.id);
+      if (last === null) return null;
+      const due = new Date(last.getTime() + seconds * 1000);
+      if (due.getTime() <= clock.now().getTime()) return null;
+      await tx.jobs.enqueue('conversation.send', payload, {
+        queueName: queueNameFor(payload.conversationId),
+        maxAttempts: MAX_SEND_ATTEMPTS,
+        runAt: due,
+      });
+      return due;
+    });
+  }
+
   async function sendDraft(
     payload: JobPayload<'conversation.send'>,
     logger: JobLogger,
@@ -259,6 +284,15 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       const text = isStep ? '' : (bubbles[index] ?? '');
       const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
       if (pause > 0 && typing !== undefined) await typing.wait(pause);
+      // Her shoot (avenant du 24/12/2026 à l'ADR 0098): the step goes once the video's length has passed since her
+      // last bubble, by a send of its own; a message of his meanwhile expires the draft, as above.
+      if (isStep && step.shootSeconds !== undefined) {
+        const due = await deferredForShoot(payload, step.shootSeconds);
+        if (due !== null) {
+          logger.info({ draftId: payload.draftId, due: due.toISOString() }, 'send: step waits for her shoot');
+          return;
+        }
+      }
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);
         if (sendable === null) return null;

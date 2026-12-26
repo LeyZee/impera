@@ -47,6 +47,8 @@ interface PlatformStepMediaView {
   readonly imported: boolean;
   /** The media it is once its file is read; `null` before, or absent from the vault. */
   readonly mediaAssetId: string | null;
+  /** How long its video lasts (vault sync); `null` unknown, a photo, or absent from the vault. */
+  readonly durationSeconds: number | null;
   readonly described: boolean;
   /** Offered once (ADR 0145 § 2): never sold by a paid step. */
   readonly offered: boolean;
@@ -131,6 +133,7 @@ function viewOf(script: StoredPlatformScript, lightRiseFromStep: number | null =
     inVault: media.vault !== null,
     imported: media.vault?.imported ?? false,
     mediaAssetId: media.vault?.mediaAssetId ?? null,
+    durationSeconds: media.vault?.durationSeconds ?? null,
     described: (media.vault?.descriptionId ?? null) !== null,
     offered: media.vault?.offered ?? false,
     description: media.vault?.shown ?? null,

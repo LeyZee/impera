@@ -107,6 +107,26 @@ describe('one message of his, for scripts (ADR 0098 § 4)', () => {
     expect(turn.followed).toBeNull();
   });
 
+  it('marks a paid step its run wrote as sent but Reveal never listed: its send was cut short (ADR 0098, 24/12)', () => {
+    const cut = scriptTurn({ ...input, latest: offered, history: history([0]) });
+    expect(cut.decision).toMatchObject({ kind: 'send_step', step: { stepIndex: 1 } });
+    expect(cut.resentSince).toEqual(BEFORE);
+
+    const fresh = scriptTurn({ ...input, latest: teased, history: history([0]) });
+    expect(fresh).not.toHaveProperty('resentSince');
+  });
+
+  it('keeps the time it was first written however many messages he writes before it goes (ADR 0098, 24/12)', () => {
+    const first = scriptTurn({ ...input, latest: offered, history: history([0]) });
+    // Written again at its first time, the run is the one stored: nothing moves, the first time stays.
+    expect(first.resentSince).toEqual(BEFORE);
+    const stored = first.moved?.run ?? offered;
+    expect(stored.steps.find((step) => step.stepIndex === 1)?.sentAt).toEqual(BEFORE);
+    const later = new Date(NOW.getTime() + 100_000);
+    const second = scriptTurn({ ...input, now: later, latest: stored, history: history([0]) });
+    expect(second.resentSince).toEqual(BEFORE);
+  });
+
   it('ends the run on a clear no to the paid step, said once', () => {
     const turn = scriptTurn({ ...input, latest: offered, history: history([0, 1]), reply: 'refused' });
 

@@ -167,6 +167,12 @@ const configSchema = z
      */
     VOICE_LEADS: z.enum(['on', 'off']).default('off'),
     /**
+     * Before a paid step whose video has a known length, she says she shoots it now for him and what she films, and the
+     * step goes once that length has passed (avenant du 24/12/2026 à l'ADR 0098). `off` (default) until Charles turns it
+     * on.
+     */
+    SHOOT_NARRATION: z.enum(['on', 'off']).default('off'),
+    /**
      * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
      * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
      * nothing is written nor read, so nothing is spent before Charles turns it on.

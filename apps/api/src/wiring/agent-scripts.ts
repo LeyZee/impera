@@ -143,6 +143,18 @@ function branchOf(
   };
 }
 
+/** How long the videos of a step last together, when every one is known; `undefined` without a video or one unknown. */
+function videoSecondsOf(step: HerStep | undefined): number | undefined {
+  const videos = (step?.media ?? []).filter((each) => each.kind === 'video');
+  if (videos.length === 0) return undefined;
+  let total = 0;
+  for (const video of videos) {
+    if (video.durationSeconds === null) return undefined;
+    total += video.durationSeconds;
+  }
+  return total;
+}
+
 /**
  * One step of hers as the agent decides on it: of one branch, that branch; of several (ADR 0112 § A), its default
  * branch (its first without one) with the media of every branch, and its branches in the agency's order.
@@ -155,11 +167,13 @@ function stepOf(
   const branches = rank.map((step, at) => branchOf(step, ours?.branches[at], texts));
   const main = branches.find((branch) => branch.condition.kind === 'none') ?? branches[0];
   if (main === undefined) throw new Error('a step without a branch');
+  const videoSeconds = videoSecondsOf(rank.find((step) => step.ref === main.stepRef));
   return {
     stepRef: main.stepRef,
     kind: main.kind,
     priceMinor: main.priceMinor,
     mediaRefs: branches.flatMap((branch) => branch.mediaRefs),
+    ...(videoSeconds !== undefined && { videoSeconds }),
     ...(main.texts !== undefined && { texts: main.texts }),
     // The agency's rhythm (ADR 0112 § 9), only when she plays her texts: off, the run is as before.
     ...(texts && ours !== undefined && { rhythm: ours.rhythm }),

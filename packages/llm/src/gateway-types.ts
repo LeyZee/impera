@@ -218,6 +218,12 @@ export interface VoiceScriptStep {
    * said, keeping its sense, never promising more than what the step sends. Absent: none written, or not played.
    */
   readonly baseText?: { readonly moment: VoiceBaseTextMoment; readonly text: string };
+  /**
+   * The shoot of the step's video (avenant du 24/12/2026 à l'ADR 0098), code holding the step for its length: it
+   * `starts`, she announces it and says what she films; it is `ongoing`, she answers him short, never announcing it
+   * again. Absent: she says nothing of a shoot.
+   */
+  readonly shooting?: 'starts' | 'ongoing';
 }
 
 /** Where a base text of the agency goes: before the media, just after it, or the one nudge of a paid step. */

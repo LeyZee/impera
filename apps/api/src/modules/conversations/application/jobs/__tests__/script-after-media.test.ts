@@ -82,6 +82,7 @@ function world(
     messages: {
       insertIfNew: unused,
       countForDraft: unused,
+      lastSentAtForDraft: unused,
       textsForDraft: unused,
       history: () => Promise.resolve([]),
       forAgeWatch: unused,
