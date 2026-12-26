@@ -3,7 +3,7 @@
  * 24/12/2026): names and kinds only, never a message, a nickname, an id or the key. Read only on both sides. Run only
  * on Charles's word: it reads real conversations.
  * With `--sales`, it says instead how many of the latest paid messages and Mass DM sales of the register the export ties
- * to a message, in counts only.
+ * to a message, in counts only, and the fields the bot routes answer with.
  * Usage: `pnpm ops:reveal-export-shape [--sales]` (image: `node dist/scripts/ops-reveal-export-shape.js`), against
  * DATABASE_ADMIN_URL and CREDENTIALS_ENCRYPTION_KEYS.
  */
@@ -18,6 +18,15 @@ requireArguments('Usage: pnpm ops:reveal-export-shape [--sales]', { alone: ['sal
 
 /** Sales of each type looked for: enough to tell « never filled » from bad luck, few enough to stay a look. */
 const SALES_OF_EACH = 10;
+
+const ROUTES = {
+  me: 'Clé',
+  conversations: 'Conversations',
+  messages: 'Messages',
+  ppv_history: 'Historique des médias payants',
+  vault: 'Vault pour un fan',
+  mass_dms: 'Mass DM',
+} as const;
 
 const admin = readOnlyAdminDb('ops:reveal-export-shape', true);
 try {
@@ -45,6 +54,10 @@ type Models = readonly { readonly modelId: string }[];
 function nothingToRead(): void {
   console.error('Aucune clé Reveal lisible, ou aucun modèle relié dans le CRM.');
   process.exitCode = 1;
+}
+
+function sayFields(shape: ReadonlyMap<string, readonly string[]>): void {
+  for (const [path, kinds] of shape) console.log(`    ${path} : ${kinds.join(', ')}`);
 }
 
 async function latestSales(modelId: string, type: 'ppv' | 'mass_dm') {
@@ -94,6 +107,21 @@ async function saySales(keys: Keys, models: Models): Promise<void> {
         `payés ${String(messages.paid)}, avec saleId ${String(messages.withSaleId)}, ` +
         `avec purchasedAt ${String(messages.withPurchaseDate)}, avec massDMId ${String(messages.withMassDm)}`,
     );
+    const { routes, sales: histories, boughtMedia } = look.bot;
+    for (const { what, calls, failures, items, shape } of routes) {
+      console.log(
+        `  ${ROUTES[what]} : ${String(calls)} appel(s)` +
+          (failures.length === 0 ? '' : `, échec ${failures.join(', ')}`) +
+          (calls === 0 || failures.length > 0
+            ? ''
+            : `, ${items === null ? 'pas de liste' : `${String(items)} élément(s)`}`),
+      );
+      sayFields(shape);
+    }
+    console.log(
+      `  Ventes nommées dans l'historique : ${String(histories.named)} sur ${String(histories.looked)}. ` +
+        `Médias achetés par le premier fan : ${String(boughtMedia)}`,
+    );
   }
 }
 
@@ -120,7 +148,7 @@ async function sayShape(keys: Keys, models: Models): Promise<void> {
         ['Message', look.message],
       ] as const) {
         console.log(`  ${title}`);
-        for (const [path, kinds] of shape) console.log(`    ${path} : ${kinds.join(', ')}`);
+        sayFields(shape);
       }
     });
   }
