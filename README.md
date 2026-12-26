@@ -13,7 +13,7 @@
 <p align="center">
   <img alt="En production depuis le 4 décembre 2026" src="https://img.shields.io/badge/en_production-depuis_le_4_décembre_2026-e5173f?style=flat-square">
   <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-475569?style=flat-square">
-  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-475569?style=flat-square"></a>
+  <a href="LICENSE"><img alt="Tous droits réservés" src="https://img.shields.io/badge/licence-tous_droits_réservés-475569?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -291,6 +291,8 @@ flowchart LR
 
 ## Installer
 
+Ce guide est pour l'équipe. Le code est visible, mais l'utiliser, le copier ou le revendre demande [un accord écrit](LICENSE).
+
 Il faut **Node 22**, **pnpm 10** (`corepack enable`), **Docker**, et `gitleaks` et `ffmpeg` sur le PATH.
 
 ```bash
@@ -328,7 +330,7 @@ Le CRM s'ouvre sur **http://localhost:5173**. Le détail, dont les trois secrets
 
 Impera est construit par des sessions d'agents codeurs, sous la direction de l'agence. Une session, une branche, une PR : `main` ne change que par une PR verte et relue. Une décision qui structure le projet s'écrit dans une [ADR](docs/adr/README.md). Le code est en anglais, la doc et l'interface en français.
 
-Pour proposer un changement : [le guide de contribution](.github/CONTRIBUTING.md). Pour se repérer : [la documentation](docs/README.md). Un agent codeur commence par [`CLAUDE.md`](CLAUDE.md), puis [`docs/00-START-HERE.md`](docs/00-START-HERE.md).
+Le code venu de l'extérieur n'est pas accepté ; un bug ou une idée, oui : [le guide de contribution](.github/CONTRIBUTING.md). Pour se repérer : [la documentation](docs/README.md). Un agent codeur commence par [`CLAUDE.md`](CLAUDE.md), puis [`docs/00-START-HERE.md`](docs/00-START-HERE.md).
 
 ## Sécurité et données
 
@@ -340,5 +342,5 @@ Une faille ? Ne l'ouvrez pas en issue publique : [voici comment la signaler en p
 
 <p align="center">
   Conçu et dirigé par <a href="https://github.com/LeyZee">Charles Altman</a>, IMPERA Agency. Écrit avec Claude.<br>
-  <sub><a href="LICENSE">Licence MIT</a>, © 2026 IMPERA Agency. Les polices gardent leur licence, la SIL Open Font License.</sub>
+  <sub>© 2026 Charles Altman, <a href="LICENSE">tous droits réservés</a>. Les bibliothèques et les polices gardent leur licence.</sub>
 </p>
