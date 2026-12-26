@@ -42,6 +42,7 @@ function serve(
   hers: object = {},
   orders: readonly object[] = [],
   morning: object | null = null,
+  review: object | null = null,
 ): void {
   const answers: readonly (readonly [string, unknown])[] = [
     ['/v1/creator-space/content', { redone: [], ...content }],
@@ -50,6 +51,7 @@ function serve(
     ['/v1/creator-space/stock', { asOf: '2026-11-05T11:00:00.000Z', categories: [], media: [] }],
     ['/v1/creator-space/agenda?', agendaOf({})],
     ['/v1/creator-space/morning', { morning }],
+    ['/v1/creator-space/release-review', { review }],
     [
       '/v1/creator-space/trophy-case',
       {
@@ -299,6 +301,12 @@ describe('Mes contenus', () => {
     });
     open('/contenu');
     expect(await screen.findByText('Trop sombre')).toBeTruthy();
+  });
+
+  it('says who wrote to her after her last release, under what is on its way', async () => {
+    serve(undefined, {}, [], null, { title: 'le pull gris', days: 2, wrote: 12, quiet: 4 });
+    open('/contenu');
+    expect(await screen.findByText('12 fans')).toBeTruthy();
   });
 
   it('opens the request a notification names, once: the address forgets it', async () => {

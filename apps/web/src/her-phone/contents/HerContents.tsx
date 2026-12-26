@@ -39,6 +39,7 @@ import {
 import { progressOf, scriptCards } from '@/screens/content/script-model';
 import { useLiveSends } from '@/screens/content/sends';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
+import { HerReview } from '@/screens/releases/ReviewSection';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { NeonRing } from '@/shell/figures/neon/Neon';
@@ -129,13 +130,16 @@ export function HerContents({
       ) : content.data === undefined ? (
         <Waiting failed={content.isError} onRetry={() => void content.refetch()} />
       ) : tab === 'way' ? (
-        <OnTheWay
-          drops={content.data.drops}
-          redone={toRedo(content.data.redone, content.data.drops)}
-          begun={toShoot(content.data.requests, content.data.drops).flatMap((one) =>
-            one.kind === 'script' ? [one.drop] : [],
-          )}
-        />
+        <>
+          <OnTheWay
+            drops={content.data.drops}
+            redone={toRedo(content.data.redone, content.data.drops)}
+            begun={toShoot(content.data.requests, content.data.drops).flatMap((one) =>
+              one.kind === 'script' ? [one.drop] : [],
+            )}
+          />
+          <HerReview />
+        </>
       ) : (
         <Out drops={published(content.data.drops)} />
       )}
