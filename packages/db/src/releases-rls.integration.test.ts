@@ -174,13 +174,15 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
     for (const member of [chatter, elsewhere])
       expect(await asTeam(member, set('post', { state: 'approved' }))).toEqual([]);
     expect(await withCreatorAccount(test.app.db, inesUser, set('post', { herWords: 'Autre' }))).toEqual([]);
-    // The code that prepares takes a part back, and moves it no other way.
+    // The code that prepares takes a part back; it moves no other way one it did not program itself.
     for (const values of [
       { state: 'approved' },
       { text: 'Autre texte.' },
       { state: 'removal_due', removalReason: 'post_not_online' },
     ])
-      expect(await failure(preparing(nora, set('post', values)))).toMatch(/row-level security/u);
+      expect(await failure(preparing(nora, set('post', values)))).toMatch(
+        /row-level security|neither a text nor an hour/u,
+      );
   });
 
   it('she proposes her words and takes a part back, and touches nothing else', async () => {
@@ -274,6 +276,77 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
       expect(await none).toEqual([]);
     expect(await asTeam(owner, change)).toHaveLength(1);
     expect(await failure(asTeam(owner, (tx) => tx.delete(st)))).toMatch(/permission denied/u);
+  });
+
+  it('what Impera programs is the owner’s to open and the job’s to write; her team only says it is deleted', async () => {
+    const open = s.releasePublishing;
+    const sent = s.releaseSendings;
+    const opened = { creatorId: nora, story: true, post: false, massDm: false, updatedBy: owner };
+    const save = (perDay: number | null) => (tx: Transaction) =>
+      tx.insert(open).values({ ...opened, perDay });
+    expect(await failure(asTeam(owner, save(null)))).toMatch(/release_publishing_per_day_check/u);
+    for (const refused of [
+      () => asTeam(manager, save(5)),
+      () => preparing(nora, save(5)),
+      () => asNora(save(5)),
+    ])
+      expect(await failure(refused())).toMatch(/row-level security/u);
+    await asTeam(owner, save(5));
+    expect(await preparing(nora, (tx) => tx.select().from(open))).toHaveLength(1);
+    for (const none of [
+      asTeam(manager, (tx) => tx.select().from(open)),
+      asNora((tx) => tx.select().from(open)),
+      preparing(ines, (tx) => tx.select().from(open)),
+    ])
+      expect(await none).toEqual([]);
+
+    const [part] = await preparing(nora, (tx) =>
+      tx.select().from(p).where(eq(p.releaseId, release)).orderBy(p.kind).limit(1),
+    );
+    if (part === undefined) throw new Error('no part to send');
+    const row = {
+      releaseId: release,
+      creatorId: nora,
+      kind: part.kind,
+      step: 'failed',
+      reason: 'too_late',
+      at: part.at,
+      text: part.text,
+      mediaRefs: [],
+      listRefs: [],
+      isPublic: false,
+      since: new Date(),
+    };
+    const add = (values: Partial<typeof sent.$inferInsert>) => (tx: Transaction) =>
+      tx.insert(sent).values({ ...row, ...values });
+    for (const refused of [
+      () => asTeam(owner, add({})),
+      () => asNora(add({})),
+      () => preparing(ines, add({})),
+    ])
+      expect(await failure(refused())).toMatch(/row-level security/u);
+    // Asked of Reveal, it says when and on which account.
+    expect(await failure(preparing(nora, add({ step: 'programming', reason: null })))).toMatch(
+      /release_sendings_asked_check/u,
+    );
+    await preparing(nora, add({}));
+    for (const reader of [
+      asTeam(manager, (tx) => tx.select().from(sent)),
+      asNora((tx) => tx.select().from(sent)),
+    ])
+      expect(await reader).toHaveLength(1);
+    for (const none of [
+      asTeam(chatter, (tx) => tx.select().from(sent)),
+      asTeam(elsewhere, (tx) => tx.select().from(sent)),
+    ])
+      expect(await none).toEqual([]);
+    const back = (tx: Transaction) => tx.update(sent).set({ step: 'waiting', reason: null });
+    expect(await failure(asTeam(owner, back))).toMatch(/row-level security/u);
+    expect(await failure(asTeam(owner, (tx) => tx.delete(sent)))).toMatch(/permission denied/u);
+    // The job says where a part stands, never another text.
+    expect(await failure(preparing(nora, set(part.kind, { text: 'Autre' })))).toMatch(
+      /neither a text nor an hour/u,
+    );
   });
 
   it('the tries of a session are the code’s alone', async () => {

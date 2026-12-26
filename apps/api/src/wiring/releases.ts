@@ -3,6 +3,7 @@ import type { LlmGateway } from '@impera/llm';
 
 import { defineTask } from '../jobs';
 import { releaseWriterPersona } from '../modules/agent';
+import type { ConnectorsModule } from '../modules/connectors';
 import { outgoingMediaRefusalIn, type ContentDropsModule } from '../modules/content-drops';
 import { createReleasesModule, type ReleasesDeps, type ReleasesModule } from '../modules/releases';
 
@@ -22,7 +23,8 @@ type ActiveVersion = (creatorId: string) => Promise<{
 
 /**
  * Her releases (ADR 0205): prepared from the sessions `content-drops` gives, written by the voice in her active
- * persona's public words (`agent`), told to the owners by an Impera notification. Nothing here sends to Reveal.
+ * persona's public words (`agent`), told to the owners by an Impera notification. What Impera programs at
+ * Reveal by itself goes through the `connectors`, while `REVEAL_PUBLISHING` is on.
  */
 export function wireReleases(
   shared: Shared,
@@ -33,12 +35,17 @@ export function wireReleases(
     readonly activePersona: ActiveVersion;
     readonly allCreatorIds: () => Promise<readonly CreatorId[]>;
     readonly tellOwners: ReleasesDeps['tellOwners'];
+    /** Late bound. `REVEAL_PUBLISHING`: off, Reveal is never called, not even read. */
+    readonly connectors: () => Pick<ConnectorsModule, 'publicationsOf'>;
+    readonly publishingOpen: boolean;
     readonly clock?: () => Date;
   },
 ): WiredReleases {
   const module = createReleasesModule({
     db: shared.db,
     requireRole: shared.requireRole,
+    recentLogin: shared.recentLogin,
+    publisherOf: deps.publishingOpen ? (creatorId) => deps.connectors().publicationsOf(creatorId) : null,
     mediaRefusal: outgoingMediaRefusalIn,
     sessions: (creatorId) => deps.contentDrops().releasable.sessions(creatorId),
     sessionAsked: (creatorId, due) => deps.contentDrops().releasable.sessionAsked(creatorId, due),

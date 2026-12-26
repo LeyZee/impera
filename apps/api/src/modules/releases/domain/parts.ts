@@ -28,6 +28,8 @@ export interface PartStanding {
   readonly at: Date;
   readonly removalReason: ReleaseRemovalReason | null;
   readonly wasOnline: boolean;
+  /** Impera asked Reveal for it, so something of it may be there even before it is said scheduled. */
+  readonly sentByImpera: boolean;
 }
 
 /** A part moved by a gesture. */
@@ -93,7 +95,11 @@ function assertAfterPost(audience: ReleaseAudience, parts: readonly PartStanding
   if (massDm.at <= post.at) throw new ReleaseHourRefused('Le Mass DM part après le post qu’il annonce');
 }
 
-/** What a person did or saw in Reveal. A post that did not go out takes back the Mass DM that announces it (§ 2). */
+/** Impera read it in Reveal, programmed at its hour: a part taken back in between stays taken back. */
+export const programmed = (part: PartStanding): PartChange[] =>
+  part.state === 'approved' ? [moved(part, 'scheduled')] : [];
+
+/** What a person did or saw in Reveal, or what Impera read there. A post that did not go out takes back the Mass DM that announces it (§ 2). */
 export function say(
   audience: ReleaseAudience,
   parts: readonly PartStanding[],
@@ -141,6 +147,7 @@ const massDmBehind = (parts: readonly PartStanding[]): PartStanding | null =>
 function takenBack(part: PartStanding, reason: 'withdrawn' | 'media_gone'): PartChange {
   // `removal_due` already, because the post missed: now for good. One that missed its hour may still sit in Reveal.
   const inReveal =
+    part.sentByImpera ||
     part.state === 'scheduled' ||
     part.state === 'online' ||
     part.state === 'not_online' ||

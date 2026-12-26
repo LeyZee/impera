@@ -28,6 +28,7 @@ import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
 import { createPollJob } from './application/poll';
+import { createRevealPublications, type RevealPublications } from './application/publish-reveal';
 import { createReadByKeyJob } from './application/read-by-key';
 import {
   createAskConversationRead,
@@ -122,6 +123,7 @@ import {
   type SaleToFind,
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
+import { createRevealPublisher } from './infra/reveal-crm/publishing';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
@@ -239,6 +241,7 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
   return {
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    publisher: (key) => createRevealPublisher({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     conversations: (key, modelId, context) =>
       createRevealConversations({
         key,
@@ -306,6 +309,11 @@ export interface ConnectorsModule {
    * account is there. `no_key`: none saved, or none that opens; `not_linked`: the key knows no model for this account.
    */
   scriptsWriterOf(platformAccountId: string): Promise<AccountScriptsWriter>;
+  /**
+   * Her posts, stories and Mass DM on Reveal, with the agency's key (ADR 0205). `null`: no key usable now, or not
+   * exactly one account of hers is linked to a model there.
+   */
+  publicationsOf(creatorId: CreatorId): Promise<RevealPublications | null>;
   /** Mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** Handlers of the module's jobs; the composition root registers them with Graphile Worker. */
@@ -693,6 +701,19 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
           : { kind: 'ready', writer: scripts(key), platformModelId: link[0] };
       }
       return { kind: 'not_linked' };
+    },
+    publicationsOf: async (creatorId) => {
+      const publisher = deps.salesFeeds.reveal?.publisher;
+      const kept = (await salesFeedKeys?.find('reveal')) ?? null;
+      if (publisher === undefined || kept?.key == null || kept.state !== 'connected') return null;
+      const links = [...(await ledger.modelLinks('reveal'))].filter(([, to]) => to.creatorId === creatorId);
+      const [link, another] = links;
+      if (link === undefined || another !== undefined) return null;
+      const [modelId, { platformAccountId }] = link;
+      return createRevealPublications(
+        PlatformAccountIdSchema.parse(platformAccountId),
+        publisher(kept.key)(modelId),
+      );
     },
     routes: createConnectorRoutes({ sessions, accounts, linkUser: deps.linkUser }),
     jobs: {

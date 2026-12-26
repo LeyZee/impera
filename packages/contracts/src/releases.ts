@@ -258,6 +258,68 @@ export const ReleaseTextsSchema = z.strictObject({
 });
 export type ReleaseTexts = z.infer<typeof ReleaseTextsSchema>;
 
+/**
+ * Where what Impera programs at Reveal stands (ADR 0205, avenant du 26/12 au soir). `programming` is written before
+ * Reveal is asked; `out`, `missing`: what Reveal showed after its hour; `removed`: taken back there.
+ */
+export const RELEASE_SENDING_STEPS = [
+  'waiting',
+  'programming',
+  'accepted',
+  'programmed',
+  'out',
+  'missing',
+  'failed',
+  'removed',
+] as const;
+export const ReleaseSendingStepSchema = z.enum(RELEASE_SENDING_STEPS);
+export type ReleaseSendingStep = z.infer<typeof ReleaseSendingStepSchema>;
+
+/** Why Impera gives a part back to a person. */
+export const RELEASE_SENDING_FAILURES = [
+  'unprogrammable',
+  'text_refused',
+  'key_refused',
+  'refused',
+  'too_late',
+  'wrong_hour',
+  'unconfirmed',
+  /** No usable key, or her account is linked to no model of Reveal. */
+  'not_linked',
+  /** Its media are not all in her vault there, or may no longer go out. */
+  'media_missing',
+  'list_missing',
+  'day_full',
+  'removal_refused',
+  'already_leaving',
+] as const;
+export const ReleaseSendingFailureSchema = z.enum(RELEASE_SENDING_FAILURES);
+export type ReleaseSendingFailure = z.infer<typeof ReleaseSendingFailureSchema>;
+
+/** The bound of what the owner may type, never the value itself: Reveal takes no more in a day. */
+export const RELEASE_SENDINGS_PER_DAY_MAX = 200;
+
+/** What Impera may program at Reveal by itself for a creator, one switch by gesture, entered by the owner. */
+export const ReleasePublishingSchema = z
+  .strictObject({
+    story: z.boolean(),
+    post: z.boolean(),
+    massDm: z.boolean(),
+    /** The most it programs for her in 24 hours. */
+    perDay: z.number().int().min(1).max(RELEASE_SENDINGS_PER_DAY_MAX).nullable(),
+  })
+  .refine((given) => given.perDay !== null || !(given.story || given.post || given.massDm), {
+    message: 'Saisis d’abord le maximum par jour',
+    path: ['perDay'],
+  });
+export type ReleasePublishing = z.infer<typeof ReleasePublishingSchema>;
+
+/** `GET /v1/creators/:creatorId/release-publishing`. `open`: the server's own switch is on. */
+export const ReleasePublishingAnswerSchema = z.strictObject({
+  publishing: ReleasePublishingSchema,
+  open: z.boolean(),
+});
+
 const counted = z.number().int().nonnegative();
 
 /**

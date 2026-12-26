@@ -63,6 +63,10 @@ const ofHerTeam = (creatorId: PgColumn): SQL => sql`${readsTeam} and ${creatorId
 const dropMediaJob = (creatorId: PgColumn): SQL =>
   sql`${creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = 'drop_media'`;
 
+/** The job of her releases reads whether what it programs may still go out (ADR 0205, avenant du 26/12 au soir). */
+const releasesJob = (creatorId: PgColumn): SQL =>
+  sql`${creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = 'releases'`;
+
 /**
  * What the agency asks of her (ADR 0055 § 4): a category, a day, a reason, and for a script its structure. Born by
  * hand (`agency`, its author) or from the code (`stock`, `cadence`, no author). Satisfied by a drop not withdrawn
@@ -309,6 +313,7 @@ export const contentDrops = pgTable(
     }),
     pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dropMediaJob(t.creatorId) }),
+    pgPolicy('releases_read', { for: 'select', using: releasesJob(t.creatorId) }),
     tenantJobRead('telegram_channel_read', t.creatorId, 'telegram_channel'),
     pgPolicy('team_insert', {
       for: 'insert',
@@ -457,6 +462,7 @@ export const contentDropFiles = pgTable(
     }),
     pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dropMediaJob(t.creatorId) }),
+    pgPolicy('releases_read', { for: 'select', using: releasesJob(t.creatorId) }),
     tenantJobRead('telegram_channel_read', t.creatorId, 'telegram_channel'),
     pgPolicy('team_insert', {
       for: 'insert',

@@ -104,3 +104,17 @@ Reveal a ouvert l'écriture par la clé et envoyé sa documentation : posts, sto
 - **Un Mass DM de sortie part toujours à zéro** : le code n'a aucun champ de prix.
 - Les médias viennent du Vault de la créatrice. Y ranger une séance déposée dans Impera est un lot à part.
 - **À confirmer au premier vrai appel** : la forme complète des réponses, et si la liste des posts montre ceux qui sont programmés. Une forme inattendue laisse la partie à une personne.
+
+## Avenant du 26/12/2026 au soir : la sortie branchée sur la clé, éteinte
+
+Charles, 26/12/2026 : « on peut continuer sur tout ce qui reste à faire ». Ce qui suit est codé et éteint. Aucun envoi réel avant son mot écrit, qui nomme le geste et le compte.
+
+- **Deux interrupteurs, éteints au départ.** Celui du serveur, `REVEAL_PUBLISHING` : éteint, aucune adresse de Reveal n'est appelée, même pour lire. Puis un par geste et par créatrice (story, post, Mass DM), que le propriétaire seul allume, mot de passe redemandé. Un geste éteint ne programme plus rien ; ce qui était déjà programmé reste suivi et retiré si la créatrice le retire.
+- **Un plafond sur 24 heures**, saisi avec les interrupteurs, par créatrice. Sans lui, aucun geste ne s'allume.
+- **Le Mass DM ne part que vers la liste nommée « test »**, cherchée dans Reveal juste avant l'envoi. Absente ou en double, rien ne part. L'ouvrir à d'autres listes est un changement de code, sur le mot écrit de Charles. Il attend aussi que le post qu'il annonce soit programmé ou en ligne.
+- **Une ligne par partie** (`release_sendings`), écrite avant l'appel sous le verrou de la sortie. Juste avant, la base relit : la partie est toujours approuvée, son texte et son heure n'ont pas changé, le média a toujours le droit de sortir, le geste est allumé, le plafond n'est pas atteint. Deux passages en même temps : un seul envoie.
+- **Impera essaie une fois par partie.** Un refus, un média absent du Vault une heure avant, une heure trop proche : la partie revient à la personne, le propriétaire est prévenu, et le geste à la main reste possible. Pendant qu'Impera programme, le texte et l'heure ne changent pas.
+- **Un retrait** supprime dans Reveal ce qu'Impera y a mis, puis relit. Refusé ou déjà parti, la partie reste « à supprimer » et le propriétaire est prévenu comme avant (§ 4).
+- **Après l'heure, Impera regarde.** Vue dans Reveal, la partie passe « en ligne » ; absente un quart d'heure après, elle passe « pas en ligne », le Mass DM qui l'annonce est retiré et le propriétaire est prévenu. Reveal ne répond pas : rien n'est dit, la partie reste « pas confirmée » (§ 2). Une story se lit dans les stories en ligne ; la documentation ne donne pas de preuve aussi nette pour un post, dont la présence après son heure fait foi.
+- Les médias sont ceux que le miroir du Vault relie déjà à la séance. Ranger seul une séance dans le Vault reste un lot à part : d'ici là, une séance que personne n'y a mise revient à la main.
+- **Avant d'allumer** : la clé d'envoi séparée de la clé de lecture (ADR 0213 § 8), et l'écran des interrupteurs, sur maquette.

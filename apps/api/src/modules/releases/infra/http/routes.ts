@@ -11,6 +11,8 @@ import {
   ReleaseDaysListSchema,
   ReleaseParamsSchema,
   ReleasePartParamsSchema,
+  ReleasePublishingAnswerSchema,
+  ReleasePublishingSchema,
   ReleaseReviewsSchema,
   ReleaseSchema,
   ReleaseSettingsParamsSchema,
@@ -29,6 +31,7 @@ import type {
   AgencyReleases,
   HerReleasesStore,
   ReleaseActor,
+  ReleasePublishingStore,
   ReleaseReviews,
   ReleaseSettingsStore,
 } from '../../domain/ports';
@@ -40,6 +43,11 @@ export interface ReleaseRoutesDeps {
   readonly agency: AgencyReleases;
   readonly hers: HerReleasesStore;
   readonly settings: Pick<ReleaseSettingsStore, 'write'>;
+  readonly publishing: ReleasePublishingStore;
+  /** The server's own switch: closed, Impera calls nothing of Reveal whatever the owner opened. */
+  readonly publishingOpen: boolean;
+  /** The owner's password asked again: what these switches open goes out to her fans. */
+  readonly recentLogin: preValidationAsyncHookHandler;
   /** Her days as the screens read them, for each creator in this person's reach. */
   readonly days: (actor: ReleaseActor, now: Date) => Promise<ReleaseDays[]>;
   /** What followed the last release of each creator in this person's reach. */
@@ -73,7 +81,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
 /**
  * Her releases (ADR 0205). The agency's: `/v1/releases` over the creators in reach, then each gesture under the
  * creator. Hers: `/v1/creator-space/releases`. The stores read each person's right again in the base. Nothing here
- * sends anything to Reveal.
+ * calls Reveal: what the owner opens is done by `releases.watch`.
  */
 export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsyncZod {
   const { agency, hers, settings, days, reviews, herReview, clock } = deps;
@@ -190,6 +198,35 @@ export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsync
         },
       },
       (request) => settings.write(actorOf(request), request.params.creatorId, request.body),
+    );
+
+    // What Impera may program at Reveal by itself (avenant du 26/12/2026): the owner alone, his password asked again.
+    app.get(
+      '/creators/:creatorId/release-publishing',
+      {
+        preValidation: deps.requireRole('owner'),
+        schema: {
+          params: ReleaseSettingsParamsSchema,
+          response: { 200: ReleasePublishingAnswerSchema },
+        },
+      },
+      async (request) => ({
+        publishing: await deps.publishing.read(actorOf(request), request.params.creatorId),
+        open: deps.publishingOpen,
+      }),
+    );
+
+    app.put(
+      '/creators/:creatorId/release-publishing',
+      {
+        preValidation: [deps.requireRole('owner'), deps.recentLogin],
+        schema: {
+          params: ReleaseSettingsParamsSchema,
+          body: ReleasePublishingSchema,
+          response: { 200: ReleasePublishingSchema },
+        },
+      },
+      (request) => deps.publishing.write(actorOf(request), request.params.creatorId, request.body),
     );
 
     // What followed the last ones (§ 8): counts and sums, never a fan.

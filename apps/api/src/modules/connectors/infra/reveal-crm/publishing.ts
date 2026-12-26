@@ -12,6 +12,7 @@ import {
 import { createRevealCrmClient, type RevealCrmOptions } from './client';
 import {
   RevealCreatedRefSchema,
+  RevealFanListsSchema,
   RevealPublicationSchema,
   RevealPublicationsPageSchema,
   RevealRefusalCodeSchema,
@@ -168,6 +169,23 @@ export function createRevealPublisher(options: RevealCrmOptions): RevealPublishe
           },
         };
         return (await list(PATHS[kind], query[kind])).filter((one) => !isCancelled(one)).map(shown);
+      },
+
+      async isOut(kind, ref, now) {
+        if (kind === 'story')
+          return (await list(PATHS.story, { status: 'active' })).some((one) => one.id === ref);
+        const answer = await call('GET', `${PATHS[kind]}/${encodeURIComponent(ref)}`, {});
+        if (isMissing(answer)) return false;
+        const one = read(RevealPublicationSchema, answer);
+        const { at } = shown(one);
+        if (isCancelled(one) || (at !== null && at > now)) return false;
+        // Reveal counts whom a Mass DM reached: none yet, and it has not left.
+        return kind !== 'mass_dm' || one.sentCount !== 0;
+      },
+
+      async fanLists() {
+        const lists = read(RevealFanListsSchema, await call('GET', '/v1/fan-lists', { modelId }));
+        return lists.map(({ id, name }) => ({ ref: id, name }));
       },
 
       async remove(kind, ref) {

@@ -1,3 +1,5 @@
+import type { PlatformAccountId } from '@impera/contracts';
+
 import {
   findProgrammed,
   isProgrammable,
@@ -120,4 +122,49 @@ export async function removeFromReveal(
     if (error.kind === 'already_leaving') return 'already_leaving';
     return publicationFailureOf(error.kind) === null ? 'again' : 'refused';
   }
+}
+
+export interface RevealPublications {
+  /** The account Reveal links to this model. */
+  readonly platformAccountId: PlatformAccountId;
+  /** One pass over a publication, never sent twice. */
+  advance(
+    deps: Omit<PublishRevealDeps, 'reveal'>,
+    publication: RevealPublication,
+    progress: RevealProgress,
+    now: Date,
+  ): Promise<RevealProgress>;
+  /** The one list of this name, whatever its case; `null` when there is none, two, or no answer. */
+  listNamed(name: string): Promise<string | null>;
+  /** `unknown`: Reveal did not answer, and nothing is said of it. */
+  isOut(kind: RevealPublicationKind, ref: string, now: Date): Promise<boolean | 'unknown'>;
+  remove(kind: RevealPublicationKind, ref: string): Promise<RevealRemoval>;
+}
+
+/** What another module may do of Reveal's publishing: a failure of Reveal is an answer here, never thrown. */
+export function createRevealPublications(
+  platformAccountId: PlatformAccountId,
+  reveal: RevealPublisherPort,
+): RevealPublications {
+  const orUnknown = async <T>(ask: () => Promise<T>): Promise<T | 'unknown'> => {
+    try {
+      return await ask();
+    } catch (error) {
+      if (error instanceof RevealPublishingError) return 'unknown';
+      throw error;
+    }
+  };
+  return {
+    platformAccountId,
+    advance: (deps, publication, progress, now) =>
+      advanceRevealPublication({ ...deps, reveal }, publication, progress, now),
+    listNamed: async (name) => {
+      const lists = await orUnknown(() => reveal.fanLists());
+      if (lists === 'unknown') return null;
+      const named = lists.filter((one) => one.name.trim().toLowerCase() === name.toLowerCase());
+      return named.length === 1 ? (named[0]?.ref ?? null) : null;
+    },
+    isOut: (kind, ref, now) => orUnknown(() => reveal.isOut(kind, ref, now)),
+    remove: (kind, ref) => removeFromReveal(reveal, kind, ref),
+  };
 }

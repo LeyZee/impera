@@ -1,6 +1,6 @@
 # Module `releases` : la sortie d'une séance sur Reveal (ADR 0205)
 
-Une séance de la créatrice sort en trois **parties** au plus : une story, un post, un Mass DM. L'agence dit oui une fois, écarte ce qu'elle veut, programme chaque partie à la main dans Reveal, puis le déclare ici. Le module n'envoie rien et ne vérifie rien dans Reveal : « programmée » et « en ligne » sont ce qu'une personne a dit.
+Une séance de la créatrice sort en trois **parties** au plus : une story, un post, un Mass DM. L'agence dit oui une fois, écarte ce qu'elle veut, programme chaque partie à la main dans Reveal, puis le déclare ici. Quand `REVEAL_PUBLISHING` est allumé, et pour les gestes que le propriétaire a ouverts, Impera la programme, la retire et regarde si elle est sortie. Éteint (par défaut), le module n'appelle pas Reveal : « programmée » et « en ligne » sont ce qu'une personne a dit.
 
 **Peut dépendre de.** `content-drops` et `scheduling`, par leur `pure.ts` seulement : les règles d'une légende, les jours et les heures. Les séances prêtes, celles retirées, le droit d'un média à sortir, la voix de la créatrice et la notification aux propriétaires sont branchés par `wiring/releases.ts`.
 
@@ -28,12 +28,22 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 
 - `GET /v1/release-days` : pour chaque créatrice à portée, ses jours et ses heures, le prochain jour sans sortie et ce qui lui manque (une séance, ou une séance déjà demandée qu'on attend, une fiche active). Le propriétaire et le manager de sa liste lisent.
 - `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures, par le propriétaire seul.
+- `GET` et `PUT /v1/creators/:creatorId/release-publishing` : ce qu'Impera programme seule (story, post, Mass DM, plafond sur 24 heures), par le propriétaire, mot de passe redemandé pour écrire. `open` : l'interrupteur du serveur. Pas encore d'écran.
 - `GET /v1/release-reviews` : le bilan de la dernière sortie de chaque créatrice à portée (ADR 0205 § 8). `running` : ses jours courent ; `done` : tout est lu ; `stopped` : la session Reveal s'est fermée avant la fin. Les règles sont dans `domain/review.ts`, sans base.
 - `GET /v1/creator-space/release-review` : le sien, sans montant.
 
 ## Tâches
 
 - `releases.prepare` (tous les quarts d'heure, `application/prepare.ts`) : la prochaine séance devient une sortie (ADR 0205 § 7). Une issue par créatrice : `off`, `full`, `nothing`, `no_persona`, `budget`, `unavailable` (l'IA en panne, rien de facturé), `unfit`, `refused`, `prepared`.
-- `releases.watch` (chaque minute, `application/watch.ts`) : une séance retirée retire ses parties (`media_gone` si c'est l'agence, `withdrawn` si c'est elle), puis le propriétaire entend parler d'un retrait que personne n'a fait.
+- `releases.watch` (chaque minute, `application/watch.ts`) : une séance retirée retire ses parties (`media_gone` si c'est l'agence, `withdrawn` si c'est elle), Impera fait sa part dans Reveal si c'est ouvert (ci-dessous), puis le propriétaire entend parler d'un retrait que personne n'a fait.
 
-Les deux tournent sous le rôle de l'application, une créatrice à la fois (`withTenantJob(…, 'releases', …)`). La base leur permet d'écrire une sortie et de retirer une partie, rien d'autre.
+Les deux tournent sous le rôle de l'application, une créatrice à la fois (`withTenantJob(…, 'releases', …)`). La base leur permet d'écrire une sortie, de retirer une partie et de dire où en est ce qu'Impera a programmé, jamais de changer un texte ni une heure.
+
+## Ce qu'Impera programme dans Reveal (avenant du 26/12/2026 au soir)
+
+`application/publish.ts`, `domain/sending.ts`, `infra/db/sending-book.ts` ; l'appel lui-même est dans `connectors` (`publicationsOf`), branché par `wiring/releases.ts`.
+
+- Une ligne `release_sendings` par partie, pour toujours : Impera essaie une fois, une personne fait le reste.
+- `move` écrit chaque étape avant l'appel suivant, sous le verrou de la sortie. Juste avant de demander, il relit tout : oui, texte, heure, média, geste, plafond.
+- Le Mass DM ne part que vers la liste « test » (`MASS_DM_LIST`). En changer est un changement de code, sur le mot écrit de Charles.
+- Un geste éteint ne programme plus rien, mais ce qui est déjà dans Reveal reste suivi et retiré.

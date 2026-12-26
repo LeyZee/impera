@@ -8,6 +8,8 @@ import {
   ReleasePartKindSchema,
   ReleasePartStateSchema,
   ReleaseRemovalReasonSchema,
+  ReleaseSendingFailureSchema,
+  ReleaseSendingStepSchema,
   type CreatorId,
   type HerRelease,
   type HerReleasePart,
@@ -16,6 +18,7 @@ import {
   type ReleaseId,
   type ReleasePart,
   type ReleasePartKind,
+  type ReleaseSendingFailure,
 } from '@impera/contracts';
 import {
   and,
@@ -35,6 +38,7 @@ import {
   ReleaseForbidden,
   ReleaseMediaRefused,
   ReleaseNotFound,
+  ReleasePartBeingProgrammed,
   ReleasePartMoved,
 } from '../../domain/errors';
 import {
@@ -52,9 +56,11 @@ import {
   type PartStanding,
 } from '../../domain/parts';
 import type { AgencyReleases, HerReleasesStore, ReleaseActor } from '../../domain/ports';
+import { isBeingProgrammed, mayBeThere, type Sending } from '../../domain/sending';
 
 const r = schema.releases;
 const p = schema.releaseParts;
+const sent = schema.releaseSendings;
 
 /** How far back the screens show a release that asks nothing more; one that still asks a gesture always shows. */
 const SHOWN_DAYS = 30;
@@ -73,9 +79,11 @@ interface StoredPart extends PartStanding {
   readonly saidBy: string | null;
   readonly saidByName: string | null;
   readonly saidAt: Date | null;
+  /** What Impera asked of Reveal for it; null while it asked nothing. */
+  readonly sending: (Sending & { readonly reason: ReleaseSendingFailure | null }) | null;
 }
 
-interface StoredRelease {
+export interface StoredRelease {
   readonly id: ReleaseId;
   readonly creatorId: CreatorId;
   readonly creatorName: string;
@@ -87,7 +95,7 @@ interface StoredRelease {
 }
 
 /** The releases of the creator at hand that the policies show: one, or those the screens show now. */
-async function releasesOf(
+export async function releasesOf(
   tx: Transaction,
   creatorId: string,
   which: { readonly id: ReleaseId } | { readonly shownAt: Date },
@@ -118,11 +126,19 @@ async function releasesOf(
       saidBy: p.saidBy,
       saidByName: schema.user.name,
       saidAt: p.saidAt,
+      sending: {
+        step: sent.step,
+        reason: sent.reason,
+        ref: sent.ref,
+        at: sent.at,
+        since: sent.since,
+      },
     })
     .from(r)
     .innerJoin(p, eq(p.releaseId, r.id))
     .innerJoin(schema.creators, eq(schema.creators.id, r.creatorId))
     .leftJoin(schema.user, eq(schema.user.id, p.saidBy))
+    .leftJoin(sent, and(eq(sent.releaseId, p.releaseId), eq(sent.kind, p.kind)))
     .where(and(eq(r.creatorId, creatorId), chosen));
   const found = new Map<string, StoredRelease & { readonly parts: StoredPart[] }>();
   for (const row of rows) {
@@ -136,6 +152,14 @@ async function releasesOf(
       context: row.context,
       parts: [],
     };
+    const sending =
+      row.sending === null
+        ? null
+        : {
+            ...row.sending,
+            step: ReleaseSendingStepSchema.parse(row.sending.step),
+            reason: ReleaseSendingFailureSchema.nullable().parse(row.sending.reason),
+          };
     release.parts.push({
       kind: ReleasePartKindSchema.parse(row.kind),
       at: row.at,
@@ -149,6 +173,8 @@ async function releasesOf(
       saidBy: row.saidBy,
       saidByName: row.saidByName,
       saidAt: row.saidAt,
+      sending,
+      sentByImpera: sending !== null && mayBeThere(sending, sending.reason),
     });
     found.set(row.id, release);
   }
@@ -187,8 +213,8 @@ const partToRead = (part: StoredPart, now: Date): HerReleasePart => ({
   unconfirmed: isUnconfirmed(part, now),
   removalReason: part.removalReason,
   wasOnline: part.wasOnline,
-  // Whatever a person ever put in Reveal is removed only once someone says it is deleted there (`withdraw`).
-  deletedInReveal: part.state === 'removed' && part.saidBy !== null,
+  // Whatever was ever put in Reveal is removed only once someone, or Impera, saw it deleted there (`withdraw`).
+  deletedInReveal: part.state === 'removed' && (part.saidBy !== null || part.sending?.step === 'removed'),
   herWords: part.herWords,
 });
 
@@ -209,6 +235,12 @@ const toHer = (release: StoredRelease, now: Date): HerRelease => ({
   day: release.day,
   parts: release.parts.map((part) => partToRead(part, now)),
 });
+
+/** Throws while Impera asks Reveal for this part: what it asked must stay what the agency reads. */
+function assertNotBeingProgrammed(release: StoredRelease, kind: ReleasePartKind, now: Date): void {
+  const sending = release.parts.find((part) => part.kind === kind)?.sending ?? null;
+  if (sending !== null && isBeingProgrammed(sending, now)) throw new ReleasePartBeingProgrammed();
+}
 
 /** Writes the parts a gesture moved, each from the state it was read in. */
 export async function write(
@@ -343,6 +375,7 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
     editPart: (actor, creatorId, id, kind, edit, now) =>
       inReach(actor, creatorId, async (tx) => {
         const release = await lockedRelease(tx, creatorId, id);
+        assertNotBeingProgrammed(release, kind, now);
         const at = edit.at === undefined ? null : new Date(edit.at);
         assertEditable(release.audience, release.parts, kind, { text: edit.text !== undefined, at }, now);
         await tx
@@ -363,6 +396,7 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
     say: (actor, creatorId, id, kind, said, now) =>
       inReach(actor, creatorId, async (tx) => {
         const release = await lockedRelease(tx, creatorId, id);
+        if (said === 'scheduled') assertNotBeingProgrammed(release, kind, now);
         const changes = say(release.audience, release.parts, kind, said, now);
         // Her drop may have been taken back since the yes.
         if (said === 'scheduled') await assertMedia(tx, release, [kind]);
@@ -378,6 +412,12 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
           release,
           changes.filter((change) => change.kind !== kind),
         );
+        // Deleted there by a person: Impera looks for it no more.
+        if (said === 'removed' && release.parts.some((part) => part.kind === kind && part.sentByImpera))
+          await tx
+            .update(sent)
+            .set({ step: 'removed', reason: null, since: now, updatedAt: sql`now()` })
+            .where(and(eq(sent.releaseId, id), eq(sent.creatorId, creatorId), eq(sent.kind, kind)));
         await audit(tx, actor, 'release.say', release, { said, moves: movesOf(changes) });
         return read(tx, actor, creatorId, id, now);
       }),

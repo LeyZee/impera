@@ -641,7 +641,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
             ? 'export'
             : /^\/v1\/(posts|stories)/u.test(path)
               ? 'content:write'
-              : path.startsWith('/v1/mass-dms')
+              : /^\/v1\/(mass-dms|fan-lists)/u.test(path)
                 ? 'massdm:manage'
                 : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });

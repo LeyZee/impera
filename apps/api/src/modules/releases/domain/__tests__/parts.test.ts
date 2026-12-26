@@ -31,7 +31,15 @@ const part = (
   kind: ReleasePartKind,
   state: ReleasePartState,
   more: Partial<PartStanding> = {},
-): PartStanding => ({ kind, state, at: at(HOURS[kind]), removalReason: null, wasOnline: false, ...more });
+): PartStanding => ({
+  kind,
+  state,
+  at: at(HOURS[kind]),
+  removalReason: null,
+  wasOnline: false,
+  sentByImpera: false,
+  ...more,
+});
 const all = (state: ReleasePartState): PartStanding[] => [
   part('story', state),
   part('post', state),

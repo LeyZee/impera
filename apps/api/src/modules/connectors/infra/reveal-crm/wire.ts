@@ -260,7 +260,14 @@ export const RevealPublicationSchema = z.object({
   scheduledAt: maybeInstant,
   plannedAt: maybeInstant,
   status: z.string().nullable().optional(),
+  sentCount: z.number().nullable().optional(),
 });
+
+const RevealFanListSchema = z.object({ id: bounded, name: z.string() });
+/** Her lists of fans: the documentation names their fields, not whether they come in an envelope. */
+export const RevealFanListsSchema = z
+  .union([z.array(RevealFanListSchema), z.object({ data: z.array(RevealFanListSchema) })])
+  .transform((answer) => (Array.isArray(answer) ? answer : answer.data));
 
 export const RevealPublicationsPageSchema = z.object({
   data: z.array(RevealPublicationSchema),

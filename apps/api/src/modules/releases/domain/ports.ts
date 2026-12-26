@@ -9,15 +9,19 @@ import type {
   PushMessage,
   Release,
   ReleaseId,
+  ReleaseAudience,
   ReleasePartKind,
+  ReleasePublishing,
   ReleaseReview,
   ReleaseSaying,
+  ReleaseSendingFailure,
   ReleaseSettings,
   ReleaseTexts,
 } from '@impera/contracts';
 
-import type { DueRemoval } from './parts';
+import type { DueRemoval, PartStanding } from './parts';
 import type { Attempts, SessionMedia } from './prepare';
+import type { Sending } from './sending';
 
 /** Who handles a release for the agency: the account, read again in the base, and where the request came from. */
 export interface ReleaseActor {
@@ -85,6 +89,12 @@ export interface ReleaseSettingsStore {
   /** The creators whose days this person reads: every one for the owner, her manager's list, by name. */
   inReach(actor: ReleaseActor): Promise<CreatorId[]>;
   write(actor: ReleaseActor, creatorId: CreatorId, settings: ReleaseSettings): Promise<ReleaseSettings>;
+}
+
+/** What Impera may program at Reveal by itself (avenant du 26/12): the owner's alone. */
+export interface ReleasePublishingStore {
+  read(actor: ReleaseActor, creatorId: CreatorId): Promise<ReleasePublishing>;
+  write(actor: ReleaseActor, creatorId: CreatorId, publishing: ReleasePublishing): Promise<ReleasePublishing>;
 }
 
 /** What followed her last release (§ 8). */
@@ -216,5 +226,121 @@ export interface WatchDeps {
     creatorId: CreatorId,
     dropIds: readonly string[],
   ) => Promise<readonly { readonly dropId: string; readonly byHer: boolean }[]>;
+  readonly tellOwners: TellOwners;
+  /** What Impera programs at Reveal, before the owners hear of a removal it does itself; absent, nothing. */
+  readonly publish?: (creatorId: CreatorId, now: Date) => Promise<void>;
+}
+
+/** What is asked of Reveal for a part, as the connectors take it. */
+interface SentCommon {
+  readonly text: string;
+  readonly mediaRefs: readonly string[];
+  readonly at: Date;
+}
+export type SentPart =
+  | (SentCommon & { readonly kind: 'story' })
+  | (SentCommon & { readonly kind: 'post'; readonly isPublic: boolean })
+  | (SentCommon & {
+      readonly kind: 'mass_dm';
+      readonly audience: {
+        readonly to: 'lists';
+        readonly include: readonly string[];
+        readonly exclude: readonly string[];
+      };
+    });
+
+/** Where the asking stands. Each step is written before the next one is asked of Reveal. */
+export type SendingProgress =
+  | { readonly step: 'waiting' }
+  | { readonly step: 'programming'; readonly since: Date }
+  | { readonly step: 'accepted'; readonly ref: string; readonly since: Date }
+  | { readonly step: 'programmed'; readonly ref: string }
+  | { readonly step: 'failed'; readonly reason: ReleaseSendingFailure; readonly ref: string | null };
+
+/** Her account on Reveal, plugged by the composition root. A failure of Reveal is an answer, never thrown. */
+export interface ReleasePublisher {
+  readonly platformAccountId: string;
+  /** One pass, never sent twice: `move` writes each step before the next one. */
+  advance(
+    deps: {
+      readonly textRefused: (text: string) => boolean;
+      readonly knownRefs: () => Promise<ReadonlySet<string>>;
+      readonly move: (from: SendingProgress, to: SendingProgress) => Promise<boolean>;
+    },
+    part: SentPart,
+    progress: SendingProgress,
+    now: Date,
+  ): Promise<SendingProgress>;
+  /** The one list of this name; `null` when there is none, two, or no answer. */
+  listNamed(name: string): Promise<string | null>;
+  isOut(kind: ReleasePartKind, ref: string, now: Date): Promise<boolean | 'unknown'>;
+  remove(kind: ReleasePartKind, ref: string): Promise<'removed' | 'already_leaving' | 'refused' | 'again'>;
+}
+
+/** A part Impera takes, follows or takes back. */
+export interface PartToSend {
+  readonly releaseId: ReleaseId;
+  readonly kind: ReleasePartKind;
+  readonly audience: ReleaseAudience;
+  readonly part: PartStanding & {
+    readonly text: string;
+    readonly dropId: string;
+    readonly fileId: string | null;
+  };
+  /** `null`: Reveal was never asked for it. */
+  readonly sending:
+    (Sending & { readonly asked: SentPart; readonly platformAccountId: string | null }) | null;
+}
+
+type PartKey = Pick<PartToSend, 'releaseId' | 'kind'>;
+
+/** A part to tell the owners of: Impera gave it back, or Reveal does not show it. */
+export interface PartGivenBack extends PartKey {
+  readonly creatorName: string;
+  readonly reason: ReleaseSendingFailure | 'missing';
+}
+
+/** What Impera programs at Reveal, under the code's own name, one creator at a time. */
+export interface SendingBook {
+  /** The parts to take, to follow and to take back. */
+  work(creatorId: CreatorId, now: Date): Promise<PartToSend[]>;
+  /** The media of a part as her vault at Reveal knows them; or why it cannot leave now. */
+  ready(
+    creatorId: CreatorId,
+    part: PartToSend,
+    platformAccountId: string,
+    now: Date,
+  ): Promise<{ readonly mediaRefs: readonly string[] } | 'media_missing' | 'day_full'>;
+  /**
+   * Writes `to` only if it still stands at `from`. Before Reveal is asked, the base reads again under the release's
+   * lock that the part is still approved as it was read, and may still go out.
+   */
+  move(
+    creatorId: CreatorId,
+    key: PartKey,
+    platformAccountId: string | null,
+    asked: SentPart,
+    from: SendingProgress,
+    to: SendingProgress,
+    now: Date,
+  ): Promise<boolean>;
+  /** What Reveal showed after its hour. */
+  settle(creatorId: CreatorId, key: PartKey, seen: 'out' | 'missing', now: Date): Promise<void>;
+  /** What came of taking it back. */
+  takenBack(
+    creatorId: CreatorId,
+    key: PartKey,
+    how: 'removed' | 'already_leaving' | 'removal_refused',
+    now: Date,
+  ): Promise<void>;
+  knownRefs(creatorId: CreatorId): Promise<ReadonlySet<string>>;
+  givenBack(creatorId: CreatorId, now: Date): Promise<PartGivenBack[]>;
+}
+
+export interface PublishDeps {
+  readonly sendings: SendingBook;
+  /** `null`: no key usable now, or her account is linked to no model there. */
+  readonly publisherOf: (creatorId: CreatorId) => Promise<ReleasePublisher | null>;
+  readonly persona: (creatorId: CreatorId) => Promise<ReleaseWriterPersona | null>;
   readonly tellOwners: TellOwners;
 }

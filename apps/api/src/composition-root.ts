@@ -550,6 +550,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     contentDrops: () => contentDrops.module,
     activePersona: persona.activePersona,
     allCreatorIds: persona.allCreatorIds,
+    connectors: () => connectors.module,
+    publishingOpen: config.REVEAL_PUBLISHING === 'on',
     // The owners hear of a removal nobody did, by an Impera notification; nothing while push is off.
     tellOwners: async (notice, at) => {
       const notify = notifications.module.notify;

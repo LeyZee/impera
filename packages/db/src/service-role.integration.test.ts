@@ -177,6 +177,8 @@ const CLOSED: readonly string[] = [
   'payout_destinations',
   'release_attempts',
   'release_parts',
+  'release_publishing',
+  'release_sendings',
   'release_settings',
   'releases',
   'screen_opens',
