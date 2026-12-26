@@ -53,7 +53,11 @@ function serve(
     ['/v1/creator-space/morning', { morning }],
     [
       '/v1/creator-space/trophy-case',
-      { items: [], streaks: [{ kind: 'day', current: 5, best: 5 }], level: null },
+      {
+        items: [],
+        streaks: [{ kind: 'day', current: 5, best: 5, run: { milestone: null, next: 7, pause: null } }],
+        level: null,
+      },
     ],
   ];
   vi.stubGlobal(
@@ -236,9 +240,12 @@ describe('a fan’s paid order', () => {
 describe('Moi', () => {
   it('leads everywhere about her, and opens what she tells the agency without leaving', async () => {
     const router = open('/moi');
-    expect(await screen.findByText('5 jours de suite')).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: '5 jours, sur le chemin de la médaille des 7 jours' }),
+    ).toBeTruthy();
     const links = [...document.querySelectorAll('.hp-page a')].map((link) => link.getAttribute('href'));
     expect(links).toEqual([
+      '/moi/trophees',
       '/moi/trophees',
       '/contenu',
       '/moi/profil',

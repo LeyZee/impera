@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { revealSalesFeed } from '../../modules/connectors';
@@ -175,6 +177,32 @@ describe('Reveal sales feed adapter', () => {
       '/v1/models 200',
       '/v1/sales 403',
     ]);
+  });
+
+  it('never follows a redirect: the key goes nowhere but to the address called', async () => {
+    const asked: string[] = [];
+    const server = createServer((request, response) => {
+      asked.push(request.url ?? '');
+      response.writeHead(302, { location: '/elsewhere' }).end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') throw new Error('no port');
+    const feed = revealSalesFeed(fetch, `http://127.0.0.1:${String(address.port)}`).create(FAKE_CRM_KEY);
+
+    expect(await feed.readSales(null)).toEqual({ ok: false, failure: { kind: 'unreachable' } });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('/v1/sales');
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('waits an hour at most, however long the refusal says', async () => {
+    const { crm, feed } = setup();
+    crm.rateLimit(1, 86_400);
+    expect(await feed.readSales(null)).toEqual({
+      ok: false,
+      failure: { kind: 'rate_limited', retryAfterMs: 3_600_000 },
+    });
   });
 
   it('registers a webhook, gets its secret once, removes it; a webhook Reveal no longer knows counts as removed', async () => {

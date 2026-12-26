@@ -4,12 +4,14 @@ import {
   type CreatorDecision,
   type DayLine,
   type TrophyCase,
+  type TrophyCaseRun,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { pushedFar } from './SwipeLine';
 import { barAt, barsAround, endAround } from './gains/scale';
-import { aheadWords, streakWords } from './me/words';
+import { streakViewOf } from './me/streak';
+import { aheadWords } from './me/words';
 import { herParentOf, herTitleOf } from './pages';
 import { shareSent } from './sending';
 import { letsGo } from './sheet-drag';
@@ -176,12 +178,70 @@ describe('the bars of Gains', () => {
 });
 
 describe('Moi', () => {
-  const streak = (current: number) =>
-    ({ items: [], streaks: [{ kind: 'day', current, best: 9 }], level: null }) satisfies TrophyCase;
-  it('says a streak from its second day, and what she has most of ahead', () => {
-    expect(streakWords(streak(1))).toBeNull();
-    expect(streakWords(undefined)).toBeNull();
-    expect(streakWords(streak(5))).toBe('5 jours de suite');
+  const today = '2026-11-05';
+  const streak = (
+    current: number,
+    run: TrophyCaseRun = { milestone: null, next: 7, pause: null },
+    best = current,
+  ): TrophyCase => ({ items: [], streaks: [{ kind: 'day', current, best, run }], level: null });
+
+  it('says nothing of a streak before its second day', () => {
+    expect(streakViewOf(undefined, today)).toBeNull();
+    expect(streakViewOf(streak(0, undefined, 9), today)).toBeNull();
+    expect(streakViewOf(streak(1), today)).toBeNull();
+  });
+
+  it('draws a link a day up to the medal', () => {
+    const view = streakViewOf(streak(5), today);
+    expect(view?.links).toEqual([1, 1, 1, 1, 1, 0, 0].map((lit) => ({ lit })));
+    expect(view).toMatchObject({
+      unit: 'jours de suite',
+      medal: { kind: 'day_streak_7', earned: false },
+      line: 'Encore 2 jours avant ta médaille.',
+    });
+  });
+
+  it('dots the day she rested, and no longer says « de suite »', () => {
+    const paused = { milestone: null, next: 7, pause: { on: '2026-11-03', after: 3 } };
+    const view = streakViewOf(streak(5, paused), today);
+    expect(view?.links).toHaveLength(8);
+    expect(view?.links[3]).toBe('rest');
+    expect(view).toMatchObject({ unit: 'jours', line: 'Mardi, tu as soufflé. Ta série tient.' });
+    // Past the week a weekday would name another day.
+    const older = { ...paused, pause: { on: '2026-10-29', after: 3 } };
+    expect(streakViewOf(streak(5, older), today)?.line).toBe('Encore 2 jours avant ta médaille.');
+  });
+
+  it('gives the medal on its day, then starts the way to the next one', () => {
+    const won = streakViewOf(streak(7, { milestone: 7, next: 14, pause: null }), today);
+    expect(won?.links.every((link) => link !== 'rest' && link.lit === 1)).toBe(true);
+    expect(won).toMatchObject({
+      medal: { days: 7, earned: true },
+      line: 'Ta médaille des 7 jours est à toi. La suivante, à 14.',
+    });
+    // The day of rest was on the stretch before: it is not drawn on this one.
+    const after = { milestone: 7, next: 14, pause: { on: '2026-10-28', after: 3 } };
+    const on = streakViewOf(streak(8, after), today);
+    expect(on?.links).toEqual([1, 0, 0, 0, 0, 0, 0].map((lit) => ({ lit })));
+    expect(on?.medal).toMatchObject({ days: 14, earned: false });
+  });
+
+  it('fills a link little by little where a stretch is too long for one a day, and stays whole past the last', () => {
+    const long = streakViewOf(streak(52, { milestone: 50, next: 100, pause: null }), today);
+    expect(long?.links).toHaveLength(17);
+    expect(long?.links[0]).toEqual({ lit: 2 / 3 });
+    const all = streakViewOf(streak(120, { milestone: 100, next: null, pause: null }), today);
+    expect(all).toMatchObject({ days: 120, medal: { days: 100, earned: true } });
+    expect(all?.links.every((link) => link !== 'rest' && link.lit === 1)).toBe(true);
+  });
+
+  it('greets a fresh start with her best, never with what she lost', () => {
+    expect(streakViewOf(streak(2, undefined, 12), today)?.line).toBe(
+      'C’est reparti. Ta plus longue série reste à 12 jours.',
+    );
+  });
+
+  it('says what she has most of ahead', () => {
     const empty: ContentStock = { asOf: '2026-11-05T12:00:00.000Z', categories: [], media: [] };
     expect(aheadWords(empty)).toBe('Rien d’avance pour l’instant');
   });

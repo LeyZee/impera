@@ -11,7 +11,7 @@ import { useCreatorWeek } from '@/screens/agenda/week-api';
 import { useContent } from '@/screens/content/api';
 import { Icon } from '@/shell/Icon';
 import { WaitText } from '@/shell/WaitLine';
-import { Ring } from '@/shell/figures/figures';
+import { NeonRing } from '@/shell/figures/neon/Neon';
 import { Empty } from '@/shell/states';
 
 import './her-day.css';
@@ -56,16 +56,15 @@ export function HerWeek({ today }: { today: string }): JSX.Element | null {
       ) : (
         <>
           <Link to="/semaine" className="hrd-week">
-            <Ring
+            <NeonRing
               className="hrd-week__ring"
               share={done / total}
               label={`${String(done)} sur ${String(total)} cette semaine`}
-              colour="var(--nv-ink)"
-              full={done === total}
+              glow="never"
             >
               <b>{done}</b>
-              <small className="nv-ring__sub">sur {total}</small>
-            </Ring>
+              <small className="hrd-week__of">sur {total}</small>
+            </NeonRing>
             <strong className="hrd-week__left">{leftWords(total - done)}</strong>
             <Icon name="next" className="wl-go" />
           </Link>

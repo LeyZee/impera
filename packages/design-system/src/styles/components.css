@@ -2569,26 +2569,36 @@
   transform: rotate(-90deg);
 }
 .nv-donut__track,
-.nv-donut__arc {
+.nv-donut__arc > * {
   fill: none;
-  stroke-width: 14;
+  stroke-width: var(--nv-donut-tube, 6px);
 }
 .nv-donut__track {
   stroke: var(--nv-fill-track);
 }
+/* A slice is one clean tube in its hue; its strokes take its length, its place and its colour from it. */
 .nv-donut__arc {
   stroke: var(--_c);
   stroke-dasharray: 0 999;
+  stroke-linecap: round;
   cursor: pointer;
   transform-box: view-box;
   transform-origin: 66px 66px;
   animation: nv-donut var(--nv-dur-data) var(--nv-ease-out) both;
   animation-delay: calc(var(--_i, 0) * 90ms + 120ms);
   transition:
-    stroke-width var(--nv-dur-base) var(--nv-ease-spring),
     transform var(--nv-dur-base) var(--nv-ease-spring),
-    opacity var(--nv-dur-fast),
-    filter var(--nv-dur-base);
+    opacity var(--nv-dur-fast);
+}
+.nv-donut__arc > .nv-donut__tube {
+  transition: stroke-width var(--nv-dur-base) var(--nv-ease-spring);
+}
+/* What the finger and the mouse meet: wider than the tube, never seen. */
+.nv-donut__arc > .nv-donut__hit {
+  stroke: transparent;
+  stroke-width: 22px;
+  stroke-linecap: butt;
+  pointer-events: stroke;
 }
 @keyframes nv-donut {
   to {
@@ -2598,16 +2608,26 @@
 .nv-donut.is-lit .nv-donut__arc {
   opacity: 0.35;
 }
+/* The slice comes out of the ring, a little bigger (Charles, 11/12) and the only one that shines (« Enlacés », 25/12):
+ * strokes laid over one another, no filter. */
 .nv-donut.is-lit .nv-donut__arc.is-on {
   opacity: 1;
-  stroke-width: 20;
-  /* The slice comes out of the ring, a little bigger and lit with its own colour (recette du 07/11). */
-  transform: scale(1.08);
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--_c) 55%, transparent));
+  transform: scale(1.05);
 }
-/* One share alone against its track: a round end, nothing to light. */
+.nv-donut__arc.is-on > .nv-donut__tube {
+  stroke-width: calc(var(--nv-donut-tube, 6px) * 1.35);
+}
+.nv-donut__arc > .nv-donut__halo {
+  stroke-width: calc(var(--nv-donut-tube, 6px) * var(--_k));
+  opacity: calc(var(--_o) * var(--nv-tube-halo));
+  pointer-events: none;
+}
+.nv-donut__arc > .nv-donut__heart {
+  stroke: var(--nv-tube-heart);
+  stroke-width: calc(var(--nv-donut-tube, 6px) * 0.4);
+  pointer-events: none;
+}
 .nv-donut--solo .nv-donut__arc {
-  stroke-linecap: round;
   cursor: default;
 }
 .nv-donut__middle {
@@ -3253,6 +3273,9 @@
   }
   .nv-donut.is-lit .nv-donut__arc.is-on {
     transform: none;
+  }
+  .nv-donut__arc > .nv-donut__tube {
+    transition: none;
   }
 }
 

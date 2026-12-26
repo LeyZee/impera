@@ -508,6 +508,21 @@ export function herFocusOf(stock: ContentStock, day: HerDay | null, scriptsAsked
   };
 }
 
+/** A ring's middle: its days of advance (« 14+ » past two weeks), or how many are ready. */
+export function ringValue(category: StockCategory): string {
+  if (category.mode !== 'days') return String(category.stockUnits);
+  const days = Math.floor(category.daysAhead ?? 0);
+  return days >= 14 ? '14+' : `${String(days)} j`;
+}
+
+/** What her ring's middle is on the way to: « sur 7 jours », « sur 3 », « au complet »; what she holds when nothing is asked. */
+export function ringEnd(category: StockCategory): string {
+  const target = category.target ?? 0;
+  if (category.mode === 'bonus' || target === 0) return ringSub(category);
+  if (fillOf(category) >= 100) return 'au complet';
+  return category.mode === 'days' ? `sur ${daysLabel(target)}` : `sur ${String(target)}`;
+}
+
 /** Under her ring: what she holds, against the minimum asked when one is asked. */
 export function ringSub(category: StockCategory): string {
   // A bonus asks nothing of her: no « sur », only what she has.
