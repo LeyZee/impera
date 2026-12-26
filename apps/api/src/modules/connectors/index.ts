@@ -2,6 +2,7 @@ import {
   CreatorIdSchema,
   PlatformAccountIdSchema,
   PlatformSchema,
+  type AiSession,
   type CreatorId,
   type ConnectionService,
   type ConnectionSignal,
@@ -87,7 +88,7 @@ import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
 import { createXAccountStore, resealXSecrets } from './infra/db/x-accounts';
-import { createAiSessionRoutes } from './infra/http/ai-session-routes';
+import { aiSessionsOf, createAiSessionRoutes } from './infra/http/ai-session-routes';
 import { createAvatarRoutes } from './infra/http/avatar-routes';
 import { createChatterWorkRoutes } from './infra/http/chatter-work-routes';
 import {
@@ -355,6 +356,8 @@ export interface ConnectorsModule {
   readonly creatorEarningsRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   /** `/v1/settings/ai-sessions` (audit métier 06/12), behind the guard given here (owner): each AI session's expiry. */
   readonly aiSessionRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
+  /** The same sessions, read for « À toi » (ADR 0188, lot 2); the caller checks the reader is the owner. */
+  readonly aiSessions: () => Promise<AiSession[]>;
   /**
    * Every link of the agency's account at the redirect service (ADR 0120 § 3), read now, for « Détecter ses liens »:
    * for the owner alone, never stored here.
@@ -730,6 +733,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     fanMediaFiles: createFanMediaFiles({ accounts, resolver, clock }),
     avatarRoutes: (guard) => createAvatarRoutes(avatars, guard),
     aiSessionRoutes: (guard) => createAiSessionRoutes(sessions, guard, () => clock.now()),
+    aiSessions: () => aiSessionsOf(sessions, clock.now()),
     creatorEarningsRoutes: (guard) =>
       createCreatorEarningsRoutes(createCreatorEarningsReader(deps.db), guard, () => clock.now()),
     instagramRoutes: (options) => createInstagramRoutes(instagram, deps.db, options),

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   beforeWords,
   groupsOf,
+  hersCount,
   isLate,
   isPressing,
   listShareOf,
@@ -159,6 +160,25 @@ describe('her fans’ orders, as her app says them', () => {
     expect(names(groups.hers)).toEqual(['D', 'C', 'A', 'B']);
     expect(names(groups.theirs)).toEqual(['E']);
     expect(names(groups.over)).toEqual(['F']);
+  });
+
+  it('counts on the way there what « À toi » lists, never what waits on somebody else', () => {
+    const paid = { step: 'todo', state: 'deposit_paid' } as const;
+    const noHour = order({ ...paid, format: 'video_call_talk' });
+    const sent = order({
+      ...paid,
+      drop: {
+        id: ContentDropIdSchema.parse('0192f3a0-0000-7000-8000-000000000999'),
+        ready: true,
+        at: NOW.toISOString(),
+      },
+    });
+    const asked = order({ ticket: { ...ticket, infos: [{ question: 'Quelle tenue ?', answer: null }] } });
+    expect(hersCount([noHour, sent, asked], ZONE, NOW)).toEqual({ decide: 0, todo: 0 });
+    expect(hersCount([noHour, sent, asked, order({}), order(paid)], ZONE, NOW)).toEqual({
+      decide: 1,
+      todo: 1,
+    });
   });
 
   it('tells her share, never on what closed without money, and nothing while it is not known', () => {

@@ -1,6 +1,7 @@
 import {
   CreatorIdSchema,
   INBOX_SNOOZE_UNPROCESSABLE,
+  InboxListSchema,
   InboxSnoozeListSchema,
   InboxSnoozeSchema,
   newId,
@@ -116,7 +117,23 @@ describe('« À toi »: the lines each account puts aside', () => {
   });
 
   it('answers no one signed out', async () => {
-    const response = await server.inject({ method: 'GET', url: '/v1/inbox/snoozes' });
-    expect(response.statusCode).toBe(401);
+    for (const url of ['/v1/inbox/snoozes', '/v1/inbox']) {
+      const response = await server.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(401);
+    }
+  });
+
+  it("composes the owner's lines on the server, none of hers for a chatter or a creator (lot 2)", async () => {
+    // A fresh base: no export ever succeeded, so the owner has the backup line, amber; nothing failed to read.
+    const owner = InboxListSchema.parse((await call('GET', '/v1/inbox', 'owner')).json());
+    expect(owner.unread).toEqual([]);
+    expect(owner.lines.map((line) => [line.kind, line.key, line.level])).toEqual([
+      ['backup', 'backup', 'today'],
+    ]);
+    for (const who of ['chatter', 'creator'] as const) {
+      const response = await call('GET', '/v1/inbox', who);
+      expect(response.statusCode).toBe(200);
+      expect(InboxListSchema.parse(response.json())).toEqual({ lines: [], unread: [] });
+    }
   });
 });
