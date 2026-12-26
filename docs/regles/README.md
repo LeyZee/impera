@@ -32,5 +32,5 @@ Porte d’entrée pour retrouver vite la règle qui s’applique aujourd’hui, 
 ## Ce qui n’est pas une règle
 
 - `docs/sessions/log/` : le journal des sessions, figé. Utile pour savoir pourquoi, jamais pour savoir quoi.
-- `brainstorm/` et le cahier des charges à la racine : l’historique du raisonnement d’origine.
+- `docs/origines/` (l’ancien `brainstorm/` et le cahier des charges) : l’historique du raisonnement d’origine.
 - `docs/recette/`, `docs/bilans/` : des comptes rendus datés.

@@ -9,6 +9,8 @@
   Et <b>Lyah</b>, un agent IA qui prépare les réponses dans la voix de la créatrice.
 </p>
 
+<p align="center"><sub><b>In English:</b> the CRM of a content creator agency (chats, team, content, payroll), with an AI agent that drafts replies for a human to send.</sub></p>
+
 <p align="center">
   <img alt="En production depuis le 4 décembre 2026" src="https://img.shields.io/badge/en_production-depuis_le_4_décembre_2026-e5173f?style=flat-square">
   <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-475569?style=flat-square">
@@ -306,7 +308,7 @@ flowchart LR
 | [`packages/design-system`](packages/design-system) | Les couleurs, les tailles et les composants |
 | [`evals`](evals) | Les scénarios qui notent Lyah |
 | [`personas`](personas) | Des personas fictives, pour les tests |
-| [`docs`](docs/00-START-HERE.md) | L'architecture, les règles, les décisions, les modes d'emploi |
+| [`docs`](docs/README.md) | L'architecture, les règles, les décisions, les modes d'emploi |
 
 </details>
 
@@ -351,13 +353,13 @@ Le CRM s'ouvre sur **http://localhost:5173**. Le détail, dont les trois secrets
 
 Impera est construit par des sessions d'agents codeurs, sous la direction de l'agence. Une session, une branche, une PR : `main` ne change que par une PR verte et relue. Une décision qui structure le projet s'écrit dans une [ADR](docs/adr/README.md). Le code est en anglais, la doc et l'interface en français.
 
-Pour commencer : [`CLAUDE.md`](CLAUDE.md), puis [`docs/00-START-HERE.md`](docs/00-START-HERE.md).
+Pour proposer un changement : [le guide de contribution](.github/CONTRIBUTING.md). Pour se repérer : [la documentation](docs/README.md). Un agent codeur commence par [`CLAUDE.md`](CLAUDE.md), puis [`docs/00-START-HERE.md`](docs/00-START-HERE.md).
 
 ## Sécurité et données
 
 Ce dépôt est public. La règle : **aucune donnée réelle, aucun secret et rien de la méthode de l'agence n'y entre.** Les prix, les seuils et les délais se saisissent dans le CRM ; les personas, les tests et les captures sont inventés ; `gitleaks` relit chaque commit.
 
-Une faille ? Ne l'ouvrez pas en issue publique, signalez-la en privé à [LeyZee](https://github.com/LeyZee).
+Une faille ? Ne l'ouvrez pas en issue publique : [voici comment la signaler en privé](.github/SECURITY.md).
 
 ---
 

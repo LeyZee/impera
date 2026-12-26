@@ -62,7 +62,7 @@ Réponses aux questions ouvertes de `brief.md` :
 
 ## Retours de Charles sur le prototype (2026-10-17)
 
-Prototype cliquable : https://claude.ai/artifact/TZjCUAPFhxN4pJn978A9zz (brainstorm/06). Ce qu'il a fixé :
+Prototype cliquable : https://claude.ai/artifact/TZjCUAPFhxN4pJn978A9zz (`docs/origines/06-interface-extension-playground.md`). Ce qu'il a fixé :
 
 - **Le dashboard n'a ni Inbox ni page Fans.** Navigation : Dashboard (statistiques), Créatrices, Entraîner, Suivi, Réglages. Les brouillons du copilote se valident dans Suivi (décision de Charles du 19/10, qui remplace la validation par l'extension dans Reveal fixée le 17/10).
 - **Un dashboard de statistiques à la manière de celui de Reveal**, animé (voir « Dashboard » plus bas).
