@@ -6,8 +6,8 @@ import type { PayNames } from './data';
 import { Unreachable } from './parts';
 
 import { useSaleProof } from '@/payroll/api';
-import { saleAmount, saleWhen, type SaleMember } from '@/payroll/held-sales';
-import { payStandText, proofSteps } from '@/payroll/sale-proof';
+import { saleAmount, type SaleMember } from '@/payroll/held-sales';
+import { payStandText, proofSteps, proofWhen } from '@/payroll/sale-proof';
 import { Dialog } from '@/shell/Dialog';
 
 /**
@@ -42,11 +42,13 @@ export function SaleProofDialog({
     <Dialog
       className="py-dialog"
       title="D’où vient cette vente"
-      lead={`${account === null ? '' : `${account.creatorName} · `}${saleWhen(sale, zone)}`}
+      lead={`${account === null ? '' : `${account.creatorName} · `}${proofWhen(sale, zone)}`}
       onClose={onClose}
     >
       <div className="tm-dialog__body">
-        <p className="py-proof__amount nv-num">{saleAmount(sale)}</p>
+        <p className="py-proof__amount nv-num">
+          {saleAmount(sale)} <small>net</small>
+        </p>
         {read.data === undefined ? (
           read.isError ? (
             <Unreachable

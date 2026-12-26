@@ -63,9 +63,9 @@ describe('D’où vient cette vente', () => {
     if (send === null) throw new Error('no send');
     const early = { ...send, at: '2026-12-11T10:00:00.000Z', candidates: 3 };
     expect(told(proof({ send: early }))[0]).toEqual([
-      '11 h',
+      '11 déc.',
       'Léa envoie le média',
-      'Vendredi 11 décembre, une photo à 18,00 €, le dernier de 3 messages à ce prix',
+      '11 h, une photo à 18,00 €, le dernier de 3 messages à ce prix',
     ]);
   });
 

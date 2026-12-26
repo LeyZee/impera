@@ -1,9 +1,9 @@
 import type { HeldSale, SaleProof, SaleProofWriter } from '@impera/contracts';
 
-import { decisionText, type SaleMember } from './held-sales';
+import { decisionText, saleWhen, type SaleMember } from './held-sales';
 
 import { amountText } from '@/reports/model';
-import { clockAt, dayOf, longDay } from '@/scheduling/time';
+import { clockAt, dayOf, longDay, monthDay } from '@/scheduling/time';
 
 /**
  * « D'où vient cette vente » (ADR 0101 §§ 31 to 35), without React: the facts of a sale in the order they happened. The
@@ -76,6 +76,12 @@ function missingStep(proof: SaleProof): ProofStep | null {
   return null;
 }
 
+/** « jeudi 24 décembre, 10 h 47 », short enough for one line on a phone; a refund keeps its whole sentence. */
+export function proofWhen(sale: HeldSale, timeZone: string): string {
+  if (sale.event !== 'sale') return saleWhen(sale, timeZone);
+  return `${longDay(dayOf(sale.occurredAt, timeZone))}, ${clockAt(sale.occurredAt, timeZone)}`;
+}
+
 /** The facts, the oldest first; what could not be found stands at the head. A day other than the payment's is said. */
 export function proofSteps(
   proof: SaleProof,
@@ -83,9 +89,13 @@ export function proofSteps(
   timeZone: string,
 ): ProofStep[] {
   const paidDay = dayOf(proof.paidAt, timeZone);
-  const dated = (at: string, detail: string): string => {
+  // Another day than the payment's heads the line instead of the clock: « 19 h » above « 11 h 12 » reads backwards.
+  const dated = (at: string, detail: string): Pick<ProofStep, 'clock' | 'detail'> => {
     const day = dayOf(at, timeZone);
-    return day === paidDay ? capital(detail) : `${capital(longDay(day))}, ${detail}`;
+    const clock = clockAt(at, timeZone);
+    return day === paidDay
+      ? { clock, detail: capital(detail) }
+      : { clock: monthDay(day), detail: `${clock}, ${detail}` };
   };
   const { send } = proof;
   const told = [
@@ -95,12 +105,8 @@ export function proofSteps(
         at: talk.from,
         step: {
           key: `talk-${String(index)}`,
-          clock: clockAt(talk.from, timeZone),
           what: `${writerName(talk.by, nameOf) ?? 'Quelqu’un de l’équipe'} lui parle`,
-          detail: dated(
-            talk.from,
-            talk.messages === 1 ? count : `${count} jusqu’à ${clockAt(talk.to, timeZone)}`,
-          ),
+          ...dated(talk.from, talk.messages === 1 ? count : `${count} jusqu’à ${clockAt(talk.to, timeZone)}`),
           strong: false,
         },
       };
@@ -112,11 +118,13 @@ export function proofSteps(
             at: send.at,
             step: {
               key: 'send',
-              clock: clockAt(send.at, timeZone),
               what: sendWhat(proof, writerName(send.by, nameOf)),
-              detail: `${dated(send.at, `${mediaText(send.media)} à ${amountText(send.priceMinor, send.currency)}`)}${
-                send.candidates > 1 ? `, le dernier de ${String(send.candidates)} messages à ce prix` : ''
-              }`,
+              ...dated(
+                send.at,
+                `${mediaText(send.media)} à ${amountText(send.priceMinor, send.currency)}${
+                  send.candidates > 1 ? `, le dernier de ${String(send.candidates)} messages à ce prix` : ''
+                }`,
+              ),
               strong: true,
             },
           },

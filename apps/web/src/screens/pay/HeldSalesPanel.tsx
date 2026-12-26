@@ -44,6 +44,7 @@ import { useSchedulingSettings } from '@/reports/api';
 import { accountLine } from '@/scheduling/model';
 import { fetchTeamImport, teamImportKey } from '@/settings/sales-feed/api';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Panel } from '@/shell/layout';
 
 /** The longest note pay keeps on a decision (`PayReasonSchema`). */
@@ -201,8 +202,9 @@ export function SaleCards({
             ? { lead: 'vendue par', name: 'Lyah' }
             : lineChatter(sale, member, teamOf(sale.platform));
           const shown = outcomesShown(sale);
+          const decides = member?.own !== true && shown.length > 0;
           return (
-            <li key={saleKey(sale)} className="py-held__row">
+            <li key={saleKey(sale)} className="py-held__row py-held__row--told">
               <div className="py-held__main">
                 <p className="py-held__who" id={about('who')}>
                   {account === null ? 'Un compte' : account.creatorName}
@@ -234,23 +236,24 @@ export function SaleCards({
               {reason === null ? null : <p className="py-held__reason">{reason}</p>}
               {signalled === null ? null : <p className="py-held__reason">{signalled}</p>}
               {why === null ? null : <p className="py-held__reason py-gift">{why}</p>}
+              {/* A refund older than the register names a sale nobody read: there is nothing to tell. */}
+              {!decides || sale.saleOccurredAt === null ? null : (
+                <button
+                  type="button"
+                  aria-describedby={`${about('who')} ${about('when')} ${about('amount')}`}
+                  className="nv-btn nv-btn--soft nv-btn--sm py-held__told"
+                  onClick={() => {
+                    setAsked({ sale, outcome: 'proof' });
+                  }}
+                >
+                  D’où elle vient
+                  <Icon name="next" />
+                </button>
+              )}
               {member?.own === true ? (
                 <p className="py-held__own">{ownLineText(sale)}</p>
-              ) : shown.length === 0 ? null : (
+              ) : !decides ? null : (
                 <div className="py-held__acts">
-                  {/* A refund older than the register names a sale nobody read: there is nothing to tell. */}
-                  {sale.saleOccurredAt === null ? null : (
-                    <button
-                      type="button"
-                      aria-describedby={`${about('who')} ${about('when')} ${about('amount')}`}
-                      className="nv-btn nv-btn--soft nv-btn--sm"
-                      onClick={() => {
-                        setAsked({ sale, outcome: 'proof' });
-                      }}
-                    >
-                      D’où elle vient
-                    </button>
-                  )}
                   {shown.map((outcome, place) => (
                     <Fragment key={outcome}>
                       {/* On a phone, taking a decision back goes on its own line, under the other gestures. */}
