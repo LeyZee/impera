@@ -22,6 +22,7 @@ import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media
 import { createReadFanNotesJob } from './application/fan-notes';
 import { createInstagramConnection } from './application/instagram-connection';
 import { createReadInstagramJob } from './application/instagram-reading';
+import { createKeySendCheck } from './application/key-send-check';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
@@ -558,7 +559,31 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     avatars,
     dailyStats: createDrizzleDailyStatsStore(deps.db, deps.adminDb),
   });
-  const sender = createOutboundSender({ accounts, resolver, clock });
+  const keyReads = createKeyReadStore(deps.db);
+  /** Her conversations through the agency key; `null` without a key, or where the key reads none. */
+  const keyReaderOf = async (account: KeyLinkedAccount): Promise<KeyConversationReader | null> => {
+    const conversations = deps.salesFeeds[account.platform]?.conversations;
+    const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
+    if (conversations === undefined || key === null) return null;
+    return conversations(
+      key,
+      account.platformModelId,
+      createKeyReadContext(deps.db, account, {
+        sends: createSendJournal(deps.db, account),
+        welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
+      }),
+    );
+  };
+  const sender = createOutboundSender({
+    accounts,
+    resolver,
+    clock,
+    checkByKey: createKeySendCheck({
+      store: keyReads,
+      readerOf: keyReaderOf,
+      sends: (account) => createSendJournal(deps.db, account),
+    }),
+  });
   const linkServiceReaderOf = deps.linkServiceReaderOf ?? null;
   const linkServiceKeys =
     deps.credentialKeys === null || linkServiceReaderOf === null
@@ -598,21 +623,6 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     now: () => clock.now(),
   });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
-  const keyReads = createKeyReadStore(deps.db);
-  /** Her conversations through the agency key; `null` without a key, or where the key reads none. */
-  const keyReaderOf = async (account: KeyLinkedAccount): Promise<KeyConversationReader | null> => {
-    const conversations = deps.salesFeeds[account.platform]?.conversations;
-    const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
-    if (conversations === undefined || key === null) return null;
-    return conversations(
-      key,
-      account.platformModelId,
-      createKeyReadContext(deps.db, account, {
-        sends: createSendJournal(deps.db, account),
-        welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
-      }),
-    );
-  };
   const { fanNotes } = deps;
   const readFanNotes =
     fanNotes === undefined

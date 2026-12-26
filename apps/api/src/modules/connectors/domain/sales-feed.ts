@@ -206,9 +206,12 @@ export interface SalesFeedKeyStore {
     at: Date,
     by: KeyActor,
   ): Promise<void>;
-  /** The state and last error after a read; the previous ones, to signal a change once, or `null` without a key. */
+  /**
+   * The state and last error after a read made with this very key; the previous ones, to signal a change once. `null`
+   * without a key, or once another took its place: a call the old key was refused says nothing of the new one.
+   */
   markState(
-    platform: Platform,
+    read: Pick<StoredSalesFeedKey, 'platform' | 'verifiedAt'>,
     state: StoredSalesFeedKey['state'],
     lastErrorKind: SalesFeedErrorKind | null,
   ): Promise<Pick<StoredSalesFeedKey, 'state' | 'lastErrorKind'> | null>;

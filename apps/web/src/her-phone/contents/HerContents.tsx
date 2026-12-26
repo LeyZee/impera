@@ -18,6 +18,7 @@ import { openDrop } from '../store';
 
 import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { CategoryIcon } from '@/screens/content/CategoryIcon';
 import { DropCard } from '@/screens/content/ContentPage';
 import { useContent, useScriptDrop } from '@/screens/content/api';
 import { rereadDrops } from '@/screens/content/land';
@@ -40,12 +41,12 @@ import { useLiveSends } from '@/screens/content/sends';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
-import { Ring } from '@/shell/figures/figures';
+import { NeonRing } from '@/shell/figures/neon/Neon';
 import { Page } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 import { StockViewer } from '@/stock/StockViewer';
 import { stockThumbnailUrl, useStock, type StockDoor } from '@/stock/api';
-import { durationLabel, fillOf, herRings, ringSub } from '@/stock/model';
+import { durationLabel, fillOf, herRings, ringEnd, ringSub, ringValue } from '@/stock/model';
 
 const DOOR: StockDoor = { kind: 'self' };
 const TABS = [
@@ -158,24 +159,20 @@ function Ahead({ stock }: { stock: ContentStock }): JSX.Element | null {
   if (rings.length === 0) return null;
   return (
     <ul className="hp-rings" aria-label="Ce que tu as d’avance">
-      {rings.map((one) => {
-        const fill = fillOf(one);
-        return (
-          <li key={one.category}>
-            <Link to="/contenu/coffre" search={{ categorie: one.category }}>
-              <Ring
-                className="hp-rings__draw"
-                share={fill / 100}
-                label={ringSub(one)}
-                colour={fill >= 100 ? 'var(--nv-success)' : 'var(--nv-ink)'}
-              >
-                {one.stockUnits}
-              </Ring>
+      {rings.map((one) => (
+        <li key={one.category}>
+          <Link to="/contenu/coffre" search={{ categorie: one.category }}>
+            <NeonRing className="hp-rings__draw" share={fillOf(one) / 100} label={ringSub(one)} glow="full">
+              {ringValue(one)}
+            </NeonRing>
+            <span className="hp-rings__name">
+              <CategoryIcon category={one.category} size="bare" />
               {PHONE_NAMES[one.category]}
-            </Link>
-          </li>
-        );
-      })}
+            </span>
+            <span className="hp-rings__sub nv-num">{ringEnd(one)}</span>
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

@@ -35,7 +35,7 @@ export function HerAhead(): JSX.Element | null {
         {rings.map((one) => (
           <li key={one.category}>
             <Link to="/contenu/coffre" search={{ categorie: one.category }} className="st-use">
-              <HerRing category={one} scriptsAsked={scriptsAsked} />
+              <HerRing category={one} scriptsAsked={scriptsAsked} glow="never" />
             </Link>
           </li>
         ))}
