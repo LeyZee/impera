@@ -12,7 +12,16 @@ function day(offset: number): string {
 }
 
 function row(overrides: Partial<ForecastRow> = {}): ForecastRow {
-  return { day: day(-1), line: 'chatting', creatorId: HER, usd: 11, conversations: 0, ...overrides };
+  return {
+    day: day(-1),
+    line: 'chatting',
+    creatorId: HER,
+    usd: 11,
+    conversations: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    ...overrides,
+  };
 }
 
 function input(overrides: Partial<ForecastInput> = {}): ForecastInput {
