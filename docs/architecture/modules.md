@@ -46,7 +46,7 @@ invoicing ──▶ payroll, contractors       (factures et avoirs, ADR 0047 § 
 accounting ──▶ payroll, invoicing, contractors  (exports du comptable, ADR 0047 § 1)
 rewards ──▶ (feuille ; lit la paie et le planning par le composition root, ADR 0104)
 publications ──▶ (feuille ; chaque réseau est une source branchée par le composition root, ADR 0181)
-fan-arrival ──▶ scheduling (pure.ts)     (l'arrivée d'un fan : ses textes gardés, la part qui écrit ; la relève lit sa bienvenue par le composition root)
+fan-arrival ──▶ scheduling (pure.ts), fans  (l'arrivée d'un fan : ses textes gardés, la part qui écrit, son accueil mis dans la plateforme, ceux qui n'ont jamais écrit (ADR 0214) ; la relève lit sa bienvenue par le composition root)
 inbox ──▶ (feuille ; « À toi », ADR 0188 : au lot 1, les lignes mises de côté de chaque compte)
 screen-usage ──▶ (feuille ; ce que le propriétaire ouvre, compté par écran et par jour, ADR 0201)
 morning-brief ──▶ (feuille ; le point du matin du propriétaire, ventes et objectif branchés par la composition, ADR 0202)
@@ -67,7 +67,7 @@ Un cycle est une erreur de conception, pas un cas à autoriser. Si `fans` a beso
 
 1. **Appel direct** via l'`index.ts` du module cible, pour les lectures et les commandes synchrones simples.
 2. **Événements de domaine** pour tout ce qui doit être découplé ou différé : un module écrit un événement dans `conversation_events` (ou `domain_events` pour le hors-conversation) **dans la même transaction** que son changement d'état (outbox). Un job Graphile les distribue aux abonnés. C'est ainsi que `supervision` apprend qu'un draft existe, que `fans` apprend qu'un fait est confirmé, que `sales` apprend qu'un envoi payant a eu lieu.
-3. **Jobs** pour le travail asynchrone (`conversation.respond`, `conversation.record_facts`, `media.describe`, `fans.refresh_summary`, `fans.read_card`, `conversation.follow_up`, `conversation.after_sale`, `conversation.reopen`, `conversation.watch_keywords`, `conversation.release_unavailable`, `connector.poll`, `connector.reconcile`, `connector.read_by_key`, `connector.read_fan_notes`). Nom = `<module>.<verbe>`.
+3. **Jobs** pour le travail asynchrone (`conversation.respond`, `conversation.record_facts`, `media.describe`, `fans.refresh_summary`, `fans.read_card`, `conversation.follow_up`, `conversation.after_sale`, `conversation.reopen`, `conversation.watch_keywords`, `conversation.release_unavailable`, `connector.poll`, `connector.reconcile`, `connector.read_by_key`, `connector.read_fan_notes`, `connector.read_subscribers`). Nom = `<module>.<verbe>`.
 
 ## Propriété des tables
 

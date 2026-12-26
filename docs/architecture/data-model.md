@@ -641,6 +641,15 @@ platform_daily_stats     (platform_account_id, day) → platform_accounts, creat
                          (compteurs seuls, jamais un montant ; nul = la plateforme ne l'a pas donné ; écrite par le job
                          horaire `connector.read_daily_stats` via `withAdmin` seul ; lue par le propriétaire et par un
                          manager actif quand la créatrice est sur sa liste, jamais par un chatteur ni la créatrice)
+welcome_reads            (platform_account_id) → platform_accounts, creator_id → creators, steps (jsonb, l'accueil tel que la
+                         plateforme l'envoie), read_at (ADR 0214 ; écrite par le propriétaire ou un manager actif)
+welcome_writes           id (choisi par l'écran), creator_id, platform_account_id, gesture, before, steps, asked_by → user,
+                         asked_at, outcome?, settled_at? (écrite avant l'appel ; une seule ouverte par compte ; jamais
+                         effacée ; propriétaire seul)
+platform_subscribers     (platform_account_id, platform_fan_id) → platform_accounts, creator_id → creators, subscribed_at,
+                         read_at (les abonnés de la dernière lecture entière sont ceux dont read_at est le sien)
+subscriber_reads         (platform_account_id) → platform_accounts, creator_id, read_at? (dernière lecture entière),
+                         tried_at (job horaire `connector.read_subscribers` ; les deux fermées à la créatrice)
 sales_feed_stats_calls   (platform, day), calls (appels aux statistiques du jour de la plateforme, comptés avant
                          chaque appel par le job et le contrôle de fiabilité ; plus d'appel du job sous 100 restants
                          sur 500 ; fermée à `nirvana_app`)

@@ -85,6 +85,8 @@ API de contrôle, absente du vrai Reveal, préfixée `/__` :
 
 `crm-conversations.ts` ajoute l'export des conversations (`GET /v1/export/conversations` et `/:id/messages`, accès `export`), avec les champs vus dans les vraies réponses le 24/12/2026 (noms et sortes seulement, valeurs inventées). `conversations.set(...)` pose une conversation telle qu'elle est maintenant. Supposés : l'ordre de la liste, ce que garde `activeSince`, le 404 d'une conversation d'un autre modèle. Jamais vu rempli chez Reveal : `isPaid`, `deletedAt`, `massDMId`, `scriptId`.
 
+`crm-welcome.ts` ajoute l'accueil (`GET` et `PUT /v1/welcome-message`) et `crm-subscribers.ts` la liste des abonnés (`GET /v1/subscribers`, par pages), d'après la documentation du bot du 26/12/2026, sans aucune réponse réelle vue. Supposés : les noms de champs d'un abonné, que la documentation ne donne pas (ADR 0214).
+
 Depuis la documentation du bot (26/12/2026), la création d'un webhook répond `{ endpoint: { id }, secret }` et chaque livraison est signée au format Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `standardSignature`). Impera lit aussi la première forme documentée (`X-Reveal-Signature`, `{ id, secret }`).
 
 Options : `now` (horloge), `limits` (limites de débit comptées : statistiques 10 par minute par clé, 20 par minute et 500 par jour pour l'agence, 200 par minute pour toutes les routes), `allowLoopbackHttp` (webhook en `http://127.0.0.1`, bac à sable seulement), `deliver` (envoie réellement les livraisons, `pumpDeliveries`).

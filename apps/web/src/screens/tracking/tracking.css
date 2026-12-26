@@ -1094,8 +1094,19 @@
 .ws-list__head .nv-seg {
   justify-self: start;
 }
+/* Three choices (a chatter's) hold in the narrowest list only over its whole width. */
+.ws-list__head .nv-seg:has(> :nth-child(4)) {
+  justify-self: stretch;
+}
+.ws-list__head .nv-seg:has(> :nth-child(4)) .nv-seg__opt {
+  padding-inline: 0;
+}
 .ws-list__head input {
   width: 100%;
+}
+/* « 940 fans n’ont jamais écrit » holds on one line of the list. */
+.ws-silent .ws-list__title {
+  font-size: 20px;
 }
 .ws-list > :is(.tr-panel, .nv-empty-plate) {
   border-radius: 0;
@@ -1283,6 +1294,14 @@
 /* Nobody to read: the sentence takes the place of the conversation and of the sheet. */
 .tr-layout.ws > .ws-alone {
   grid-column: 2 / -1;
+}
+.ws-nobody .nv-empty {
+  align-items: center;
+  text-align: center;
+}
+.ws-nobody .nv-empty__title {
+  max-width: 26ch;
+  text-wrap: balance;
 }
 
 /* ── The conversation ── */
@@ -1478,6 +1497,9 @@
 }
 /* On a phone the conversation covers the screen; the list keeps its place under it, out of reach of the keyboard. */
 @media (max-width: 720px) {
+  .ws-list__head .nv-seg {
+    justify-self: stretch;
+  }
   .tr-is-reading:has(> .tr-layout > .tr-reader) > .nv-page__head {
     display: block;
     visibility: hidden;

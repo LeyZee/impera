@@ -2,7 +2,7 @@
  * The chain of welcome messages a platform sends by itself to a new subscriber, read and replaced with the agency's key
  * (ADR 0214). Replacing puts the whole chain, so the same request twice leaves one chain; an empty one stops it.
  */
-export interface PlatformWelcomeStep {
+interface PlatformWelcomeStep {
   readonly text: string;
   /** Media of her vault on the platform. They leave for free. */
   readonly mediaRefs: readonly string[];

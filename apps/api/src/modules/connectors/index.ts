@@ -143,8 +143,6 @@ export type { InviteFromPlatform } from './infra/http/sales-feed-team-routes';
 export type { SalesFeedFetch } from './infra/reveal-crm/client';
 /** Creating our scripts at a platform with the agency key (ADR 0161 § 9), and the search after a lost answer. */
 export { findCreatedScripts } from './domain/platform-scripts-writer';
-/** Her welcome messages at a platform with the agency key (ADR 0214). */
-export type { PlatformWelcomeFailure, PlatformWelcomeStep } from './domain/platform-welcome';
 export type { SalesFeedFailure } from './domain/sales-feed';
 /** @public A creator's own sales, read from her view inside `withCreatorAccount` (CRM-04 lot d): her Ventes screen's. */
 export { creatorSalesReads } from './infra/db/creator-sales-reads';

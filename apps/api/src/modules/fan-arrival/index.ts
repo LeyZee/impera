@@ -11,9 +11,6 @@ import { createDrizzleWelcomeStore } from './infra/db/welcome-store';
 import { createArrivalRoutes, type RequireRole } from './infra/http/routes';
 import { createSilentRoutes } from './infra/http/silent-routes';
 
-/** Her welcome messages at the platform, given by the composition root (ADR 0214). */
-export type { WelcomeAtOf } from './domain/ports';
-
 export interface FanArrivalModule {
   readonly name: 'fan-arrival';
   /** Mounted under `/v1`: `/creators/:creatorId/arrival` and its `/texts`, `/welcome` and `/media`, `/creator-space/arrival`. */

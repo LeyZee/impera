@@ -103,7 +103,7 @@ export interface WelcomeStore {
 /** Why the platform did not answer, or refused. */
 export type WelcomeFailure = 'no_access' | 'text_refused' | 'refused' | 'rate_limited' | 'unavailable';
 
-export type WelcomeAnswerOf<T> =
+type WelcomeAnswerOf<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: WelcomeFailure };
 
 /** Her welcome messages at the platform of one account (implemented by `connectors`, wired at the root). */

@@ -215,3 +215,4 @@ Date : AAAA-MM-JJ
 | 0211 | « Pour lui seul » : un chatteur demande une photo, une vidéo ou une cam, la créatrice accepte | accepted (complète 0159 et 0210) |
 | 0212 | L’appli de la modèle au téléphone : quatre pages et « + », une chose à la fois | accepted (précise 0042 § 8, 0055 § 8, 0163 § 5 ; numéro provisoire) |
 | 0213 | La clé d'agence : ce qu'elle encaisse seule (panne, remplacement, réponse perdue), et comment elle enverra | §§ 1-6 accepted, §§ 7-9 proposed (précise 0050, 0008) |
+| 0214 | L'accueil écrit dans Reveal depuis Impera, et la liste des abonnés qui n'ont jamais écrit | accepted (précise 0050, 0110 et 0213 ; numéro provisoire) |

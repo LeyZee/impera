@@ -98,28 +98,42 @@ export function SilentPane({
 
   const nobody =
     data === undefined ? null : state !== 'ok' ? (
-      <Failure
-        inline
-        title={
-          state === 'never'
-            ? 'Impera n’a pas encore lu ses abonnés dans Reveal'
-            : 'Reveal n’a pas répondu, on ne sait pas qui n’a jamais écrit'
-        }
-        onRetry={() => void query.refetch()}
-      />
+      <div className="ws-nobody" role="alert">
+        <Empty
+          icon={<Icon name="warning" size={20} />}
+          title={
+            state === 'never'
+              ? 'Impera n’a pas encore lu ses abonnés dans Reveal'
+              : 'Reveal n’a pas répondu, on ne sait pas qui n’a jamais écrit'
+          }
+          action={
+            <button type="button" className="nv-btn nv-btn--soft" onClick={() => void query.refetch()}>
+              Réessayer
+            </button>
+          }
+        />
+      </div>
     ) : total === 0 && asked === '' ? (
-      <Empty icon={<Icon name="done" size={20} />} title="Tous les abonnés ont écrit au moins une fois" />
+      <div className="ws-nobody">
+        <Empty icon={<Icon name="done" size={20} />} title="Tous les abonnés ont écrit au moins une fois" />
+      </div>
     ) : null;
   const failed = query.isError ? <Failure inline onRetry={() => void query.refetch()} /> : null;
   const alone = data === undefined ? failed : nobody;
+  const title =
+    known === null || total === 0 ? null : (
+      <h2 className="nv-h2 ws-list__title nv-num">{silentTitle(total)}</h2>
+    );
   const her = creatorId === null ? undefined : creatorOf(creatorId);
 
   return (
     <div className="tr-layout ws">
-      <div className="tr-side ws-list">
+      <div className="tr-side ws-list ws-silent">
         {notice}
         <div className="ws-list__head">
-          {selfScope ? null : (
+          {selfScope ? (
+            title
+          ) : (
             <label>
               <span className="sr-only">Chercher un fan par son pseudo</span>
               <input
@@ -145,9 +159,7 @@ export function SilentPane({
               <Icon name="close" size={16} />
             </button>
           )}
-          {known === null || total === 0 ? null : (
-            <h2 className="nv-h2 ws-list__title nv-num">{silentTitle(total)}</h2>
-          )}
+          {selfScope ? null : title}
         </div>
         <div className="ws-list__rows" role="group" aria-label="Fans qui n’ont jamais écrit">
           {data === undefined && !query.isError ? (

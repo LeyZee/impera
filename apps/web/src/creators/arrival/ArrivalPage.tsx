@@ -89,14 +89,6 @@ export function ArrivalPage({ creatorId }: { creatorId: CreatorId }): JSX.Elemen
   return (
     <section className="ps-page arr" aria-label="L’arrivée d’un fan">
       <Rate arrival={arrival} />
-      <Link
-        to="/suivi/conversations"
-        search={{ filtre: 'jamais', chez: creatorId }}
-        className="nv-btn nv-btn--plain arr-silent"
-      >
-        Voir ceux qui n’ont jamais écrit
-        <Icon name="next" size={16} />
-      </Link>
       {touched === null ? (
         waiting.isError ? (
           <Failure
@@ -244,15 +236,28 @@ function keyThing(welcome: WelcomeAtPlatform, arrival: FanArrival, settled: bool
 }
 
 function Rate({ arrival }: { arrival: FanArrival }): JSX.Element {
-  const { rate, hours } = arrival;
+  const { rate, hours, creatorId } = arrival;
   const points = rate === null ? null : wroteShare(rate);
+  const silent = (
+    <Link
+      to="/suivi/conversations"
+      search={{ filtre: 'jamais', chez: creatorId }}
+      className="nv-btn nv-btn--plain arr-silent"
+    >
+      Voir ceux qui n’ont jamais écrit
+      <Icon name="next" size={16} />
+    </Link>
+  );
   if (rate === null || points === null)
     return (
-      <Empty plate icon={<Icon name="fans" size={20} />} title="Pas encore de chiffre">
-        {rate === null
-          ? `Il arrive ${String(hours)}\u00a0h après le premier jour entier lu par Impera.`
-          : `Aucun nouvel abonné ${daysWords(rate)}.`}
-      </Empty>
+      <>
+        <Empty plate icon={<Icon name="fans" size={20} />} title="Pas encore de chiffre">
+          {rate === null
+            ? `Il arrive ${String(hours)}\u00a0h après le premier jour entier lu par Impera.`
+            : `Aucun nouvel abonné ${daysWords(rate)}.`}
+        </Empty>
+        {silent}
+      </>
     );
   const note = (part: number): string =>
     `${percent(Math.round((part / rate.arrived) * 100))}, ${daysWords(rate)}`;
@@ -261,33 +266,36 @@ function Rate({ arrival }: { arrival: FanArrival }): JSX.Element {
       label={`Nouveaux abonnés qui écrivent en moins de ${String(hours)}\u00a0h`}
       value={percent(points)}
       beside={
-        <Shares
-          label="Ce que font les nouveaux abonnés"
-          told={fansWords}
-          parts={[
-            {
-              key: 'wrote',
-              label: 'Écrivent',
-              value: rate.wrote,
-              colour: 'var(--nv-ink)',
-              note: note(rate.wrote),
-            },
-            {
-              key: 'touched',
-              label: 'Touchent une phrase, puis rien',
-              value: rate.touched,
-              note: note(rate.touched),
-              colour: 'var(--nv-ink-faint)',
-            },
-            {
-              key: 'silent',
-              label: 'Ne disent rien',
-              value: rate.silent,
-              note: note(rate.silent),
-              colour: 'color-mix(in srgb, var(--nv-ink-faint) 50%, transparent)',
-            },
-          ]}
-        />
+        <>
+          <Shares
+            label="Ce que font les nouveaux abonnés"
+            told={fansWords}
+            parts={[
+              {
+                key: 'wrote',
+                label: 'Écrivent',
+                value: rate.wrote,
+                colour: 'var(--nv-ink)',
+                note: note(rate.wrote),
+              },
+              {
+                key: 'touched',
+                label: 'Touchent une phrase, puis rien',
+                value: rate.touched,
+                note: note(rate.touched),
+                colour: 'var(--nv-ink-faint)',
+              },
+              {
+                key: 'silent',
+                label: 'Ne disent rien',
+                value: rate.silent,
+                note: note(rate.silent),
+                colour: 'color-mix(in srgb, var(--nv-ink-faint) 50%, transparent)',
+              },
+            ]}
+          />
+          {silent}
+        </>
       }
     >
       <span className="nv-num">

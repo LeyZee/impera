@@ -19,6 +19,10 @@
 .arr-first {
   padding: var(--nv-plate-pad);
 }
+.arr-first h2 {
+  font-size: 20px;
+  line-height: 26px;
+}
 .arr-first p,
 .arr-verdict p {
   color: var(--nv-ink-muted);
@@ -217,7 +221,7 @@
   display: inline-block;
   width: 0.8em;
   height: 0.8em;
-  margin-inline-end: 10px;
+  margin-inline-end: var(--nv-space-2);
   border: 2px solid currentcolor;
   border-inline-end-color: transparent;
   border-radius: 50%;
@@ -235,9 +239,7 @@
 .arr-pick,
 .arr-take {
   align-self: flex-start;
-}
-.arr-take {
-  margin-inline-start: calc(-1 * var(--nv-space-3));
+  padding-inline: 0;
 }
 .arr-media {
   display: flex;
@@ -268,7 +270,7 @@
   border-radius: var(--nv-radius-control);
   background: var(--nv-select);
 }
-.arr-vault .wl-row {
+.arr-vault > li > button {
   padding-block: var(--nv-space-3);
 }
 .arr-changes > li {
@@ -316,7 +318,7 @@
   overflow-wrap: anywhere;
 }
 .arr-changes .arr-changes__before {
-  margin-top: 6px;
+  margin-top: var(--nv-space-2);
 }
 .arr-notes {
   display: grid;
@@ -342,7 +344,7 @@
   font-weight: 600;
 }
 .arr-diff p {
-  margin-top: 6px;
+  margin-top: var(--nv-space-2);
   overflow-wrap: anywhere;
 }
 
@@ -372,4 +374,10 @@
 .arr-silent {
   align-self: flex-start;
   justify-self: start;
+  margin: var(--nv-space-3) 0 0;
+  padding-inline: 0;
+}
+/* Without a rate to stand under, it follows the card. */
+.arr > .arr-silent {
+  margin-top: 0;
 }
