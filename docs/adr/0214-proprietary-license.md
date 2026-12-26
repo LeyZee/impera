@@ -6,12 +6,12 @@ Remplace : la licence MIT du dépôt.
 
 ## Contexte
 
-Le dépôt portait la licence MIT, qui laisse chacun copier, modifier et vendre le code. Charles, 26/12/2026 : « j'aimerais protéger quand même, un peu plus, ce projet. J'aime pas l'idée que ça soit vraiment open source […] c'est un projet que je vais vendre ».
+Le dépôt portait la licence MIT, qui laisse chacun copier, modifier et vendre le code. Charles veut garder les droits sur le code.
 
 ## Décision
 
 1. **Tous droits réservés.** Le code reste visible tant que le dépôt est public, sans droit de l'utiliser, le copier, le modifier ni le vendre. Le texte est dans `LICENSE`.
-2. **Titulaire : Charles Altman**, « On peut le mettre à mon nom ». Son nom ne va que dans la mention de copyright.
+2. **Titulaire : Charles Altman**, à sa demande. Son nom ne va que dans la mention de copyright.
 3. **Pas de code venu de l'extérieur** sans accord écrit préalable, pour que les droits restent en une seule main. Les bugs et les idées sont bienvenus.
 4. **Une exception, la recherche de failles** : installer Impera sur sa machine avec des données inventées, pour signaler selon `.github/SECURITY.md`.
 5. Les paquets portent `"license": "UNLICENSED"`, la valeur que npm donne à un logiciel propriétaire.
