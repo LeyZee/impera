@@ -589,6 +589,10 @@ describe('/v1/creator-space/content/script-drops', () => {
     STORED.set(`creators/${nora}/chambre:A:0.jpg`, encoder.encode('serie-A'));
     STORED.set(`creators/${nora}/chambre:B:0.jpg`, encoder.encode('serie-B'));
 
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now() - interval '11 minutes'` });
+    const stale = await call('GET', url, 'owner');
+    expect([stale.statusCode, codeOf(stale.body).code]).toEqual([403, 'reauthentication_forbidden']);
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now()` });
     const exported = await call('GET', url, 'owner');
     expect(exported.statusCode, exported.body).toBe(200);
     expect(exported.headers['content-type']).toBe('application/zip');
@@ -620,6 +624,13 @@ describe('/v1/creator-space/content/script-drops', () => {
 
     // The agency's alone, and under her creator only.
     expect((await call('GET', url, 'nora')).statusCode).toBe(403);
+    const taken = await test.admin.db
+      .select({ id: schema.auditLog.id })
+      .from(schema.auditLog)
+      .where(
+        and(eq(schema.auditLog.action, 'content_drop.archive_opened'), eq(schema.auditLog.entityId, dropId)),
+      );
+    expect(taken).toHaveLength(1);
     const elsewhere = await call('GET', `/v1/creators/${ines}/drops/${dropId}/script-export`, 'owner');
     expect([elsewhere.statusCode, codeOf(elsewhere.body).code]).toEqual([404, 'content_drop_not_found']);
 
