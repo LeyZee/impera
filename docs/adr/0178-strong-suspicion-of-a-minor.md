@@ -75,6 +75,14 @@ Ce qui coupe, ce qui le déclenche et qui décide ne changent pas. Remplace la p
 - **Doute réel ou aveu** : une notification au propriétaire, aux managers de la créatrice et au chatteur en poste, puis plus de rappel. Le rappel ne reste que si la marque qui coupe le fan n'a pas pu s'écrire (rien ne le retient alors).
 - **Demande de levée d'un chatteur** : une notification au propriétaire, puisque plus aucun écran d'accueil ne la porte.
 
+## Avenant du 24/12/2026 : sur un signal faible, elle mène son enquête
+
+Décision de Charles du 24/12/2026 (21 h 46 à 21 h 52) : sur un simple soupçon, c'est Lyah qui cherche à savoir, dans son personnage, pour ne plus bloquer sur des choses bêtes.
+
+9. Tant qu'un signal faible est ouvert, interrupteur `AGE_TWO_LEVELS` allumé, la voix reçoit une indication (`ageInquiry`) : rester elle-même et, si ça vient, glisser une seule question naturelle qui aide à le connaître (ce qu'il fait dans la vie, ses études ou son travail, son âge par détour). Jamais d'interrogatoire, de reproche, ni le mot « mineur ».
+10. Rien d'autre ne change : elle reste neutre (rien de sexuel, aucune offre, aucune étape payante, aucune relance) ; deux signes ou un âge avoué au présent coupent tout comme avant ; ce qu'il répond (« j'ai 25 ans ») ne lève rien, seul un humain le fait. Le mode soin passe avant l'indication.
+11. Qui est prévenu, et où : § 8 (aucune notification sur un signal faible).
+
 ## Conséquences
 
 - Un doute coupe désormais aussi les chatteurs : plus de faux départ vers un mineur possible, au prix de quelques adultes en attente d'une levée.

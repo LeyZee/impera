@@ -89,6 +89,7 @@ const FIELDS = {
   proofAsksBefore: 'given',
   meeting: 'given',
   fanTier: 'given',
+  ageInquiry: 'given',
   trace: 'names a draft; there is none',
   fanMemories: 'switched off in production, and an invented fan has no past conversations',
   timeWaster: 'takes weeks of refusals, judged by a job',
