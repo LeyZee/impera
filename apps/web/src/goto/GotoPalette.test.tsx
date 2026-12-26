@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
+import '@/test/screens';
 
 /* Invented accounts: no real data (ADR 0010). */
 const base = {

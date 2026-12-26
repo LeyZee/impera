@@ -15,6 +15,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter } from '@/router';
+import '@/test/screens';
 
 /* Invented owner and fans: no real person. */
 const owner: Me = {

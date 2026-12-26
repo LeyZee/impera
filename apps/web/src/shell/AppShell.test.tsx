@@ -19,6 +19,7 @@ import { computer } from '../test/viewport';
 
 import { MoreSheet, RailNav } from './AppShell';
 import type { NavItem, Rail } from './nav';
+import '@/test/screens';
 
 const base = {
   id: 'u1',
