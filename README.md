@@ -58,7 +58,22 @@ Le rôle choisit le menu, et le serveur vérifie les droits à chaque demande : 
 
 **Messages** met les fans qui attendent à gauche, la conversation au centre, et ce qu'on sait du fan à droite.
 
-Le chatteur, lui, peut rester dans Reveal : l'**extension Chrome** ouvre un panneau à côté de la conversation, avec la fiche du fan, le geste conseillé et le brouillon de Lyah. Trois touches suffisent : <kbd>A</kbd> copier, <kbd>E</kbd> retoucher, <kbd>R</kbd> refuser. C'est toujours lui qui envoie.
+<table>
+  <tr>
+    <td width="36%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/ecrans/panneau-nuit.webp"><img src="docs/readme/ecrans/panneau-jour.webp" alt="Le panneau copilote : la fiche du fan, la réponse de la créatrice et le brouillon de Lyah"></picture>
+    </td>
+    <td width="64%" valign="middle">
+      <b>Le copilote, sans quitter Reveal</b><br><br>
+      L'<b>extension Chrome</b> ouvre ce panneau à côté de la conversation. Le chatteur y retrouve la même fiche du fan que dans Messages, le geste conseillé et le brouillon de Lyah. C'est toujours lui qui envoie.<br><br>
+      <kbd>A</kbd> copier le brouillon<br>
+      <kbd>E</kbd> le retoucher<br>
+      <kbd>R</kbd> le refuser<br>
+      <kbd>D</kbd> demander à la créatrice<br><br>
+      <b>Demander</b> cherche d'abord si elle a déjà répondu. Sinon la question part sur son téléphone, et sa réponse sert à toute l'équipe.
+    </td>
+  </tr>
+</table>
 
 ### Faire tourner l'agence
 
@@ -92,9 +107,9 @@ Le chatteur, lui, peut rester dans Reveal : l'**extension Chrome** ouvre un pann
   <img src="docs/readme/ecrans/telephones-jour.webp" alt="Trois téléphones : la journée de la créatrice, sa semaine, et la journée du chatteur" width="100%">
 </picture>
 
-<p align="center"><sub>À gauche et au centre, l'appli de la créatrice : une chose à la fois, et un « + » pour déposer. À droite, la journée du chatteur.</sub></p>
+<p align="center"><sub>À gauche et au centre, l'appli de la créatrice : une chose à la fois, un anneau qui s'allume avec sa semaine, et un « + » pour déposer. À droite, la journée du chatteur.</sub></p>
 
-Rien à télécharger sur un store : c'est une page web qui s'installe sur l'écran d'accueil, avec notifications et connexion par Face ID ou empreinte.
+Rien à télécharger sur un store : c'est une page web qui s'installe sur l'écran d'accueil, avec notifications et connexion par Face ID ou empreinte. Chaque écran se télécharge seulement quand on l'ouvre, pour démarrer plus vite sur un réseau faible.
 
 ## Lyah
 
@@ -127,14 +142,14 @@ Lyah lit la conversation, comprend où en est le fan et écrit la réponse comme
 
 ## Où on en est
 
-Au **25 décembre 2026** :
+Au **26 décembre 2026** :
 
 | État | Quoi |
 |---|---|
 | **En ligne** | Le CRM de l'agence, l'extension copilote, les sources des fans, la publication sur Telegram, la préparation des stories, posts et messages groupés à programmer dans Reveal |
-| **Prêt, à mettre en ligne** | L'écran Messages repensé, l'appli téléphone de la créatrice, « Demander à la modèle » |
+| **Prêt, à mettre en ligne** | L'écran Messages repensé et la fiche du fan unique, « Demander à la modèle » dans le CRM et le copilote, l'appli téléphone de la créatrice et ses notifications, le suivi des commandes de fans, le bilan d'une sortie, l'identité néon et une ouverture plus rapide, une liaison avec Reveal qui se rétablit seule |
 | **Codé, pas encore allumé** | Lyah sur les vraies conversations, et sa mémoire longue des fans |
-| **En préparation** | Une seule fiche du fan pour Messages et le copilote, « Demander » depuis le copilote, la publication sur Instagram et X |
+| **En préparation** | La publication automatique sur Instagram, X et Reveal : le serveur sait déjà publier sur Instagram et X, rien ne l'appelle encore |
 
 Les captures montrent la version prête, donc parfois une longueur d'avance sur la version en ligne.
 
@@ -154,8 +169,8 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 | **Messages › Alertes** | Ce qui demande un humain : âge, détresse, rencontre, mots surveillés |
 | **Demander à la modèle** | Une question posée une fois à la créatrice, une réponse qui sert à toute l'équipe ([ADR 0210](docs/adr/0210-ask-the-creator-once-for-everybody.md)) |
 | **Lyah › À relire** | Ses réponses à juger, pour la corriger |
-| **Lyah › Playground** | Lui parler comme un fan, sans que rien parte |
-| **Lyah › Coût** | Ce que l'IA dépense, par jour et par usage |
+| **Lyah › Playground** | Lui parler comme un fan, sans que rien parte, et lui faire rejouer les réponses refusées |
+| **Lyah › Coût** | Ce que l'IA dépense, par jour et par usage, et ce que coûterait une créatrice de plus |
 
 </details>
 
@@ -169,7 +184,7 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 | **Aperçu** | Comment elle va, en cinq secondes |
 | **Fans** | Ses fans, ce qu'ils aiment, ce qu'ils ont acheté |
 | **Lyah** | Son mode, ses horaires, ses réglages de vente |
-| **Contenu** | Ce qu'elle a déposé, son coffre et ce qui a déjà servi, ses scripts, les commandes de fans |
+| **Contenu** | Ce qu'elle a déposé, son coffre et ce qui a déjà servi, ses scripts, les commandes de fans suivies jusqu'au paiement |
 | **Semaine** | Ses tâches, son tournage, ses idées du jour |
 | **Persona** | Qui elle est et comment elle parle : une fiche versionnée, relue puis activée ([ADR 0010](docs/adr/0010-persona-as-versioned-data.md)) |
 | **Compte** | Son profil, ses accès, son canal Telegram |
@@ -183,7 +198,7 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 
 | Écran | À quoi il sert |
 |---|---|
-| **À publier** | Les posts préparés, à relire avant qu'ils partent. Une « sortie » prépare ensemble une story, un post et un message groupé, à programmer dans Reveal ([ADR 0205](docs/adr/0205-one-release-story-post-mass-dm.md)) |
+| **À publier** | Les posts préparés, à relire avant qu'ils partent. Une « sortie » prépare ensemble une story, un post et un message groupé, à programmer dans Reveal, puis dit ce qu'elle a donné ([ADR 0205](docs/adr/0205-one-release-story-post-mass-dm.md)) |
 | **Calendrier** | La semaine de publication, réseau par réseau |
 | **Sources** | D'où viennent les fans et ce qu'ils dépensent ([ADR 0206](docs/adr/0206-where-the-fans-come-from.md)) |
 
@@ -217,7 +232,7 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 | **Semaine** | Ses tâches jour par jour, son tournage, ses disponibilités |
 | **+** | Déposer une photo, une vidéo ou un vocal, même lourds |
 | **Gains** | Le chemin complet de ses ventes, jusqu'à sa part |
-| **Moi** | Ce que l'équipe sait d'elle, ses contenus, ses notifications, sa sécurité |
+| **Moi** | Ce que l'équipe sait d'elle, ses contenus, sa sécurité, et l'heure où son téléphone sonne : ce qui peut attendre tient en une notification |
 
 </details>
 
@@ -229,7 +244,7 @@ Les noms sont ceux des écrans. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre n'importe leq
 | Écran | À quoi il sert |
 |---|---|
 | **Modèles et budget** | Les clés des services d'IA, chiffrées et jamais réaffichées, et le plafond du jour |
-| **Plateformes, Bots Telegram** | Les comptes branchés et leur état |
+| **Plateformes, Bots Telegram** | Les comptes branchés et leur état. La clé Reveal reprend seule après une coupure ([ADR 0213](docs/adr/0213-what-the-agency-key-must-withstand-before-it-sends.md)) |
 | **Assistants connectés** | Un assistant IA externe qui lit les chiffres (serveur MCP), révocable à tout moment. Lui laisser freiner Lyah demande un interrupteur, éteint par défaut |
 | **Qui prévenir** | Qui reçoit quelle alerte |
 | **Règles de paie, Facturation** | Les taux et les mentions, saisis par l'agence |
