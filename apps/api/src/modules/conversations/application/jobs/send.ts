@@ -61,6 +61,11 @@ interface Sendable {
   readonly draft: Draft;
 }
 
+/** The mark fades by itself within a few seconds: shown again at this pace while she types. */
+const TYPING_MARK_MS = 4_000;
+/** Before her first bubble, whose time already passed while she thought: long enough for him to see her type. */
+const FIRST_TYPING_MS = 3_000;
+
 const SENDABLE: readonly DraftStatus[] = ['approved', 'edited'];
 /** Reveal sells in euros: a step's price is in cents (ADR 0098 § 5). */
 const STEP_CURRENCY = 'EUR';
@@ -165,6 +170,21 @@ export function createSendJob({ uow, clock, sender, reread, followUps, typing, s
         'send: follow-up delays unreadable',
       );
       return [];
+    }
+  }
+
+  /** The time she takes to type a bubble, « en train d'écrire » shown meanwhile where it is switched on. */
+  async function type(conversation: Conversation, ms: number): Promise<void> {
+    if (typing === undefined) return;
+    const { show } = typing;
+    if (show === undefined) {
+      if (ms > 0) await typing.wait(ms);
+      return;
+    }
+    for (let left = ms; left > 0; left -= TYPING_MARK_MS) {
+      // Not waited for: a slow platform must not slow her down.
+      show(conversation).catch(() => undefined);
+      await typing.wait(Math.min(left, TYPING_MARK_MS));
     }
   }
 
@@ -282,8 +302,9 @@ export function createSendJob({ uow, clock, sender, reread, followUps, typing, s
       const isStep = step !== null && index === bubbles.length;
       const idempotencyKey = isStep ? step.idempotencyKey : bubbleIdempotencyKey(payload.draftId, index);
       const text = isStep ? '' : (bubbles[index] ?? '');
-      const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
-      if (pause > 0 && typing !== undefined) await typing.wait(pause);
+      const typed = isStep ? 0 : (typingMs[index] ?? 0);
+      const first = typing?.show === undefined ? 0 : Math.min(typed, FIRST_TYPING_MS);
+      await type(start.conversation, index === 0 ? first : typed);
       await readAgain(start, payload.correlationId, logger);
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);

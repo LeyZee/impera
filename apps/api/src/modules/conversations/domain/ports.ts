@@ -1354,6 +1354,11 @@ export interface FollowUpPlan {
 export interface TypingRhythm {
   delaysMs(bubbles: readonly string[]): readonly number[];
   wait(ms: number): Promise<void>;
+  /**
+   * « En train d'écrire » at the fan's (ADR 0213 § 19), for a few seconds only: shown again while she types. Absent
+   * while the switch is off. Its failure is nobody's concern: the message leaves all the same.
+   */
+  readonly show?: (conversation: ConversationKey) => Promise<void>;
 }
 
 /** What a job handler logs through; the composition root passes the job's own logger. */

@@ -79,7 +79,13 @@ export function wireConversations(
     ageWatch: agent.ageWatch,
     everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
     ...(agent.followUps !== undefined && { followUps: agent.followUps }),
-    typing: { delaysMs: bubbleDelays, wait: pause },
+    typing: {
+      delaysMs: bubbleDelays,
+      wait: pause,
+      ...(shared.config.REVEAL_TYPING === 'on' && {
+        show: (conversation) => deps.connectors.writes.setTyping(conversation, true),
+      }),
+    },
     ...(deps.answersAhead && { answerAhead: pause }),
     replyHours: {
       of: async (creatorId) => {

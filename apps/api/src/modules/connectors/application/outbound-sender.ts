@@ -234,6 +234,16 @@ export function createOutboundSender(deps: {
     markRead: (conversation) =>
       run(conversation, (c, ref) => capable(c, 'markRead', (d) => d.markRead?.(ref)), true),
     setTyping: (conversation, on) =>
-      run(conversation, (c, ref) => capable(c, 'typing', (d) => d.setTyping?.(ref, on)), true),
+      run(
+        conversation,
+        (c, ref) => capable(c, 'typing', (d) => d.setTyping?.(ref, on)),
+        true,
+        async (account) => {
+          // Shown or not, the dead session is not asked: it could only say so again.
+          if (deps.sendByKey === undefined) return null;
+          if (on) await deps.sendByKey.typing(account, conversation.platformConversationId);
+          return undefined;
+        },
+      ),
   };
 }

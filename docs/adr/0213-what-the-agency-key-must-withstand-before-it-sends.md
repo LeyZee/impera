@@ -60,6 +60,8 @@ La réponse de Reveal à un envoi n'est pas décrite : l'identifiant est pris da
 17. **Lyah s'arrête derrière une personne** (accepté par Charles le 26/12). Juste avant chaque bulle et chaque étape, sa conversation est relue sur la plateforme, par la session ou par la clé. Un message du fan ou de l'équipe écrit entre-temps arrête la suite, en Copilote comme en Automatique. Là où elle répond seule, elle se retire en plus jusqu'à « Rendre la main ». Ce retrait demande une réponse claire de l'export de la clé (`massDMId` vide) : un Mass DM ne doit jamais lui enlever tous ses fans, et la session ne sait pas les distinguer. Sans cette réponse, elle ne se retire pas et le journal du worker le dit. Si la plateforme ne répond pas à la relecture, ce qui est déjà enregistré décide.
 18. **Un refus est définitif.** Une réponse 4xx de Reveal ferme l'envoi au premier essai, au lieu de cinq. Des mots refusés par la modération de Reveal ne sont plus jamais demandés dans cette conversation, quel que soit le brouillon : la conversation attend une personne, qui réécrit.
 
+19. **« En train d'écrire »** (accepté par Charles le 26/12) : montré au fan pendant que Lyah tape ses bulles, trois secondes avant la première, puis le temps que prend chacune. Par la session, sinon par la clé. Un échec n'arrête rien. Interrupteur du serveur `REVEAL_TYPING`, éteint au départ, à allumer sur le mot écrit de Charles.
+
 La documentation n'a pas de champ pour dire de quel script vient un message. À qui Reveal attribue cette vente reste à lui demander, avant d'allumer.
 
 Restent à faire : l'annonce d'un nouveau message (`message_received`), et ce que disent les écrans quand la session est morte mais que la clé répond.

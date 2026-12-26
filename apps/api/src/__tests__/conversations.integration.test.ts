@@ -924,6 +924,47 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
   });
 
+  it('shows « en train d’écrire » while she types, and sends all the same when it cannot (ADR 0213 § 19)', async () => {
+    const seen: string[] = [];
+    conversations = createConversationsModule({
+      db: test.app.db,
+      adminDb: test.service.db,
+      fans: createFansModule({ db: test.app.db, adminDb: test.service.db }),
+      sender,
+      requireRole: () => () => Promise.resolve(),
+      recentLogin: () => Promise.resolve(),
+      voice: { voicePrompt: 'voice@test', voiceModel: 'model-test' },
+      guard: PASS_GUARD,
+      clock,
+      typing: {
+        delaysMs: (bubbles) => bubbles.map(() => 9_000),
+        wait: (ms) => {
+          seen.push(`wait ${String(ms)}`);
+          return Promise.resolve();
+        },
+        show: ({ platformConversationId }) => {
+          seen.push(platformConversationId);
+          return Promise.reject(new Error('no answer'));
+        },
+      },
+    });
+    const { conversationId } = await ingest('c-mark');
+    const draftId = await respond(conversationId);
+    await conversations.approveDraft({ ...command(conversationId), draftId, bubbles: ['Un', 'Deux'] });
+    await conversations.jobs.send({ creatorId, conversationId, draftId, correlationId: 'test' }, NO_LOG, 1);
+    expect(sender.sent.map((bubble) => bubble.text)).toEqual(['Un', 'Deux']);
+    expect(seen).toEqual([
+      'c-mark',
+      'wait 3000',
+      'c-mark',
+      'wait 4000',
+      'c-mark',
+      'wait 4000',
+      'c-mark',
+      'wait 1000',
+    ]);
+  });
+
   it('waits the time she takes to type each next bubble, and stops when he writes meanwhile (Charles 16/11)', async () => {
     const waits: number[] = [];
     let onWait: () => Promise<void> = () => Promise.resolve();

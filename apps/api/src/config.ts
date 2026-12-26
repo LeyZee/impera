@@ -227,6 +227,11 @@ const configSchema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(10_000).optional(),
     ),
+    /**
+     * « En train d'écrire » at the fan's while her bubbles are typed (ADR 0213 § 19). `off` (default), nothing is shown.
+     * Turned on in production on Charles's written word only.
+     */
+    REVEAL_TYPING: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,
