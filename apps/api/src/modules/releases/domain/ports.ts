@@ -4,11 +4,13 @@ import type {
   EditReleasePartBody,
   EngagementMechanic,
   HerRelease,
+  HerReleaseReview,
   NewRelease,
   PushMessage,
   Release,
   ReleaseId,
   ReleasePartKind,
+  ReleaseReview,
   ReleaseSaying,
   ReleaseSettings,
   ReleaseTexts,
@@ -83,6 +85,14 @@ export interface ReleaseSettingsStore {
   /** The creators whose days this person reads: every one for the owner, her manager's list, by name. */
   inReach(actor: ReleaseActor): Promise<CreatorId[]>;
   write(actor: ReleaseActor, creatorId: CreatorId, settings: ReleaseSettings): Promise<ReleaseSettings>;
+}
+
+/** What followed her last release (§ 8). */
+export interface ReleaseReviews {
+  /** As the agency reads it; `null` when there is none to show. */
+  read(actor: ReleaseActor, creatorId: CreatorId, now: Date): Promise<ReleaseReview | null>;
+  /** As she reads it: never an amount. */
+  hers(userId: string, now: Date): Promise<HerReleaseReview | null>;
 }
 
 /** What the code that prepares needs to know of her, read at once. */

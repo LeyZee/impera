@@ -16,6 +16,12 @@ const HOURS = [
   ['massDmMinute', PART_WORDS.mass_dm],
 ] as const;
 
+/** What its review counts (ADR 0205 § 8), each a number of days; empty: not said. */
+const REVIEW = [
+  ['reviewDays', 'Le bilan arrive après'],
+  ['quietDays', 'Un fan ne parle plus après'],
+] as const;
+
 /** The days and hours of her releases (« OK maquette », Charles, 24/12): what they give is said before saving. */
 export function DaysDialog({ creator, onClose }: { creator: ReleaseDays; onClose: () => void }): JSX.Element {
   const id = useId();
@@ -71,6 +77,30 @@ export function DaysDialog({ creator, onClose }: { creator: ReleaseDays; onClose
               </div>
             ))}
           </div>
+        </div>
+        <div role="group" aria-labelledby={`${id}-review`}>
+          <span className="nv-field__label" id={`${id}-review`}>
+            Bilan d’une sortie
+          </span>
+          {REVIEW.map(([field, label]) => (
+            <label key={field} className="rl-count">
+              <span>{label}</span>
+              <input
+                className="nv-field__control nv-glass nv-num"
+                type="text"
+                inputMode="numeric"
+                maxLength={3}
+                placeholder="--"
+                value={draft[field] ?? ''}
+                disabled={busy}
+                onChange={(event) => {
+                  const digits = event.target.value.replaceAll(/\D/gu, '');
+                  set({ [field]: digits === '' ? null : Number(digits) });
+                }}
+              />
+              <span>jours</span>
+            </label>
+          ))}
         </div>
         <div>
           <p className="rl-verdict nv-num" role="status" data-tone={wrong ? 'warn' : undefined}>

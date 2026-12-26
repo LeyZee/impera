@@ -30,6 +30,8 @@ export async function settingsIn(tx: Transaction, creatorId: CreatorId): Promise
       storyMinute: settings.storyMinute,
       postMinute: settings.postMinute,
       massDmMinute: settings.massDmMinute,
+      reviewDays: settings.reviewDays,
+      quietDays: settings.quietDays,
     })
     .from(settings)
     .where(eq(settings.creatorId, creatorId));
