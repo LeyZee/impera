@@ -1,4 +1,10 @@
-import { FAN_CARD_VALUE_MAX, KYC_SLOT_LABELS, KycSlotSchema, type KycSlot } from '@impera/contracts';
+import {
+  FAN_CARD_VALUE_MAX,
+  FAN_SHEET_LABELS,
+  KYC_SLOT_LABELS,
+  KycSlotSchema,
+  type KycSlot,
+} from '@impera/contracts';
 
 import { neverKept } from './card';
 
@@ -28,10 +34,13 @@ export interface PlatformNoteLines {
   readonly others: readonly string[];
 }
 
-const slotOf = (label: string): KycSlot | undefined =>
-  KycSlotSchema.options.find(
-    (slot) => KYC_SLOT_LABELS[slot].toLocaleLowerCase('fr') === label.toLocaleLowerCase('fr'),
+/** A line by the canvas's word or by his sheet's own (« Localisation », « Ville »): the team writes either. */
+const slotOf = (label: string): KycSlot | undefined => {
+  const said = label.toLocaleLowerCase('fr');
+  return KycSlotSchema.options.find((slot) =>
+    [KYC_SLOT_LABELS[slot], FAN_SHEET_LABELS[slot]].some((word) => word.toLocaleLowerCase('fr') === said),
   );
+};
 
 /** What is left to read of it once a person settled some of its lines on his sheet. */
 export const withoutSettled = (
