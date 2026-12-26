@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import {
   AiUsageSchema,
+  ConversationIdSchema,
   CreatorIdSchema,
+  FanIdSchema,
   LlmCallIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -335,5 +337,52 @@ describe('/v1/settings/ai-usage', () => {
     expect(rows.find((r) => r.creatorId === null && r.line === 'playground')).toBeDefined();
     expect(sales.filter((r) => r.creatorId === creatorId).reduce((sum, r) => sum + r.netEur, 0)).toBe(60);
     expect(creatorNames.get(creatorId)).toBe('Anna');
+  });
+
+  it('sums the tokens of each line for « Combien coûte une créatrice », the chatting with its conversations', async () => {
+    const creatorId = newId(CreatorIdSchema);
+    const accountId = newId(PlatformAccountIdSchema);
+    const [first, second] = [newId(ConversationIdSchema), newId(ConversationIdSchema)];
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx
+        .insert(schema.creators)
+        .values({ id: creatorId, nameKey: creatorId, displayName: 'Bea', timezone: 'Europe/Paris' });
+      await tx
+        .insert(schema.platformAccounts)
+        .values({ id: accountId, creatorId, platform: 'reveal', handle: 'bea-demo' });
+      for (const [index, conversationId] of [first, second].entries()) {
+        const fanId = newId(FanIdSchema);
+        await tx.insert(schema.fans).values({
+          id: fanId,
+          creatorId,
+          platformAccountId: accountId,
+          platformFanId: `fan-invente-${String(index)}`,
+          displayName: 'Fan inventé',
+        });
+        await tx.insert(schema.conversations).values({
+          id: conversationId,
+          creatorId,
+          platformAccountId: accountId,
+          fanId,
+          platformConversationId: `conv-inventee-${String(index)}`,
+          mode: 'copilot',
+        });
+      }
+    });
+    const at = new Date(Date.now() - 86_400_000);
+    await call({ creatorId, purpose: 'chatting', conversationId: first, createdAt: at });
+    await call({ creatorId, purpose: 'chatting', role: 'brain', conversationId: first, createdAt: at });
+    await call({ creatorId, purpose: 'chatting', conversationId: second, createdAt: at });
+    await call({ creatorId, purpose: 'telegram', conversationId: first, createdAt: at });
+
+    const { rows } = await createPostgresUsageReader(test.service.db).forecast(
+      new Date(Date.now() - 3 * 86_400_000),
+      'Europe/Paris',
+    );
+    const hers = (line: string) => rows.filter((r) => r.creatorId === creatorId && r.line === line);
+    expect(hers('chatting').map((r) => [r.conversations, r.inputTokens, r.outputTokens])).toEqual([
+      [2, 3 * 1200, 3 * 80],
+    ]);
+    expect(hers('telegram').map((r) => [r.inputTokens, r.outputTokens])).toEqual([[1200, 80]]);
   });
 });
