@@ -19,6 +19,8 @@ export interface FakeExportMessage {
     readonly isPaid: boolean | null;
     readonly mediaIds: readonly string[];
   };
+  readonly scriptId?: string;
+  readonly massDMId?: string;
 }
 
 interface FakeExportConversation {
@@ -126,9 +128,9 @@ export function createFakeConversations(
                 saleStatus: null,
                 ...message.bundle,
               },
-        massDMId: null,
+        massDMId: message.massDMId ?? null,
         replyToId: null,
-        scriptId: null,
+        scriptId: message.scriptId ?? null,
       }));
     return page(items, query.data);
   });

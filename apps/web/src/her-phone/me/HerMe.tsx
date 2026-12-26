@@ -5,11 +5,14 @@ import { useState, type JSX } from 'react';
 import { Row, Rows } from '../parts';
 import { openSheet } from '../store';
 
-import { aheadWords, streakWords } from './words';
+import { StreakCard } from './StreakCard';
+import { streakViewOf } from './streak';
+import { aheadWords } from './words';
 
 import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { useHerTrophyCase } from '@/rewards/api';
 import { earnedCount } from '@/rewards/case/arrange';
+import { dayOf, readerZone } from '@/scheduling/time';
 import { useMyLimits } from '@/screens/today/her-limits/api';
 import { AppearanceChoice } from '@/shell/AppearanceChoice';
 import { Avatar } from '@/shell/Avatar';
@@ -30,16 +33,14 @@ export function HerMe({ user }: { user: Me }): JSX.Element {
   const stock = useStock({ kind: 'self' }).data;
   const limits = useMyLimits().data;
   const [looks, setLooks] = useState(false);
-  const streak = streakWords(trophies);
+  const streak = streakViewOf(trophies, dayOf(new Date(), readerZone()));
   return (
     <Page className="hp-page">
       <header className="hp-who">
         <Avatar kind="creator" name={user.name} size={56} />
-        <div>
-          <h1>{user.name}</h1>
-          {streak === null ? null : <p className="hp-quiet">{streak}</p>}
-        </div>
+        <h1>{user.name}</h1>
       </header>
+      {streak === null ? null : <StreakCard streak={streak} />}
       <div className="hp-duo">
         <Trophies read={trophies} />
         <Contents stock={stock} />
