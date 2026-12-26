@@ -131,6 +131,7 @@ function composer(
     | 'persona'
     | 'ageTwoLevels'
     | 'guardConfirm'
+    | 'storySight'
   > = {},
 ) {
   const traces: unknown[] = [];
@@ -1091,6 +1092,54 @@ describe('createDraftComposer', () => {
       reason: 'handoff',
       cause: 'minor',
       detail: ['minor_suspected'],
+    });
+  });
+
+  describe('his reply to a story (ADR 0213 § 20)', () => {
+    const replying: AgentComposeInput = {
+      ...INPUT,
+      history: [
+        ...INPUT.history,
+        {
+          direction: 'inbound',
+          text: 'magnifique cette vue',
+          at: new Date('2026-10-17T09:59:30Z'),
+          platformMessageId: 'message-1',
+          origin: 'story_reply',
+        },
+      ],
+    };
+    const UNSEEN = 'que tu ne vois pas';
+
+    it('tells the models what the story shows', async () => {
+      const asked: string[] = [];
+      const { draftComposer, seen } = composer({}, undefined, undefined, {
+        storySight: (message) => {
+          asked.push(message.platformMessageId);
+          return Promise.resolve('Un balcon au coucher du soleil.');
+        },
+      });
+      expect((await draftComposer.compose(replying)).kind).toBe('draft');
+      expect(asked).toEqual(['message-1']);
+      expect(JSON.stringify(seen.brainInputs)).toContain('Un balcon au coucher du soleil.');
+      expect(JSON.stringify(seen.voiceInputs)).not.toContain(UNSEEN);
+    });
+
+    it('answers as before when the story cannot be seen', async () => {
+      for (const storySight of [
+        undefined,
+        () => Promise.resolve(null),
+        () => Promise.reject(new Error('Reveal down')),
+      ]) {
+        const { draftComposer, seen } = composer(
+          {},
+          undefined,
+          undefined,
+          storySight === undefined ? {} : { storySight },
+        );
+        expect((await draftComposer.compose(replying)).kind).toBe('draft');
+        expect(JSON.stringify(seen.brainInputs)).toContain(UNSEEN);
+      }
     });
   });
 

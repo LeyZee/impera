@@ -18,6 +18,18 @@ export function isOpener(turn: { readonly originNote?: string }): boolean {
   return turn.originNote === NOTES.hook;
 }
 
+/** What a story shows, as said to her: enough to answer about it, never a whole sheet. */
+const STORY_SEEN_MAX = 300;
+
+/**
+ * His reply to a story she can see (ADR 0213 § 20): what it shows, on one line. Read from a picture by a model, so
+ * data like any other: brackets are taken out, for it never to close the note code wrote.
+ */
+export function storyNote(seen: string): string {
+  const line = seen.replace(/[[\]]/gu, '').replace(/\s+/gu, ' ').trim().slice(0, STORY_SEEN_MAX);
+  return line === '' ? NOTES.story_reply : `il répond à une de tes stories, où l’on voit : ${line}`;
+}
+
 export function originNote(origin: MessageOrigin | null | undefined): string | undefined {
   return origin === null || origin === undefined ? undefined : NOTES[origin];
 }

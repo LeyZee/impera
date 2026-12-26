@@ -15,6 +15,7 @@ import {
   type ComposerPersonaFields,
   type DraftComposerDeps,
   type MediaSight,
+  type StorySight,
   type ScriptSource,
 } from './infra/draft-composer';
 import { createFanLimits } from './infra/fan-limits';
@@ -163,7 +164,7 @@ export { createAlertTester, type AlertTester } from './infra/alert-test';
 export { sampleReplyFaults } from './infra/sample-replies';
 export type { AgentDraftComposer } from './infra/draft-composer';
 /** @public Wired by the composition root with the connector's `FetchMedia` (P3-04). */
-export type { MediaSight } from './infra/draft-composer';
+export type { MediaSight, StorySight } from './infra/draft-composer';
 /** @public Wired by the composition root with the connector's `FetchMedia` (P3-04). */
 export { createMediaSight, MEDIA_MAX_BYTES, type FetchMedia } from './infra/media-sight';
 /** @public The `BubbleGuard` port of `conversations`, matched by shape. */
@@ -185,6 +186,8 @@ export interface DraftComposerStartOptions {
   readonly profileBioOf?: (creatorId: string) => Promise<string | null>;
   /** His media seen before she answers; without it, any media goes to a human. */
   readonly sight?: MediaSight;
+  /** The story he answers, seen (ADR 0213 § 20); without it, she knows it is one she does not see. */
+  readonly storySight?: StorySight;
   /** His limits: nothing is written to a stopped fan, and a risk sets them itself (P3-02). */
   readonly fans?: Pick<
     FansModule,
@@ -339,6 +342,7 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     timeZoneOf: options.timeZoneOf,
     voicePrompt: loadPrompt('voice').header.version,
     ...(options.sight !== undefined && { sight: options.sight }),
+    ...(options.storySight !== undefined && { storySight: options.storySight }),
     ...(options.fans !== undefined && { limits: createFanLimits(options.fans) }),
     ...(options.onDroppedNotes !== undefined && { onDroppedNotes: options.onDroppedNotes }),
     ...(options.onLimitsNotSaved !== undefined && { onLimitsNotSaved: options.onLimitsNotSaved }),

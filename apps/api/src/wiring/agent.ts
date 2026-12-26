@@ -36,7 +36,13 @@ import type { SchedulingModule } from '../modules/scheduling';
 import type { ScriptsModule } from '../modules/scripts';
 
 import { createAgentScriptSource, createLastOfferAt, createLastPurchaseAt } from './agent-scripts';
-import { createFanDescriber, createFanMediaFetch, createFanSight, sweepFanMediaLeftovers } from './fan-sight';
+import {
+  createFanDescriber,
+  createFanMediaFetch,
+  createFanSight,
+  createStorySight,
+  sweepFanMediaLeftovers,
+} from './fan-sight';
 import type { Shared } from './shared';
 
 export interface WiredAgent {
@@ -151,6 +157,13 @@ export function wireAgent(
           (await persona.creators.fanMediaSight(CreatorIdSchema.parse(creatorId)))?.enabled === true,
         fetchMedia: createFanMediaFetch({ files: deps.connectors.fanMediaFiles, logger }),
         describer: createFanDescriber(deps.llm.gateway),
+      }),
+      // The story he answers, seen by a vision model: off by default (ADR 0213 § 20).
+      ...(shared.config.REVEAL_STORY_SIGHT === 'on' && {
+        storySight: createStorySight({
+          pictures: deps.connectors.storyPictures,
+          describer: createFanDescriber(deps.llm.gateway),
+        }),
       }),
     });
   // His files a process left on disk when it died mid-read (ADR 0199 § 2): removed at start-up, counted only.

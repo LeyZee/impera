@@ -5,14 +5,22 @@ import { join } from 'node:path';
 import { CreatorIdSchema, err, ok, PlatformAccountIdSchema } from '@impera/contracts';
 import { DEFAULT_LLM_CONFIG, loadPrompt, type LlmGateway } from '@impera/llm';
 
-import { createMediaSight, MEDIA_MAX_BYTES, type FetchMedia, type MediaSight } from '../modules/agent';
-import type { FanMediaFiles } from '../modules/connectors';
+import {
+  createMediaSight,
+  MEDIA_MAX_BYTES,
+  type FetchMedia,
+  type MediaSight,
+  type StorySight,
+} from '../modules/agent';
+import type { FanMediaFiles, StoryPictures } from '../modules/connectors';
 import {
   createFfmpegMediaTools,
   createGatewaySenser,
   createGatewayTranscriber,
   createInMemoryDescriptionStore,
   createMediaDescriber,
+  mediaKindOf,
+  sniffMediaType,
   type MediaDescriber,
 } from '../modules/media';
 
@@ -92,6 +100,30 @@ export function createFanSight(deps: {
       if (!(await deps.sightOn(media.creatorId))) return err('sight_off');
       return sight.see(media);
     },
+  };
+}
+
+/**
+ * What the story he answers shows (ADR 0213 § 20): her own picture, described once per content. One the model is unsure
+ * of, or flags, is not told: she answers as if she did not see it.
+ */
+export function createStorySight(deps: {
+  readonly pictures: StoryPictures;
+  readonly describer: MediaDescriber;
+}): StorySight {
+  return async (message) => {
+    const data = await deps.pictures({
+      creatorId: CreatorIdSchema.parse(message.creatorId),
+      platformAccountId: PlatformAccountIdSchema.parse(message.platformAccountId),
+      platformConversationId: message.platformConversationId,
+      platformMessageId: message.platformMessageId,
+    });
+    const mediaType = data === null ? undefined : sniffMediaType(data);
+    if (data === null || mediaType === undefined || mediaKindOf(mediaType) !== 'image') return null;
+    const described = await deps.describer.describe({ origin: 'creator', mediaType, data });
+    if (!described.ok) return null;
+    const { factualDescription, notVisible, confidenceLow, flags } = described.value;
+    return notVisible || confidenceLow || flags.length > 0 ? null : factualDescription;
   };
 }
 

@@ -43,6 +43,7 @@ import { createSalesFeeds, type SalesFeedDeps } from './application/sales-feed';
 import { createSendByKey } from './application/send-by-key';
 import { createConnectorSessions, type ConnectorSessions } from './application/sessions';
 import { createIngestSteppingBack, type StepBack } from './application/step-back';
+import { createStoryPictures, type StoryPictures } from './application/story-pictures';
 import {
   createAskVaultSync,
   createPlatformReads,
@@ -55,6 +56,7 @@ import {
 } from './application/vault';
 import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import { createXConnection } from './application/x-connection';
+import type { FetchedAvatar } from './domain/avatar';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { KeyConversationReader, KeyLinkedAccount } from './domain/key-reading';
@@ -72,6 +74,7 @@ import type {
 import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
+import { createAvatarFetch } from './infra/avatar/fetch-avatar';
 import { createDrizzleAccountJobs, createDrizzleAccountStore } from './infra/db/account-store';
 import { createDrizzleChatterWorkStore } from './infra/db/chatter-work-store';
 import { createDrizzleConnectorReadsStore } from './infra/db/connector-reads-store';
@@ -134,6 +137,7 @@ import type { XFetch } from './infra/x/x-api';
 import { createXAuth } from './infra/x/x-auth';
 
 export type { AvatarPorts } from './domain/avatar';
+export type { StoryPictures } from './application/story-pictures';
 export { confinePinnedGets, createAvatarFetch } from './infra/avatar/fetch-avatar';
 export { LinkServiceError, type LinkServiceReader } from './domain/link-service';
 export { createLinkServiceReader } from './infra/link-service/rest-link-service';
@@ -304,6 +308,8 @@ export interface ConnectorsModule {
   readonly outboundSender: OutboundSender;
   /** His conversation read again just before something leaves (ADR 0213 § 17). */
   readonly reread: ReturnType<typeof createReread>;
+  /** The picture of the story his message answers (ADR 0213 § 20). */
+  readonly storyPictures: StoryPictures;
   /**
    * The other writes of ADR 0018 (script step, client note, read mark, typing), behind the same write guard as the
    * sends (P2-03). No caller yet: the selling engine and the fan card will use them.
@@ -434,6 +440,8 @@ export interface ConnectorsDeps {
   readonly adminDb: Database;
   /** `conversations.ingestMessage`. */
   readonly ingest: IngestMessage;
+  /** A story's picture over HTTPS by default; a file in memory in the tests. */
+  readonly storyImage?: (url: string) => Promise<FetchedAvatar>;
   /** `conversations.stepBack`: she leaves a conversation a person wrote in (ADR 0213 § 17); absent, she never does. */
   readonly stepBack?: { readonly run: StepBack; readonly logger: JobLogger };
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
@@ -624,6 +632,12 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       }),
     );
   };
+  const messagesByKey = async ({ platform }: KeyLinkedAccount) => {
+    const messages = deps.salesFeeds[platform]?.messages;
+    const kept = (await salesFeedKeys?.find(platform)) ?? null;
+    if (messages === undefined || kept?.key == null || kept.state !== 'connected') return null;
+    return { sender: messages(kept.key), since: kept.verifiedAt };
+  };
   const sendByKey =
     deps.keySends == null
       ? null
@@ -631,12 +645,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
           perDay: deps.keySends.perDay,
           store: keyReads,
           readerOf: keyReaderOf,
-          keyOf: async ({ platform }) => {
-            const messages = deps.salesFeeds[platform]?.messages;
-            const kept = (await salesFeedKeys?.find(platform)) ?? null;
-            if (messages === undefined || kept?.key == null || kept.state !== 'connected') return null;
-            return { sender: messages(kept.key), since: kept.verifiedAt };
-          },
+          keyOf: messagesByKey,
           sends: (account) => createSendJournal(deps.db, account),
           fingerprintOf,
           clock,
@@ -726,6 +735,11 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     outboundSender: sender,
     writes: sender,
     reread,
+    storyPictures: createStoryPictures({
+      store: keyReads,
+      readerOf: async (account) => (await messagesByKey(account))?.sender ?? null,
+      fetchImage: deps.storyImage ?? createAvatarFetch(),
+    }),
     sessions,
     scriptsWriterOf: async (platformAccountId) => {
       for (const platform of PlatformSchema.options) {

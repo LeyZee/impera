@@ -232,6 +232,11 @@ const configSchema = z
      * Turned on in production on Charles's written word only.
      */
     REVEAL_TYPING: z.enum(['on', 'off']).default('off'),
+    /**
+     * The story a fan answers, looked at by the vision model so that she answers about it (ADR 0213 § 20). `off`
+     * (default), she knows it is a story and not which. Costs a vision call per story: on Charles's written word.
+     */
+    REVEAL_STORY_SIGHT: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

@@ -41,6 +41,22 @@ const StepSchema = z
   }));
 const StepAnswerSchema = z.union([z.object({ data: StepSchema }).transform(({ data }) => data), StepSchema]);
 
+/**
+ * `GET /v1/conversations/:id/messages`, newest first: its documentation names `storyReply` and its fields, not what
+ * holds a message, so each is read alone or under `message`. A message that says it otherwise answers no story here.
+ */
+const StoryReplySchema = z.object({ thumbnailUrl: z.url({ protocol: /^https$/u }) });
+const ListedSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string().optional().catch(undefined),
+      message: z.object({ id: z.string(), storyReply: z.unknown() }).optional().catch(undefined),
+      storyReply: z.unknown(),
+    }),
+  ),
+});
+const LISTED_TAKE = '50';
+
 function messageIdOf(body: string): string | null {
   try {
     return SentSchema.safeParse(JSON.parse(body)).data ?? null;
@@ -90,6 +106,18 @@ export function createRevealMessages(options: RevealCrmOptions): KeyMessageSende
       return failure.kind === 'unexpected_answer' && failure.detail === 'HTTP 404'
         ? { ok: true, value: null }
         : read;
+    },
+
+    async storyPicture(platformConversationId, messageId) {
+      const read = await get(
+        { template: '/v1/conversations/:id/messages', id: platformConversationId },
+        { take: LISTED_TAKE },
+        ListedSchema,
+      );
+      if (!read.ok) return read;
+      const listed = read.value.data.find((one) => (one.message?.id ?? one.id) === messageId);
+      const story = StoryReplySchema.safeParse(listed?.storyReply ?? listed?.message?.storyReply);
+      return { ok: true, value: story.data?.thumbnailUrl ?? null };
     },
 
     async showTyping(platformConversationId) {

@@ -62,7 +62,7 @@ interface Sendable {
 }
 
 /** The mark fades by itself within a few seconds: shown again at this pace while she types. */
-const TYPING_MARK_MS = 4_000;
+const TYPING_MARK_MS = 3_000;
 /** Before her first bubble, whose time already passed while she thought: long enough for him to see her type. */
 const FIRST_TYPING_MS = 3_000;
 

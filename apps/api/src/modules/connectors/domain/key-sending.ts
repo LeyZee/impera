@@ -44,6 +44,11 @@ export interface KeyMessageSender {
   send(platformConversationId: string, message: KeyOutgoing, idempotencyKey: string): Promise<KeySendAnswer>;
   /** The step of one of her scripts; `null` when the platform holds it no more. */
   readStep(platformModelId: string, stepRef: string): Promise<SalesFeedResult<KeyStep | null>>;
+  /**
+   * The picture of the story this message of his answers, by a link that lives a few minutes; `null` when the message
+   * is no longer among the latest, answers no story, or its picture is gone.
+   */
+  storyPicture(platformConversationId: string, messageId: string): Promise<SalesFeedResult<string | null>>;
   /** « En train d'écrire », a few seconds long. */
   showTyping(platformConversationId: string): Promise<SalesFeedResult<null>>;
 }

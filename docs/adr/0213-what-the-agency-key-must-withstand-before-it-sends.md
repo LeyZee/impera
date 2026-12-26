@@ -22,13 +22,13 @@ Reveal propose maintenant à une clé d'agence des accès de bot : lire, envoyer
 
 ## Ce qui reste à brancher à la réception de la documentation
 
-| Ce qu'elle doit dire | Ce qui en dépend |
-| --- | --- |
-| La route d'envoi, sa réponse, une clé d'idempotence ou non | l'envoi par la clé, et si le § 2 reste nécessaire |
-| L'auteur donné au message envoyé par le bot | à qui revient la vente : décision de Charles |
-| Médias payants et scripts : numéros acceptés, prix, limites | la vente par la clé |
-| L'annonce d'un nouveau message, sa signature, son délai | la lecture sans session |
-| Les limites d'appels de ces routes | le rythme, partagé avec la lecture des ventes |
+| Ce qu'elle doit dire                                        | Ce qui en dépend                                  |
+| ----------------------------------------------------------- | ------------------------------------------------- |
+| La route d'envoi, sa réponse, une clé d'idempotence ou non  | l'envoi par la clé, et si le § 2 reste nécessaire |
+| L'auteur donné au message envoyé par le bot                 | à qui revient la vente : décision de Charles      |
+| Médias payants et scripts : numéros acceptés, prix, limites | la vente par la clé                               |
+| L'annonce d'un nouveau message, sa signature, son délai     | la lecture sans session                           |
+| Les limites d'appels de ces routes                          | le rythme, partagé avec la lecture des ventes     |
 
 ## Conséquences
 
@@ -61,6 +61,7 @@ La réponse de Reveal à un envoi n'est pas décrite : l'identifiant est pris da
 18. **Un refus est définitif.** Une réponse 4xx de Reveal ferme l'envoi au premier essai, au lieu de cinq. Des mots refusés par la modération de Reveal ne sont plus jamais demandés dans cette conversation, quel que soit le brouillon : la conversation attend une personne, qui réécrit.
 
 19. **« En train d'écrire »** (accepté par Charles le 26/12) : montré au fan pendant que Lyah tape ses bulles, trois secondes avant la première, puis le temps que prend chacune. Par la session, sinon par la clé. Un échec n'arrête rien. Interrupteur du serveur `REVEAL_TYPING`, éteint au départ, à allumer sur le mot écrit de Charles.
+20. **La story à laquelle il répond** (accepté par Charles le 26/12) : la clé donne l'image de la story sur le message du fan. Le modèle de vision la décrit, une fois par image, et Lyah lit ce qu'on y voit au lieu de « une story que tu ne vois pas ». Au moindre doute (image absente, incertaine ou signalée, âge du fan en doute, clé en panne), elle répond comme avant. Interrupteur du serveur `REVEAL_STORY_SIGHT`, éteint au départ : un appel de vision par story, coût à accepter par Charles, et une passe d'évaluations, avant de l'allumer.
 
 La documentation n'a pas de champ pour dire de quel script vient un message. À qui Reveal attribue cette vente reste à lui demander, avant d'allumer.
 

@@ -25,6 +25,8 @@ export interface FakeExportMessage {
   };
   readonly scriptId?: string;
   readonly massDMId?: string;
+  /** The picture of the story he answers, which the messages give and the export does not. */
+  readonly storyThumbnail?: string;
 }
 
 interface FakeExportConversation {
@@ -215,6 +217,30 @@ export function createFakeConversations(
       return reply.code(502).send();
     }
     return reply.code(201).send(sending.answer === 'empty' ? {} : { message: { id } });
+  });
+
+  // The bot's list, newest first: what holds a message is not documented, only `storyReply` and its fields.
+  app.get<{ Params: { id: string } }>('/v1/conversations/:id/messages', (request, reply) => {
+    const query = Query.omit({ modelId: true }).safeParse(request.query);
+    const one = conversations.get(request.params.id);
+    if (one === undefined || !world.inScope(one.modelId))
+      return refusal(reply, 403, 'generic/not-authorized');
+    if (!query.success) return refusal(reply, 400, 'generic/invalid-query');
+    const items = one.messages.toReversed().map((message) => ({
+      id: message.id,
+      content: message.content,
+      createdAt: message.createdAt,
+      storyReply:
+        message.storyThumbnail === undefined
+          ? null
+          : {
+              storyId: `story_of_${message.id}`,
+              thumbnailUrl: message.storyThumbnail,
+              mediaType: 'image',
+              isExpired: false,
+            },
+    }));
+    return page(items, query.data);
   });
 
   const typing: string[] = [];
