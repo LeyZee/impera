@@ -16,7 +16,7 @@
 
 - une demande de contenu due avant son prochain moment ;
 - la commande d'un fan, ou la précision qui lui manquait, quand elle est pour ce soir, quand le « Temps pour répondre » finit avant son prochain moment, ou quand elle n'a choisi aucun moment ;
-- ce qu'un fan a payé (`order_paid`), avec sa part et le jour où l'envoyer ;
+- ce qu'un fan a payé (`order_paid`), avec sa part et le jour où l'envoyer : une seule fois par commande, même si son heure change ensuite (`sameNews`, `domain/policy.ts`) ;
 - un rendez-vous dont l'heure a changé ou qui est annulé (`cam_hour`, `cam_cancelled`) ;
 - le rappel avant un rendez-vous (`own_cam_start`) : ses minutes à elle (`camReminderMinutes`), sinon celles de la grille (`delays.camReminderMinutes`), sinon aucun. Une fois par créneau, jamais s'il a été payé après l'heure du rappel.
 
