@@ -101,6 +101,15 @@ function placeOf(shift: Shift, zone: string, scale: Scale): { readonly from: num
 }
 
 /**
+ * Whether two shifts of a day share a half-hour line, and so the column: at the same time, or one right after the
+ * other inside the same half-hour.
+ */
+function sharesLine(one: Shift, other: Shift, zone: string, scale: Scale): boolean {
+  const [a, b] = [placeOf(one, zone, scale), placeOf(other, zone, scale)];
+  return a.from < b.to && b.from < a.to;
+}
+
+/**
  * A chatter's week in one card, a column a day on a computer and a line a day on a phone: his shifts, his leave, the
  * report each finished shift still asks for. A day with nothing keeps its place on a computer, so that the week reads
  * at a glance, and leaves the phone's list.
@@ -210,9 +219,7 @@ export function MyWeek({
                       key={shift.id}
                       shift={shift}
                       place={placeOf(shift, zone, scale)}
-                      beside={its.some(
-                        (one) => one !== shift && one.startsAt < shift.endsAt && shift.startsAt < one.endsAt,
-                      )}
+                      beside={its.some((one) => one !== shift && sharesLine(one, shift, zone, scale))}
                       offered={shift.id === offeredAbove}
                       account={accounts.get(shift.platformAccountId) ?? null}
                       accounts={planning.accounts}
@@ -304,12 +311,17 @@ function MyShift({
       {/* Away from the team, a shift still ahead is not his: said as the agency reads it (recette L08-A06). */}
       {held || phase === 'past' ? null : <p className="my-shift__note">{UNHELD_LINE}</p>}
       {/* Only « En poste » says something the day and its place do not (EQ-18). */}
-      {phase === 'live' && held ? (
+      {phase !== 'live' || !held ? null : shift.checkedInAt === null ? (
+        // Planned is not on post: the words of his own Aujourd'hui, as the agency reads him (recette 25/12).
+        <p>
+          <StateWord tone="warn">Poste à prendre</StateWord>
+        </p>
+      ) : (
         <p className="my-shift__live">
           <span className="nv-dot nv-tone--ok nv-dot--live" />
           En poste
         </p>
-      ) : null}
+      )}
       {phase !== 'past' || report.kind === 'unread' ? null : (
         <button
           type="button"

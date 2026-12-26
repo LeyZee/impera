@@ -16,7 +16,7 @@ import { TodayPage } from './TodayPage';
 
 import { ReopenProvider } from '@/reports/reopen';
 import { BENIN_REGIME, CONTRACT_V1, documentOf, fileOf, MANDATE_V1 } from '@/test/contractors';
-import { invoiceOf, IRIS, IRIS_ME, MEMBERS, OCT2, SCHEDULING_SETTINGS, THEO, THEO_ME } from '@/test/pay';
+import { invoiceOf, IRIS, IRIS_ME, LOU, MEMBERS, OCT2, SCHEDULING_SETTINGS, THEO, THEO_ME } from '@/test/pay';
 
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
@@ -166,6 +166,54 @@ describe('Aujourd’hui', () => {
     expect(screen.queryByRole('link', { name: /Messages/u })).toBeNull();
   });
 
+  it('asks him to answer a swap a colleague proposed, never one he proposed himself', async () => {
+    const swap = (n: number, from: string, to: string): object => ({
+      id: `0192f3a0-0000-7000-8000-0000000009${String(n).padStart(2, '0')}`,
+      requesterId: from,
+      shiftId: '0192f3a0-0000-7000-8000-000000000a01',
+      creatorId: '0192f3a0-0000-7000-8000-000000000a02',
+      shiftStartsAt: '2026-10-29T22:00:00.000Z',
+      shiftEndsAt: '2026-10-30T04:00:00.000Z',
+      targetMemberId: to,
+      targetShiftId: null,
+      targetCreatorId: null,
+      targetShiftStartsAt: null,
+      targetShiftEndsAt: null,
+      message: null,
+      status: 'proposed',
+      resolvedAt: null,
+      revertedAt: null,
+      withdrawnByAgency: false,
+      createdAt: '2026-10-27T10:00:00.000Z',
+    });
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': { current: null, next: null, ended: null },
+      '/v1/team/members': { members: [THEO] },
+      '/v1/scheduling/swap-requests': {
+        swapRequests: [swap(1, LOU.id, THEO.id), swap(2, THEO.id, LOU.id)],
+        shifts: [],
+        accounts: [],
+        members: [LOU, THEO].map((one) => ({ id: one.id, displayName: 'Lou', color: one.color })),
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          new Response(JSON.stringify(body ?? null), { status: body === undefined ? 404 : 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const line = await screen.findByRole('link', { name: /Répondre/u });
+    expect(line.getAttribute('href')).toBe('/planning');
+    expect(lead(await cardOf('À toi'))).toBe('Réponds à l’échange de Lou');
+    expect(screen.getAllByText(/échange/u)).toHaveLength(1);
+    // It lapses when the shift starts: its hour is said.
+    expect(screen.getByText(/À répondre avant .+ 23 h/u)).toBeDefined();
+  });
+
   it('says a shift just over', async () => {
     serve({ current: null, next: null, ended: mine(1, '2026-10-27T18:00:00Z', '2026-10-27T23:55:00Z') });
     renderPage();
@@ -206,6 +254,73 @@ describe('Aujourd’hui', () => {
     renderPage();
     expect(words(await cardOf('Ton prochain shift'))).toContain('Rien pour l’instant');
     expect(await screen.findByText('Rien ne t’attend')).toBeTruthy();
+  });
+
+  it('puts first the order whose money waits on him, never « Rien ne t’attend » above it', async () => {
+    const order = {
+      id: '30000000-0000-4000-8000-000000000001',
+      state: 'creator_yes',
+      ticket: {
+        content: {
+          kind: 'video',
+          minutes: 5,
+          tone: 'soft',
+          story: 'Une histoire inventée',
+          outfit: null,
+          words: null,
+          place: null,
+          when: 'week',
+        },
+        said: [],
+        hits: [],
+        urgent: false,
+        quoteMinor: null,
+        infos: [],
+        herStartsAt: null,
+      },
+      priceMinor: 5000,
+      depositMinor: 2500,
+      askedBy: 'Théo',
+      mine: true,
+      askedAt: '2026-10-27T22:00:00.000Z',
+      readAt: null,
+      decidedAt: '2026-10-27T23:00:00.000Z',
+      cam: null,
+      payBy: '2026-10-28T01:30:00.000Z',
+      deliverBy: null,
+      needsHour: false,
+      fan: { conversationId: '20000000-0000-4000-8000-000000000001', name: 'Fan demo' },
+    };
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': {
+        current: taken(mine(1, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z')),
+        next: null,
+        ended: null,
+      },
+      '/v1/creator-questions/mine': {
+        creators: [{ creatorId: id(1), creatorName: 'Nora Vidal', reads: true, questions: [] }],
+      },
+      [`/v1/creators/${id(1)}/tickets/mine`]: { timeZone: 'Europe/Paris', tickets: [order] },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          new Response(JSON.stringify(body ?? null), { status: body === undefined ? 404 : 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const card = await cardOf('À toi');
+    await waitFor(() => {
+      expect(lead(card)).toBe('Fais payer Fan demo');
+    });
+    expect(words(card.querySelector('.inb__lead-detail'))).toBe('Vidéo de 5 min, avant 2 h 30');
+    expect(within(card).getByRole('link', { name: 'Voir sa conversation' }).getAttribute('href')).toContain(
+      order.fan.conversationId,
+    );
+    expect(screen.queryByText('Rien ne t’attend')).toBeNull();
   });
 
   it('tells an account without a team record that it awaits it, without his reports (recette finale 12/12, RF-50)', async () => {

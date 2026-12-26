@@ -20,6 +20,9 @@ export interface DigItem {
   readonly body: () => ReactNode;
 }
 
+/** Whether one of them has something to say: a card of analyses that all stay silent is not drawn. */
+export const anySpeaks = (items: readonly DigItem[]): boolean => items.some((item) => item.answer !== null);
+
 interface DigProps {
   readonly items: readonly DigItem[];
   readonly opened: ReadonlySet<string>;
@@ -64,11 +67,14 @@ export function DigTiles({
   items,
   opened,
   onOpen,
+  columns = 4,
   door = null,
 }: {
   items: readonly DigItem[];
   opened: string | null;
   onOpen: (key: string | null) => void;
+  /** On a computer. */
+  columns?: 3 | 4;
   /** A first tile that leads to a page of its own, drawn like the others. */
   door?: ReactNode;
 }): JSX.Element | null {
@@ -77,7 +83,7 @@ export function DigTiles({
   const open = speaking.find((item) => item.key === opened);
   return (
     <>
-      <div className="cnl-tiles">
+      <div className="cnl-tiles" data-columns={columns}>
         {door}
         {speaking.map((item) => (
           <button

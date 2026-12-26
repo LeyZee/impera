@@ -40,6 +40,8 @@ export function PreparedScriptsView({
   const { vault, media, folders } = useEditorMedia(creatorId);
   const [held, setHeld] = useState<PreparedScriptView | null>(opening);
   const [creating, setCreating] = useState(false);
+  // The editor starts again only when asked to: its own saves move the revision under it, never what is being typed.
+  const [readings, setReadings] = useState(0);
   // The address decides which script is open when it is given; the one held is its latest copy (saved, read again).
   const editing =
     onScript === undefined
@@ -55,6 +57,7 @@ export function PreparedScriptsView({
   };
 
   const remember = (saved: PreparedScriptView): void => {
+    setHeld((before) => (before?.id === saved.id ? saved : before));
     client.setQueryData<readonly PreparedScriptView[]>(preparedKey(creatorId), (before) =>
       before === undefined
         ? [saved]
@@ -116,7 +119,7 @@ export function PreparedScriptsView({
         </>
       ) : (
         <PreparedEditor
-          key={`${editing.id}:${String(editing.revision)}`}
+          key={`${editing.id}:${String(readings)}`}
           creatorId={creatorId}
           creatorName={creatorName}
           initial={editing}
@@ -127,7 +130,9 @@ export function PreparedScriptsView({
           onReload={() => {
             void scripts.refetch().then((read) => {
               const fresh = read.data?.find((one) => one.id === editing.id);
-              if (fresh !== undefined) setEditing(fresh);
+              if (fresh === undefined) return;
+              setEditing(fresh);
+              setReadings((before) => before + 1);
             });
           }}
           onCopy={() => {

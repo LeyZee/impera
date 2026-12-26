@@ -148,9 +148,9 @@ describe('Agenda, the creator’s (CR-05)', () => {
     serve(() => true);
     show();
     expect(await screen.findByText('4 choses à faire')).toBeDefined();
-    expect(screen.getByText(/Commence par/u).textContent).toBe('Commence par : 🌿Story du matin');
+    expect(screen.getByText(/Commence par/u).textContent).toBe('Commence par : Story du matin');
     expect(screen.getByText(/Ensuite/u).textContent).toMatch(
-      /^Ensuite : 🎬Tournage tenue rouge à 14\sh · dans 1\sh$/u,
+      /^Ensuite : Tournage tenue rouge à 14\sh · dans 1\sh$/u,
     );
     expect(screen.getByRole('heading', { name: 'À faire' })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Programme' })).toBeDefined();
@@ -343,6 +343,16 @@ describe('Agenda, the creator’s (CR-05)', () => {
     expect(localStorage.getItem('impera.agenda.replies')).toBe('hidden');
     fireEvent.click(screen.getByRole('button', { name: /Voir qui répond à tes fans/u }));
     expect(await screen.findByRole('region', { name: 'Qui répond à tes fans' })).toBeDefined();
+  });
+
+  it('no longer names today someone whose shift is over', async () => {
+    vi.setSystemTime(new Date('2026-11-04T17:30:00Z'));
+    serve(() => true);
+    show();
+    const card = await screen.findByRole('region', { name: 'Qui répond à tes fans' });
+    expect([...card.querySelectorAll('li')].map((one) => one.textContent)).toEqual([
+      expect.stringMatching(/^AAwa22\sh – 2\sh$/u),
+    ]);
   });
 
   it('shows no switch when nobody is planned on her accounts', async () => {
@@ -693,7 +703,7 @@ describe('Agenda, recette visuelle du 16/11 (lot 7)', () => {
     show();
     const missed = await screen.findByText(/tâches passées pas cochées/u);
     expect(missed.className).toBe('ag-glance__missed');
-    expect(missed.textContent).toBe('2 tâches passées pas cochées : 🎬Tournage tenue rouge, 📡Live du soir.');
+    expect(missed.textContent).toBe('2 tâches passées pas cochées : Tournage tenue rouge, Live du soir.');
     expect(screen.queryByText(/Plus rien à heure/u)).toBeNull();
     // In the Programme, each says it, greyed or not.
     expect(screen.getAllByText('pas cochée')).toHaveLength(2);

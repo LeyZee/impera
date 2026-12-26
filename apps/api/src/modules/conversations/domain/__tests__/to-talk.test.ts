@@ -32,6 +32,7 @@ function fan(over: Partial<ToTalkCandidate> = {}): ToTalkCandidate {
     heldByOther: false,
     ageDisputed: false,
     doNotContact: false,
+    blocked: false,
     noFollowUp: false,
     ...over,
   };
@@ -64,6 +65,16 @@ describe('the tier of a fan (Charles, 21/11)', () => {
 });
 
 describe('« À qui parler maintenant »', () => {
+  it('never lists a fan blocked on the platform, whoever he is', () => {
+    const waits = fan({ spentMinor: 80_000, lastInboundAt: hoursAgo(2), blocked: true });
+    const quiet = fan({ spentMinor: 80_000, lastOutboundAt: hoursAgo(24 * 9), blocked: true });
+    expect(toTalkOf(CREATOR, [waits, quiet], TIERS, NOW)).toMatchObject({
+      waiting: [],
+      newcomers: [],
+      silent: [],
+    });
+  });
+
   it('puts the payers who wait first, the highest tier then the longest wait', () => {
     const payer = fan({ spentMinor: 1_000, lastInboundAt: hoursAgo(2) });
     const whale = fan({ spentMinor: 80_000, lastInboundAt: hoursAgo(0.1) });

@@ -13,6 +13,7 @@ import { SCRIPT, viewOf } from './scripts/prepared/fixtures';
 import { CREATOR_GONE } from './search';
 
 import { AGENCY_WEEK } from '@/screens/dashboard/agency/fixture';
+import { computer } from '@/test/viewport';
 
 /** A version stored at format 2: the draft is the version itself, nothing moved (ADR 0079 § 5). */
 const asDraft = (persona: PersonaV2) => ({ draft: persona, moved: [] });
@@ -178,10 +179,7 @@ const lineOf = (name: string): Promise<HTMLElement> =>
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: true })),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   Element.prototype.scrollIntoView = vi.fn();
   // The shell of a member measures its rail; jsdom has no layout.
   vi.stubGlobal(
@@ -478,6 +476,7 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'profil',
       'acces',
       'part',
+      'time-waster',
       'fans-brules',
       // Her words watched, Alertes before the navigation of 06/12.
       'mots-surveilles',
@@ -587,7 +586,7 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     }
   });
 
-  it('sends her links to Diffusion › Liens, the creator kept', async () => {
+  it('sends her links to Diffusion › Sources, the creator kept', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?onglet=liens&creatrice=${ANNA.id}`);
     await waitFor(() => {
@@ -708,7 +707,7 @@ describe('Contenu, Semaine and Diffusion (ADR 0149, navigation du 06/12)', () =>
     await serve([ANNA]);
     renderAt(owner, `/trafic?creatrice=${ANNA.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Diffusion' })).toBeDefined();
-    expect(await screen.findByRole('region', { name: 'Liens' })).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Sources' })).toBeDefined();
     // Her links, and the selector left where it was (A1, 27/11).
     expect(localStorage.getItem('impera.creator-scope')).toBeNull();
 

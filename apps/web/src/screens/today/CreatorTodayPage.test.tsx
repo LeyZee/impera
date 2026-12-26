@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CreatorTodayPage } from './CreatorTodayPage';
 
+import { morningOf } from '@/her-morning/fixtures';
 import { agendaOf } from '@/screens/agenda/fixtures';
 import { keepSnapshot, rangeKey } from '@/screens/agenda/offline';
 import { requestOf } from '@/screens/content/fixtures';
@@ -101,6 +102,35 @@ afterEach(() => {
 });
 
 describe('Aujourd’hui, the creator’s (CR-02)', () => {
+  it('opens on yesterday until « C’est vu », then on her month (ADR 0202)', async () => {
+    let waits = true;
+    const seen: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url === '/v1/creator-space/morning')
+          return Promise.resolve(Response.json({ morning: waits ? morningOf() : null }));
+        if (url === '/v1/creator-space/morning/seen') {
+          waits = false;
+          seen.push(typeof init?.body === 'string' ? JSON.parse(init.body) : null);
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        return Promise.resolve(new Response('null', { status: 404 }));
+      }),
+    );
+    show();
+    const card = await screen.findByRole('region', { name: 'Hier, mardi 22 décembre' });
+    expect(card.textContent.replace(/[\u00a0\u202f]/gu, ' ')).toContain('33 € pour toi');
+    // Quiet: « Déposer » keeps the one lit place of the page.
+    const done = screen.getByRole('button', { name: 'C’est vu' });
+    expect(done.className).not.toContain('neon');
+    fireEvent.click(done);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'C’est vu' })).toBeNull();
+    });
+    expect(seen).toEqual([{ day: '2026-12-22' }]);
+  });
+
   it('names what the agency asked her that is due today or late, the late first, and « Déposer » opens it (CRE-01)', async () => {
     serve({ current: [], next: [] }, 200, null, {
       requests: [
@@ -127,6 +157,125 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     expect(go?.className).toContain('nv-btn--neon');
     expect(go?.getAttribute('href')).toMatch(/^\/contenu\?demande=/u);
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+  });
+
+  it('asks her to reread what each new fan receives in her name, while she has not (24/12)', async () => {
+    const message = (n: number, read: boolean) => ({
+      id: `01936f00-0000-7000-8000-00000000000${String(n)}`,
+      slot: `welcome_${String(n)}`,
+      text: 'Un texte inventé',
+      media: 'none',
+      mediaSeconds: null,
+      delaySeconds: 60,
+      read,
+      inPlace: true,
+      since: '2026-10-20T10:00:00.000Z',
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/v1/creator-space/arrival'
+            ? Response.json({ messages: [message(1, true), message(2, false)] })
+            : url === '/v1/creator-space/on-duty'
+              ? Response.json({ current: [], next: [] })
+              : new Response('null', { status: 404 }),
+        ),
+      ),
+    );
+    show();
+    await waitFor(() => {
+      expect(todo()).toEqual([['Relis un de tes premiers messages', 'Chaque nouveau fan les reçoit']]);
+    });
+    const go = document.querySelector('.inb__lead-act');
+    expect(go?.textContent).toBe('Relire');
+    expect(go?.getAttribute('href')).toBe('/aujourdhui/premiers-messages');
+  });
+
+  it('keeps the voice her welcome lacks until she drops it, one line at a time (24/12)', async () => {
+    const voice = (read: boolean) => ({
+      id: '01936f00-0000-7000-8000-000000000002',
+      slot: 'welcome_2',
+      text: 'Un texte inventé',
+      media: 'voice',
+      mediaSeconds: 9,
+      delaySeconds: 60,
+      read,
+      inPlace: false,
+      since: '2026-10-20T10:00:00.000Z',
+    });
+    const dropped = (state: string, file: object) => ({
+      id: '01936f00-0000-4000-8000-0000000000d1',
+      category: 'mass_dm',
+      correctedFrom: null,
+      sentence: 'Mon vocal pour le deuxième message de bienvenue',
+      state,
+      blockedReason: null,
+      requestId: null,
+      files: [
+        {
+          id: '01936f00-0000-4000-8000-0000000000f1',
+          position: 0,
+          kind: 'audio',
+          mime: 'audio/mp4',
+          bytes: 9,
+          state: 'received',
+          refusal: null,
+          slotKey: null,
+          redo: null,
+          ...file,
+        },
+      ],
+      scriptNumber: null,
+      exportedAt: null,
+      createdAt: '2026-10-28T10:00:00.000Z',
+    });
+    const open = async (read: boolean, drops: readonly object[]): Promise<void> => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) =>
+          Promise.resolve(
+            url === '/v1/creator-space/arrival'
+              ? Response.json({ messages: [voice(read)] })
+              : url === '/v1/creator-space/content'
+                ? Response.json({ requests: [], drops, redone: [] })
+                : url === '/v1/creator-space/on-duty'
+                  ? Response.json({ current: [], next: [] })
+                  : url.startsWith('/v1/creator-space/agenda?')
+                    ? Response.json(agendaOf({ today: '2026-10-28', tasks: [], suggestions: [] }))
+                    : new Response('null', { status: 404 }),
+          ),
+        ),
+      );
+      show();
+      await screen.findByRole('heading', { level: 2, name: 'Pour toi' });
+    };
+    const missing = [['Il manque ton vocal de bienvenue', 'À enregistrer pour tes nouveaux fans']];
+
+    await open(false, []);
+    await waitFor(() => {
+      expect(todo()).toEqual([['Relis un de tes premiers messages', 'Chaque nouveau fan les reçoit']]);
+    });
+    // Reread, and nothing dropped, or what she dropped refused or cut: the way to the page stays.
+    for (const drops of [
+      [],
+      [dropped('received', { refusal: 'Fichier illisible' })],
+      [dropped('uploading', { state: 'awaiting' })],
+    ]) {
+      cleanup();
+      await open(true, drops);
+      await waitFor(() => {
+        expect(todo()).toEqual(missing);
+      });
+      const go = document.querySelector('.inb__lead-act');
+      expect(go?.textContent).toBe('Déposer');
+      expect(go?.getAttribute('href')).toBe('/aujourdhui/premiers-messages');
+    }
+    cleanup();
+    await open(true, [dropped('received', {})]);
+    // Every read has landed: the line does not come late.
+    await new Promise((done) => setTimeout(done, 100));
+    expect(screen.getByText('Rien ne t’attend aujourd’hui')).toBeDefined();
   });
 
   it('puts what waits on her answer on top, and sends her answer (ADR 0164)', async () => {

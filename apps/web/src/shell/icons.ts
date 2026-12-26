@@ -5,7 +5,9 @@ import {
   Ban,
   Bell,
   Calendar,
+  Camera,
   Check,
+  ChartLine,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -24,28 +26,38 @@ import {
   FileText,
   Flame,
   Gift,
+  Globe,
   Heart,
+  HeartHandshake,
   CircleHelp,
   CircleSmall,
+  Clapperboard,
   Image,
   Images,
   Inbox,
   Info,
+  Leaf,
   Link,
   Lock,
   LogOut,
+  MapPin,
   MessageCircle,
+  Minus,
   Mic,
   Moon,
   Pencil,
   Phone,
   Plug,
   Plus,
+  Radio,
+  ReceiptText,
   RotateCcw,
   ScanEye,
   Search,
+  Send,
   Settings,
   Shield,
+  ShoppingBasket,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -56,6 +68,7 @@ import {
   Trophy,
   Undo2,
   Upload,
+  UserPlus,
   Users,
   Video,
   Voicemail,
@@ -79,6 +92,7 @@ export const ICONS = {
   back: ChevronLeft,
   expand: ChevronDown, // a disclosure, a menu
   add: Plus,
+  less: Minus,
   close: X,
   edit: Pencil,
   remove: Trash2,
@@ -106,6 +120,13 @@ export const ICONS = {
   waiting: Clock, // a delay, a time of day
   unsaved: CircleSmall, // a change not saved yet (filled by its brick)
 
+  // Figures
+  chart: ChartLine, // opens its own chart
+  basket: ShoppingBasket, // what a sale brings on average
+  sales: ReceiptText, // how many sales
+  firstPurchase: HeartHandshake, // a fan who buys for the first time
+  newSubscriber: UserPlus,
+
   // Things
   lyah: Sparkles, // Lyah and anything the AI did, violet, everywhere
   reveal: Plug, // the Reveal connection, its reconnection
@@ -120,7 +141,8 @@ export const ICONS = {
   inbox: Inbox,
   phone: Phone,
   photo: Image,
-  video: Video,
+  video: Video, // a video media, a call with the camera
+  film: Clapperboard, // a video to film for one fan: never a cam
   voice: Mic,
   voicemail: Voicemail, // a vocal left « après le bip »
   document: FileText,
@@ -128,6 +150,12 @@ export const ICONS = {
   story: CircleFadingPlus, // gone in a day, the mark every network gives it
   gift: Gift, // offered, never sold
   forSale: Tag, // sold outside a script
+  shoot: Camera, // she shoots, with nothing said of what comes out of it
+  live: Radio, // on air, right now for everybody
+  publish: Send, // a publication that goes out
+  web: Globe, // her networks, outside Reveal
+  place: MapPin, // a rendez-vous: somewhere to be
+  personal: Leaf, // her own time
   calendar: Calendar,
   notifications: Bell,
   security: Shield,

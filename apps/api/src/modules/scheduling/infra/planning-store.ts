@@ -170,6 +170,16 @@ async function makeShifts(
 }
 
 /**
+ * Where a shift stood before a change, in ids and instants only, for the journal: the notice of the planning reads who
+ * lost it and whether it truly moved (ADR 0045 § 4).
+ */
+const standingOf = (shift: StoredShift): Record<string, string> => ({
+  memberId: shift.memberId,
+  startsAt: shift.startsAt.toISOString(),
+  endsAt: shift.endsAt.toISOString(),
+});
+
+/**
  * The planning's tables through `withMember` and `withTenantMember` (the policies of ADR 0023 decide what each scope
  * reads and writes), plus Better Auth's `user` for a member's creators and `platform_accounts` for the accounts, both
  * read under the same policies. The admin connection is used for what crosses creators only.
@@ -281,6 +291,7 @@ export function createDrizzlePlanningStore(db: Database, adminDb: Database): Pla
           { kind: 'shift', id },
           {
             change: update.kind,
+            before: standingOf(shift),
           },
         );
         return update.kind === 'cancel' ? null : lockShift(tx, id);
@@ -621,7 +632,7 @@ export function createDrizzlePlanningStore(db: Database, adminDb: Database): Pla
             .update(shifts)
             .set({ cancelledAt: clock.now, updatedBy: actor.userId, updatedAt: clock.now })
             .where(eq(shifts.id, id));
-          await audit(tx, actor, 'shift.cancel', { kind: 'shift', id });
+          await audit(tx, actor, 'shift.cancel', { kind: 'shift', id }, { before: standingOf(shift) });
         },
       ),
 

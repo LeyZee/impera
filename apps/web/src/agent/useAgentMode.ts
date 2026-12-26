@@ -1,5 +1,6 @@
 import { useLiveDashboard } from './live';
 import type { AgentMode, AutomaticGate } from './mode';
+import { revealReading } from './reveal-reading';
 
 /**
  * The agent's mode as the server gives it, or why there is none: `loading` until it answers, `unavailable` when it
@@ -13,7 +14,7 @@ export type AgentModeView =
       /** Why nothing runs whatever the mode, or null when Reveal is read and a voice answers. */
       readonly stalled: string | null;
       /** The read of Reveal for the bar's pill (27/11/2026): cut says itself in red, late in amber. */
-      readonly reveal: 'ok' | 'late' | 'cut';
+      readonly reveal: ReturnType<typeof revealReading>;
       /** Its last read: the pill's dot beats once at each one. */
       readonly lastReadAt: string | null;
       /** Whose agent: the pill names her when the account follows several (DASH-03). */
@@ -45,10 +46,9 @@ export function useAgentMode(shown: string | null = null): AgentModeView {
           : voice.keyMissing
             ? 'l’IA qui écrit attend sa clé'
             : 'l’IA qui écrit ne répond pas';
-    const cut = reveal.outage !== null || (!reveal.connected && reveal.lastReadAt !== null);
     return {
       source: 'live',
-      reveal: cut ? 'cut' : reveal.connected && reveal.late ? 'late' : 'ok',
+      reveal: revealReading(reveal),
       lastReadAt: reveal.lastReadAt,
       mode: live.data.mode,
       automatic: live.data.automatic,

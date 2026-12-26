@@ -2,7 +2,6 @@ import {
   AuditEntryIdSchema,
   CreatorIdSchema,
   ContentDropIdSchema,
-  NewReleaseSchema,
   newId,
   ReleaseAudienceSchema,
   ReleaseIdSchema,
@@ -27,7 +26,6 @@ import {
   sql,
   withCreatorAccount,
   withMember,
-  withTenantJob,
   withTenantMember,
   type Database,
   type Transaction,
@@ -44,6 +42,7 @@ import {
   assertEditable,
   assertRewordable,
   byPartOrder,
+  bySoonestOut,
   goesOutInPublic,
   isUnconfirmed,
   say,
@@ -52,7 +51,7 @@ import {
   type PartChange,
   type PartStanding,
 } from '../../domain/parts';
-import type { AgencyReleases, HerReleasesStore, ReleaseActor, ReleasePreparing } from '../../domain/ports';
+import type { AgencyReleases, HerReleasesStore, ReleaseActor } from '../../domain/ports';
 
 const r = schema.releases;
 const p = schema.releaseParts;
@@ -159,7 +158,11 @@ async function releasesOf(
 }
 
 /** One release of hers, its parts held until the transaction ends: two gestures at once come one after the other. */
-async function lockedRelease(tx: Transaction, creatorId: string, id: ReleaseId): Promise<StoredRelease> {
+export async function lockedRelease(
+  tx: Transaction,
+  creatorId: string,
+  id: ReleaseId,
+): Promise<StoredRelease> {
   await tx
     .select({ kind: p.kind })
     .from(p)
@@ -208,7 +211,7 @@ const toHer = (release: StoredRelease, now: Date): HerRelease => ({
 });
 
 /** Writes the parts a gesture moved, each from the state it was read in. */
-async function write(
+export async function write(
   tx: Transaction,
   release: StoredRelease,
   changes: readonly PartChange[],
@@ -305,11 +308,12 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
           await tx.execute(sql`select set_config('app.creator_id', ${creator.id}, true)`);
           releases.push(...(await releasesOf(tx, creator.id, { shownAt: now })));
         }
+        const soonest = bySoonestOut(now);
         return releases
           .sort(
             (a, b) =>
               urgencyOf(a.parts, now) - urgencyOf(b.parts, now) ||
-              a.day.localeCompare(b.day) ||
+              soonest(a.parts, b.parts) ||
               a.id.localeCompare(b.id),
           )
           .map((release) => toAgency(release, actor.userId, now));
@@ -384,11 +388,12 @@ export function createAgencyReleases(db: Database, mediaRefusal: MediaRefusal): 
 export function createHerReleases(db: Database): HerReleasesStore {
   return {
     list: (userId, now) =>
-      withCreatorAccount(db, userId, async (tx, creatorId) =>
-        (await releasesOf(tx, creatorId, { shownAt: now }))
-          .sort((a, b) => b.day.localeCompare(a.day) || a.id.localeCompare(b.id))
-          .map((release) => toHer(release, now)),
-      ),
+      withCreatorAccount(db, userId, async (tx, creatorId) => {
+        const soonest = bySoonestOut(now);
+        return (await releasesOf(tx, creatorId, { shownAt: now }))
+          .sort((a, b) => soonest(a.parts, b.parts) || a.id.localeCompare(b.id))
+          .map((release) => toHer(release, now));
+      }),
 
     withdraw: (actor, id, kind, now) =>
       withCreatorAccount(db, actor.userId, async (tx, creatorId) => {
@@ -410,42 +415,5 @@ export function createHerReleases(db: Database): HerReleasesStore {
           .where(and(eq(p.releaseId, id), eq(p.creatorId, creatorId), eq(p.kind, kind)));
         return toHer(await oneRelease(tx, creatorId, id), now);
       }),
-  };
-}
-
-/** The door of the code that prepares (`withTenantJob(…, 'releases', …)`). */
-export function createReleasePreparing(db: Database): ReleasePreparing {
-  return {
-    prepare: async (given) => {
-      const release = NewReleaseSchema.parse(given);
-      return withTenantJob(db, release.creatorId, 'releases', async (tx) => {
-        const [written] = await tx
-          .insert(r)
-          .values({
-            id: newId(ReleaseIdSchema),
-            creatorId: release.creatorId,
-            sourceDropId: release.sourceDropId,
-            title: release.title,
-            audience: release.audience,
-            day: release.day,
-            context: release.context,
-          })
-          .onConflictDoNothing({ target: [r.creatorId, r.sourceDropId] })
-          .returning({ id: r.id });
-        if (written === undefined) return false;
-        await tx.insert(p).values(
-          release.parts.map((part) => ({
-            releaseId: written.id,
-            creatorId: release.creatorId,
-            kind: part.kind,
-            at: new Date(part.at),
-            text: part.text,
-            dropId: part.media.dropId,
-            fileId: part.media.fileId,
-          })),
-        );
-        return true;
-      });
-    },
   };
 }

@@ -137,15 +137,15 @@ export function say(
 const massDmBehind = (parts: readonly PartStanding[]): PartStanding | null =>
   parts.find((part) => part.kind === 'mass_dm') ?? null;
 
-/** One part taken back by her: out at once when nothing is in Reveal, else to delete there (§ 4). */
-function takenBack(part: PartStanding): PartChange {
+/** One part taken back: out at once when nothing is in Reveal, else to delete there (§ 4). */
+function takenBack(part: PartStanding, reason: 'withdrawn' | 'media_gone'): PartChange {
   // `removal_due` already, because the post missed: now for good. One that missed its hour may still sit in Reveal.
   const inReveal =
     part.state === 'scheduled' ||
     part.state === 'online' ||
     part.state === 'not_online' ||
     part.state === 'removal_due';
-  return moved(part, inReveal ? 'removal_due' : 'removed', 'withdrawn');
+  return moved(part, inReveal ? 'removal_due' : 'removed', reason);
 }
 
 /**
@@ -162,11 +162,42 @@ export function withdraw(
   if (kind === 'mass_dm' && hasLeft(part, now)) throw new MassDmAlreadySent();
   const follower = kind === 'post' && announcesPost(audience) ? massDmBehind(parts) : null;
   const taken = [part, ...(follower !== null && !hasLeft(follower, now) ? [follower] : [])];
-  return taken.filter((one) => !isTakenBack(one)).map(takenBack);
+  return taken.filter((one) => !isTakenBack(one)).map((one) => takenBack(one, 'withdrawn'));
+}
+
+/**
+ * The drop a release goes out with is gone: every part of it is taken back with it, by her (`withdrawn`) or by the
+ * agency (`media_gone`). A Mass DM already received stays as it is, a second pass changes nothing.
+ */
+export function dropGone(
+  parts: readonly PartStanding[],
+  reason: 'withdrawn' | 'media_gone',
+  now: Date,
+): PartChange[] {
+  return parts
+    .filter((part) => !isTakenBack(part) && !(part.kind === 'mass_dm' && hasLeft(part, now)))
+    .map((part) => takenBack(part, reason));
 }
 
 const isTakenBack = (part: PartStanding): boolean =>
-  part.state === 'removed' || (part.state === 'removal_due' && part.removalReason === 'withdrawn');
+  part.state === 'removed' || (part.state === 'removal_due' && part.removalReason !== 'post_not_online');
+
+/** To delete in Reveal, and when the owner hears of it if nobody did (§ 4). */
+export interface DueRemoval {
+  readonly at: Date;
+  readonly wasOnline: boolean;
+  /** Since when it is to delete. */
+  readonly since: Date;
+}
+
+/**
+ * Whether the owner is told that a removal still waits: at once when the part is out there or its hour passed, else
+ * halfway to its hour, so that the manager has the first half to do it and the owner the second.
+ */
+export function ownerHearsOf(removal: DueRemoval, now: Date): boolean {
+  if (removal.wasOnline || removal.at <= now) return true;
+  return now.getTime() >= (removal.since.getTime() + removal.at.getTime()) / 2;
+}
 
 /** A Mass DM whose hour passed while scheduled has most likely been received: it is not taken back. */
 const hasLeft = (part: PartStanding, now: Date): boolean =>
@@ -223,6 +254,24 @@ export function urgencyOf(parts: readonly PartStanding[], now: Date): 0 | 1 | 2 
   )
     return 2;
   return 3;
+}
+
+/**
+ * The order releases are read in: what goes out soonest first, by the hours their parts still hold (a part moves, the
+ * release's day does not), then what already left, the latest first.
+ */
+export function bySoonestOut(now: Date): (a: readonly PartStanding[], b: readonly PartStanding[]) => number {
+  const hoursOf = (parts: readonly PartStanding[]): number[] => {
+    const held = parts.filter((part) => part.state !== 'set_aside' && part.state !== 'removed');
+    return (held.length === 0 ? parts : held).map((part) => part.at.getTime());
+  };
+  const nextOf = (parts: readonly PartStanding[]): number =>
+    Math.min(...hoursOf(parts).filter((hour) => hour > now.getTime()));
+  return (a, b) => {
+    const [nextA, nextB] = [nextOf(a), nextOf(b)];
+    if (nextA !== nextB) return nextA < nextB ? -1 : 1;
+    return nextA === Infinity ? Math.max(...hoursOf(b)) - Math.max(...hoursOf(a)) : 0;
+  };
 }
 
 /** The order the parts go out in. */

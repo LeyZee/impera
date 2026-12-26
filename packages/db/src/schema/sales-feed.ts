@@ -154,6 +154,14 @@ export const salesFeedCursors = pgTable(
      * again, the next hourly reading takes the 31 days.
      */
     statsFullReadAt: timestampTz('stats_full_read_at'),
+    /**
+     * The chatters' periods (ADR 0092, avenant du 24/12/2026): the last day of the periods kept, when they were read,
+     * whether the platform had finished counting them, and the last reading that failed.
+     */
+    chatterPeriodsTo: date('chatter_periods_to'),
+    chatterPeriodsReadAt: timestampTz('chatter_periods_read_at'),
+    chatterPeriodsComplete: boolean('chatter_periods_complete').notNull().default(false),
+    chatterPeriodsFailedAt: timestampTz('chatter_periods_failed_at'),
     updatedAt: updatedAt(),
   },
   (t) => [enumCheck('sales_feed_cursors', t.platform, PlatformSchema.options)],
@@ -581,6 +589,95 @@ export const platformChatterDailyStats = pgTable(
     }),
     // The hourly reading writes her days under the app role, one creator at a time (`withTenantJob`, ADR 0087 lot c):
     // an upsert reads the day it writes over, hence the read. No account's session sets `app.job`.
+    pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: dailyStatsJob(t.creatorId),
+      withCheck: dailyStatsJob(t.creatorId),
+    }),
+  ],
+);
+
+/** The counters of a chatter's period, `null` while the platform has not finished counting. */
+const chatterPeriodColumns = () => ({
+  platform: enumText('platform').notNull(),
+  /** The platform's id of its team member's account. */
+  platformChatterId: text('platform_chatter_id').notNull(),
+  days: integer('days').notNull(),
+  /** The same length just before, the one the period is compared with. */
+  before: boolean('before').notNull(),
+  /** The period's last day, in the platform's zone: a row of another reading than the cursor's is out of date. */
+  toDay: date('to_day').notNull(),
+  fansContacted: integer('fans_contacted'),
+  fansBuyers: integer('fans_buyers'),
+  ppvSent: integer('ppv_sent'),
+  ppvPurchased: integer('ppv_purchased'),
+  messagesSent: integer('messages_sent'),
+  scriptMessagesSent: integer('script_messages_sent'),
+});
+
+/** The member the platform's account is linked to reads his own figures (ADR 0043 § 7: never another's). */
+const ownChatterRow = (platform: AnyColumn, platformChatterId: AnyColumn): SQL =>
+  sql`exists (select 1 from sales_feed_chatters l join team_members m on m.id = l.member_id where l.platform = ${platform} and l.platform_chatter_id = ${platformChatterId} and m.user_id = ${currentUser})`;
+
+/**
+ * What the platform counted of one member of its team over a whole period, every creator together, each fan once (ADR
+ * 0092, avenant du 24/12/2026). No amount, no fan. `creator_ids` are the creators of Impera it covers, and
+ * `outside_agency` says that a model linked to none is in it too: a manager reads the row only when he follows them all.
+ * Of no single creator: written with the reading's cursor, through `withAdmin` (no write policy).
+ */
+export const platformChatterPeriods = pgTable(
+  'platform_chatter_periods',
+  {
+    ...chatterPeriodColumns(),
+    replySeconds: integer('reply_seconds'),
+    repliesUnder5MinPct: integer('replies_under_5_min_pct'),
+    repliesMeasured: integer('replies_measured'),
+    creatorIds: uuid('creator_ids').array().notNull(),
+    outsideAgency: boolean('outside_agency').notNull(),
+  },
+  (t) => [
+    primaryKey({
+      name: 'platform_chatter_periods_pk',
+      columns: [t.platform, t.platformChatterId, t.days, t.before],
+    }),
+    enumCheck('platform_chatter_periods', t.platform, PlatformSchema.options),
+    check('platform_chatter_periods_days_check', sql`${t.days} in (7, 30)`),
+    pgPolicy('chatter_periods_read', {
+      for: 'select',
+      using: sql`${notCreatorAccount} and (${currentScope} = 'owner' or ${ownChatterRow(t.platform, t.platformChatterId)} or (${currentScope} = 'agency' and not ${t.outsideAgency} and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorIds} <@ u.creator_ids)))`,
+    }),
+  ],
+);
+
+/** The same period on one creator account: what a manager who follows her alone reads, and the detail of the card. */
+export const platformChatterAccountPeriods = pgTable(
+  'platform_chatter_account_periods',
+  {
+    ...chatterPeriodColumns(),
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+  },
+  (t) => [
+    primaryKey({
+      name: 'platform_chatter_account_periods_pk',
+      columns: [t.platformAccountId, t.platformChatterId, t.days, t.before],
+    }),
+    foreignKey({
+      name: 'platform_chatter_account_periods_account_creator_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    index('platform_chatter_account_periods_creator_idx').on(t.creatorId),
+    enumCheck('platform_chatter_account_periods', t.platform, PlatformSchema.options),
+    check('platform_chatter_account_periods_days_check', sql`${t.days} in (7, 30)`),
+    pgPolicy('chatter_periods_read', {
+      for: 'select',
+      using: sql`${notCreatorAccount} and (${currentScope} = 'owner' or ${ownChatterRow(t.platform, t.platformChatterId)} or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids))))`,
+    }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_update', {

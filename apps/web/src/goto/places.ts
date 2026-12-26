@@ -50,7 +50,7 @@ const SCREENS_OF: Readonly<Partial<Record<ReadySection, readonly Screen[]>>> = {
   '/publications': [
     { to: '/publications/a-faire', words: ['publications', 'posts'], ownerOnly: true },
     { to: '/publications/semaine', words: ['publications', 'planning'], ownerOnly: true },
-    { to: '/publications/liens', words: ['trafic', 'abonnés', 'clics'], ownerOnly: true },
+    { to: '/publications/liens', words: ['trafic', 'abonnés', 'clics', 'liens'], ownerOnly: true },
     { to: '/publications/essayer', words: ['légende', 'canal'], ownerOnly: true },
   ],
   '/equipe': [

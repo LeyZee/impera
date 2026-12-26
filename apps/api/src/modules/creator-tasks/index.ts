@@ -15,7 +15,7 @@ import type { Interval } from './domain/availability';
 import type { AgendaFeedEntry } from './domain/feed';
 import type { ShootGuard, ShootSuggestion, WeekAgendaStore } from './domain/ports';
 import { createDrizzleCreatorAgendaStore, type BookedCamsOf } from './infra/db/agenda-store';
-import { createCamRoomReader } from './infra/db/cam-reads';
+import { createCamOpeningsReader, createCamRoomReader } from './infra/db/cam-reads';
 import { createDrizzleAgendaFeed } from './infra/db/feed-reads';
 import { createReminderSource } from './infra/db/reminder-source';
 import { createDrizzleSuggestionStore } from './infra/db/suggestion-store';
@@ -86,6 +86,11 @@ export interface CreatorTasksModule {
       readonly after: string | null;
     },
   ) => Promise<Interval | null>;
+  /** Every free part of her dispos cam from `from`, two weeks ahead (ADR 0211), under the same rules as `camRoom`. */
+  readonly camOpenings: (
+    creatorId: string,
+    ask: { readonly from: Date; readonly busy: readonly Interval[] },
+  ) => Promise<{ readonly timeZone: string; readonly parts: readonly Interval[] }>;
   /** Her week in her agenda (ADR 0140 § 22 to § 27): written by the owner's validation, read and ticked by her. */
   readonly week: WeekAgendaStore;
   /**
@@ -137,6 +142,7 @@ export function createCreatorTasksModule(deps: CreatorTasksDeps): CreatorTasksMo
       suggestTask({ store: suggestions, guard: deps.guardShoot }, creatorId, userId, body, now, true),
     suggestShoot: (creatorId, userId, shoot, now) => suggestions.suggestShoot(creatorId, userId, shoot, now),
     camRoom: createCamRoomReader(deps.adminDb),
+    camOpenings: createCamOpeningsReader(deps.adminDb),
     week: createDrizzleWeekAgendaStore(deps.db),
     accept: (userId, suggestionId, now) => agenda.accept(userId, suggestionId, {}, now),
     remind: notify === null ? null : (payload, at) => remind({ source, notify }, payload, at),

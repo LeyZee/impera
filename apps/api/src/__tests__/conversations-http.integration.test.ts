@@ -12,6 +12,7 @@ import {
   pageOf,
   ConversationSummarySchema,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
   TeamMemberIdSchema,
   type ConversationId,
   type CreatorId,
@@ -132,6 +133,65 @@ describe('/v1/conversations', () => {
     const page2 = pageOf(ConversationSummarySchema).parse(second.json());
     expect(page2.items.map((item) => item.fanDisplayName)).toEqual(['Julien']);
     expect(page2.nextCursor).toBeNull();
+  });
+
+  it('gives each line his last message and what he spent, nothing of his words while his age is in doubt', async () => {
+    const read = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((item) => item.id === conversationIds[0]);
+    const line = await read();
+    expect(line?.lastMessage).toEqual({ from: 'fan', text: "Salut, c'est Julien", media: null });
+    expect(line?.standing).toEqual({ tier: 'new', spentMinor: 0, lastPurchaseAt: null });
+
+    const [account] = await test.admin.db
+      .select({ id: schema.platformAccounts.id })
+      .from(schema.platformAccounts)
+      .where(eq(schema.platformAccounts.creatorId, creatorId));
+    const saleId = 'sale-http-1';
+    await test.admin.db.insert(schema.platformSales).values({
+      id: newId(SalesLineIdSchema),
+      creatorId,
+      platformAccountId: account!.id,
+      platform: 'reveal',
+      platformSaleId: saleId,
+      event: 'sale',
+      saleType: 'ppv',
+      status: 'paid',
+      occurredAt: new Date('2026-11-02T20:00:00.000Z'),
+      platformModelId: 'model-http',
+      platformFanId: 'f-Julien',
+      currency: 'EUR',
+      grossInclVatMinor: 700,
+      grossExclVatMinor: 600,
+      netMinor: 400,
+      agencyMinor: 100,
+      creatorMinor: 300,
+      position: '1',
+      inputsHash: 'hash-http-1',
+    });
+    const bought = {
+      tier: 'payer',
+      spentMinor: 700,
+      lastPurchaseAt: '2026-11-02T20:00:00.000Z',
+    };
+    expect((await read())?.standing).toEqual(bought);
+    const detail = ConversationDetailSchema.parse(
+      (
+        await call('GET', `/v1/conversations/${conversationIds[0]!}?creatorId=${creatorId}`, ownerCookie)
+      ).json(),
+    );
+    expect(detail.standing).toEqual(bought);
+
+    const fan = eq(schema.fans.id, line!.fanId);
+    const [before] = await test.admin.db.select({ flags: schema.fans.flags }).from(schema.fans).where(fan);
+    // Flags that no longer read count as a doubt.
+    await test.admin.db
+      .update(schema.fans)
+      .set({ flags: { ageDisputed: 'unreadable' } })
+      .where(fan);
+    expect(await read()).toMatchObject({ ageState: 'doubt', lastMessage: null });
+    await test.admin.db.update(schema.fans).set({ flags: before!.flags }).where(fan);
   });
 
   it('shows a conversation with its open draft and its messages', async () => {
@@ -335,6 +395,31 @@ describe('/v1/conversations', () => {
       .from(schema.auditLog)
       .where(eq(schema.auditLog.entityId, id));
     expect(audit.map((entry) => entry.action)).toEqual(['conversation.takeover', 'conversation.release']);
+  });
+
+  it('says on his line and in his conversation that he is blocked on the platform, and when he was last there', async () => {
+    const id = conversationIds[1]!;
+    const [conversation] = await test.admin.db
+      .select({ fanId: schema.conversations.fanId })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, id));
+    const fanId = conversation?.fanId ?? '';
+    const lastOnlineAt = new Date('2026-11-16T10:00:00.000Z');
+    const read = async () => {
+      const page = pageOf(ConversationSummarySchema).parse(
+        (await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json(),
+      );
+      const detail = ConversationDetailSchema.parse(
+        (await call('GET', `/v1/conversations/${id}?creatorId=${creatorId}`, ownerCookie)).json(),
+      );
+      return [page.items.find((one) => one.id === id)?.blocked, detail.blocked, detail.lastOnlineAt];
+    };
+    expect(await read()).toEqual([false, false, null]);
+    await test.admin.db
+      .insert(schema.fanPlatformPresence)
+      .values({ fanId, creatorId, blocked: true, lastOnlineAt, readAt: lastOnlineAt });
+    expect(await read()).toEqual([true, true, lastOnlineAt.toISOString()]);
+    await test.admin.db.delete(schema.fanPlatformPresence);
   });
 
   it('keeps the hand where it is while the fan’s age is in doubt: no takeover, no release (Charles, 16/11; ADR 0178 § 2)', async () => {

@@ -2425,10 +2425,12 @@
 [data-theme='light'] .nv-help-ext__shot .nv-help-ext__shot--day {
   display: block;
 }
-.nv-help-ext__offers {
+ul.nv-help-ext__offers {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.nv-help-ext__offers {
   display: grid;
   gap: var(--nv-space-4);
 }
@@ -2787,6 +2789,7 @@ label.nv-notif__row {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+.nv-inbox__body,
 .nv-inbox__tag {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);

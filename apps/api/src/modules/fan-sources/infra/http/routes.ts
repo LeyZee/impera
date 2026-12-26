@@ -24,8 +24,21 @@ import { z } from 'zod';
 
 import { addDays } from '../../domain/days';
 import { FanSourcesError } from '../../domain/errors';
-import { fanSourcesRead, spanOf, subscriberRange, type VisibilityOf } from '../../domain/read';
+import {
+  comparedRange,
+  fanSourcesRead,
+  spanOf,
+  subscriberRange,
+  type DayRange,
+  type VisibilityOf,
+} from '../../domain/read';
 import type { AsOwner, OwnerSession } from '../db/store';
+
+/** How many came into her Telegram channel by the invitation of each place, over those days; null without a channel. */
+export type ChannelArrivals = (
+  creatorId: CreatorId,
+  days: DayRange,
+) => Promise<readonly NonNullable<FanSourcesRead['channelArrivals']>[number][] | null>;
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -52,6 +65,7 @@ export function createFanSourcesRoutes(deps: {
   /** The zone the platform counts its days in. */
   readonly timeZone: string;
   readonly visibility: VisibilityOf | null;
+  readonly channelArrivals: ChannelArrivals;
   readonly clock: () => Date;
 }): FastifyPluginAsyncZod {
   const { asOwner, visibility } = deps;
@@ -59,22 +73,27 @@ export function createFanSourcesRoutes(deps: {
 
   const read = (userId: UserId, creatorId: CreatorId, days: FanSourceSpan): Promise<FanSourcesRead> =>
     asOwner(userId, creatorId, async (session: OwnerSession) => {
-      const span = spanOf({ days, today: today() }, await session.reads.firstLinkDay());
+      const firstLinkDay = await session.reads.firstLinkDay();
+      const span = spanOf({ days, today: today() }, firstLinkDay);
+      const compared = comparedRange(span);
       const boosts = await session.boosts();
       // The bonus counts its own days, whatever the span.
-      const bonusFrom = visibility === null ? span.from : addDays(span.to, 1 - visibility.days);
+      const bonusFrom = visibility === null ? compared.from : addDays(span.to, 1 - visibility.days);
       return fanSourcesRead({
         span,
         boosts,
         visibility,
         links: await session.reads.links(),
         linkDays: await session.reads.linkDays({
-          from: bonusFrom < span.from ? bonusFrom : span.from,
+          from: bonusFrom < compared.from ? bonusFrom : compared.from,
           to: span.to,
         }),
         subscribers: await session.reads.subscriberDays(subscriberRange(span, boosts)),
         trails: await session.reads.trails(),
-        redirectDays: await session.reads.redirectDays(span),
+        redirectDays: await session.reads.redirectDays(compared),
+        redirectHours: await session.reads.redirectHours(span),
+        channelArrivals: await deps.channelArrivals(creatorId, span),
+        firstLinkDay,
         minutes: await session.minutes(),
         settings: await session.settings(),
       });

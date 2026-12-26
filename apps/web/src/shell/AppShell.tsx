@@ -42,6 +42,12 @@ import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
 import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
 import { GuidesBesideProvider } from '@/help/beside';
+import { HerDrop } from '@/her-phone/HerDrop';
+import { HerSheets } from '@/her-phone/HerSheets';
+import { HerWord } from '@/her-phone/HerWord';
+import { HerAppContext, useHerApp } from '@/her-phone/app-context';
+import { herParentOf } from '@/her-phone/pages';
+import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
 import { useOnline } from '@/pwa/online';
@@ -135,6 +141,15 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
       (trimSlash(pathname) === '/notifications' ? '/notifications' : offRailSectionOf(pathname, rail)));
   const main = useRef<HTMLElement>(null);
   const shown = useRef(current);
+  // A creator's phone has its own sheets, corners and page changes (maquette du 24/12): the windows on the body too.
+  const hers = rail.kind === 'creator';
+  const herPhone = usePhone() && hers;
+  useLayoutEffect(() => {
+    markHerApp(hers);
+    return () => {
+      markHerApp(false);
+    };
+  }, [hers]);
 
   // The tab's title names the screen and its section, so that several open tabs read apart (NAV-12). Laid before the
   // screen's own effects: a screen that knows more (a creator's sheet, NAV-06) says it after, and is not overwritten.
@@ -209,79 +224,96 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   // The hold outlives the screens: a report sent on leaving Aujourd'hui says its refusal in Suivi, and « Rouvrir »
   // takes the reader back to it (EQ-03).
   return (
-    <HoldProvider>
-      <ReopenProvider>
-        <div className="nv-app">
-          <a className="nv-skip" href="#contenu">
-            Aller au contenu
-          </a>
-          <div className="nv-ambient" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <RailNav
-            rail={rail}
-            current={lit}
-            onSignOut={onSignOut}
-            account={account}
-            head={
-              scopesCreators(user) || goto ? (
-                <>
-                  {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
-                  {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
-                </>
-              ) : undefined
-            }
-            creatorSheet={creatorSheet}
-          >
-            <UserMenu account={account} onSignOut={onSignOut} />
-          </RailNav>
-          <GuidesBesideProvider user={user} pathname={pathname}>
-            <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
-              <Stage
-                key={current ?? 'none'}
-                pathname={pathname}
-                stage={main}
-                scoped={scopesCreators(user)}
-                home={rail.home}
-                user={user}
-                goto={goto ? pages : null}
-              />
-            </SectionTitleProvider>
-          </GuidesBesideProvider>
-          {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
-              already knows. */}
-          <div className="nv-offline-region" role="status">
-            {offline ? (
-              <p className="nv-offline nv-glass nv-glass--thick">
-                <span className="nv-dot nv-tone--warn" aria-hidden="true" />
-                {user.role === 'creator' ? (
+    <HerAppContext value={herPhone}>
+      <HoldProvider>
+        <ReopenProvider>
+          <div className="nv-app">
+            <a className="nv-skip" href="#contenu">
+              Aller au contenu
+            </a>
+            <div className="nv-ambient" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <RailNav
+              rail={rail}
+              // On her phone Contenu is « + », and her contents are in Moi: their page lights it, as her notifications.
+              current={
+                herPhone &&
+                (lit === '/contenu' || lit === '/notifications' || herParentOf(pathname) === '/moi')
+                  ? '/moi'
+                  : lit
+              }
+              onSignOut={onSignOut}
+              account={account}
+              head={
+                scopesCreators(user) || goto ? (
                   <>
-                    <span>Hors ligne : ta semaine reste consultable.</span>
-                    <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
-                      Ouvrir ma semaine
-                    </Link>
+                    {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
+                    {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
                   </>
-                ) : (
-                  <span>Hors ligne : Impera revient dès que le réseau revient.</span>
-                )}
-              </p>
-            ) : null}
+                ) : undefined
+              }
+              creatorSheet={creatorSheet}
+            >
+              <UserMenu account={account} onSignOut={onSignOut} />
+            </RailNav>
+            <GuidesBesideProvider user={user} pathname={pathname}>
+              <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
+                <Stage
+                  key={current ?? 'none'}
+                  pathname={pathname}
+                  stage={main}
+                  scoped={scopesCreators(user)}
+                  home={rail.home}
+                  user={user}
+                  goto={goto ? pages : null}
+                />
+              </SectionTitleProvider>
+            </GuidesBesideProvider>
+            {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
+              already knows. */}
+            <div className="nv-offline-region" role="status">
+              {offline ? (
+                <p className="nv-offline nv-glass nv-glass--thick">
+                  <span className="nv-dot nv-tone--warn" aria-hidden="true" />
+                  {user.role === 'creator' ? (
+                    <>
+                      <span>Hors ligne : ta semaine reste consultable.</span>
+                      <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
+                        Ouvrir ma semaine
+                      </Link>
+                    </>
+                  ) : (
+                    <span>Hors ligne : Impera revient dès que le réseau revient.</span>
+                  )}
+                </p>
+              ) : null}
+            </div>
+            {hers ? <HerSheets /> : null}
+            {hers ? <HerWord /> : null}
+            <RewardOwedNotice user={user} pathname={pathname} />
+            <p className="nv-notice-region" role="status">
+              {said === null ? null : (
+                <span className="nv-notice nv-glass nv-glass--thick" key={said.at}>
+                  {said.text}
+                </span>
+              )}
+            </p>
           </div>
-          <RewardOwedNotice user={user} pathname={pathname} />
-          <p className="nv-notice-region" role="status">
-            {said === null ? null : (
-              <span className="nv-notice nv-glass nv-glass--thick" key={said.at}>
-                {said.text}
-              </span>
-            )}
-          </p>
-        </div>
-      </ReopenProvider>
-    </HoldProvider>
+        </ReopenProvider>
+      </HoldProvider>
+    </HerAppContext>
   );
 }
+
+/** What names a page in the address beside its path: a creator's tab, its view and the script open. */
+const pageParamsOf = (search: Readonly<Record<string, unknown>>): string[] =>
+  ['onglet', 'vue', 'script'].map((name) => {
+    const value = search[name];
+    return typeof value === 'string' ? value : '';
+  });
 
 /**
  * The stage of one section, made anew when the section changes. Once a sub-tab of the same section is chosen, the
@@ -305,16 +337,28 @@ function Stage({
   scoped: boolean;
   user: Me;
 }): JSX.Element {
+  const herPhone = useHerApp();
   const [first] = useState(pathname);
   const [within, setWithin] = useState(false);
   if (!within && pathname !== first) setWithin(true);
+  // Another page of the section is read from its top, not from where the last one was left (recette 24/12). Filters and
+  // periods of the address stay on their page: they never move it.
+  const place = useRouterState({
+    select: ({ location }) => [location.pathname, ...pageParamsOf(location.search)].join(' '),
+  });
+  const placed = useRef(place);
+  useLayoutEffect(() => {
+    if (placed.current === place) return;
+    placed.current = place;
+    if (stage.current !== null) stage.current.scrollTop = 0;
+  }, [place, stage]);
   return (
     <main className="nv-stage" id="contenu" tabIndex={-1} ref={stage} data-within={within ? '' : undefined}>
       {/* In a view (EQ-19) the banner heads every screen and stays in sight while the page scrolls. */}
       <ViewAsBanner user={user} />
       {/* On a phone the install card heads the role's home screen, in its flow: it never covers what the page shows
-          (recette 11/11, SOC-14). A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
-      {user.viewAs === null ? <InstallNudge home={home} /> : null}
+          (recette 11/11, SOC-14). In the creator's app it closes Aujourd'hui, what waits on her first. A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
+      {user.viewAs === null && !herPhone ? <InstallNudge home={home} /> : null}
       {goto === null ? null : <GotoLauncher user={user} pages={goto} place="page" />}
       {scoped ? <CreatorScope place="page" /> : null}
       <Outlet />
@@ -407,23 +451,22 @@ export function RailNav({
   }, [current, isInMore]);
 
   // The rail grows and shrinks with the window, and Réglages sits at its foot: the lens follows its item there at once,
-  // without its spring, rather than stay where the item was (recette ADR 0073, Réglages after a resize). The first
-  // report is the observer's placing, not a change, and leaves a slide in progress alone (as the sub-nav's).
+  // without its spring, rather than stay where the item was (recette ADR 0073, Réglages after a resize). A report
+  // that finds the lens already sent to its item leaves a slide in progress alone. The first one counts like the others:
+  // the selector can come in just before it, and the lens stayed on the row above (recette 24/12).
   useEffect(() => {
     const nav = railRef.current;
     const lens = lensRef.current;
     if (nav === null || lens === null || current === null || typeof ResizeObserver === 'undefined') return;
-    let placing = true;
     const observer = new ResizeObserver(() => {
-      if (placing) {
-        placing = false;
-        return;
-      }
       const item = litItem(nav, current);
       if (item === null) return;
+      const transform = `translateY(${String(item.offsetTop)}px)`;
+      const height = `${String(item.offsetHeight)}px`;
+      if (lens.style.transform === transform && lens.style.height === height) return;
       lens.style.setProperty('transition', 'none');
-      lens.style.transform = `translateY(${String(item.offsetTop)}px)`;
-      lens.style.height = `${String(item.offsetHeight)}px`;
+      lens.style.transform = transform;
+      lens.style.height = height;
       lens.getBoundingClientRect();
       lens.style.removeProperty('transition');
     });
@@ -436,6 +479,8 @@ export function RailNav({
   }, [current]);
 
   const { chosen: scoped } = useCreatorScope();
+  const phone = usePhone();
+  const herPhone = phone && rail.kind === 'creator';
   const playIcon = (event: { readonly currentTarget: Element }): void => {
     const icon = event.currentTarget.querySelector('svg');
     if (icon !== null) playOnce(icon, 'is-playing');
@@ -474,7 +519,8 @@ export function RailNav({
       ) : (
         <span className="nv-rail__label">{item.label}</span>
       )}
-      <RailCount section={item.to} kind={rail.kind} />
+      {/* On her phone the bell stands on Aujourd'hui: its news are not counted a second time on Moi. */}
+      {herPhone && item.to === '/moi' ? null : <RailCount section={item.to} kind={rail.kind} />}
       {item.to === '/' ? <RevealCutMark /> : null}
     </Link>
   );
@@ -521,7 +567,8 @@ export function RailNav({
                 <span className="nv-rail__gap" aria-hidden="true" />
               )
             ) : null}
-            {link(item)}
+            {/* On her phone Contenu is the « + » of the bar: she drops from any page (maquette du 24/12). */}
+            {herPhone && item.to === '/contenu' ? <HerDrop /> : link(item)}
           </Fragment>
         );
       })}

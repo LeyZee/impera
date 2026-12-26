@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { NewArrivalTextBodySchema, type FanArrival, type NewArrivalTextBody } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,11 +19,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(first: FanArrival, after: FanArrival | null = first): NewArrivalTextBody[] {
+/** How many of hers touched a phrase and wait; `null`, the server does not say. */
+function show(
+  first: FanArrival,
+  after: FanArrival | null = first,
+  touched: number | null = 0,
+): NewArrivalTextBody[] {
   const sent: NewArrivalTextBody[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((_url: string, init?: { method?: string; body?: string }) => {
+    vi.fn((url: string, init?: { method?: string; body?: string }) => {
+      if (url === '/v1/fans/waiting')
+        return Promise.resolve(
+          touched === null
+            ? new Response('{}', { status: 500 })
+            : new Response(
+                JSON.stringify({
+                  items: [],
+                  counts: { unanswered: touched, noAi: 0, touched },
+                  perCreator: [{ creatorId: NORA, unanswered: touched, noAi: 0, touched }],
+                }),
+              ),
+        );
       if (init?.method !== 'POST') return Promise.resolve(new Response(JSON.stringify(first)));
       sent.push(NewArrivalTextBodySchema.parse(JSON.parse(init.body ?? '')));
       return Promise.resolve(
@@ -24,9 +48,19 @@ function show(first: FanArrival, after: FanArrival | null = first): NewArrivalTe
       );
     }),
   );
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    component: () => <ArrivalPage creatorId={NORA} />,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([page, createRoute({ getParentRoute: () => root, path: '/suivi' })]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ArrivalPage creatorId={NORA} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   return sent;
@@ -39,9 +73,33 @@ describe('« L’arrivée d’un fan »', () => {
     show(arrivalOf({ welcome_1: { seen } }));
     expect(await screen.findByText('30 %')).toBeDefined();
     expect(screen.getByText('60 sur 200, du 30 novembre au 13 décembre')).toBeDefined();
-    expect(screen.getByText(/On a répondu à 30 des 40/u)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /Premier message/u }));
     expect(within(screen.getByRole('dialog')).getByText('Vu dans Reveal')).toBeDefined();
+  });
+
+  it('says first how many touched a phrase and wait, with the way to them, the one neon of the page', async () => {
+    show(arrivalOf({ welcome_1: { seen } }), undefined, 12);
+    const link = await screen.findByRole('link', { name: 'Leur répondre' });
+    expect(screen.getByText('12 fans attendent une réponse')).toBeDefined();
+    expect(link.getAttribute('href')).toBe(`/suivi?chez=${NORA}&filtre=phrase`);
+    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Le préparer' }).className).toContain('nv-btn--soft');
+    cleanup();
+    show(arrivalOf({ welcome_1: { seen } }), undefined, 1);
+    expect(await screen.findByText('Un fan attend une réponse')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Lui répondre' })).toBeDefined();
+  });
+
+  it('says nothing when nobody waits, and never a figure it could not read', async () => {
+    show(arrivalOf({ welcome_1: { seen } }));
+    const prepare = await screen.findByRole('button', { name: 'Le préparer' });
+    expect(prepare.className).toContain('nv-btn--neon');
+    expect(screen.queryByText(/une réponse/u)).toBeNull();
+    cleanup();
+    show(arrivalOf({ welcome_1: { seen } }), undefined, null);
+    expect(
+      await screen.findByText(/Les fans qui attendent n’ont pas pu être lus/u, {}, { timeout: 3_000 }),
+    ).toBeDefined();
   });
 
   it('says a second message pasted, which starts the trial', async () => {
@@ -74,8 +132,10 @@ describe('« L’arrivée d’un fan »', () => {
     fireEvent.change(screen.getByLabelText('Son texte'), { target: { value: 'Encore là ?' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Vocal' }));
     expect(off()).toEqual([true, true]);
+    expect(screen.getByText('Il manque son délai.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Part après'), { target: { value: '4' } });
     expect(off()).toEqual([false, false]);
+    expect(screen.queryByText('Il manque son délai.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'C’est collé' }));
     expect(await screen.findByText('Trop tôt pour le dire')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();

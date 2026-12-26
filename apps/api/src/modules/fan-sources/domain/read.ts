@@ -1,6 +1,7 @@
 import type { FanSourceSettings, FanSourceSpan, FanSourcesRead } from '@impera/contracts';
 
 import { addDays, daysBetween } from './days';
+import { comparedDays, fanChanges, fanDays, fanLanes, placedLinks } from './lanes';
 import {
   answerOf,
   BOOST_WEEKS,
@@ -12,6 +13,7 @@ import {
   totalFans,
   type NotedBoost,
   type RedirectDay,
+  type RedirectHour,
   type RedirectTrail,
   type SourceLink,
   type SourceLinkDay,
@@ -42,10 +44,16 @@ export function spanOf(asked: SpanAsked, firstLinkDay: string | null): FanSource
   return { days: asked.days, from, to: asked.today, covered: daysBetween(from, asked.today) };
 }
 
-/** The days to read for the subscribers: the span, and the weeks before each boost. */
-export function subscriberRange(span: DayRange, boosts: readonly NotedBoost[]): DayRange {
+/** The span and the days before it that it is compared with. */
+export function comparedRange(span: FanSourcesRead['span']): DayRange {
+  return { from: comparedDays(span)?.before ?? span.from, to: span.to };
+}
+
+/** The days to read for the subscribers: the span, the days before it, and the weeks before each boost. */
+export function subscriberRange(span: FanSourcesRead['span'], boosts: readonly NotedBoost[]): DayRange {
+  const { from, to } = comparedRange(span);
   const first = boosts.map((boost) => addDays(boost.day, -7 * BOOST_WEEKS)).sort()[0];
-  return { from: first !== undefined && first < span.from ? first : span.from, to: span.to };
+  return { from: first !== undefined && first < from ? first : from, to };
 }
 
 /** What was read, over any days wide enough: each part keeps its own. */
@@ -55,8 +63,12 @@ export interface FanSourceFacts {
   readonly linkDays: readonly SourceLinkDay[];
   readonly subscribers: readonly SubscriberDay[];
   readonly trails: readonly RedirectTrail[];
-  /** Of the span only. */
   readonly redirectDays: readonly RedirectDay[];
+  /** Of the span only. */
+  readonly redirectHours: readonly RedirectHour[];
+  /** Null when she has no Telegram channel. */
+  readonly channelArrivals: readonly NonNullable<FanSourcesRead['channelArrivals']>[number][] | null;
+  readonly firstLinkDay: string | null;
   readonly minutes: SourceMinutes;
   readonly boosts: readonly NotedBoost[];
   readonly settings: FanSourceSettings;
@@ -74,18 +86,25 @@ function visibilityOf(facts: FanSourceFacts): FanSourcesRead['visibility'] {
 
 /** The whole screen (ADR 0206). */
 export function fanSourcesRead(facts: FanSourceFacts): FanSourcesRead {
-  const { span, links, settings } = facts;
+  const { span, settings, trails } = facts;
+  const links = placedLinks(facts.links, trails);
   const inSpan = ({ day }: { readonly day: string }): boolean => day >= span.from && day <= span.to;
   const days = facts.linkDays.filter(inSpan);
-  const redirects = { from: span.from, trails: facts.trails, days: facts.redirectDays };
+  const redirectDays = facts.redirectDays.filter(inSpan);
+  const subscribers = facts.subscribers.filter(inSpan);
+  const redirects = { from: span.from, trails, days: redirectDays, hours: facts.redirectHours };
   const sources = fanSources(links, days, facts.minutes, span.covered, redirects);
-  const all = totalFans(facts.subscribers.filter(inSpan), sources);
+  const all = totalFans(subscribers, sources);
   const oldest = links.map((link) => link.readAt.toISOString()).sort()[0];
   return {
     span,
     readAt: oldest ?? null,
     answer: answerOf(links, sources, settings.minimumFans),
     sources,
+    lanes: fanLanes({ from: span.from, links, linkDays: days, trails, redirectDays }),
+    days: fanDays(span, { links, linkDays: days, trails, redirectDays, subscribers }),
+    channelArrivals: facts.channelArrivals === null ? null : [...facts.channelArrivals],
+    changes: fanChanges(span, { ...facts, links }),
     totalFans: all?.total ?? null,
     unlinkedFans: all?.unlinked ?? null,
     links: linkLines(links, days),

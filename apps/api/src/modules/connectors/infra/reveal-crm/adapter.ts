@@ -18,6 +18,7 @@ import type { DateRange, PlatformSalesFeed, UnknownValue } from '../../domain/sa
 import { createRevealCrmClient, type RevealCrmOptions } from './client';
 import {
   RevealChatterDailyStatsSchema,
+  RevealChatterPeriodSchema,
   RevealCreatedWebhookSchema,
   RevealChattersSchema,
   RevealDailyStatsSchema,
@@ -258,6 +259,47 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
       };
     },
 
+    async chatterPeriod(range: DateRange) {
+      const path = '/v1/chatter-stats';
+      const stats = await get(path, { from: range.from, to: range.to }, RevealChatterPeriodSchema);
+      if (!stats.ok) return stats;
+      if (stats.value.timezone !== undefined && stats.value.timezone !== REVEAL_TIME_ZONE)
+        return { ok: false, failure: { kind: 'unexpected_answer', detail: `${path}: timezone` } };
+      const counts = (row: z.output<typeof RevealChatterPeriodSchema>['data' | 'chatters'][number]) => ({
+        fansContacted: row.fansContacted,
+        fansBuyers: row.fansBuyers,
+        ppvSent: row.ppvSent,
+        ppvPurchased: row.ppvUnlocked,
+        messagesSent: row.messagesSent,
+        scriptMessagesSent: row.scriptMessagesSent,
+      });
+      const rounded = (value: number | null) => (value === null ? null : Math.round(value));
+      return {
+        ok: true,
+        value: {
+          // The line of nobody is no one's work, as in the days by chatter.
+          chatters: stats.value.chatters.flatMap((row) =>
+            row.chatterId === null
+              ? []
+              : [
+                  {
+                    platformChatterId: row.chatterId,
+                    ...counts(row),
+                    replySeconds: rounded(row.medianResponseTimeSeconds),
+                    repliesUnder5MinPct: rounded(row.responsesUnder5MinPct),
+                    repliesMeasured: row.responsesMeasured,
+                  },
+                ],
+          ),
+          byModel: stats.value.data.flatMap((row) =>
+            row.chatterId === null
+              ? []
+              : [{ platformChatterId: row.chatterId, platformModelId: row.modelId, ...counts(row) }],
+          ),
+        },
+      };
+    },
+
     async trackingLinks() {
       const links = await get('/v1/tracking-links', {}, RevealTrackingLinksSchema);
       if (!links.ok) return links;
@@ -307,10 +349,24 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
     },
 
     async createWebhook(url) {
-      const created = await get('/v1/webhooks', {}, RevealCreatedWebhookSchema, 'POST', {
-        url,
-        events: ['sale_created', 'sale_refunded'],
-      });
+      const register = (modelId?: string) =>
+        get('/v1/webhooks', {}, RevealCreatedWebhookSchema, 'POST', {
+          url,
+          events: ['sale_created', 'sale_refunded'],
+          ...(modelId === undefined ? {} : { modelId }),
+        });
+      let created = await register();
+      if (
+        !created.ok &&
+        created.failure.kind === 'unexpected_answer' &&
+        created.failure.detail === 'HTTP 400'
+      ) {
+        // A key limited to some models must name one, and nothing says beforehand that it is limited. With several, one
+        // webhook would leave the others' sales out without a word: the refusal stands, the sales keep being polled.
+        const models = await get('/v1/models', {}, RevealModelsSchema);
+        const [only, ...others] = models.ok ? models.value.data : [];
+        if (only !== undefined && others.length === 0) created = await register(only.modelId);
+      }
       if (!created.ok) return created;
       const webhook = 'data' in created.value ? created.value.data : created.value;
       return { ok: true, value: { platformWebhookId: webhook.id, secret: webhook.secret } };

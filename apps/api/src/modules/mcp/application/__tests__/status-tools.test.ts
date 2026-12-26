@@ -111,6 +111,17 @@ const subscriberFigures = {
   daysRead: 7,
   days: 7,
 };
+const MEASURE = {
+  total: 999_001,
+  previousTotal: null,
+  previousWhole: null,
+  steps: [],
+  previousSteps: [],
+  average: null,
+  projected: null,
+  weekly: [],
+  previousWeekly: [],
+};
 const insights: AgencyInsights = AgencyInsightsSchema.parse({
   period: 'week',
   span: { unit: 'rolling', partial: false, end: '2026-11-16', compare: 'previous', today: '2026-11-16' },
@@ -187,6 +198,25 @@ const insights: AgencyInsights = AgencyInsightsSchema.parse({
     days: [{ day: '2026-11-16', active: 120 }],
     readAt: '2026-11-16T07:00:00.000Z',
   },
+  // The Dashboard's curves: the screen's alone, never the MCP's (ADR 0144).
+  trend: {
+    unit: 'day',
+    slots: 7,
+    previousEnd: '2026-11-09',
+    revenue: MEASURE,
+    basket: MEASURE,
+    sales: MEASURE,
+    firstPurchases: MEASURE,
+    newSubscribers: null,
+    aim: {
+      goalMinor: 888_001,
+      reachedOn: null,
+      expectedOn: null,
+      shortMinor: null,
+      neededPerDayMinor: null,
+    },
+    lastDays: [],
+  },
 });
 const manager: ActorView = {
   role: 'operator',
@@ -253,6 +283,8 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       'saleDay',
       'objectives',
       'objectiveMinor',
+      'trend',
+      'goalMinor',
     ])
       expect(text).not.toContain(`"${key}"`);
     expect(text).not.toContain('Chatteur Inventé');
@@ -268,6 +300,7 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       777_003,
       777_004,
       888_001,
+      999_001,
     ])
       expect(numbersIn(out)).not.toContain(amount);
   });

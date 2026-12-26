@@ -7,6 +7,7 @@ import {
 } from '../modules/connectors';
 import { createFanSourcesModule, type FanSourcesModule } from '../modules/fan-sources';
 import { redirectTrailReads } from '../modules/redirect-links';
+import type { TelegramModule } from '../modules/telegram';
 
 import type { Routes, Shared } from './shared';
 
@@ -14,7 +15,10 @@ import type { Routes, Shared } from './shared';
 const PLATFORM = 'reveal';
 
 /** « D'où viennent les fans » (ADR 0206): her tracking links and days, read through `connectors`, and her redirect links, under their policies. */
-export function wireFanSources(shared: Shared): {
+export function wireFanSources(
+  shared: Shared,
+  telegram: Pick<TelegramModule, 'channelArrivals'> | null,
+): {
   readonly module: FanSourcesModule;
   readonly routes: readonly Routes[];
 } {
@@ -24,6 +28,8 @@ export function wireFanSources(shared: Shared): {
     db: shared.db,
     requireRole: shared.requireRole,
     timeZone,
+    channelArrivals: async (creatorId, { from, to }) =>
+      (await telegram?.channelArrivals(creatorId, { from, to, timeZone })) ?? null,
     visibility: days === null ? null : { days, bonus: (fans) => visibilityBonus(PLATFORM, fans) },
     reads: {
       links: trackingLinkReads.links,
@@ -33,6 +39,7 @@ export function wireFanSources(shared: Shared): {
       subscriberDays: dailyStatsOf,
       trails: (tx) => redirectTrailReads.trails(tx, timeZone),
       redirectDays: (tx, range) => redirectTrailReads.days(tx, range, timeZone),
+      redirectHours: (tx, range) => redirectTrailReads.hoursOfDay(tx, range, timeZone),
     },
   });
   return { module, routes: [module.routes] };

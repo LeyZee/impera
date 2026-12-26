@@ -39,6 +39,8 @@ export function wireConnectors(
     readonly ingest: ConnectorsDeps['ingest'];
     /** `fans`' keeping of each fan's seniority, read once by the poll (« fan repris », 03/12/2026). */
     readonly seniority?: ConnectorsDeps['seniority'];
+    /** `fans`' copy of the team's note about each fan (ADR 0018, avenant du 25/12/2026). */
+    readonly fanNotes?: ConnectorsDeps['fanNotes'];
     /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07), late bound. */
     readonly handOffUnreadable?: ConnectorsDeps['handOffUnreadable'];
     /** `team`'s invitation from a link proposal (ADR 0076 § 3), late bound: `team` is wired after this module. */
@@ -63,6 +65,8 @@ export function wireConnectors(
     readonly onVaultSynced?: ConnectorsDeps['onVaultSynced'];
     /** Tests only: Instagram's answers. */
     readonly instagramFetch?: ConnectorsDeps['instagram']['fetch'];
+    /** Tests only: X's answers. */
+    readonly xFetch?: ConnectorsDeps['x']['fetch'];
     /** Her welcome's texts told to Impera, so the poll knows her second and third messages. */
     readonly welcomeTexts?: ConnectorsDeps['welcomeTexts'];
     /** Tests only: the connectors' clock. */
@@ -85,6 +89,7 @@ export function wireConnectors(
     adminDb,
     ingest: deps.ingest,
     ...(deps.seniority !== undefined && { seniority: deps.seniority }),
+    ...(deps.fanNotes !== undefined && { fanNotes: deps.fanNotes }),
     ...(deps.handOffUnreadable !== undefined && { handOffUnreadable: deps.handOffUnreadable }),
     ...(deps.welcomeTexts !== undefined && { welcomeTexts: deps.welcomeTexts }),
     registry: deps.registry ?? {
@@ -115,6 +120,11 @@ export function wireConnectors(
     instagram: {
       redirectUri: new URL('/retour-instagram', config.WEB_ORIGIN).toString(),
       fetch: deps.instagramFetch ?? fetch,
+    },
+    // Likewise, declared in the agency's X application.
+    x: {
+      redirectUri: new URL('/retour-x', config.WEB_ORIGIN).toString(),
+      fetch: deps.xFetch ?? fetch,
     },
     linkServiceReaderOf:
       linkServiceOrigin === null
@@ -160,6 +170,12 @@ export function wireConnectors(
         logger,
         (payload, context) => module.jobs.reconcile(payload, context.logger),
       ),
+      'connector.read_by_key': defineTask(
+        'connector.read_by_key',
+        JOB_PAYLOADS['connector.read_by_key'],
+        logger,
+        (payload, context) => module.jobs.readByKey(payload, context.logger),
+      ),
       'connector.read_conversation': defineTask(
         'connector.read_conversation',
         JOB_PAYLOADS['connector.read_conversation'],
@@ -191,6 +207,12 @@ export function wireConnectors(
         logger,
         (_payload, context) => module.jobs.readLinkHours(context.logger),
       ),
+      'connector.read_fan_notes': defineTask(
+        'connector.read_fan_notes',
+        JOB_PAYLOADS['connector.read_fan_notes'],
+        logger,
+        (_payload, context) => module.jobs.readFanNotes(context.logger),
+      ),
       'connector.read_instagram': defineTask(
         'connector.read_instagram',
         JOB_PAYLOADS['connector.read_instagram'],
@@ -214,6 +236,7 @@ export function wireConnectors(
       module.routes,
       module.salesFeedRoutes({ guard: requireRole('owner'), recentLogin }),
       module.linkServiceRoutes({ guard: requireRole('owner'), recentLogin }),
+      module.xRoutes({ guard: requireRole('owner'), recentLogin }),
       module.instagramRoutes({
         ownerGuard: requireRole('owner'),
         creatorGuard: requireRole('creator'),
@@ -225,6 +248,7 @@ export function wireConnectors(
         recentLogin,
         invite: deps.invite,
       }),
+      module.chatterWorkRoutes(requireRole('owner', 'operator')),
       module.salesFeedDeliveryRoutes,
       module.avatarRoutes(requireRole('owner', 'operator', 'creator')),
       module.aiSessionRoutes(requireRole('owner')),

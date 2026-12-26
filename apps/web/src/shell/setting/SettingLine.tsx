@@ -8,11 +8,14 @@ import './setting.css';
 /** A card of settings, one line each; `action` is the one gesture of the whole card. */
 export function SettingCard({
   title,
+  anchor,
   lead,
   action,
   children,
 }: {
   title: string;
+  /** Where a link elsewhere leads. */
+  anchor?: string;
   /** One sentence, only for what no line can say. */
   lead?: ReactNode;
   action?: ReactNode;
@@ -20,7 +23,7 @@ export function SettingCard({
 }): JSX.Element {
   const id = useId();
   return (
-    <section className="nv-plate nv-plate--pad set-card" aria-labelledby={id}>
+    <section id={anchor} className="nv-plate nv-plate--pad set-card" aria-labelledby={id}>
       <header className="set-card__head">
         <h2 id={id} className="nv-h2">
           {title}
@@ -39,6 +42,7 @@ export function SettingCard({
  */
 export function SettingLine({
   name,
+  anchor,
   value,
   tone = 'quiet',
   hint,
@@ -48,6 +52,8 @@ export function SettingLine({
   children,
 }: {
   name: string;
+  /** Where a link elsewhere leads. */
+  anchor?: string | undefined;
   /** What it is worth now; `undefined` while it loads. */
   value: ReactNode | undefined;
   tone?: StateTone;
@@ -61,7 +67,7 @@ export function SettingLine({
 }): JSX.Element {
   const id = useId();
   return (
-    <li className="set-line" aria-labelledby={id}>
+    <li id={anchor} className="set-line" aria-labelledby={id}>
       <div className="set-line__words">
         <p id={id} className="set-line__name">
           {name}

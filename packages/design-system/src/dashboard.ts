@@ -16,27 +16,49 @@ export interface DonutArc {
   readonly dash: string;
   /** Its `stroke-dashoffset`: where it starts, clockwise from the top once the ring is turned by −90°. */
   readonly offset: number;
+  /** What the pointer meets: the arc and half the gap on each side, so the slices share the whole ring. */
+  readonly hit: { readonly dash: string; readonly offset: number };
 }
 
 /**
  * One arc of a `.nv-donut` per value, in order, a small gap between two arcs; a value alone takes the whole ring.
- * The values are amounts or shares, whatever adds up to the whole; a negative one counts for nothing.
+ * The values are amounts or shares, whatever adds up to the whole; a negative one counts for nothing. Beside others,
+ * a value never draws less than `least`: a tiny share stays seen and touched, and the larger ones make room for it.
  */
-export function donutArcs(values: readonly number[], radius: number, gap = 2): DonutArc[] {
+export function donutArcs(values: readonly number[], radius: number, gap = 2, least = 0): DonutArc[] {
   const circumference = 2 * Math.PI * radius;
-  const total = values.reduce((sum, value) => sum + Math.max(0, value), 0);
-  const shown = values.filter((value) => value > 0).length;
+  const beside = values.filter((value) => value > 0).length > 1;
+  const between = beside ? gap : 0;
   let start = 0;
-  return values.map((value) => {
-    const length = total > 0 ? (Math.max(0, value) / total) * circumference : 0;
-    const visible = shown > 1 ? Math.max(0, length - gap) : length;
+  return slots(values, circumference, beside ? gap + least : 0).map((length) => {
     const arc = {
-      dash: `${String(round(visible))} ${String(round(circumference))}`,
+      dash: `${String(round(Math.max(0, length - between)))} ${String(round(circumference))}`,
       offset: start === 0 ? 0 : round(-start),
+      hit: {
+        dash: `${String(round(length))} ${String(round(circumference - length))}`,
+        offset: start === 0 && between === 0 ? 0 : round(between / 2 - start),
+      },
     };
     start += length;
     return arc;
   });
+}
+
+/** The length each value takes on the ring, gap included: its share, never under `floor` while the ring has room. */
+function slots(values: readonly number[], circumference: number, floor: number): number[] {
+  const counted = values.map((value) => Math.max(0, value));
+  const least = Math.min(floor, circumference / Math.max(1, counted.filter((value) => value > 0).length));
+  const small = new Set<number>();
+  for (;;) {
+    const room = circumference - small.size * least;
+    const rest = counted.reduce((sum, value, i) => (small.has(i) ? sum : sum + value), 0);
+    const lengthOf = (value: number, i: number): number =>
+      small.has(i) ? least : rest > 0 ? (value / rest) * room : 0;
+    const lengths = counted.map(lengthOf);
+    const short = counted.flatMap((value, i) => (value > 0 && (lengths[i] ?? 0) < least - 1e-9 ? [i] : []));
+    if (short.length === 0) return lengths;
+    for (const i of short) small.add(i);
+  }
 }
 
 export interface FunnelStep {

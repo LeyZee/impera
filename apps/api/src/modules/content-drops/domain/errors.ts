@@ -9,6 +9,7 @@ import {
   CONTENT_DROP_NOT_FOUND,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   CONTENT_DROP_SCRIPT_UNPROCESSABLE,
+  CONTENT_DROP_ORDER_UNPROCESSABLE,
   CONTENT_DROP_READY_VIDEO_UNPROCESSABLE,
   CONTENT_DROP_SETTLED_CONFLICT,
   CONTENT_DROP_SLOT_NOT_FOUND,
@@ -66,6 +67,13 @@ export class ContentDropScriptUnprocessable extends DomainError {
 export class ContentDropReadyVideoUnprocessable extends DomainError {
   constructor(message = 'Choisis le type de cette vidéo') {
     super(CONTENT_DROP_READY_VIDEO_UNPROCESSABLE, message);
+  }
+}
+
+/** A drop for a fan's order that is not hers to do now, or an order given to another category. */
+export class ContentDropOrderUnprocessable extends DomainError {
+  constructor(message = 'Cette commande n’attend plus de dépôt') {
+    super(CONTENT_DROP_ORDER_UNPROCESSABLE, message);
   }
 }
 

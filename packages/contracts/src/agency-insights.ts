@@ -250,6 +250,81 @@ export const AgencyObjectiveSchema = z.strictObject({
 });
 export type AgencyObjective = z.infer<typeof AgencyObjectiveSchema>;
 
+/** A day (or an hour) that cannot be counted: before the registers' first line, or not read yet. */
+const step = z.number().nullable();
+
+/**
+ * One figure of the Dashboard's curves (maquette « façon Reveal », 24/12/2026): money in integer euro cents, counts
+ * whole, a mean of counts to the hundredth. Everything drawn or said is computed here, never by the screen.
+ */
+export const AgencyMeasureSchema = z.strictObject({
+  /** Over the period, up to now; null for a mean without a sale. */
+  total: step,
+  /** Over the comparison, on as many steps as the period has gone; null when one of them cannot be counted. */
+  previousTotal: step,
+  /** Over the whole comparison, past today's own date. */
+  previousWhole: step,
+  /** Each step gone, in order, the one under way included; empty for a count read hour by hour. */
+  steps: z.array(step),
+  /** Every step of the whole comparison, in order. */
+  previousSteps: z.array(step),
+  /** A step's average over the period; the total itself for a mean. */
+  average: step,
+  /** Where the total ends at this pace; null once the period is over, on its first day, without a sale, for a mean. */
+  projected: step,
+  /** The mean of the last seven days at each whole day gone: the day under way is left out. */
+  weekly: z.array(step),
+  /** The same on the comparison, for as many days. */
+  previousWeekly: z.array(step),
+});
+export type AgencyMeasure = z.infer<typeof AgencyMeasureSchema>;
+
+/** The period's revenue against the month's objective. */
+export const AgencyAimSchema = z.strictObject({
+  /**
+   * The month's objective, when it is the whole revenue's: null when none is set, and when a creator who sold has none
+   * (the curve would cross a line that is not hers).
+   */
+  goalMinor: count.nullable(),
+  /** The day the revenue passed the objective; null while it has not. */
+  reachedOn: day.nullable(),
+  /** The day it passes it at this pace; null when it does not before the period's end. */
+  expectedOn: day.nullable(),
+  /** What is missing at the period's end, at this pace while it runs; null when nothing is. */
+  shortMinor: count.nullable(),
+  /** What each day left has to bring; null once the objective is passed or the period over. */
+  neededPerDayMinor: count.nullable(),
+});
+export type AgencyAim = z.infer<typeof AgencyAimSchema>;
+
+/** The Dashboard's curves: the revenue, the four figures under it, and what each creator sold lately. */
+export const AgencyTrendSchema = z.strictObject({
+  /** A day's steps are its hours. */
+  unit: z.enum(['day', 'hour']),
+  /** The steps of the whole period, those to come included. */
+  slots: z.number().int().positive(),
+  /** The first day of the whole comparison is `previousFrom`; this is its last, never cut at today. */
+  previousEnd: day,
+  revenue: AgencyMeasureSchema,
+  /** The revenue over the sales kept; a refunded sale is out of both. */
+  basket: AgencyMeasureSchema,
+  /** The sales kept: a refunded one is taken off its own day. */
+  sales: AgencyMeasureSchema,
+  /** Fans buying for the first time in the register, a refunded purchase aside. */
+  firstPurchases: AgencyMeasureSchema,
+  /** From the platform's daily statistics (ADR 0081); null while they hold nothing. */
+  newSubscribers: AgencyMeasureSchema.nullable(),
+  aim: AgencyAimSchema,
+  /** The fourteen days up to the period's last one read, whatever the period, by creator (only those not zero). */
+  lastDays: z.array(
+    z.strictObject({
+      day,
+      byCreator: z.array(z.strictObject({ creatorId: CreatorIdSchema, revenueMinor: cents })),
+    }),
+  ),
+});
+export type AgencyTrend = z.infer<typeof AgencyTrendSchema>;
+
 export const AgencyInsightsSchema = z.strictObject({
   /** The older form's period; null for a calendar's (ADR 0146 § 6). */
   period: AgencyPeriodSchema.nullable(),
@@ -368,5 +443,7 @@ export const AgencyInsightsSchema = z.strictObject({
    * while the snapshot holds nothing for the creators counted.
    */
   subscribers: AgencySubscribersSchema.nullable(),
+  /** The Dashboard's curves; never the MCP's. */
+  trend: AgencyTrendSchema,
 });
 export type AgencyInsights = z.infer<typeof AgencyInsightsSchema>;

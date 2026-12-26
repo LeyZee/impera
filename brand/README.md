@@ -25,6 +25,7 @@ Le nom est un tracé vectorisé de Playfair Display italique 600 (Google Fonts, 
 - **Une seule lumière** : le laurier néon. On n'ajoute aucun autre éclat, et on ne colore pas le nom.
 - **Tailles** : le verre dès 48 px, la silhouette pleine (`impera-mark-small.svg`, icônes 32 et 48 de l'extension) de 24 à 47 px, `favicon.svg` en dessous.
 - **Ne pas** recolorer, incliner ou étirer le symbole, retourner le profil, détacher le laurier du buste, ni ajouter un contour ou une ombre dure.
+- **L'écran d'ouverture est la tuile du symbole** : le buste y est posé à même le fond de l'écran, sans le carré arrondi, le laurier toujours attaché. C'est le seul endroit où il quitte sa tuile. Les tracés sont repris dans `apps/web/src/opening/opening.html` : une retouche du logo s'y reporte.
 - **Couleurs** : laurier en dégradé `neon-ink` `#ff8fa0` → `neon` `#ff2a4d` → `#e3123f`, avec une lueur `neon` floutée et des nervures `#ffe3e8` ; sur Jour `#ff4d6a` → `#cc0029` → `#a8001f`. Fond Nuit `#140a10` → `#050406`, lueur rouge derrière le laurier ; fond Jour `#f8f1f4` → `#dfccd6`.
 - **Icônes d'app** : `icon-192` et `icon-512` ont les coins arrondis, avec une transparence autour. `apple-touch-icon` (180) et `icon-maskable-512` sont pleins, à bords perdus, car iOS et Android appliquent leur propre masque ; le maskable garde tout le dessin dans la zone sûre de 80 %.
 
