@@ -4,7 +4,7 @@ import type { MediaDescription } from '@impera/contracts';
 import type { Brief, ConversationInput, LlmGateway, VoiceInput, VoiceOutput } from '@impera/llm';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_GUARD_SETTINGS } from '../../../agent/index';
+import { DEFAULT_GUARD_SETTINGS, HISTORY_WINDOW } from '../../../agent/index';
 import { FRENCH_ONLY, guardSettingsOf, readPersonaFile } from '../../../agent/index';
 import type { Catalogue } from '../catalogue';
 import { createPlaygroundSession } from '../session';
@@ -126,10 +126,10 @@ describe('playground session', () => {
       languages: FRENCH,
     });
 
-    for (let i = 1; i <= 25; i += 1) await session.handleFanMessage(`Message ${String(i)}`);
+    for (let i = 1; i <= 65; i += 1) await session.handleFanMessage(`Message ${String(i)}`);
 
-    expect(session.history.length).toBeGreaterThan(40);
-    expect(brainInputs.at(-1)?.history).toHaveLength(40);
+    expect(session.history.length).toBeGreaterThan(HISTORY_WINDOW);
+    expect(brainInputs.at(-1)?.history).toHaveLength(HISTORY_WINDOW);
   });
 
   it('leaves out what goes past her bubble budget: never past her own maximum (Charles 16/11, 21/11)', async () => {
