@@ -16,3 +16,7 @@
 *.pdf binary
 *.zip binary
 *.ttf binary
+
+# GitHub: generated files stay folded in a pull request and out of the language bar.
+pnpm-lock.yaml linguist-generated
+packages/db/migrations/meta/*.json linguist-generated
