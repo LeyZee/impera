@@ -24,17 +24,25 @@ const note = (n: number, value: string, patch: Partial<FanCardOther> = {}): FanC
 });
 
 let others: FanCardOther[];
+let written: string[];
 let sent: { method: string; path: string; body: unknown }[];
 let status: number;
+let noteStatus: number;
 
 beforeEach(() => {
   others = [];
+  written = [];
   sent = [];
   status = 200;
+  noteStatus = 200;
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
+      if (input.includes('/platform-note'))
+        return Promise.resolve(
+          new Response(JSON.stringify({ fanId, canvas: [], others: written }), { status: noteStatus }),
+        );
       if (method !== 'GET') {
         const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
         sent.push({ method, path: input, body });
@@ -53,6 +61,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -156,5 +165,58 @@ describe('the notes of a fan', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('textbox')).toHaveProperty('value', 'Aime les énigmes');
+  });
+
+  it('reads the note written on the platform first, whole in one gesture, and changes nothing of it', async () => {
+    written = [
+      'Timide au début',
+      'Écrit le soir',
+      'Aime les énigmes',
+      'Parle de son chien',
+      'Rit facilement',
+    ];
+    others = [note(11, 'Préfère le soir')];
+    // jsdom lays nothing out: four lines in view, three hidden.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(154);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(88);
+    const styles = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((node) =>
+      Object.assign(styles(node), { lineHeight: '22px' }),
+    );
+    renderNotes();
+    const text = await screen.findByText(/Timide au début/u);
+    expect(screen.getByText('Écrit dans Reveal')).toBeTruthy();
+    expect(text.dataset['short']).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Voir toute la note de Reveal' }));
+    expect(text.dataset['short']).toBeUndefined();
+    expect(screen.getAllByRole('button', { name: /^Retirer/u })).toHaveLength(1);
+  });
+
+  it('reads a note at once when a fold would hide less than three lines', async () => {
+    written = ['Timide au début', 'Écrit le soir'];
+    renderNotes();
+    expect((await screen.findByText(/Timide au début/u)).dataset['short']).toBeUndefined();
+    expect(screen.queryByRole('button', { name: /note de Reveal/u })).toBeNull();
+  });
+
+  it('says the note of Reveal could not be read, never that there is none', async () => {
+    noteStatus = 503;
+    renderNotes();
+    expect(await screen.findByText('La note de Reveal n’a pas pu être lue.')).toBeTruthy();
+    expect(screen.queryByText('Aucune note de l’équipe')).toBeNull();
+    cleanup();
+    // With notes of Impera, said first; a server of before has none to read.
+    others = [note(11, 'Préfère le soir')];
+    renderNotes();
+    const said = await screen.findByText('La note de Reveal n’a pas pu être lue.');
+    expect(
+      said.compareDocumentPosition(screen.getByText('Préfère le soir')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    cleanup();
+    others = [];
+    noteStatus = 404;
+    renderNotes();
+    expect(await screen.findByText('Aucune note de l’équipe')).toBeTruthy();
+    expect(screen.queryByText(/pas pu être lue/u)).toBeNull();
   });
 });

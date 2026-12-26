@@ -33,6 +33,15 @@ const slotOf = (label: string): KycSlot | undefined =>
     (slot) => KYC_SLOT_LABELS[slot].toLocaleLowerCase('fr') === label.toLocaleLowerCase('fr'),
   );
 
+/** What is left to read of it once a person settled some of its lines on his sheet. */
+export const withoutSettled = (
+  lines: PlatformNoteLines,
+  settled: Readonly<Partial<Record<KycSlot, string>>>,
+): PlatformNoteLines => ({
+  ...lines,
+  canvas: lines.canvas.filter(({ slot, value }) => settled[slot] !== value),
+});
+
 /** The canvas lines apart from the rest: only they may reach the voice, as the same fields of his card do. */
 export function platformNoteLines(note: string): PlatformNoteLines {
   const canvas = new Map<KycSlot, string>();

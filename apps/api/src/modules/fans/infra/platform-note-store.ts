@@ -1,5 +1,6 @@
 import { and, eq, schema, sql, withTenant, type Database } from '@impera/db';
 
+import { FanNotFound } from '../domain/errors';
 import type { PlatformNoteStore } from '../domain/fan';
 
 export function createDrizzlePlatformNoteStore(db: Database): PlatformNoteStore {
@@ -27,10 +28,20 @@ export function createDrizzlePlatformNoteStore(db: Database): PlatformNoteStore 
     of: (creatorId, fanId) =>
       withTenant(db, creatorId, async (tx) => {
         const [row] = await tx
-          .select({ text: notes.text })
-          .from(notes)
+          .select({ text: notes.text, setAside: notes.setAside })
+          .from(schema.fans)
+          .leftJoin(notes, eq(notes.fanId, schema.fans.id))
+          .where(and(eq(schema.fans.id, fanId), eq(schema.fans.creatorId, creatorId)));
+        if (row === undefined) throw new FanNotFound();
+        const { text, setAside } = row;
+        return text === null || text === '' ? null : { text, setAside: setAside ?? {} };
+      }),
+    setAside: (creatorId, fanId, slot, value) =>
+      withTenant(db, creatorId, async (tx) => {
+        await tx
+          .update(notes)
+          .set({ setAside: sql`${notes.setAside} || ${JSON.stringify({ [slot]: value })}::jsonb` })
           .where(and(eq(notes.fanId, fanId), eq(notes.creatorId, creatorId)));
-        return row === undefined || row.text === '' ? null : row.text;
       }),
   };
 }

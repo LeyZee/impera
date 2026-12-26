@@ -11,7 +11,7 @@ import type {
   FanPurchase,
 } from '@impera/contracts';
 
-import { taskOf, type Task } from '@/screens/tracking/view';
+import { BLOCKED_LABEL, taskOf, type Task } from '@/screens/tracking/view';
 
 /** The filters, « Tous » first, as the chips say them (ADR 0124 § 2). */
 export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
@@ -61,6 +61,7 @@ export const STATE_WORDS: Readonly<
   age_doubt: { label: 'Âge à vérifier', tone: 'warn' },
   age_hint: { label: 'Âge à vérifier', tone: 'warn' },
   do_not_contact: { label: 'Ne plus lui écrire', tone: 'bad' },
+  blocked: { label: BLOCKED_LABEL, tone: 'bad' },
   care: { label: 'Mode soin', tone: 'info' },
   sales_frozen: { label: 'Ventes gelées', tone: 'warn' },
 };
@@ -153,8 +154,8 @@ export function waitOf(
   item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold' | 'states' | 'touched'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone } {
-  // Nobody writes to him: he is neither waiting nor answered (ADR 0178 § 8).
-  if (ageStops(item)) return { text: 'À l’arrêt', tone: 'calm' };
+  // Nobody writes to him, his age in doubt or blocked on the platform: neither waiting nor answered (ADR 0178 § 8).
+  if (ageStops(item) || item.states.includes('blocked')) return { text: 'À l’arrêt', tone: 'calm' };
   if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
   // A phrase he touched: the agent rests until he writes, whoever is said to hold him (« ok maquette », 24/12).
   const forgotten =
@@ -183,27 +184,6 @@ export function boughtWords(item: Pick<FanListItem, 'lastPurchase' | 'scripts'>,
       : `Dernier achat : ${purchaseLine(item.lastPurchase, now)}`;
   if (played === 0) return last;
   return `${last}, ${String(bought)} ${bought > 1 ? 'scripts achetés' : 'script acheté'} sur ${String(played)}`;
-}
-
-/**
- * What the capsule at the end of his line does: `on` (the agent answers him, a click cuts it), `off` (a member holds
- * him, a click gives him back), `locked` (the code cut it, or his age is in doubt: it is given back from his
- * conversation, after reading it), `none` (no conversation yet).
- */
-export type Capsule = 'on' | 'off' | 'locked' | 'none';
-
-export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
-  if (item.conversationId === null || item.holder === 'none') return 'none';
-  if (item.holder !== 'human') return 'on';
-  if (item.hold?.by === 'code' || ageStops(item)) return 'locked';
-  return 'off';
-}
-
-/** Why a capsule is locked, as its tip says it. */
-export function lockWhy(item: Pick<FanListItem, 'states'>): string {
-  return ageStops(item)
-    ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
-    : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
 }
 
 /**

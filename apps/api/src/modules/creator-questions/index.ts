@@ -4,10 +4,11 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { tick } from './application/tick';
-import type { AwayRead, Notify, QuestionPhones, SheetLines, TicketsWaiting } from './domain/ports';
+import type { AwayRead, Notify, QuestionPhones, RingMoment, SheetLines } from './domain/ports';
 import { createDrizzleAgencyQuestionStore, createDrizzleQuestionRounds } from './infra/db/agency-store';
 import { createDrizzleHerQuestionStore } from './infra/db/her-store';
 import { createDrizzleTeamQuestionStore } from './infra/db/team-store';
+import { createExtensionQuestionRoutes, type LinkUser } from './infra/http/extension-routes';
 import { createQuestionRoutes, type RequireRole } from './infra/http/routes';
 
 export interface CreatorQuestionsModule {
@@ -16,6 +17,8 @@ export interface CreatorQuestionsModule {
   readonly routes: FastifyPluginAsyncZod;
   /** The first moment she chose after `at`, `null` while she chose none: a ticket (ADR 0211) waits for it too. */
   readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
+  /** The team's gestures from the copilot's panel, with the person's extension link (ADR 0086). */
+  readonly extensionRoutes: (linkUser: LinkUser) => FastifyPluginAsyncZod;
   /** The task of `creator_questions.tick`: her moments, and what drags. */
   readonly tick: (now: Date) => Promise<{ readonly rang: number; readonly late: number }>;
 }
@@ -28,31 +31,43 @@ export interface CreatorQuestionsDeps {
   readonly away: AwayRead;
   /** What her sheet says to her team (`persona`, `creator-limits`). */
   readonly sheetLines: SheetLines;
-  /** How many tickets for one fan wait on her too (`custom-orders`, ADR 0211): they ring at the same moments. */
-  readonly ticketsWaiting: TicketsWaiting;
   /** Whose phone rings (`creator-messages`). */
   readonly phones: QuestionPhones;
   /** The `notifications` module's `notify`; `null` while push is off. */
   readonly notify: Notify | null;
+  /** The `notifications` module's « Ton moment », with all else that waits on her; `null` with it. */
+  readonly ringMoment: RingMoment | null;
   /** Tests only: another clock than the server's. */
   readonly clock?: () => Date;
 }
 
 export function createCreatorQuestionsModule(deps: CreatorQuestionsDeps): CreatorQuestionsModule {
   const { db, away } = deps;
-  const rounds = createDrizzleQuestionRounds(db, away, deps.ticketsWaiting);
+  const clock = deps.clock ?? (() => new Date());
+  const team = createDrizzleTeamQuestionStore(db, away, deps.sheetLines);
+  const rounds = createDrizzleQuestionRounds(db, away);
   return {
     name: 'creator-questions',
     routes: createQuestionRoutes({
-      team: createDrizzleTeamQuestionStore(db, away, deps.sheetLines),
+      team,
       hers: createDrizzleHerQuestionStore(db, away),
       agency: createDrizzleAgencyQuestionStore(db, away),
       requireRole: deps.requireRole,
       allCreatorIds: deps.allCreatorIds,
-      clock: deps.clock ?? (() => new Date()),
+      clock,
     }),
     momentAfter: (creatorId, at) => rounds.momentAfter(creatorId, at),
+    extensionRoutes: (linkUser) => createExtensionQuestionRoutes(team, linkUser, clock),
     tick: (now) =>
-      tick({ rounds, phones: deps.phones, notify: deps.notify, creators: deps.allCreatorIds }, now),
+      tick(
+        {
+          rounds,
+          phones: deps.phones,
+          notify: deps.notify,
+          ringMoment: deps.ringMoment,
+          creators: deps.allCreatorIds,
+        },
+        now,
+      ),
   };
 }

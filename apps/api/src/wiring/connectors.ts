@@ -65,6 +65,8 @@ export function wireConnectors(
     readonly onVaultSynced?: ConnectorsDeps['onVaultSynced'];
     /** Tests only: Instagram's answers. */
     readonly instagramFetch?: ConnectorsDeps['instagram']['fetch'];
+    /** Tests only: X's answers. */
+    readonly xFetch?: ConnectorsDeps['x']['fetch'];
     /** Her welcome's texts told to Impera, so the poll knows her second and third messages. */
     readonly welcomeTexts?: ConnectorsDeps['welcomeTexts'];
     /** Tests only: the connectors' clock. */
@@ -118,6 +120,11 @@ export function wireConnectors(
     instagram: {
       redirectUri: new URL('/retour-instagram', config.WEB_ORIGIN).toString(),
       fetch: deps.instagramFetch ?? fetch,
+    },
+    // Likewise, declared in the agency's X application.
+    x: {
+      redirectUri: new URL('/retour-x', config.WEB_ORIGIN).toString(),
+      fetch: deps.xFetch ?? fetch,
     },
     linkServiceReaderOf:
       linkServiceOrigin === null
@@ -229,6 +236,7 @@ export function wireConnectors(
       module.routes,
       module.salesFeedRoutes({ guard: requireRole('owner'), recentLogin }),
       module.linkServiceRoutes({ guard: requireRole('owner'), recentLogin }),
+      module.xRoutes({ guard: requireRole('owner'), recentLogin }),
       module.instagramRoutes({
         ownerGuard: requireRole('owner'),
         creatorGuard: requireRole('creator'),

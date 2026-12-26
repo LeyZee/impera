@@ -181,10 +181,10 @@ describe('a fan’s paid order', () => {
     serve({ requests: [], drops: [] }, {}, [paid]);
     const router = open('/semaine');
     await act(() => router.navigate({ to: '/agenda/commandes' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Tom/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /Tom/u }));
     await screen.findByRole('button', { name: 'Déposer la vidéo' });
-    expect(screen.queryByRole('button', { name: 'Commandes de fans' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(screen.queryByRole('button', { name: 'Retour' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour aux commandes' }));
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Déposer la vidéo' })).toBeNull();
     });
@@ -200,8 +200,8 @@ describe('a fan’s paid order', () => {
     const router = open('/semaine');
     await act(() => router.navigate({ href: `/agenda/commandes?commande=${paid.id}` }));
     await screen.findByRole('button', { name: 'Déposer la vidéo' });
-    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
-    expect(await screen.findByRole('button', { name: /^Tom/u })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour aux commandes' }));
+    expect(await screen.findByRole('button', { name: /Tom/u })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/semaine');
@@ -223,7 +223,7 @@ describe('a fan’s paid order', () => {
     act(closeDrop);
     fireEvent.click(await screen.findByRole('button', { name: 'Déposer' }));
     const list = await screen.findByRole('dialog', { name: 'Déposer' });
-    const rows = await within(list).findAllByRole('button', { name: / · vidéo/u });
+    const rows = await within(list).findAllByRole('button', { name: / · Vidéo/u });
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Léo'),
       expect.stringContaining('Tom'),

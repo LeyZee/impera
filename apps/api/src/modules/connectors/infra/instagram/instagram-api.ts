@@ -9,13 +9,13 @@ import {
 } from '../../domain/instagram-account';
 
 /**
- * Instagram's official API with Instagram Login (ADR 0120 § 1), read only. The hosts are written here, never taken
- * from a setting (ADR 0120 § 3), a redirect is refused, and no address, token or answer is ever logged.
+ * Instagram's official API with Instagram Login (ADR 0120 § 1): the consent and the reading; `instagram-publisher.ts`
+ * publishes. The hosts are written here, never taken from a setting (ADR 0120 § 3), a redirect is refused, and no address, token or answer is ever logged.
  */
 const CONSENT_URL = 'https://www.instagram.com/oauth/authorize';
 const CODE_URL = 'https://api.instagram.com/oauth/access_token';
-const GRAPH = 'https://graph.instagram.com';
-const VERSION = 'v26.0';
+export const GRAPH = 'https://graph.instagram.com';
+export const VERSION = 'v26.0';
 
 const TIMEOUT_MS = 15_000;
 /** Meta's codes for a quota reached. */
@@ -27,7 +27,7 @@ export type InstagramFetch = (url: string, init: RequestInit) => Promise<Respons
 
 const ErrorBodySchema = z.object({ error: z.object({ code: z.number().optional() }) });
 
-async function call(
+export async function callInstagram(
   fetch: InstagramFetch,
   url: URL,
   init: RequestInit,
@@ -54,7 +54,7 @@ async function call(
   throw new InstagramApiError(response.status >= 500 ? 'unavailable' : refusal);
 }
 
-function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
+export function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body);
   if (!result.success) throw new InstagramApiError('unavailable');
   return result.data;
@@ -109,10 +109,10 @@ export function createInstagramAuth(fetch: InstagramFetch, now: () => Date): Ins
       });
       const short = parsed(
         CodeTokenSchema,
-        first(await call(fetch, new URL(CODE_URL), { method: 'POST', body: form }, 'refused')),
+        first(await callInstagram(fetch, new URL(CODE_URL), { method: 'POST', body: form }, 'refused')),
       );
       const token = longLived(
-        await call(
+        await callInstagram(
           fetch,
           graph('/access_token', {
             grant_type: 'ig_exchange_token',
@@ -126,7 +126,7 @@ export function createInstagramAuth(fetch: InstagramFetch, now: () => Date): Ins
       const me = parsed(
         MeSchema,
         first(
-          await call(
+          await callInstagram(
             fetch,
             graph(`/${VERSION}/me`, { fields: 'user_id,username', access_token: token.accessToken }),
             { method: 'GET' },
@@ -145,7 +145,7 @@ export function createInstagramAuth(fetch: InstagramFetch, now: () => Date): Ins
 
     async refresh(accessToken) {
       return longLived(
-        await call(
+        await callInstagram(
           fetch,
           graph('/refresh_access_token', { grant_type: 'ig_refresh_token', access_token: accessToken }),
           { method: 'GET' },
@@ -201,7 +201,7 @@ export function createInstagramReader(fetch: InstagramFetch): InstagramReaderOf 
       for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
       url.searchParams.set('access_token', accessToken);
       onCall();
-      return call(fetch, url, { method: 'GET' }, refusal);
+      return callInstagram(fetch, url, { method: 'GET' }, refusal);
     };
     const metrics = async (ref: string, names: readonly string[]) => {
       const body = parsed(

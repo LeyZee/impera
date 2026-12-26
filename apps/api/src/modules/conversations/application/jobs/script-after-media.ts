@@ -35,6 +35,7 @@ type Skip =
   | 'care'
   | 'creator_archived'
   | 'kill_switch'
+  | 'fan_blocked'
   | 'session_expired';
 
 /**

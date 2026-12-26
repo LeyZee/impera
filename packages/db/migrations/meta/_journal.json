@@ -2010,6 +2010,34 @@
       "when": 1798185189498,
       "tag": "0377_custom_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1798198841736,
+      "tag": "0378_fan_platform_notes_set_aside",
+      "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1798229000000,
+      "tag": "0379_x_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1798281431010,
+      "tag": "0380_fan_platform_presence",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1798283843648,
+      "tag": "0381_creator_moment",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,10 @@ import {
   PlaygroundPresetBodySchema,
   PlaygroundRatingBodySchema,
   PlaygroundRatingResultSchema,
+  PlaygroundRefusalJudgeBodySchema,
+  PlaygroundRefusalsSchema,
+  PlaygroundRefusalUndoBodySchema,
+  PlaygroundReplayBodySchema,
   PlaygroundSituationBodySchema,
   PlaygroundStateSchema,
   VoiceBankQuerySchema,
@@ -39,6 +43,7 @@ import {
   PlaygroundCreatorForbidden,
   VoiceBankOwnerOnly,
   type PlaygroundEngine,
+  type ReplayTrainer,
 } from '../application/engine';
 import type { PlaygroundService } from '../application/playground-service';
 
@@ -165,14 +170,40 @@ export function createPlaygroundRoutes(
       '/playground/rating',
       { schema: { body: PlaygroundRatingBodySchema, response: { 200: PlaygroundRatingResultSchema } } },
       (request) => {
-        const trainer = trainerOf(request);
-        if (request.body.destination === 'voice_example') ensureOwner(trainer);
-        return engineOf(request).rate(
-          request.body.verdict,
-          request.body.destination,
-          trainer.kind === 'owner',
-        );
+        return engineOf(request).rate(request.body.verdict, trainerOf(request).kind === 'owner');
       },
+    );
+
+    // ADR 0103 § 4: what was refused, answered again by her of today; the replays run on while the screen asks again.
+    const replayer = (request: FastifyRequest): ReplayTrainer => {
+      if (request.user === null) throw new Error('playground route reached without a session');
+      return { userId: request.user.id, mayFileExamples: trainerOf(request).kind === 'owner' };
+    };
+    const refusals = { 200: PlaygroundRefusalsSchema };
+    app.get('/playground/refusals', { schema: { response: refusals } }, (request) =>
+      engineOf(request).refusals(),
+    );
+    app.post(
+      '/playground/refusals/replay',
+      { schema: { body: PlaygroundReplayBodySchema, response: { ...refusals, 503: ApiErrorSchema } } },
+      async (request, reply) => {
+        try {
+          return await engineOf(request).replayRefusals(request.body.ids, replayer(request));
+        } catch (error) {
+          if (error instanceof LlmUnavailable) return reply.code(503).send(unavailable(request, error));
+          throw error;
+        }
+      },
+    );
+    app.post(
+      '/playground/refusals/judge',
+      { schema: { body: PlaygroundRefusalJudgeBodySchema, response: refusals } },
+      (request) => engineOf(request).judgeRefusal(request.body.id, request.body.verdict, replayer(request)),
+    );
+    app.post(
+      '/playground/refusals/undo',
+      { schema: { body: PlaygroundRefusalUndoBodySchema, response: refusals } },
+      (request) => engineOf(request).undoRefusal(request.body.id, replayer(request)),
     );
 
     app.post(

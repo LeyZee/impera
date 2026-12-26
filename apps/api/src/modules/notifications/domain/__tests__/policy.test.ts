@@ -169,8 +169,26 @@ describe('decideNotification', () => {
     expect(decideNotification({ ...paused, at: night })).toEqual({ action: 'silent' });
     expect(decideNotification({ ...paused, kind: 'sale', bigSale: true })).toEqual({ action: 'silent' });
     expect(decideNotification({ ...paused, kind: 'creator_morning' })).toEqual({ action: 'silent' });
-    for (const kind of ['own_cam_start', 'safety_alert', 'payout_change', 'owner_change'] as const)
+    for (const kind of [
+      'own_cam_start',
+      'own_cam_change',
+      'safety_alert',
+      'payout_change',
+      'owner_change',
+    ] as const)
       expect(decideNotification({ ...paused, kind })).toEqual({ action: 'ring' });
+  });
+
+  it('rings « Ton moment » at her hour, this evening’s at night, and holds the rest until morning', () => {
+    const night = { ...base, at: new Date('2026-11-10T23:00:00Z'), cappedRungToday: 99 };
+    expect(decideNotification({ ...night, kind: 'creator_moment' })).toEqual({ action: 'ring' });
+    expect(decideNotification({ ...night, kind: 'creator_tonight' })).toEqual({ action: 'ring' });
+    expect(decideNotification({ ...night, kind: 'creator_now' }).action).toBe('hold');
+    expect(decideNotification({ ...base, kind: 'creator_now', cappedRungToday: 99 })).toEqual({
+      action: 'ring',
+    });
+    for (const kind of ['creator_moment', 'creator_tonight', 'creator_now'] as const)
+      expect(decideNotification({ ...base, kind, paused: true })).toEqual({ action: 'silent' });
   });
 
   it('rings her morning at the hour she chose, whatever her quiet hours and the cap', () => {

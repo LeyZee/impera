@@ -5,12 +5,13 @@ import { useId, useState, type JSX, type ReactNode } from 'react';
 import { useMyQuestions } from '../api';
 import { MyTicketRow } from '../ticket/MyTicketRow';
 import { useMyTickets } from '../ticket/api';
-import { stageOf } from '../ticket/model';
+import { standOf } from '../ticket/model';
 import { agoWords, whenRead } from '../words';
 
 import { AskHerDrawer } from './AskHerDrawer';
 import '../ask-her.css';
 
+import type { OrderLook } from '@/fan-orders/OrderIcon';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { Dialog } from '@/shell/Dialog';
@@ -54,9 +55,28 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
   const title = useId();
   // Off his shift her requests are the next chatter's to follow: the server gives him none (ADR 0211).
   const read = useMyTickets(creatorId, reads).data;
-  // What she has just said of a photo, a video or a cam comes before what waits.
-  const waits = (one: MyTicket): number => (stageOf(one) === 'waits' ? 1 : 0);
-  const tickets = (read?.tickets ?? []).toSorted((a, b) => waits(a) - waits(b));
+  const now = useNow();
+  const tickets = read?.tickets ?? [];
+  const zone = read?.timeZone ?? readerZone();
+  // A photo, a video or a cam: his to do first, then what goes on without him, what is over last.
+  const looks = (look: OrderLook): MyTicket[] =>
+    tickets.filter((one) => standOf(one, creatorName, zone, now, readerZone()).look === look);
+  const toDo = looks('full');
+  const going = [...looks('soft'), ...looks('off')];
+  const orders = (label: string, list: readonly MyTicket[], price: boolean): JSX.Element | null =>
+    list.length === 0 ? null : (
+      <div>
+        <div className="fo-group">
+          <p className="ah-mine__title">{label}</p>
+          {price ? <small>Son prix</small> : null}
+        </div>
+        <ul className="fo-rows" aria-label={label}>
+          {list.map((one) => (
+            <MyTicketRow key={one.id} creatorId={creatorId} creatorName={creatorName} one={one} zone={zone} />
+          ))}
+        </ul>
+      </div>
+    );
   // The window: closed, on the search, or on one question asked for no fan.
   const [open, setOpen] = useState<{ readonly question: string | null } | null>(null);
   const arrived = questions.filter((one) => one.state !== 'waiting').length;
@@ -97,18 +117,20 @@ function MyAsksCard({ asked }: { asked: Asked }): JSX.Element {
           Un fan te pose une question sur elle ? Cherche d’abord ici, la réponse est peut-être déjà connue.
         </p>
       ) : (
-        <ul className="ah-mine__list">
-          {tickets.map((one) => (
-            <MyTicketRow
-              key={one.id}
-              creatorId={creatorId}
-              creatorName={creatorName}
-              one={one}
-              zone={read?.timeZone ?? readerZone()}
-            />
-          ))}
-          {questions.slice(0, first).map(line)}
-        </ul>
+        <>
+          {orders(
+            'À toi',
+            toDo,
+            toDo.some((one) => one.priceMinor !== null),
+          )}
+          {orders('Ça suit son cours', going, false)}
+          {questions.length === 0 ? null : (
+            <div>
+              {tickets.length === 0 ? null : <p className="ah-mine__title">Tes questions</p>}
+              <ul className="ah-mine__list">{questions.slice(0, first).map(line)}</ul>
+            </div>
+          )}
+        </>
       )}
       {rest.length === 0 ? null : (
         <details className="nv-disclosure nv-disclosure--flush ah-mine__rest">

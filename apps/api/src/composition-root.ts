@@ -258,6 +258,8 @@ export interface AppOptions {
   readonly linkServiceReaderOf?: (key: string) => LinkServiceReader;
   /** Tests plug Instagram's answers here; Meta's official API over HTTPS otherwise (ADR 0120 § 1). */
   readonly instagramFetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /** Tests only: X's answers. */
+  readonly xFetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Tests plug a composer with fixed bubbles here; the agent's composer otherwise, on the app's gateway. */
   readonly composer?: DraftComposer;
   /**
@@ -449,6 +451,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.salesFeeds !== undefined && { salesFeeds: options.salesFeeds }),
     ...(options.linkServiceReaderOf !== undefined && { linkServiceReaderOf: options.linkServiceReaderOf }),
     ...(options.instagramFetch !== undefined && { instagramFetch: options.instagramFetch }),
+    ...(options.xFetch !== undefined && { xFetch: options.xFetch }),
     ...(options.connectorsClock !== undefined && { now: options.connectorsClock }),
     ...(options.creatorAvatars !== undefined && { avatars: options.creatorAvatars }),
   });
@@ -486,7 +489,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.teamClock !== undefined && { now: options.teamClock }),
   });
   // Before the planning: her calendar link's feed reads her agenda (CR-05 lot c2).
-  const notifications = wireNotifications(shared, { agencyTimeZone: () => agencyTimeZone() });
+  const notifications = wireNotifications(shared, {
+    agencyTimeZone: () => agencyTimeZone(),
+    creatorLimits: creatorLimits.module,
+    // Late bound: her moments are those of her team's questions, which ring through this module.
+    momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
+  });
   const creatorTasks = wireCreatorTasks(shared, {
     notifications: notifications.module,
     activePersona: persona.activePersona,
@@ -512,7 +520,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     persona: persona.module,
     phones: creatorMessages.module.phones,
     notify: notifications.module.notify,
-    // Late bound: a ticket waits for the moments she chose for her team's questions, which count the tickets.
+    // Late bound: a ticket waits for the moments she chose for her team's questions.
     momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
     ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
@@ -521,8 +529,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     persona: persona.module,
     creatorLimits: creatorLimits.module,
     creatorMessages: creatorMessages.module,
-    customOrders: customOrders.module,
-    notify: notifications.module.notify,
+    notifications: notifications.module,
     ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
   const creatorDecisions = createCreatorDecisionsModule({
@@ -1072,6 +1079,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...screenUsage.routes,
       ...creatorMessages.routes,
       ...creatorQuestions.routes,
+      creatorQuestions.module.extensionRoutes(extensionLinkUser),
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,

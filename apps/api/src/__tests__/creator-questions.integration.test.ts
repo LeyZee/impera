@@ -4,6 +4,7 @@ import {
   AgencyQuestionsListSchema,
   ConversationIdSchema,
   CreatorIdSchema,
+  ExtensionLinkCreatedSchema,
   FanIdSchema,
   HerQuestionsSchema,
   MyQuestionsSchema,
@@ -482,6 +483,39 @@ describe('what her team asks her (ADR 0210)', () => {
     expect(await mine('stranger')).toBeUndefined();
   });
 
+  it('takes the same gestures from the copilot’s panel, with the person’s link and his rights', async () => {
+    const link = async (who: Who) => {
+      const made = await call('POST', '/v1/trends/extension-links', who, { label: 'Navigateur' });
+      return ExtensionLinkCreatedSchema.parse(made.json()).token;
+    };
+    const post = (path: string, token: string, payload: object) =>
+      server.inject({
+        method: 'POST',
+        url: `${base()}/extension${path}`,
+        headers: { 'x-extension-link': token },
+        payload,
+      });
+    const [token, off] = [await link('first'), await link('off')];
+    const body = { id: randomUUID(), question: 'Ton instrument inventé ?', conversationId: fanB };
+    expect((await post('', 'z'.repeat(token.length), body)).statusCode).toBe(401);
+    const refused = await post('', off, body);
+    expect([refused.statusCode, codeOf(refused)]).toEqual([403, 'creator_question_shift_forbidden']);
+    const sent = await post('', token, body);
+    expect(sent.statusCode, sent.body).toBe(200);
+    const { id } = TeamQuestionSchema.parse(sent.json());
+    expect((await team('first')).questions.find((q) => q.id === id)).toMatchObject({ mine: true });
+    await her(id, 'answer', { answer: 'Un instrument inventé', audience: 'fans', lasts: 'always' });
+    const copy = { kind: 'used', id, copyId: randomUUID() };
+    for (const gesture of [copy, copy, { kind: 'said', id, conversationId: fanB }])
+      expect((await post('/gestures', token, gesture)).statusCode).toBe(204);
+    const story = (await team('first', fanB)).stories.find((one) => one.questionId === id);
+    expect(story?.saidAt).not.toBeNull();
+    const again = await post('', token, { ...body, id: randomUUID(), question: 'Ton livre inventé ?' });
+    const other = TeamQuestionSchema.parse(again.json()).id;
+    expect((await post('/gestures', token, { kind: 'withdraw', id: other })).statusCode).toBe(204);
+    expect((await team('first')).questions.some((q) => q.id === other)).toBe(false);
+  });
+
   it('asks nothing while she is away, and rings nobody', async () => {
     await asked('first', 'Ton jeu favori ?', fanB);
     await test.admin.db.insert(schema.creatorAbsences).values({
@@ -494,5 +528,31 @@ describe('what her team asks her (ADR 0210)', () => {
     now = new Date('2026-12-11T10:00:00Z');
     expect((await hers()).toAnswer).toEqual([]);
     expect(await app.modules.creatorQuestions.tick(now)).toEqual({ rang: 0, late: 0 });
+    // Nothing else rings either, her own appointments apart.
+    const { notify } = app.modules.notifications;
+    const userId = users.get('nora') ?? '';
+    const ask = (reason: 'creator_now' | 'sale' | 'own_cam_start') =>
+      notify?.(
+        {
+          userId,
+          reason,
+          objectKey: `away-${reason}`,
+          timeZone: 'Europe/Paris',
+          message: { title: 'Un titre inventé', url: '/' },
+        },
+        now,
+      );
+    expect([await ask('creator_now'), await ask('sale'), await ask('own_cam_start')]).toEqual([
+      'silent',
+      'silent',
+      'rang',
+    ]);
+  });
+
+  it('rings her once back, for what came while she was away', async () => {
+    now = new Date('2026-12-13T10:00:00Z');
+    expect((await app.modules.creatorQuestions.tick(now)).rang).toBe(1);
+    // Nothing new the next day: what still waits is in her app.
+    expect((await app.modules.creatorQuestions.tick(new Date('2026-12-14T10:00:00Z'))).rang).toBe(0);
   });
 });

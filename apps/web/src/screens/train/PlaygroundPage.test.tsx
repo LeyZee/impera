@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import {
+  CreatorIdSchema,
   MEDIA_VOCABULARY_VERSION,
+  PersonaVersionIdSchema,
+  PlaygroundRefusalJudgeBodySchema,
   type Me,
   type PlaygroundAnswer,
+  type PlaygroundRefusal,
   type PlaygroundState,
 } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -73,7 +77,7 @@ const failure = (status: number, code: string): Response =>
   json(status, { error: { code, message: 'Erreur', details: {}, requestId: 'req-1' } });
 
 /** The playground's routes; every other call of the app stays unanswered. */
-let answer: (method: string, path: string) => Response | undefined;
+let answer: (method: string, path: string, body?: unknown) => Response | undefined;
 const calls: string[] = [];
 
 beforeEach(() => {
@@ -96,7 +100,9 @@ beforeEach(() => {
       const path = new URL(input, 'http://localhost').pathname;
       const method = init?.method ?? 'GET';
       calls.push(`${method} ${path}`);
-      const response = path.startsWith('/v1/playground') ? answer(method, path) : undefined;
+      const response = path.startsWith('/v1/playground')
+        ? answer(method, path, typeof init?.body === 'string' ? JSON.parse(init.body) : undefined)
+        : undefined;
       return response === undefined ? new Promise<Response>(() => undefined) : Promise.resolve(response);
     }),
   );
@@ -367,9 +373,40 @@ describe('Playground', () => {
     expect(screen.queryByText(/^Bloquée :/)).toBeNull();
   });
 
-  it('keeps her version in view while the lesson is filed, then says where it went', async () => {
+  /** One of Mia's versions played, a refusal of hers waiting, and the routes that move it. */
+  const PLAYED: PlaygroundState = {
+    ...BASE,
+    persona: {
+      name: 'Mia',
+      played: {
+        creatorId: CreatorIdSchema.parse('0199f2a0-0000-7000-8000-0000000000c1'),
+        versionId: PersonaVersionIdSchema.parse('0199f2a0-0000-7000-8000-0000000000e3'),
+        version: '0.0.3',
+      },
+    },
+    rejectReasons: [
+      { id: 'sounds_ai', label: 'sonne IA' },
+      { id: 'too_cold', label: 'trop froide' },
+    ],
+  };
+  const refusal = (id: string, more: Partial<PlaygroundRefusal> = {}): PlaygroundRefusal => ({
+    id,
+    refusedAt: '2026-10-17T10:00:00.000Z',
+    reason: 'too_cold',
+    note: null,
+    moment: [{ from: 'fan', text: `Message ${id}`, media: 0 }],
+    refused: [`Refusée ${id}`],
+    state: 'ready',
+    answer: null,
+    correction: null,
+    isExample: false,
+    exampleBlockedBy: [],
+    ...more,
+  });
+
+  it('files a correction at once, without asking where, and says what it became', async () => {
     const state: PlaygroundState = {
-      ...BASE,
+      ...PLAYED,
       history: [
         { index: 0, from: 'fan', text: 'Salut' },
         { index: 1, from: 'creator', text: 'Coucou toi' },
@@ -391,12 +428,79 @@ describe('Playground', () => {
       target: { value: 'Hey toi 😘' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Garder' }));
-    expect(await screen.findByText('Ta version')).toBeTruthy();
-    expect(screen.getByText('Hey toi 😘')).toBeTruthy();
-    expect(screen.queryByText('Proposée, à noter')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
     expect(
-      await screen.findByText('Rangée en Exemple de voix : sa voix s’en sert, ici et avec ses vrais fans.'),
+      await screen.findByText('Sa voix s’en sert maintenant d’exemple, ici et avec ses vrais fans.'),
     ).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Règle' })).toBeNull();
+  });
+
+  it('answers the refusals again, judges them with the three gestures, and goes on by itself', async () => {
+    let list = [refusal('un'), refusal('deux')];
+    const bodies: unknown[] = [];
+    answer = (method, path, body) => {
+      if (method === 'GET' && path === '/v1/playground') return json(200, PLAYED);
+      if (!path.startsWith('/v1/playground/refusals')) return undefined;
+      if (method === 'POST') bodies.push(body);
+      if (path.endsWith('/replay'))
+        list = list.map((r) => ({ ...r, state: 'to_judge', answer: [`Nouvelle ${r.id}`] }));
+      if (path.endsWith('/judge')) {
+        const { id, verdict } = PlaygroundRefusalJudgeBodySchema.parse(body);
+        list = list.map((r) =>
+          r.id !== id
+            ? r
+            : verdict.kind === 'rejected'
+              ? { ...r, state: 'refused' }
+              : {
+                  ...r,
+                  state: 'settled',
+                  isExample: true,
+                  correction: verdict.kind === 'corrected' ? verdict.text : null,
+                },
+        );
+      }
+      return json(200, { refusals: list, replayCostEur: 0.02 });
+    };
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir tes 2 refus' }));
+    expect(screen.getByText('Lyah a changé depuis. Vois si elle répond mieux.')).toBeTruthy();
+    expect(screen.getByText('Environ 0,04 €')).toBeTruthy();
+    // Nothing to judge before her answer.
+    fireEvent.keyDown(document.body, { key: 'a' });
+    expect(bodies).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rejouer les 2' }));
+    expect(await screen.findByText('Nouvelle un')).toBeTruthy();
+    expect(bodies[0]).toEqual({ ids: ['un', 'deux'] });
+    expect(screen.getByText('Refusée un')).toBeTruthy();
+
+    // His version stays in view, and the next one is a click away.
+    fireEvent.click(screen.getByRole('button', { name: /je corrige/ }));
+    fireEvent.change(screen.getByLabelText('Ta version, une ligne par bulle'), {
+      target: { value: 'La mienne' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Garder ma version' }));
+    expect(await screen.findByText('Réglé. Ta version lui sert maintenant d’exemple.')).toBeTruthy();
+    expect(screen.getByText('La mienne')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Refus suivant' }));
+
+    // A key held down does nothing; a refusal takes two clicks, the reason given before first.
+    fireEvent.keyDown(document.body, { key: 'r', repeat: true });
+    expect(screen.queryByText('Pourquoi ?')).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'r' });
+    const reasons = screen.getAllByRole('button', { name: /^(Sonne IA|Trop froide)$/ });
+    expect(reasons[0]?.textContent).toBe('Trop froide');
+    fireEvent.click(screen.getByRole('button', { name: 'Trop froide' }));
+    expect(await screen.findByText('Encore refusé. Il reste dans ta liste.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1 réglé sur 2' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Revenir à la conversation' }));
+    expect(await screen.findByRole('button', { name: 'Voir ton refus' })).toBeTruthy();
+  });
+
+  it('asks nothing of the invented persona’s refusals, which are not kept', async () => {
+    answer = serve(BASE);
+    open();
+    expect(await screen.findByText('Validées sans retouche')).toBeTruthy();
+    expect(calls).not.toContain('GET /v1/playground/refusals');
+    expect(screen.queryByRole('button', { name: /refus/ })).toBeNull();
   });
 });

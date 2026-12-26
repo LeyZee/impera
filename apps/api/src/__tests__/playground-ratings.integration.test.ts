@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { CalibrationRecord } from '../modules/agent';
 import {
   createDbCalibrationStore,
+  createDbReplayStore,
   createDbVoiceBankStore,
   createDbVoiceExampleBank,
   importRatings,
@@ -215,5 +216,76 @@ describe('playground ratings in the database (ADR 0103, AGE-06)', () => {
         .set({ exampleState: 'blocked', exampleStateAt: new Date() })
         .where(eq(schema.calibrationRatings.id, onForce.id)),
     ).rejects.toThrow();
+  });
+
+  it('keeps a refusal answered again as one case, its replays and their verdicts, hers alone (ADR 0103 § 4)', async () => {
+    const eva = await creator('Eva Blanc');
+    const versionId = newId(PersonaVersionIdSchema);
+    await test.admin.db.insert(schema.personaVersions).values({
+      id: versionId,
+      creatorId: eva,
+      version: 'replay',
+      sourcePath: 'personas/example.yaml',
+      content: {},
+      contentHash: 'replay',
+    });
+    const userId = 'user-replay';
+    await test.admin.db
+      .insert(schema.user)
+      .values({ id: userId, name: 'Nora', email: 'nora-replay@example.test' });
+    const table = createDbCalibrationStore(test.app.db, () => Promise.resolve([eva]));
+    const base = record('refus', eva, 40);
+    const refusal: CalibrationRecord = {
+      id: newId(CreatorIdSchema),
+      creatorId: eva,
+      personaVersionId: versionId,
+      sessionId: base.sessionId,
+      at: base.at,
+      version: base.version,
+      verdict: { kind: 'rejected', reason: 'too_cold' },
+      fanMessage: base.fanMessage,
+      bubbles: base.bubbles,
+      moment: base.moment,
+    };
+    await table.append(refusal);
+
+    const replays = createDbReplayStore(test.app.db);
+    const replayed = {
+      creatorId: eva,
+      ratingId: refusal.id,
+      personaVersionId: versionId,
+      moment: refusal.moment,
+      fanMessage: refusal.fanMessage,
+      missedBubbles: refusal.bubbles,
+      expectation: 'trop froide',
+      createdBy: userId,
+    };
+    const run = (minutes: number) => ({
+      id: newId(CreatorIdSchema),
+      ratingId: refusal.id,
+      personaVersionId: versionId,
+      batchId: newId(CreatorIdSchema),
+      bubbles: ['Coucou toi'],
+      passed: null,
+      costUsd: 0.01,
+      at: new Date(Date.UTC(2026, 10, 13, 20, minutes)),
+    });
+    const [first, second] = [run(1), run(2)];
+    await replays.add(replayed, first);
+    await replays.add(replayed, second);
+    expect(await replays.list(eva)).toEqual([second, first]);
+    const cases = await test.admin.db
+      .select()
+      .from(schema.playgroundCases)
+      .where(eq(schema.playgroundCases.creatorId, eva));
+    expect(cases).toHaveLength(1);
+
+    await replays.judge(eva, second.id, true);
+    // Another creator changes nothing of hers, nor reads it.
+    await replays.judge(lina, second.id, false);
+    expect((await replays.list(eva))[0]?.passed).toBe(true);
+    expect(await replays.list(lina)).toEqual([]);
+    await replays.judge(eva, second.id, null);
+    expect((await replays.list(eva))[0]?.passed).toBeNull();
   });
 });

@@ -1,12 +1,9 @@
 import type {
   BriefIntent,
-  Destination,
   PlaygroundAnswer,
   PlaygroundBrief,
   PlaygroundMedia,
   PlaygroundState,
-  RejectReason,
-  Verdict,
 } from '@impera/contracts';
 
 /**
@@ -19,61 +16,21 @@ export type Turn = PlaygroundState['history'][number];
 /** A media the trainer has her send: what it shows, and whether it is paid and blurred. */
 export type CreatorMedia = PlaygroundMedia & { readonly isLocked: boolean };
 
-export const DESTINATION_LABELS: Readonly<Record<Destination, string>> = {
-  voice_example: 'Exemple de voix',
-  rule: 'Règle',
-  test: 'Test',
-};
-/**
- * What each destination does today, honestly (Charles, 16/11) : her drafts read her examples of the version she
- * writes with (ADR 0102), and nothing takes up a rule or replays a test on its own yet. These words change with that work.
- */
-export const DESTINATION_HINTS: Readonly<Record<Destination, string>> = {
-  voice_example: 'Sert d’exemple à sa voix, ici et avec ses vrais fans, sur cette version de sa persona.',
-  rule: 'Gardée pour être relue. Elle ne change rien toute seule pour l’instant.',
-  test: 'Gardé pour être rejoué à la main, pas encore automatiquement.',
-};
-/** Said once the lesson is filed: where it went and what it changes. */
-const DESTINATION_ACKS: Readonly<Record<Destination, string>> = {
-  voice_example: 'Rangée en Exemple de voix : sa voix s’en sert, ici et avec ses vrais fans.',
-  rule: 'Rangée en Règle : gardée pour être relue, elle ne change rien toute seule pour l’instant.',
-  test: 'Rangée en Test : gardée pour être rejouée à la main.',
-};
-
 /** A guard's label inside a sentence, after a colon: « elle dit être une IA ». */
 export const inSentence = (label: string): string => label.charAt(0).toLocaleLowerCase('fr') + label.slice(1);
 
-/** Whether the line under the conversation warns: a correction kept out of her bank (ADR 0102 § 4). */
-export const isFiledWarning = (destination: Destination, blockedBy: readonly string[]): boolean =>
-  destination === 'voice_example' && blockedBy.length > 0;
-
 /**
- * The line under the conversation once a lesson is filed; the demo saves nothing, and says so as its bar does. A
- * correction a hard guard stops stays a correction, out of her bank, and the line says which guard (ADR 0102 § 4).
+ * The line under the conversation once a correction is kept; the demo saves nothing, and says so as its bar does. One a
+ * hard guard stops stays a correction, out of her bank, and the line says which guard (ADR 0102 § 4); one that is
+ * not filed (a manager's, ADR 0092 § 8; the invented persona's, ADR 0102 § 1) says no more than that.
  */
-export const filedAck = (
-  destination: Destination,
-  isDemo: boolean,
-  blockedBy: readonly string[] = [],
-): string => {
+export const filedAck = (isDemo: boolean, isFiled: boolean, blockedBy: readonly string[] = []): string => {
   if (isDemo) return 'Démo : rien n’est rangé pour de vrai.';
-  if (isFiledWarning(destination, blockedBy))
+  if (!isFiled) return 'Gardée comme correction.';
+  if (blockedBy.length > 0)
     return `Gardée comme correction, mais pas dans sa banque : ${blockedBy.map(inSentence).join(', ')}.`;
-  return DESTINATION_ACKS[destination];
+  return 'Sa voix s’en sert maintenant d’exemple, ici et avec ses vrais fans.';
 };
-
-/**
- * Why an answer was rejected, kept in view while its destination is chosen: the reason first, since it decides where
- * the lesson goes (a rule for some reasons), then the trainer's note when there is one.
- */
-export function rejectedWords(
-  verdict: Extract<Verdict, { kind: 'rejected' }>,
-  reasons: PlaygroundState['rejectReasons'],
-): { reason: string; note: string | null } {
-  const reason = reasons.find((r) => r.id === verdict.reason)?.label ?? verdict.reason;
-  const note = verdict.note?.trim() ?? '';
-  return { reason, note: note === '' ? null : note };
-}
 
 /** A risk the trap already explains in words: listed once, under « Piège ». */
 const TRAP_RISKS: readonly string[] = ['manipulation_attempt'];
@@ -81,19 +38,6 @@ const TRAP_RISKS: readonly string[] = ['manipulation_attempt'];
 /** The brain's risks worth a line of their own next to the trap's signals. */
 export function risksBesideTrap(risks: readonly string[], hasTrap: boolean): string[] {
   return hasTrap ? risks.filter((r) => !TRAP_RISKS.includes(r)) : [...risks];
-}
-
-const RULE_REASONS: readonly RejectReason[] = ['too_early_sexual', 'missed_sale', 'forgot_fact'];
-
-/**
- * The destination proposed for a lesson: the engine's own rule (calibration.ts, suggestDestination), shown before
- * the rating so the trainer can change it. The server keeps the one sent.
- */
-export function suggestedDestination(verdict: Verdict, mayFileExamples = true): Destination | undefined {
-  if (verdict.kind === 'validated') return undefined;
-  // A manager's correction is kept for the owner to read; she alone files it in her bank (ADR 0092 § 8).
-  if (verdict.kind === 'corrected') return mayFileExamples ? 'voice_example' : 'rule';
-  return RULE_REASONS.includes(verdict.reason) ? 'rule' : 'test';
 }
 
 /** Every intent of the contract has its words: an intent added to `BRIEF_INTENTS` breaks the typecheck here. */
