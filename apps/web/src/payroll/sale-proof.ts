@@ -152,7 +152,7 @@ export function payStandText(
 ): string {
   const decided = decisionText(sale, member, nameOf);
   if (decided !== null) return decided;
-  if (sale.reason !== null) return 'Attend ta décision';
+  if (sale.reason !== null) return 'À décider sur sa carte';
   if (sale.saleType === 'mass_dm' || sale.byAgent || member === null) return 'Ne compte pour personne';
   return `Compte pour ${member.name}`;
 }

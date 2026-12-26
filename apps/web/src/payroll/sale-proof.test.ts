@@ -119,7 +119,7 @@ describe('D’où vient cette vente', () => {
     } as const;
     const lea = { name: 'Léa', own: false };
     expect(payStandText(sale, lea, nameOf)).toBe('Compte pour Léa');
-    expect(payStandText({ ...sale, reason: 'off_shift' }, lea, nameOf)).toBe('Attend ta décision');
+    expect(payStandText({ ...sale, reason: 'off_shift' }, lea, nameOf)).toBe('À décider sur sa carte');
     expect(payStandText({ ...sale, saleType: 'mass_dm' }, lea, nameOf)).toBe('Ne compte pour personne');
     expect(payStandText({ ...sale, decision: 'exclude' }, lea, nameOf)).toBe('Écartée');
   });

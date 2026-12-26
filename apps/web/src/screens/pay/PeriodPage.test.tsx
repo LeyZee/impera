@@ -17,6 +17,7 @@ import {
 } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { PeriodPage } from './PeriodPage';
 
@@ -203,7 +204,9 @@ function renderPage(user: Me, initial = '/paie/quinzaine'): void {
     path: '/paie/quinzaine',
     validateSearch: parsePaySearch,
     component: function Page() {
-      const { quinzaine, membre } = page.useSearch();
+      // Read again by the page's own parser: alone, this file gives ESLint no type for the route's search.
+      const search: unknown = page.useSearch();
+      const { quinzaine, membre } = parsePaySearch(z.record(z.string(), z.unknown()).parse(search));
       const navigate = page.useNavigate();
       return (
         <PeriodPage
@@ -1994,7 +1997,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     expect(await within(dialog).findByText('Basile lui parle')).toBeTruthy();
     expect(text(dialog)).toContain('Message introuvable');
     expect(text(dialog)).toContain('Fan inventé paie');
-    expect(text(dialog)).toContain('Dans la paieAttend ta décision');
+    expect(text(dialog)).toContain('Dans la paieÀ décider sur sa carte');
     expect(reads).toContain(`/v1/payroll/periods/${OCT2}/sale-proof?platform=reveal&platformSaleId=vente-1`);
     expect(within(dialog).getByRole('link', { name: 'Voir la conversation' }).getAttribute('href')).toContain(
       payId(700),

@@ -1544,7 +1544,6 @@
   }
   .py-held__row--told > .py-held__side {
     grid-row: 2;
-    align-self: center;
     justify-content: flex-start;
     gap: var(--nv-space-1) var(--nv-space-3);
   }
@@ -1563,6 +1562,15 @@
   }
   .py-held__told + .py-held__acts {
     grid-column: 1 / -1;
+    column-gap: 0;
+  }
+  /* Plain gestures have no box: their words start where the amount does. */
+  .py-held__told + .py-held__acts:not(:has(.nv-btn--neon)) {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+  /* The amount is as tall as the link beside it, which stays on its line when a decision goes under it. */
+  .py-held__row--told .py-held__amount {
+    line-height: 32px;
   }
 }
 
