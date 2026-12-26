@@ -119,9 +119,12 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 | Aujourd'hui du chatteur | la courbe de sa commission sur la quinzaine, en néon rouge |
 | Dashboard du manager | le trait de maintenant sur la ligne de temps de la nuit |
 | Lyah › Aperçu                                                     | la courbe de ce qu'elle vend, en violet                                 |
+| Semaine de la créatrice (téléphone)                               | l'anneau de sa semaine (« Enlacés »)                                    |
+| Moi de la créatrice (téléphone)                                   | la tresse de sa série                                                   |
+| Paie › Objectifs                                                  | l'anneau de l'objectif collectif                                        |
 | Tout autre écran, et tout écran qui n'a pas de vraie courbe à lui | rien : il reste plat                                                    |
 
-- **La seule donnée en néon est la courbe du héros.** Aucun autre graphique, chiffre, jauge ou statut ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
+- **Le néon dit la courbe du héros et ce qu'on a accompli** (« Enlacés », ci-dessous). Jamais un retard, une alerte ou un statut. Un seul halo au repos par écran. Aucun autre graphique, chiffre ou jauge ne brille. Une phrase (« Tout est couvert », « Un trou cette nuit ») s'écrit en encre, jamais en néon.
 - **Le chiffre est en encre**, dans sa zone à lui : la courbe ne le traverse jamais, même quand elle monte au maximum ou reste à zéro. Sans vente, sans objectif et sans période à comparer, la courbe est un trait gris fin et la carte est plus basse.
 - **Sous la courbe**, une lueur de sa couleur descend et s'éteint avant les dates. Rien d'autre derrière elle.
 - **La courbe s'arrête à maintenant** quand la période court encore : une lampe marque ce point, et l'objectif est accroché au bout de la période, en pointillé. Dates et légende vont dessous.
@@ -133,6 +136,19 @@ Direction choisie par Charles le 21/12/2026 (« C. Le canal »), ramenée à l'e
 - **Lyah est en violet** (`--nv-agent`) ; son nom s'écrit en Instrument Serif italique, aligné à gauche, sans halo, même en grand avant sa première nuit. C'est la seule exception à « pas de serif » dans le contenu ; Playfair reste réservé à « Impera ».
 - **Au PC**, le héros est une carte avec son filet tout autour. **Au téléphone**, il va d'un bord à l'autre, sans filet.
 - **Jamais** : une personne, un corps ou une silhouette dans la lumière, un montant sous le portrait d'une créatrice.
+
+### Enlacés : ce qu'on a accompli
+
+Maquette choisie par Charles le 25/12/2026 (« OK maquette, Enlacés »). Brique : `apps/web/src/shell/figures/neon/` (`NeonRing`, `StreakBraid`).
+
+- **L'anneau** : deux tubes, un rouge (`--nv-neon`) et un rose (`--nv-tube-rose`), sur un même cercle. Ils partent du haut, dans le sens des aiguilles, et se croisent aux quarts : l'avancement se lit sans le chiffre. Le chiffre reste en encre, au milieu.
+- **Plein, l'anneau devient le laurier du logo** : les tubes s'éteignent, les feuilles s'ouvrent à leur place. Un dessin à la fois.
+- **Des anneaux côte à côte** (ce qu'elle a d'avance) sont allumés sans halo. Le halo vient au complet, et un instant sur celui qui vient d'être nourri. À côté d'une courbe de héros, jamais de halo. La teinte du type reste sur son icône.
+- **La série** : une maille par jour, qui s'élargit vers la médaille. Le jour manqué que la série pardonne est en pointillé d'encre, et une phrase le dit sans reproche. Rien ne s'affiche avant le deuxième jour, et une série finie ne se dit jamais comme une perte.
+- **Un anneau de parts** (`nv-donut`) : un tube net par part, dans sa teinte. Seule la part touchée grossit et brille.
+- **Le halo est fait de traits superposés**, sans filtre ni flou ; seules l'opacité et la longueur d'un trait bougent, et rien ne tourne en boucle. Sans animation si le téléphone le demande. De jour, le trait est plein, sans cœur blanc.
+- **Sous 80 px**, l'anneau reste en encre (`nv-ring`) : deux tubes ne s'y liraient plus.
+- **Jamais** : un corps, une silhouette, un nœud ou une rose d'enseigne.
 
 ### Le grand graphique d'une période
 

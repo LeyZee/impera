@@ -17,7 +17,9 @@ import {
   mediaCountOf,
   paceOf,
   paceSet,
+  ringEnd,
   ringSub,
+  ringValue,
   unitsOf,
 } from './model';
 
@@ -176,6 +178,20 @@ describe('ringSub', () => {
     expect(ringSub(category({ category: 'sale_video', mode: 'bonus', stockUnits: 3, target: null }))).toBe(
       `${unitsOf('sale_video', 3)} en stock`,
     );
+  });
+});
+
+describe('a ring of hers', () => {
+  it('counts in its middle what its end is counted in', () => {
+    const days = category({ category: 'feed_shoot', daysAhead: 5.4, stockUnits: 6, target: 7 });
+    expect([ringValue(days), ringEnd(days)]).toEqual(['5 j', 'sur 7 j']);
+    const count = category({ category: 'script', mode: 'count', stockUnits: 2, target: 3 });
+    expect([ringValue(count), ringEnd(count)]).toEqual(['2', 'sur 3']);
+    expect(ringEnd(category({ category: 'script', mode: 'count', stockUnits: 3, target: 3 }))).toBe(
+      'au complet',
+    );
+    const bonus = category({ category: 'sale_video', mode: 'bonus', stockUnits: 3, target: null });
+    expect(ringEnd(bonus)).toBe(ringSub(bonus));
   });
 });
 
