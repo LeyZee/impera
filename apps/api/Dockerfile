@@ -3,11 +3,11 @@
 #   API:    node dist/index.js   (default)
 #   Worker: node dist/worker.js
 # Build from the repository root: docker build -f apps/api/Dockerfile .
-# Same Node as .nvmrc. Pinned by digest (security.md §5): the tag names it, the digest is what is pulled; Dependabot
-# moves both.
-ARG NODE_IMAGE=node:22.22.0-alpine3.23@sha256:e4bf2a82ad0a4037d28035ae71529873c069b13eb0455466ae0bc13363826e34
+# Same Node as .nvmrc. Pinned by digest (security.md §5): the tag names it, the digest is what is pulled. Written in
+# the FROM itself, never through an ARG, which Dependabot does not read (`scripts/check-repo.mjs` checks both).
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS node
 
-FROM ${NODE_IMAGE} AS build
+FROM node AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1
 RUN corepack enable
 WORKDIR /repo
@@ -26,7 +26,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store,sharing=locked \
     rm -rf node_modules apps/*/node_modules packages/*/node_modules \
     && pnpm install --prefer-offline --frozen-lockfile --prod --ignore-scripts --filter @impera/api
 
-FROM ${NODE_IMAGE} AS runtime
+FROM node AS runtime
 # ffmpeg/ffprobe read the fans' videos and voice notes (module media); tini forwards SIGTERM and reaps them.
 # The script cards' PNGs are drawn by rsvg-convert (SC-01 lot b): Alpine's ffmpeg has no librsvg decoder. The build
 # draws one SVG here, so it fails rather than production.
