@@ -92,3 +92,15 @@ Charles, 25/12/2026 : « Il faut que Impera publie automatiquement », puis « P
 - Les médias et les destinataires passent par les mêmes règles : ADR 0136 § 5 et § 11, ADR 0137 § 2.
 - **Avant le code**, une capture anonymisée des écritures (post, story, Mass DM, suppression) : leurs formes exactes ne sont pas dans `docs/reference/reveal-api-observed.md`, et le code ne les devine pas.
 - **Le premier envoi réel** attend le mot écrit de Charles, qui nomme l'action et le compte ; le premier Mass DM part vers la liste du seul compte de test.
+
+## Avenant du 26/12/2026 : la sortie passe par la clé officielle
+
+Reveal a ouvert l'écriture par la clé et envoyé sa documentation : posts, stories et Mass DM se créent, se programment et se suppriment. Comme prévu le 25/12, la clé remplace la session pour publier ; la capture des écritures n'est plus attendue. Le reste de l'avenant du 25/12 tient : interrupteur à part et éteint, le oui d'abord, premier envoi réel sur le mot écrit de Charles.
+
+- **Toujours une heure.** Sans date, Reveal publie tout de suite. Impera envoie donc toujours l'heure, refuse une heure trop proche, et ne dit « programmé » qu'après avoir relu la partie dans Reveal à cette heure.
+- **Jamais deux fois.** Reveal n'a pas de clé d'idempotence pour ces trois envois. Réponse perdue : le texte et l'heure sont cherchés dans ce que Reveal montre. Introuvable, ou deux qui se ressemblent : une personne regarde, le code ne renvoie jamais.
+- **Un Mass DM sans liste partirait à tous les abonnés.** Une liste de destinataires vide est donc refusée, jamais lue comme « tout le monde ». Un envoi à tous les abonnés exige au moins une liste d'exclusion.
+- **Ce que la clé ne permet pas** : créer une liste de fans, ni exclure un fan un par un. La liste calculée par le code (ADR 0137 § 2) n'est donc pas possible par la clé. À décider avant d'allumer un Mass DM à tous : qui tient à jour la liste d'exclusion dans Reveal.
+- **Un Mass DM de sortie part toujours à zéro** : le code n'a aucun champ de prix.
+- Les médias viennent du Vault de la créatrice. Y ranger une séance déposée dans Impera est un lot à part.
+- **À confirmer au premier vrai appel** : la forme complète des réponses, et si la liste des posts montre ceux qui sont programmés. Une forme inattendue laisse la partie à une personne.
