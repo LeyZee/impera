@@ -27,6 +27,7 @@ import { keepSession, keptSession } from './pwa/keptSession';
 import { listenForNotificationOpens } from './pwa/notificationOpen';
 import { isOnline } from './pwa/online';
 import { refreshPushSubscription, turnOffPush } from './pwa/push';
+import { keepAppFiles } from './pwa/serviceWorker';
 import { createAppRouter, type RouterContext } from './router';
 import { railOf } from './shell/nav';
 import { reloadAt } from './view-as/ViewAsBanner';
@@ -93,6 +94,7 @@ export function App(): JSX.Element {
             void refreshPushSubscription();
             claimDevice(current.user.id);
             keepSession(current.user);
+            keepAppFiles();
           }
           setHasEnded(false);
           setPasswordChanged(null);
@@ -307,6 +309,14 @@ function SignedIn({
   // The address she opened, read before the welcome takes its place: its last button resumes it (recette L08-B08).
   const [asked] = useState(() => askedAddress(window.location));
   const [queryClient] = useState(createQueryClient);
+  // The first screen's file is fetched before the router draws, so that the opening stays until there is a page to
+  // show. Fetched during the welcome too, and never false again: the opening does not come back over the app.
+  const [isScreenReady, setScreenReady] = useState(false);
+  useEffect(() => {
+    void router.load().finally(() => {
+      setScreenReady(true);
+    });
+  }, [router]);
   // The page's own errors go to the API while signed in (OPS-18), each with the template of the route it happened on.
   useEffect(() => listenForErrors(() => router.state.matches.at(-1)?.fullPath), [router]);
   // A touched notification opens its page here, without a reload (public/sw.js).
@@ -317,7 +327,8 @@ function SignedIn({
       }),
     [router],
   );
-  if (unkept === 'checking') return <HoldOpening />;
+  if (unkept === 'checking' || (unkept === null && welcome === null && !isScreenReady))
+    return <HoldOpening />;
   if (unkept !== null) {
     return (
       <main className="nv-aura grid min-h-dvh place-items-center px-4 py-10">

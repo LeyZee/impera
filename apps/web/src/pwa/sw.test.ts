@@ -39,7 +39,10 @@ function openWindowOf(answers: boolean): FakeWindow {
   };
 }
 
-function loadWorker(network: (url: string) => Promise<Response>): {
+function loadWorker(
+  network: (url: string) => Promise<Response>,
+  files: readonly string[] = [],
+): {
   fire: (
     type: string,
     event: Partial<FakeEvent>,
@@ -68,6 +71,9 @@ function loadWorker(network: (url: string) => Promise<Response>): {
           for (const path of paths) cache.set(path, new Response(path));
           return Promise.resolve();
         },
+        add: async (path: string) => {
+          cache.set(path, await network(`https://crm.test${path}`));
+        },
         put: (request: string | { url: string }, response: Response) => {
           cache.set(keyOf(request), response);
           return Promise.resolve();
@@ -77,8 +83,12 @@ function loadWorker(network: (url: string) => Promise<Response>): {
         delete: (request: { url: string }) => Promise.resolve(cache.delete(keyOf(request))),
       });
     },
-    match: (request: string, options: { cacheName: string }) =>
-      Promise.resolve(stored.get(options.cacheName)?.get(keyOf(request))),
+    match: (request: string | { url: string }, options?: { cacheName: string }) =>
+      Promise.resolve(
+        (options === undefined ? [...stored.values()] : [stored.get(options.cacheName)])
+          .map((cache) => cache?.get(keyOf(request)))
+          .find((response) => response !== undefined),
+      ),
     keys: () => Promise.resolve([...stored.keys()]),
     delete: (name: string) => Promise.resolve(stored.delete(name)),
   };
@@ -99,7 +109,8 @@ function loadWorker(network: (url: string) => Promise<Response>): {
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
   };
   const fetchFake = (request: { url: string }): Promise<Response> => network(request.url);
-  runInNewContext(swSource, {
+  // As the build writes it (vite.config.ts).
+  runInNewContext(swSource.replace('const FILES = [];', `const FILES = ${JSON.stringify(files)};`), {
     self,
     navigator,
     caches,
@@ -184,15 +195,52 @@ describe('service worker', () => {
   it('drops the copies of an older version when it takes over, and only on « Mettre à jour »', async () => {
     const worker = loadWorker((url) => Promise.resolve(ok(url)));
     worker.stored.set('impera-shell-v0', new Map());
+    worker.stored.set('impera-assets-v1', new Map());
+    worker.stored.set('impera-assets-v4', new Map()); // the version before: a window may still run it
     worker.stored.set('nirvana-assets-v2', new Map()); // ADR 0062: a copy from before the rename goes too
     worker.stored.set('someone-else', new Map());
     await Promise.all(worker.fire('install', {}).work);
     await Promise.all(worker.fire('activate', {}).work);
-    expect([...worker.stored.keys()].sort()).toEqual(['impera-shell-v5', 'someone-else']);
+    expect([...worker.stored.keys()].sort()).toEqual([
+      'impera-assets-v4',
+      'impera-assets-v6',
+      'impera-shell-v6',
+      'someone-else',
+    ]);
     worker.fire('message', { data: { type: 'something' } });
     expect(worker.skipWaiting).not.toHaveBeenCalled();
     worker.fire('message', { data: { type: 'apply-update' } });
     expect(worker.skipWaiting).toHaveBeenCalledOnce();
+  });
+
+  it('copies every file of its build when it installs, and serves them once the server has dropped them', async () => {
+    let deployed = false;
+    const worker = loadWorker(
+      (url) =>
+        Promise.resolve(deployed || url.endsWith('gone.js') ? new Response('', { status: 404 }) : ok(url)),
+      ['/assets/a.js', '/assets/b.css'],
+    );
+    await Promise.all(worker.fire('install', {}).work);
+    expect([...(worker.stored.get('impera-assets-v6')?.keys() ?? [])]).toEqual([
+      '/assets/a.js',
+      '/assets/b.css',
+    ]);
+    deployed = true;
+    const screen = worker.fire('fetch', { request: get('/assets/a.js') }).answered;
+    expect(await (await screen)?.text()).toBe('https://crm.test/assets/a.js');
+  });
+
+  it('installs even when a file of the build cannot be fetched, and copies again what a sign-out dropped', async () => {
+    let online = false;
+    const worker = loadWorker(
+      (url) => (online ? Promise.resolve(ok(url)) : Promise.reject(new Error('offline'))),
+      ['/assets/a.js'],
+    );
+    await expect(Promise.all(worker.fire('install', {}).work)).resolves.toBeDefined();
+    online = true;
+    worker.stored.clear();
+    await Promise.all(worker.fire('message', { data: { type: 'keep-files' } }).work);
+    expect(worker.stored.get('impera-assets-v6')?.has('/assets/a.js')).toBe(true);
   });
 
   it('keeps every file of the shell that the manifest and the page name', () => {

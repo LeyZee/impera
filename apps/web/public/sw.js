@@ -5,6 +5,10 @@
 // network untouched; no IndexedDB either. Since it only holds the app's own files, its cache carries nothing of an
 // account, and the page empties it at every sign-out and on any 401 (src/pwa/device.ts).
 //
+// Screens are downloaded on demand (src/router.tsx), so a new version also copies every file of its build, a few at a
+// time: the app opens any screen without a network, and a page left open across a deployment still finds its own
+// screens, which the server no longer has. The files of the version before are kept for a page still running it.
+//
 // Updates: a new version installs in the background and waits. The page offers « Mettre à jour » and only then asks
 // it to take over (message 'apply-update'): never a reload forced on someone in the middle of a shift.
 //
@@ -12,28 +16,55 @@
 // so the browser always sees a new version. The build stamps VERSION with a digest of the bundle (vite.config.ts),
 // so each deployment that changes the code brings a new worker; bump the base when this file changes.
 
-const VERSION = 'v5';
+const VERSION = 'v6';
+/** Every script and stylesheet of this build, written by it (vite.config.ts): empty in the source. */
+const FILES = [];
 const SHELL = `impera-shell-${VERSION}`;
 const ASSETS = `impera-assets-${VERSION}`;
-/** Hashed files kept at most: each deployment adds new ones, the oldest go first. */
-const MAX_ASSETS = 120;
+/** Hashed files kept beside the build's own (fonts, images): the oldest go first. */
+const MAX_OTHER_ASSETS = 120;
+/** Files of the build fetched at once: the screen being opened keeps the rest of the connection. */
+const FETCHED_AT_ONCE = 4;
 /** The prefixes of this app's copies: before the rename they were `nirvana-*`, still dropped (ADR 0062). */
 const PREFIXES = ['impera-', 'nirvana-']; // ADR 0062
 const SHELL_FILES = ['/', '/appearance.js', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(SHELL_FILES)));
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(SHELL);
+      await cache.addAll(SHELL_FILES);
+      await keepFiles();
+    })(),
+  );
 });
+
+/** Copies the build's files not kept yet. One that fails is left to the next request: it never stops the install. */
+async function keepFiles() {
+  const cache = await caches.open(ASSETS);
+  const waiting = [...FILES];
+  const next = async () => {
+    for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
+      try {
+        if (!(await cache.match(path))) await cache.add(path);
+      } catch {
+        // Offline, or storage full: the fetch handler keeps the file when it is asked for.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: FETCHED_AT_ONCE }, next));
+}
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
+      // The last files copy before this one stays: another window may still be running that version.
+      const previous = keys.filter((key) => key.startsWith('impera-assets-') && key !== ASSETS).pop();
       await Promise.all(
         keys
-          .filter(
-            (key) => PREFIXES.some((prefix) => key.startsWith(prefix)) && key !== SHELL && key !== ASSETS,
-          )
+          .filter((key) => PREFIXES.some((prefix) => key.startsWith(prefix)))
+          .filter((key) => key !== SHELL && key !== ASSETS && key !== previous)
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
@@ -43,6 +74,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'apply-update') self.skipWaiting();
+  // The page empties every copy at sign-out (src/pwa/device.ts): signed in again, it asks for the files back.
+  if (event.data && event.data.type === 'keep-files') event.waitUntil(keepFiles());
 });
 
 // Web Push (CR-01 lot b). The server sends `{ title, body, url, tag, silent, badge }` and never a fan's name nor a message
@@ -179,13 +212,15 @@ async function page(request) {
 /** A hashed file never changes: the copy first, else the network, kept for next time. */
 async function asset(request) {
   const cache = await caches.open(ASSETS);
-  const cached = await cache.match(request);
+  // The version before may hold it: its files are gone from the server.
+  const cached = (await cache.match(request)) ?? (await caches.match(request));
   if (cached) return cached;
   const response = await fetch(request);
   if (response.ok && response.type === 'basic') {
     await cache.put(request, response.clone());
-    const keys = await cache.keys();
-    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map((key) => cache.delete(key)));
+    const others = (await cache.keys()).filter((key) => !FILES.includes(new URL(key.url).pathname));
+    const extra = others.slice(0, Math.max(0, others.length - MAX_OTHER_ASSETS));
+    await Promise.all(extra.map((key) => cache.delete(key)));
   }
   return response;
 }

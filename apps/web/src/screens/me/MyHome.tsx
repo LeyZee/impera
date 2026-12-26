@@ -2,7 +2,7 @@ import type { Me } from '@impera/contracts';
 import { Navigate } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { meReaderOf, meScreens } from './MeNav';
+import { meHomeOf, meReaderOf, meScreens } from './MeNav';
 
 import { useFileToDos } from '@/contractors/useFileToDos';
 import { HerMe } from '@/her-phone/me/HerMe';
@@ -11,9 +11,6 @@ import { useMyPeriodReviews } from '@/review/period/api';
 import { useMembers } from '@/screens/team/api';
 import type { ScreenPath } from '@/shell/nav';
 import { Skeleton, SkeletonCard } from '@/shell/states';
-
-/** The first tab of an account's Moi (names of 06/12), where a page of Moi that is not his sends him. */
-export const meHomeOf = (user: Me): ScreenPath => meScreens(meReaderOf(user))[0] ?? '/moi/compte';
 
 /**
  * Where Moi opens (audit des dashboards, 21/12): on Dossier while his file holds back his invoices, or while a

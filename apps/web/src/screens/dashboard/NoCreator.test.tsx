@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter } from '@/router';
 import { apiDashboard, serveDashboard } from '@/test/fakes';
+import '@/test/screens';
 
 const base = {
   id: 'u1',

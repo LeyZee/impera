@@ -72,3 +72,11 @@ export function registerServiceWorker(): void {
       });
   });
 }
+
+/** Asks the worker for the app's files again: a sign-out had it drop every copy. Nothing to do without a worker. */
+export function keepAppFiles(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  void navigator.serviceWorker.ready.then((registration) => {
+    registration.active?.postMessage({ type: 'keep-files' });
+  });
+}

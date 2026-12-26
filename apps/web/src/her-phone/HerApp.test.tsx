@@ -13,6 +13,7 @@ import { morningOf } from '@/her-morning/fixtures';
 import { agendaOf } from '@/screens/agenda/fixtures';
 import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 import { phone } from '@/test/viewport';
+import '@/test/screens';
 
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
