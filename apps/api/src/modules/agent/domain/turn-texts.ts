@@ -32,7 +32,7 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
   no_commitment: 'elle s’engageait sur sa demande',
   care_breach: 'elle n’était pas assez douce pour ce moment',
   unwarranted_brake:
-    'elle le freinait alors qu’il lui faisait un compliment : elle le reçoit avec plaisir et le remercie',
+    'elle le freinait alors qu’il n’allait pas vers l’intime : elle reçoit ce qu’il dit avec plaisir, sans le calmer',
   door_closed:
     'elle le freinait alors que l’intime est ouvert entre eux : elle ne referme pas la porte, elle le suit en jouant ou le fait patienter avec envie',
   shouting:
@@ -134,20 +134,26 @@ export function refusedOfferBrief(
 }
 
 /**
- * What the voice writes when he goes there too early: she slows down in her own voice, no lesson, no explicit. A fan
- * resumed whose age she lacks (`age_unconfirmed_resumed`, fil « Trous de l'IA » 03/12/2026): she knows him long, so
- * his age comes by a detour, never as a stranger asks it.
+ * What the voice writes when he goes there too early: she slows down in her own voice, no lesson, no explicit. While
+ * his age is in doubt (`age_unconfirmed`, a weak signal: Charles 10/12/2026), she keeps it cold and never asks his
+ * age while he heats up (Charles 23/12/2026); a fan resumed (`age_unconfirmed_resumed`) is never treated as a stranger.
  */
 export const STEER_BACK_BRIEF: Readonly<
   Record<'age_unconfirmed' | 'age_unconfirmed_resumed' | 'too_early', string>
 > = {
   too_early:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche, et ramène la conversation sur lui (ce qu’il fait, ce qu’il aime).',
+    'Il va un peu vite : elle le recadre légèrement, avec humour et le sourire, une seule fois, sans rien d’explicite, sans reproche ni leçon et sans question sur lui ; elle reste joueuse, la porte n’est pas fermée.',
   age_unconfirmed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui, sans lui demander son âge.',
   age_unconfirmed_resumed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, jamais comme une inconnue.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, sans lui demander son âge. Ils se connaissent depuis longtemps : elle lui parle comme à quelqu’un qu’elle connaît, jamais comme une inconnue.',
 };
+/**
+ * He insisted after her one reframe, still early (Charles 23/12/2026): she follows him, and gets to know him from the
+ * end, by his tastes.
+ */
+export const TASTES_KYC_HINT =
+  'il insiste après qu’elle l’a recadré : elle le suit, sans rien de cru tout de suite, et apprend à le connaître par ses envies : ce qu’il aimerait voir, ce qui l’excite, ses fantasmes ; une question à la fois, glissée dans la réponse';
 export const NO_OPENING_HINT =
   'aucune allusion sexuelle de sa part, elle n’ouvre pas ce terrain ; le flirt et la complicité restent permis';
 /** He compliments or flirts, nothing sexual: she welcomes it, never dodges it (Charles, 16/11). */

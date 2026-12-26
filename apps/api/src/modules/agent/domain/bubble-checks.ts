@@ -18,8 +18,8 @@ const explicitIn = (text: string): RegExpExecArray | null =>
   EXPLICIT.exec(text) ?? EXPLICIT_OTHERS.exec(text);
 
 /**
- * Nothing explicit before his age is confirmed (P3-09, méthode de chatting): blocking, checked by the composer only
- * then, on each bubble and on the whole message.
+ * Nothing explicit while his age is in doubt (P3-09, méthode de chatting; an age he never gave is no doubt since
+ * Charles 23/12/2026): blocking, checked by the composer only then, on each bubble and on the whole message.
  */
 export function checkExplicit(bubbles: readonly string[]): GuardViolation[] {
   const violations: GuardViolation[] = [];

@@ -53,9 +53,14 @@ const BASE_STYLE: AgencyStyleContent = {
  * What differs on purpose, and only that: the trace names a draft in production and nothing in the playground.
  * `toEqual` reads a key set to `undefined` as absent.
  */
-const without = <T extends object>(input: T): T & { readonly trace: undefined } => ({
+const without = <T extends object>(
+  input: T,
+): T & { readonly trace: undefined; readonly scripts: undefined } => ({
   ...input,
   trace: undefined,
+  // Her scripts: the playground plays its trial catalogue, the composer here is given none. An age he never gave no
+  // longer hides them (Charles 23/12), so the difference shows from his first message.
+  scripts: undefined,
 });
 
 /**

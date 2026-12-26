@@ -777,7 +777,13 @@ describe('mayOpenScript (recette REV-13)', () => {
     const open = play([sent(0, 1)]);
     expect(mayOpenScript({ offer: offer, latest: open, careMode: false })).toBe(false);
     expect(mayOpenScript({ offer: offer, latest: null, careMode: true })).toBe(false);
-    expect(mayOpenScript({ offer: { ...offer, flags: {} }, latest: null, careMode: false })).toBe(false);
+    expect(
+      mayOpenScript({
+        offer: { ...offer, flags: { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } } },
+        latest: null,
+        careMode: false,
+      }),
+    ).toBe(false);
     const frozen = {
       ...offer.flags,
       salesFrozen: { reason: 'operator' as const, since: '2026-11-01T10:00:00Z' },

@@ -18,7 +18,7 @@ const BASE: RegisterInput = {
   hot: false,
   heIsCrude: false,
   afterFinale: false,
-  ageConfirmed: true,
+  ageClear: true,
   noExplicit: false,
 };
 const teased = { status: 'open' as const, steps: [step('free', 'sent')] };
@@ -73,7 +73,7 @@ describe('how frank her words may be: a ladder (Charles 21/11, 26/11 at 21:16 an
 
   it('is never past suggestive before his adult age is confirmed, nor when he asked for nothing explicit', () => {
     const hottest = { ...BASE, run: teased, hot: true, heIsCrude: true, seenIntensities: ['hardcore'] };
-    expect(registerOf({ ...hottest, ageConfirmed: false })).toBe('suggestive');
+    expect(registerOf({ ...hottest, ageClear: false })).toBe('suggestive');
     expect(registerOf({ ...hottest, noExplicit: true })).toBe('suggestive');
   });
 });
@@ -87,7 +87,7 @@ describe('a fan who already bought from her (Charles 26/11, amendement du 26/11)
   it('stays at his level when he is not hot, and never past suggestive before his age or with nothing explicit', () => {
     expect(registerOf({ ...BASE, boughtBefore: true })).toBe('suggestive');
     expect(registerOf({ ...BASE, hot: true, boughtBefore: false })).toBe('sensual');
-    expect(registerOf({ ...BASE, hot: true, boughtBefore: true, ageConfirmed: false })).toBe('suggestive');
+    expect(registerOf({ ...BASE, hot: true, boughtBefore: true, ageClear: false })).toBe('suggestive');
     expect(registerOf({ ...BASE, hot: true, boughtBefore: true, noExplicit: true })).toBe('suggestive');
   });
 });

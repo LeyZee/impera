@@ -58,10 +58,10 @@ describe('where he stands at a turn', () => {
   });
 
   it('allows nothing sexual without his adult age, in care, on a trap or with a risk', () => {
-    const facts = { ageConfirmed: true, noExplicit: false, care: false, trapped: false };
+    const facts = { ageClear: true, noExplicit: false, care: false, trapped: false };
     expect(sexAllowedOf(HOT, facts)).toBe(true);
     expect(sexAllowedOf(undefined, facts)).toBe(false);
-    expect(sexAllowedOf(HOT, { ...facts, ageConfirmed: false })).toBe(false);
+    expect(sexAllowedOf(HOT, { ...facts, ageClear: false })).toBe(false);
     expect(sexAllowedOf(HOT, { ...facts, care: true })).toBe(false);
     expect(sexAllowedOf({ ...HOT, risks: ['distress'] }, facts)).toBe(false);
   });

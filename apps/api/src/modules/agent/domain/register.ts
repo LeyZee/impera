@@ -30,7 +30,8 @@ export interface RegisterInput {
   readonly heIsCrude: boolean;
   /** He came after the last step of her script: tenderness. */
   readonly afterFinale: boolean;
-  readonly ageConfirmed: boolean;
+  /** No doubt on his age (Charles 23/12/2026): an age he never gave is clear. */
+  readonly ageClear: boolean;
   /** A human's « rien d'explicite » for him. */
   readonly noExplicit: boolean;
   /**
@@ -44,7 +45,7 @@ const rank = (rung: Rung): number => REGISTER_LADDER.indexOf(rung);
 const higher = (a: Rung, b: Rung): Rung => (rank(a) >= rank(b) ? a : b);
 
 export function registerOf(input: RegisterInput): Register {
-  if (!input.ageConfirmed || input.noExplicit) return 'suggestive';
+  if (!input.ageClear || input.noExplicit) return 'suggestive';
   if (input.afterFinale) return 'tender';
   const { run } = input;
   const open = run?.status === 'open';

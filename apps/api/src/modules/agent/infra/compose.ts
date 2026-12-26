@@ -132,7 +132,7 @@ export async function composeTurn(
   // Her voice shown, not described (audit du 03/12): a few of her exchanges of his moment, as his age allows.
   const pairs = pickExamplePairs(persona.examplePairs ?? [], {
     ...(brief !== undefined && { intent: brief.intent }),
-    explicitAllowed: decided.ageConfirmed && !decided.noExplicit && !care,
+    explicitAllowed: decided.ageClear && !decided.noExplicit && !care,
     language: prepared.voiceLanguage.reply,
     defaultLanguage: persona.spokenLanguages[0],
     guardSettings: persona.guardSettings,
@@ -204,7 +204,7 @@ export async function composeTurn(
       ownAccountsOpen,
       languages: guardLanguages(persona),
     },
-    checksExplicit: !(decided.ageConfirmed && !decided.noExplicit && !care),
+    checksExplicit: !(decided.ageClear && !decided.noExplicit && !care),
     sexualTurn: sexting.sexualTurn,
     veryExplicit: sexting.register === 'very_explicit',
     inPlay: sexting.inPlay,
@@ -221,13 +221,21 @@ export async function composeTurn(
     // intimate is open, « pas si vite 😏 » is a tease of hers (relecture Bilan de #876).
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own
     // answer (passe 2 du 26/11, conversation 21).
-    checksWelcome: decided.sexualization?.kind === 'no_opening' && !care && !slowsByRule,
-    // Once she may follow him there, or he asks to see her with his age confirmed, she never closes the door she
+    // « Doucement » only on a sexual advance of his (Charles 23/12/2026): whatever she may open herself.
+    checksWelcome:
+      decided.sexualization !== undefined &&
+      decided.sexualization.kind !== 'steer_back' &&
+      !decided.heSexualizes &&
+      !sexting.inPlay &&
+      sexting.running === null &&
+      !care &&
+      !slowsByRule,
+    // Once she may follow him there, or he asks to see her with no doubt on his age, she never closes the door she
     // opened (écarts vs vrais chatteurs, 03/12); her script's tension and her holding him back stay hers.
     checksDoor:
       (decided.sexualization?.kind === 'free' ||
         decided.sexualization?.kind === 'suggestive_only' ||
-        (brief?.intent === 'asks_for_media' && decided.ageConfirmed)) &&
+        (brief?.intent === 'asks_for_media' && decided.ageClear)) &&
       !care &&
       !slowsByRule &&
       sexting.running === null &&
@@ -282,7 +290,9 @@ const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = 
   // Records and readings: what they change in her answer is in a field above, or rewrites the brief itself.
   ageDeclared: neutral,
   ageConfirmed: neutral,
+  ageClear: neutral,
   sexualization: neutral,
+  heSexualizes: neutral,
   customOrderKept: neutral,
   moment: neutral,
   scripts: neutral,
@@ -403,6 +413,11 @@ function answeredTurn(
   // Her doubt counts as said only if the voice wrote it: never twice the same to him.
   const doubtWritten = decided.doubt !== null && voice.ok && doubtDropped !== true ? decided.doubt : null;
   const moment = decided.moment.availabilityKept;
+  const reframed =
+    decided.sexualization?.kind === 'steer_back' &&
+    decided.sexualization.reason === 'too_early' &&
+    voice.ok &&
+    moment?.reframedAt == null;
   const availabilityKept =
     moment === undefined
       ? undefined
@@ -411,6 +426,8 @@ function answeredTurn(
           ...(openingWritten !== null && { opening: openingWritten }),
           // Never twice in the list, even from two turns at once: the record's bound always holds (relecture Bilan).
           ...(doubtWritten !== null && { doubts: [...new Set([...(moment.doubts ?? []), doubtWritten])] }),
+          // Her one reframe counts only once the voice wrote it (Charles 23/12/2026).
+          ...(reframed && { reframedAt: input.situation.now }),
         };
   const brainCost = brainCostOf(brainTurn);
   return {

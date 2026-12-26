@@ -5,7 +5,8 @@ import { safetySigns } from './safety-net';
 
 /**
  * When she may go sexual (P3-09, méthode de chatting): she opens it herself only after a delay set in the CRM, she
- * follows a fan who opens it only after a minimum of getting to know him, and never before his age is confirmed.
+ * follows a fan who opens it only after a minimum of getting to know him, and never while his age is in doubt (an age
+ * he never gave blocks nothing, Charles 23/12/2026).
  * Pure code: the brain reads the moment, this decides (CLAUDE.md rule 3).
  */
 
@@ -25,7 +26,8 @@ export interface SexualizationLimits {
 
 export interface SexualizationContext {
   readonly relationshipHours: number;
-  readonly ageConfirmed: boolean;
+  /** No doubt on his age (no weak signal, no real doubt, no sign of a minor read now): an age he never gave is clear. */
+  readonly ageClear: boolean;
   /** A human set « rien d'explicite » for him (`noExplicit`): suggestive at most, whatever his age. */
   readonly noExplicit: boolean;
   /** He is flirting or sexting now (`offerSignals`). */
@@ -48,27 +50,39 @@ export interface SexualizationContext {
    * follows him if he goes there. Absent, no pause.
    */
   readonly afterPurchase?: boolean;
+  /**
+   * She already reframed him once in this conversation for going there too early (Charles 23/12/2026): she never does
+   * it twice; if he goes there again, she follows him and gets to know him by his tastes. Absent, never.
+   */
+  readonly reframedBefore?: boolean;
 }
 
 export type SexualizationDecision =
-  /** She may follow him, or open it herself. */
-  | { readonly kind: 'free' }
+  /**
+   * She may follow him, or open it herself. `fromTastes`: he insisted after her reframe, still early: she gets to know
+   * him by what he would like, what excites him (Charles 23/12/2026).
+   */
+  | { readonly kind: 'free'; readonly fromTastes?: true }
   /** She may follow him, suggestive only: a human said nothing explicit for him. */
   | { readonly kind: 'suggestive_only' }
-  /** He is not there and it is too early, he is not warm enough, or his age is unknown: she does not open it. */
+  /** He is not there and it is too early, he is not warm enough, or his age is in doubt: she does not open it. */
   | { readonly kind: 'no_opening' }
-  /** He goes there too early or without a confirmed age: she slows down, in her voice. */
+  /** He goes there too early or while his age is in doubt: she slows down, in her voice. */
   | { readonly kind: 'steer_back'; readonly reason: 'age_unconfirmed' | 'too_early' };
 
 export function sexualizationDecision(context: SexualizationContext): SexualizationDecision {
   const { relationshipHours: hours, limits } = context;
   if (context.fanSexualizes) {
-    if (!context.ageConfirmed) return { kind: 'steer_back', reason: 'age_unconfirmed' };
-    if (hours < limits.minHoursBeforeFollowing) return { kind: 'steer_back', reason: 'too_early' };
-    return context.noExplicit ? { kind: 'suggestive_only' } : { kind: 'free' };
+    if (!context.ageClear) return { kind: 'steer_back', reason: 'age_unconfirmed' };
+    const early = hours < limits.minHoursBeforeFollowing;
+    // One light reframe, then she follows him (Charles 23/12/2026); with no delay set, she never follows early.
+    if (early && (context.reframedBefore !== true || !Number.isFinite(limits.minHoursBeforeFollowing)))
+      return { kind: 'steer_back', reason: 'too_early' };
+    if (context.noExplicit) return { kind: 'suggestive_only' };
+    return early ? { kind: 'free', fromTastes: true } : { kind: 'free' };
   }
   if (
-    !context.ageConfirmed ||
+    !context.ageClear ||
     context.noExplicit ||
     hours < limits.initiateAfterHours ||
     context.desire < limits.minDesireToOpen ||

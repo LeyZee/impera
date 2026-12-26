@@ -753,7 +753,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi elle ne lui vend rien ?',
-        a: 'Le code décide : son âge pas encore confirmé, une offre déjà faite ce soir, un achat tout récent, une relation encore trop jeune pour une première vente, un désir encore trop bas, un fan à sec, ventes gelées ou un risque. La raison s’affiche sous « Ne rien vendre ».',
+        a: 'Le code décide : un doute sur son âge, une offre déjà faite ce soir, un achat tout récent, une relation encore trop jeune pour une première vente, un désir encore trop bas, un fan à sec, ventes gelées ou un risque. La raison s’affiche sous « Ne rien vendre ».',
       },
       {
         q: 'Je peux changer le prix qu’elle propose ?',
