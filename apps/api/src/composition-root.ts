@@ -502,7 +502,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
-  const inbox = wireInbox(shared);
+  // Read at request time only: `backups` is built further down.
+  const inbox = wireInbox(shared, {
+    backup: () => backups.module.status(),
+    salesFeeds: () => connectors.module.salesFeedStates(),
+    aiSessions: () => connectors.module.aiSessions(),
+  });
   const screenUsage = wireScreenUsage(shared);
   // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
   // wired below: one door for every reader.
