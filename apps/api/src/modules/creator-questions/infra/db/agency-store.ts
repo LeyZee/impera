@@ -12,14 +12,8 @@ import {
 } from '@impera/db';
 
 import { QuestionMoved, QuestionNotFound, QuestionsForbidden } from '../../domain/errors';
-import type {
-  Actor,
-  AgencyQuestionStore,
-  AwayRead,
-  QuestionRounds,
-  TicketsWaiting,
-} from '../../domain/ports';
-import { isLate, nextMoment, ringingMoment, toAnswerNow } from '../../domain/rounds';
+import type { Actor, AgencyQuestionStore, AwayRead, QuestionRounds } from '../../domain/ports';
+import { isLate, nextMoment, reachesAt, ringingMoment, toAnswerNow } from '../../domain/rounds';
 
 import {
   answerColumns,
@@ -173,11 +167,7 @@ export function createDrizzleAgencyQuestionStore(db: Database, away: AwayRead): 
 }
 
 /** The job's own door (`withTenantJob(…, 'creator_questions', …)`): one creator at a time. */
-export function createDrizzleQuestionRounds(
-  db: Database,
-  away: AwayRead,
-  ticketsWaiting: TicketsWaiting,
-): QuestionRounds {
+export function createDrizzleQuestionRounds(db: Database, away: AwayRead): QuestionRounds {
   return {
     momentAfter: (creatorId, at) =>
       withTenantJob(db, creatorId, 'creator_questions', async (tx) =>
@@ -186,16 +176,12 @@ export function createDrizzleQuestionRounds(
 
     of: async (creatorId, now) => {
       if (await away(creatorId, now)) return { ring: null, late: [] };
-      const tickets = await ticketsWaiting(creatorId);
       return withTenantJob(db, creatorId, 'creator_questions', async (tx) => {
         const rules = await rulesOf(tx, creatorId);
-        const moment = ringingMoment(rules.her, now);
-        // No question is open: a ticket still waits for the moments she chose.
+        const moment = ringingMoment(rules.rings, now);
+        // No question is open: everything else still waits for her moment.
         if (rules.dailyMax === null)
-          return {
-            ring: moment === null || tickets === 0 ? null : { moment, count: tickets },
-            late: [],
-          };
+          return { ring: moment === null ? null : { moment, questions: [] }, late: [] };
         const rows = await liveRows(tx, creatorId, now);
         const waiting = rows.filter((row) => row.state === 'waiting');
         const day = {
@@ -203,9 +189,9 @@ export function createDrizzleQuestionRounds(
           settledToday: settledToday(rows, rules.her, now),
           away: false,
         };
-        const count = toAnswerNow(rules.her, waiting, day, now).length + tickets;
+        const questions = toAnswerNow(rules.her, waiting, day, now).map((row) => reachesAt(rules.her, row));
         return {
-          ring: moment === null || count === 0 ? null : { moment, count },
+          ring: moment === null ? null : { moment, questions },
           late: waiting
             .filter((row) => row.lateToldAt === null && isLate(rules.her, row, rules.lateAfterHours, now))
             .map((row) => row.id),

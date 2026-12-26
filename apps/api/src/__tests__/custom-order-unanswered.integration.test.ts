@@ -166,7 +166,9 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         .from(schema.domainEvents)
         .where(eq(schema.domainEvents.type, 'custom_order_held')),
     );
-    expect(held).toEqual([{ payload: { orderId: ids.camPaused, why: 'paused' } }]);
+    expect(held).toEqual([
+      { payload: { orderId: ids.camPaused, why: 'paused', startsAt: '2026-11-27T21:00:00.000Z' } },
+    ]);
   });
 
   it('tells once a paid video past her « Délai de livraison », not one still in time', async () => {

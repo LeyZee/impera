@@ -489,7 +489,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.teamClock !== undefined && { now: options.teamClock }),
   });
   // Before the planning: her calendar link's feed reads her agenda (CR-05 lot c2).
-  const notifications = wireNotifications(shared, { agencyTimeZone: () => agencyTimeZone() });
+  const notifications = wireNotifications(shared, {
+    agencyTimeZone: () => agencyTimeZone(),
+    creatorLimits: creatorLimits.module,
+    // Late bound: her moments are those of her team's questions, which ring through this module.
+    momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
+  });
   const creatorTasks = wireCreatorTasks(shared, {
     notifications: notifications.module,
     activePersona: persona.activePersona,
@@ -515,7 +520,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     persona: persona.module,
     phones: creatorMessages.module.phones,
     notify: notifications.module.notify,
-    // Late bound: a ticket waits for the moments she chose for her team's questions, which count the tickets.
+    // Late bound: a ticket waits for the moments she chose for her team's questions.
     momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
     ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
@@ -524,8 +529,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     persona: persona.module,
     creatorLimits: creatorLimits.module,
     creatorMessages: creatorMessages.module,
-    customOrders: customOrders.module,
-    notify: notifications.module.notify,
+    notifications: notifications.module,
     ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
   });
   const creatorDecisions = createCreatorDecisionsModule({

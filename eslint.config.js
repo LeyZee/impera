@@ -43,7 +43,9 @@ const MODULE_DEPENDENCIES = {
   payroll: ['contractors'],
   invoicing: ['payroll', 'contractors'],
   accounting: ['payroll', 'invoicing', 'contractors'],
-  notifications: [],
+  // ADR 0042 § 7: what a creator hears of at once reads her share and the due day of an order with the custom-orders
+  // rules, and counts days with the scheduling helpers.
+  notifications: ['custom-orders', 'scheduling'],
   // ADR 0060: the trend watch reads her limits as the agent's guards do (`touchesTerm`), and a validated idea enters her
   // agenda through the agenda's own door (`suggestShoot`, VEI-01 d1), and the shoot she accepts asks its content
   // through the drops' door (`requestFromIdea`, d2), never by writing their tables.
