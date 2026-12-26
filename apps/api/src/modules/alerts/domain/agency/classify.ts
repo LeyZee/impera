@@ -369,6 +369,16 @@ function securityNotice(alert: SecurityAlertPayload): Pick<Notice, 'body' | 'lin
         body: `La session ${PLATFORM_NAMES[alert.platform]} de Lyah a été remplacée par une autre. Si personne de l’agence ne l’a fait, vérifie le compte branché.`,
         link: { label: 'Ouvrir les Réglages', path: '/reglages' },
       };
+    case 'agent_access_suspended':
+      return {
+        body: 'Un assistant connecté a fait trop de gestes d’un coup : Impera l’a suspendu, il ne peut plus rien lire ni faire. Regarde ce qu’il a fait dans l’Activité, puis révoque-le.',
+        link: { label: 'Ouvrir les assistants connectés', path: '/reglages/agents-connectes' },
+      };
+    case 'agent_stopped_creator':
+      return {
+        body: 'Un assistant connecté a mis Lyah à l’arrêt sur toutes ses conversations : elle ne répond plus à ses fans. Elle ne reprend que si une personne la relance.',
+        link: { label: 'Ouvrir le mode de Lyah', path: '/reglages/mode' },
+      };
   }
 }
 
@@ -412,9 +422,9 @@ const READ_DOWN_TEXT: Readonly<Record<ConnectionDownReason, string>> = {
   unreachable:
     'Reveal ne répond plus depuis plusieurs minutes : Lyah ne lit plus les fans et ne leur répond plus.',
   session_expired:
-    'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
+    'La session Reveal de Lyah a expiré : elle ne répond plus aux fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
   refused:
-    'Reveal refuse la session de Lyah : elle ne lit plus les fans. Reconnecte le compte Reveal de Lyah, puis « Synchroniser ».',
+    'Reveal refuse la session de Lyah : elle ne répond plus aux fans. Reconnecte le compte Reveal de Lyah, puis « Synchroniser ».',
   low_credit: 'La lecture de Reveal est coupée : Lyah ne lit plus les fans et ne leur répond plus.',
 };
 
@@ -559,6 +569,8 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `${signal.document === 'invoice' ? 'La facture d’un relevé validé de' : 'Un avoir dû par'} ${periodText(signal.period)} n’a pas été ${signal.document === 'invoice' ? 'émise' : 'émis'} : ${INVOICE_NOT_ISSUED_TEXT[signal.reason]}. Le relevé reste validé.`,
         link: { label: 'Ouvrir la quinzaine', path: `/paie/quinzaine?quinzaine=${signal.period}` },
+        // One cause holds every member's document of a closed fortnight: the phone shows it once, not once a member.
+        tag: `invoice-not-issued:${signal.period}:${signal.reason}`,
       };
     // Important, not urgent: nothing was replaced and nothing altered was served; the owner looks into it.
     case 'invoice_pdf_conflict':
@@ -787,15 +799,13 @@ export function classify(signal: Signal): Notice | null {
   }
 }
 
-/** « À toi », where the card waits (ADR 0178 § 2). */
-const TO_YOU_LINK = { label: 'Ouvrir À toi', path: '/' };
-
 /**
  * A fan whose age is in doubt (ADR 0178): a strong suspicion rings day and night, a manager's decision is told to the
- * owners. The reason only, never the fan nor his words.
+ * owners. The reason only, never the fan nor his words; it opens his conversation, where one decides (§ 8).
  */
 function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
   const threadKey = signal.conversationId === null ? null : `conversation:${signal.conversationId}`;
+  const link = conversationLink(signal.conversationId);
   switch (signal.what) {
     case 'strong':
       return {
@@ -803,17 +813,17 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         topic: 'urgent',
         threadKey,
         title: 'URGENT',
-        body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Bloquer et signaler, ou fausse alerte : à trancher dans À toi.',
-        link: TO_YOU_LINK,
+        body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Rien ne presse : bloque et signale, ou réactive-le si c’est un adulte.',
+        link,
       };
-    case 'weak':
+    case 'lift_requested':
       return {
         kind: 'notice',
-        topic: 'urgent',
+        topic: 'important',
         threadKey,
         title: 'Âge à vérifier',
-        body: 'Signal faible sur l’âge d’un fan : un indice qui peut être un âge. Lyah continue en neutre (rien de sexuel, aucune vente), les chatteurs voient le risque. Fausse alerte ou bloquer et signaler : à trancher dans À toi.',
-        link: TO_YOU_LINK,
+        body: 'Un chatteur demande de réactiver un fan, avec sa raison. Personne ne lui écrit en attendant ta réponse.',
+        link,
       };
     case 'reported_by_manager':
       return {
@@ -821,8 +831,8 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         topic: 'important',
         threadKey,
         title: 'Important',
-        body: 'Un manager a choisi Bloquer et signaler pour un fan dont l’âge était en doute. Le guide de Reveal suit dans À toi.',
-        link: TO_YOU_LINK,
+        body: 'Un manager a choisi Bloquer et signaler pour un fan dont l’âge était en doute. Le guide de Reveal suit dans sa conversation.',
+        link,
       };
     case 'lifted_by_manager':
       return {
@@ -831,7 +841,7 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         threadKey,
         title: 'Important',
         body: `Un manager a levé ${signal.lifted === 'strong' ? 'une forte suspicion de mineur (fausse alerte)' : 'un doute sur l’âge d’un fan'}, avec une raison écrite : Lyah et les chatteurs peuvent lui réécrire.`,
-        link: TO_YOU_LINK,
+        link,
       };
   }
 }

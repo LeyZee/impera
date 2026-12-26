@@ -5,6 +5,7 @@ import {
   CreateContentRequestBodySchema,
   type CreatorId,
   type DropCategory,
+  type ScriptMoment,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -27,22 +28,32 @@ import {
 } from './model';
 import './requests.css';
 
+import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
 import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
 import { addDays, dayOf } from '@/scheduling/time';
-import { CATEGORY_EMOJIS, namedDay, shotMomentOf } from '@/screens/content/model';
+import { namedDay, shotMomentOf } from '@/screens/content/model';
+import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
+import { dropIcon, STOCK_ICONS } from '@/stock/model';
+
+/** The light a script is shot in, as the request's card says it: one for both never reads « de jour ». */
+const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
+  day: ', à tourner de jour.',
+  night: ', à tourner de nuit.',
+  both: '. Il se joue de jour comme de nuit.',
+};
 
 /**
  * Créatrices › Demandes (recette MED-09, ADR 0055 § 4), the owner's and an active manager's: what the agency asks of
- * her, by hand, and the cadence of her scripts. A request is asked in a dialog (what, for when, why, and the structure
- * of a script: its Jour or Nuit is fixed by the code, « ok alternance »); it is cancelled only while nothing answers it
+ * her, by hand, and the cadence of her scripts, folded under her week. A request is asked in a dialog (what, for when,
+ * why, and the structure of a script: its Jour or Nuit is its structure’s); it is cancelled only while nothing answers it
  * (recette MED-07). The cadence is the owner's to set, read by the managers.
  */
 export function RequestsSection({
@@ -59,7 +70,6 @@ export function RequestsSection({
   const today = dayOf(new Date(), timezone);
   const content = useCreatorContent(creatorId);
   const structures = useStructures();
-  const [asking, setAsking] = useState(false);
   const [cancelling, setCancelling] = useState<RequestRow | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -133,26 +143,6 @@ export function RequestsSection({
 
   return (
     <section className="ps-page aa-page rq-page" aria-label={`Demandes de ${creatorName}`}>
-      <div className="nv-plate ps-head">
-        <div className="ps-head__top">
-          <div className="ps-head__who">
-            <p className="ps-title">Ses demandes</p>
-            <p className="ps-muted">
-              {creatorName} reçoit chaque demande sur son téléphone et peut la refuser.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon nv-btn--sm"
-            onClick={() => {
-              setNotice(null);
-              setAsking(true);
-            }}
-          >
-            Demander un contenu
-          </button>
-        </div>
-      </div>
       {notice === null ? null : (
         <p className="rq-notice nv-swap" role="status">
           {notice}
@@ -160,20 +150,6 @@ export function RequestsSection({
       )}
       <CadencePlate creatorId={creatorId} isOwner={isOwner} today={today} />
       {list()}
-      {asking ? (
-        <AskDialog
-          creatorId={creatorId}
-          creatorName={creatorName}
-          today={today}
-          onClose={() => {
-            setAsking(false);
-          }}
-          onAsked={(text) => {
-            setAsking(false);
-            setNotice(text);
-          }}
-        />
-      ) : null}
       {cancelling === null ? null : (
         <CancelDialog
           creatorId={creatorId}
@@ -218,7 +194,7 @@ function CadencePlate({
     if (!valid) return;
     setBusy(true);
     setError(null);
-    const outcome = await setCadence(creatorId, value);
+    const outcome = await setCadence(creatorId, { days: value });
     setBusy(false);
     if (outcome.kind === 'ok') {
       client.setQueryData(cadenceKey(creatorId), outcome.value);
@@ -295,7 +271,7 @@ function CadencePlate({
   );
 }
 
-function RequestCard({
+export function RequestCard({
   row,
   index,
   onCancel,
@@ -316,7 +292,7 @@ function RequestCard({
     >
       <div className="rq-card__top">
         <span className="rq-cat" id={`${id}-title`}>
-          <span aria-hidden="true">{CATEGORY_EMOJIS[request.category]}</span>
+          <Icon name={STOCK_ICONS[request.category]} />
           {DROP_CATEGORY_LABELS[request.category]}
         </span>
         <span className={row.due.late ? 'rq-due rq-due--late nv-num' : 'rq-due nv-num'}>
@@ -372,7 +348,10 @@ function CancelDialog({
     setBusy(true);
     setError(null);
     const outcome = await cancelRequest(creatorId, row.request.id);
-    await client.invalidateQueries({ queryKey: contentKey(creatorId) });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: contentKey(creatorId) }),
+      client.invalidateQueries({ queryKey: creatorsOverviewQuery.queryKey }),
+    ]);
     setBusy(false);
     if (outcome.kind === 'ok') onCancelled();
     else setError(outcome.message);
@@ -417,16 +396,20 @@ const EMPTY = (today: string): AskDraft => ({
   structureId: '',
 });
 
-function AskDialog({
+/** « Demander un contenu »: what, for when, why; opened from her week (Semaine), or from the releases when a session is missing. */
+export function AskDialog({
   creatorId,
   creatorName,
   today,
+  known,
   onClose,
   onAsked,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   today: string;
+  /** What the page it is opened from already knows; every field stays to change. */
+  known?: Partial<AskDraft>;
   onClose: () => void;
   onAsked: (notice: string) => void;
 }): JSX.Element {
@@ -435,7 +418,7 @@ function AskDialog({
   const structures = useStructures();
   // One id for the dialog: a retry after a lost answer asks the same request once.
   const [requestId] = useState(() => crypto.randomUUID());
-  const [draft, setDraft] = useState<AskDraft>(() => EMPTY(today));
+  const [draft, setDraft] = useState<AskDraft>(() => ({ ...EMPTY(today), ...known }));
   const [tried, setTried] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
   const [refused, setRefused] = useState<{
@@ -484,12 +467,14 @@ function AskDialog({
     if (outcome.kind === 'ok') {
       await client.invalidateQueries({ queryKey: contentKey(creatorId) });
       await client.invalidateQueries({ queryKey: cadenceKey(creatorId) });
+      // The summary of the folded part counts it at once, never « Rien d'ouvert » above an open one (recette 23/12).
+      void client.invalidateQueries({ queryKey: creatorsOverviewQuery.queryKey });
       // The moment the code fixed, read from its value, never from the label shown.
       const moment = outcome.value.category === 'script' ? outcome.value.moment : null;
       onAsked(
         moment === null
           ? `Demandé : ${creatorName} le voit dans son Contenu.`
-          : `Demandé : ${creatorName} le voit dans son Contenu, à tourner ${moment === 'night' ? 'de nuit' : 'de jour'}.`,
+          : `Demandé : ${creatorName} le voit dans son Contenu${SHOT_AT[moment]}`,
       );
       return;
     }
@@ -512,6 +497,7 @@ function AskDialog({
           void ask();
         }}
       >
+        <HerTold creatorId={creatorId} creatorName={creatorName} />
         <div className="nv-field">
           <span className="nv-field__label" id={`${id}-cat`}>
             Quoi
@@ -530,7 +516,7 @@ function AskDialog({
                   set({ category });
                 }}
               >
-                <span aria-hidden="true">{CATEGORY_EMOJIS[category]}</span>
+                <Icon name={dropIcon(category)} />
                 {DROP_CATEGORY_LABELS[category]}
               </button>
             ))}
@@ -566,8 +552,7 @@ function AskDialog({
               }}
             />
             <p className={problems.structureId === undefined ? 'rq-hint' : 'rq-error'}>
-              {problems.structureId ??
-                'Jour ou Nuit se fixe tout seul : l’autre moment que son dernier script.'}
+              {problems.structureId ?? 'Jour, Nuit ou les deux : c’est la structure qui le dit.'}
             </p>
           </div>
         ) : null}

@@ -1,3 +1,4 @@
+import { ourScriptRef } from '@impera/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { REVEAL_EXPECTED_CAPABILITIES } from '../../../../../__tests__/fake-reveal/model';
@@ -6,6 +7,7 @@ import {
   ConnectorError,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
+  ScriptStepMediaMissing,
   ScriptStepPriceChanged,
 } from '../../../domain/platform-connector';
 import type { ConnectorSend, SendJournal } from '../../../domain/ports';
@@ -354,6 +356,24 @@ describe('RevealApiConnector: script steps (spec §§ 5, 6; ADR 0018 § 5)', () 
     expect(spied.bodies).toMatchObject([{ scriptId: 'script_2_1' }, { scriptId: 'script_1_2' }]);
   });
 
+  it('sends a branch of a script of ours created with the key, alone on Reveal, under the same checks', async () => {
+    const fake = world();
+    // Created with the key: in no sequence.
+    await scenario(fake, [{ type: 'sequence_removed', sequenceId: 'sequence_1' }]);
+    const spied = spy(fake);
+    const connector = connect(fake, { fetch: spied.fetch });
+    const ours = ref(ourScriptRef('essai'));
+    const send = (conversation: string, step: string, price: number, key: string) =>
+      connector.sendScriptStep(ref(conversation), ours, ref(step), eur(price), key);
+    await send('conv_01', 'script_1_2', 1500, 'ours-1');
+    expect(spied.bodies).toMatchObject([{ scriptId: 'script_1_2', bundle: { price: 1500 } }]);
+    await expect(send('conv_01', 'script_1_2', 1500, 'ours-2')).rejects.toBeInstanceOf(ScriptStepAlreadySent);
+    await expect(send('conv_02', 'script_1_2', 900, 'ours-3')).rejects.toBeInstanceOf(ScriptStepPriceChanged);
+    // In a sequence of Reveal's: not one of ours any more, nothing goes.
+    await expect(send('conv_02', 'script_2_1', 500, 'ours-4')).rejects.toThrow('no such script step');
+    expect(posts(spied)).toHaveLength(1);
+  });
+
   it('sends a step with its bundle as scripts.list gives it, then refuses it for good in that conversation', async () => {
     const fake = world();
     const spied = spy(fake);
@@ -495,6 +515,27 @@ describe('RevealApiConnector: script steps (spec §§ 5, 6; ADR 0018 § 5)', () 
     ]);
     await connector.sendScriptStep(ref('conv_01'), ref('sequence_2'), ref('script_2_1'), eur(500), 'step-3');
     expect(thread(fake, 'conv_01')[0]?.bundle?.priceCents).toBe(500);
+  });
+
+  it('never sends a priced step Reveal lists without a media: its text would go for free', async () => {
+    const fake = world();
+    const spied = spy(fake);
+    const sends = new MemorySendJournal();
+    const connector = connect(fake, { fetch: spied.fetch, sends });
+    await scenario(fake, [
+      { type: 'script_changed', scriptId: 'script_2_1', priceCents: 500, mediaIds: [] },
+      { type: 'script_changed', scriptId: 'script_2_2', priceCents: 0, mediaIds: [] },
+    ]);
+    const refused = await connector
+      .sendScriptStep(ref('conv_01'), ref('sequence_2'), ref('script_2_1'), eur(500), 'step-1')
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ScriptStepMediaMissing);
+    expect(posts(spied)).toHaveLength(0);
+    expect(thread(fake, 'conv_01')).toHaveLength(0);
+    expect(sends.rows.has('step-1')).toBe(false);
+    // A bridge is text alone by nature: it goes.
+    await connector.sendScriptStep(ref('conv_01'), ref('sequence_2'), ref('script_2_2'), eur(0), 'step-2');
+    expect(thread(fake, 'conv_01')).toMatchObject([{ scriptId: 'script_2_2', bundle: null }]);
   });
 
   it('sends nothing when the history cannot be read, nor for a step that does not exist', async () => {

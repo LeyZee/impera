@@ -13,7 +13,7 @@ import {
 import { z } from 'zod';
 
 import type { CallOutcome, HedgeRole, LlmCallLog } from './call-log';
-import { costUsd } from './catalog';
+import { costUsd, findModel } from './catalog';
 import type { LlmConfig, LlmRole, LlmRoleConfig, ModelRef, ProviderId } from './config';
 import type { CallTrace, LlmFailure, LlmSuccess } from './gateway-types';
 import type { PromptTemplate } from './prompts';
@@ -270,6 +270,8 @@ export type CallRunner = <T>(
   buildMessages: (ref: ModelRef) => Promise<ModelMessage[] | undefined>,
   schema: z.ZodType<T>,
   trace?: CallTrace,
+  /** The least room this answer needs, when it is longer than the role's usual one. */
+  leastOutputTokens?: number,
 ) => Promise<Result<LlmSuccess<T>, LlmFailure>>;
 
 /** What the runner does with one settled request, once it is journaled. */
@@ -300,6 +302,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     buildMessages: (ref: ModelRef) => Promise<ModelMessage[] | undefined>,
     schema: z.ZodType<T>,
     trace: CallTrace = {},
+    leastOutputTokens = 0,
   ): Promise<Result<LlmSuccess<T>, LlmFailure>> {
     const roleConfig = deps.roleConfig?.(role) ?? deps.config.roles[role];
     const { fallback } = roleConfig;
@@ -307,7 +310,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       {
         ref: roleConfig,
         isFallback: false,
-        maxOutputTokens: roleConfig.maxOutputTokens,
+        maxOutputTokens: Math.max(roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: roleConfig.timeoutMs,
       },
     ];
@@ -316,10 +319,11 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       targets.push({
         ref: { provider: fallback.provider, model: fallback.model },
         isFallback: true,
-        maxOutputTokens: fallback.maxOutputTokens ?? roleConfig.maxOutputTokens,
+        maxOutputTokens: Math.max(fallback.maxOutputTokens ?? roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: fallback.timeoutMs ?? roleConfig.timeoutMs,
       });
     const attempts: LlmFailure['attempts'][number][] = [];
+    const askedAt = now().getTime();
 
     for (const { ref, isFallback, maxOutputTokens, timeoutMs } of targets) {
       // Checked before each model: a costly failure can spend the last euros before the fallback.
@@ -358,8 +362,13 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         continue;
       }
 
-      /** One request to this model: its answer or what it threw, and how long it took; never throws. */
-      const request = async (messages: ModelMessage[]) => {
+      /**
+       * One request to this model: its answer or what it threw, and how long it took; never throws. `lane`: xAI keeps
+       * its prompt cache per server and sends one key to one server, so every turn finds the head of the prompt (rules,
+       * sheet) already read. The hedged request takes a lane of its own: on the same server it would wait behind the
+       * slow one. The key names the prompt only, never a fan nor a creator.
+       */
+      const request = async (messages: ModelMessage[], lane: 'main' | 'hedge') => {
         const startedAt = now().getTime();
         try {
           const answer = await generateText({
@@ -367,18 +376,27 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
             system,
             messages,
             output: Output.object({ schema }),
-            temperature: roleConfig.temperature,
+            // Mistral 5 answers 400 to any temperature but its own (code 3051, 12/2026).
+            ...(findModel(ref)?.ownTemperature !== true && { temperature: roleConfig.temperature }),
             // Mistral refuses greedy sampling (temperature 0) unless top_p is 1, and its SDK never sends it (400 «
             // invalid_request_greedy_sampling », the evals' judge, 20/11): every call of that role would fail.
-            ...(ref.provider === 'mistral' && roleConfig.temperature === 0 && { topP: 1 }),
+            ...(ref.provider === 'mistral' &&
+              findModel(ref)?.ownTemperature !== true &&
+              roleConfig.temperature === 0 && { topP: 1 }),
             maxOutputTokens,
             maxRetries: 0,
             abortSignal: AbortSignal.timeout(timeoutMs),
             ...(ref.provider === 'google' && { providerOptions: GOOGLE_SAFETY }),
-            ...(ref.provider === 'xai' &&
-              roleConfig.reasoningEffort !== undefined && {
-                providerOptions: { xai: { reasoningEffort: roleConfig.reasoningEffort } },
-              }),
+            ...(ref.provider === 'xai' && {
+              providerOptions: {
+                xai: {
+                  promptCacheKey: `${role}-${prompt.hash.slice(0, 16)}-${lane}`,
+                  ...(roleConfig.reasoningEffort !== undefined && {
+                    reasoningEffort: roleConfig.reasoningEffort,
+                  }),
+                },
+              },
+            }),
           });
           return { latencyMs: now().getTime() - startedAt, answer };
         } catch (error) {
@@ -399,7 +417,10 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         try {
           if ('error' in settled) throw settled.error;
           const result = settled.answer;
-          const cost = costUsd(ref, result.usage);
+          const cost = costUsd(ref, result.usage, {
+            at: now(),
+            providerMetadata: result.finalStep.providerMetadata,
+          });
           // Gemini blocks a media by stopping with no text (finish « other ») as often as with « content-filter »:
           // both are a refusal, and asking again with the same media would only be refused again.
           const isBlocked =
@@ -449,7 +470,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
           const classified = classify(error);
           const { outcome, message, usage, refusedStatus, isEmpty, errorCode } = classified;
           if (refusedStatus !== undefined) deps.reportRefusal(ref.provider, refusedStatus);
-          const cost = usage === undefined ? undefined : costUsd(ref, usage);
+          const cost = usage === undefined ? undefined : costUsd(ref, usage, { at: now() });
           if (isEmpty === true && mayRetryEmpty) {
             note('invalid_output', latencyMs, {
               errorMessage: 'empty answer',
@@ -473,7 +494,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
        * journaled as the `loser`, which latency reads and health leave out: nobody waited for it.
        */
       const attempt = async (messages: ModelMessage[], mayRetryEmpty: boolean): Promise<Step<T>> => {
-        const first = request(messages);
+        const first = request(messages, 'main');
         // Only the main model: the fallback is there because it was slow, and Charles agreed the extra cost for Grok.
         const hedgeAfterMs = isFallback ? undefined : roleConfig.hedgeAfterMs;
         if (hedgeAfterMs === undefined) return judge(await first, mayRetryEmpty);
@@ -487,7 +508,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         if (early !== undefined) return judge(early, mayRetryEmpty);
         // The second request is a call like any other: the cap may refuse it.
         if (deps.overBudget(trace.purpose) !== undefined) return judge(await first, mayRetryEmpty);
-        const second = request(messages);
+        const second = request(messages, 'hedge');
         const winner = await Promise.race([
           first.then((settled) => ({ settled, other: second })),
           second.then((settled) => ({ settled, other: first })),
@@ -511,7 +532,12 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       let hasRetriedEmpty = ref.provider === 'google';
       for (;;) {
         const step = await attempt(messages, !hasRetriedEmpty);
-        if (step.kind === 'success') return ok(step.value);
+        if (step.kind === 'success') {
+          // What the caller waited: the head start of a hedge, failed tries and a model given up on included. The
+          // journal keeps each request's own time.
+          const { output, meta } = step.value;
+          return ok({ output, meta: { ...meta, latencyMs: now().getTime() - askedAt } });
+        }
         if (step.kind === 'empty') {
           hasRetriedEmpty = true;
           continue;

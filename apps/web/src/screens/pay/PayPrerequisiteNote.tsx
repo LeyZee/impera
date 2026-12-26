@@ -11,8 +11,8 @@ import { salesFeedsQuery } from '@/settings/sales-feed/api';
 /**
  * Paie says its prerequisite (audit of 06/12, point 9): from the first import of a platform's sales, while an account
  * is still paid on its reports, one sentence for the owner with the day the reliability check becomes possible. Two
- * faces (Design, 10/12): `ready`, the check can be run now, amber on top with the way to it; `waiting`, nothing to do
- * yet, plain under the fortnight's summary and without a button. Nothing while a read is missing: a wrong date is worse
+ * faces (Design, 10/12): `ready`, the check can be run now, with the way to it; `waiting`, nothing to do yet, without a
+ * button. Both under the fortnight's statements, never amber: nothing of the pay waits on it (« ok maquette », 23/12). Nothing while a read is missing: a wrong date is worse
  * than none.
  */
 export function PayPrerequisiteNote({
@@ -34,22 +34,19 @@ export function PayPrerequisiteNote({
   if (shown.length === 0) return null;
   const named = all.length > 1;
   return (
-    <div
-      className={`nv-note${when === 'ready' ? ' nv-note--warn' : ''} py-payout-note nv-enter`}
-      role="status"
-    >
+    <div className="nv-note py-payout-note nv-enter" role="status">
       <p className="nv-note__title">
         {when === 'ready'
           ? 'Ta vérification de fiabilité est possible'
           : 'Avant la paie sur les ventes relevées'}
       </p>
       {shown.map((one) => (
-        <p key={one.platform} className="py-payout-note__text">
+        <p key={one.platform} className="py-say__text">
           {prerequisiteText(one, today, named ? platformName(one.platform) : null)}
         </p>
       ))}
       {when === 'ready' ? (
-        <Link to="/reglages/ventes" className="nv-btn nv-btn--soft nv-btn--sm py-payout-note__go">
+        <Link to="/reglages/ventes" className="nv-btn nv-btn--soft nv-btn--sm py-say__go">
           Ouvrir la vérification
         </Link>
       ) : null}

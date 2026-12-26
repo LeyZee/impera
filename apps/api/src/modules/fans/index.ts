@@ -9,11 +9,14 @@ import { createAgeCasesReader } from './infra/age-cases-reader';
 import { createDrizzleFactPurge } from './infra/fact-purge';
 import { createDrizzleFactStore } from './infra/fact-store';
 import { createFanListReader, type UsdRateMicrosOf } from './infra/fan-list-reader';
+import { createFanSalesReader } from './infra/fan-sales-reader';
 import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
 import { createAgeRoutes } from './infra/http/age-routes';
 import { createCardRoutes } from './infra/http/card-routes';
-import { createExtensionAgeRoutes, type LinkUser } from './infra/http/extension-age-routes';
+import { createExtensionAgeRoutes } from './infra/http/extension-age-routes';
+import { createExtensionCardRoutes } from './infra/http/extension-card-routes';
+import type { LinkUser } from './infra/http/extension-link';
 import {
   createFlagRoutes,
   createKycRoutes,
@@ -23,12 +26,20 @@ import {
 } from './infra/http/flag-routes';
 import { createLanguageRoutes } from './infra/http/language-routes';
 import { createListRoutes } from './infra/http/list-routes';
+import { createSalesRoutes } from './infra/http/sales-routes';
 import { createDrizzleMemoryStore } from './infra/memory-store';
+import { createDrizzlePlatformNoteStore } from './infra/platform-note-store';
+import { createDrizzlePresenceStore } from './infra/presence-store';
 
 /** @public The evals read his card on the path a real read takes (`pnpm evals`, `evals/card`). */
 export { proposalsOfRead, type ReadSource } from './domain/card-read';
 export type { FactProposal } from './domain/facts';
+export type { FlagBrake } from './domain/flags';
 export { FIGURE_KEYS, fanFigures, type FigureKey } from './domain/figures';
+export { checkedMemory, memoryLines, type MemorySource, type StoredMemory } from './domain/memories';
+export { ageMutedSql } from './infra/age-muted';
+export { blockedSql } from './infra/presence-store';
+export { touchedOnlySql } from './infra/touched';
 
 /** Public entry point of the `fans` module (ADR 0002). Other modules import this file only. */
 export interface FansModule extends FansService, FanMemoryService {
@@ -42,7 +53,7 @@ export interface FansModule extends FansService, FanMemoryService {
   };
   /**
    * Mounted under `/v1` by the server: `/fans/:id/flags`, read by the dashboard and set by a chatter, and
-   * `/fans/:id/card`, his card read and corrected (ADR 0085), `/fans/:id/language`, his kept language with her active persona's languages (`personaLanguagesOf`, ADR 0168), and `/fans/:id/kyc`, what is left to learn among `kycSlotsOf` (her active persona's canvas lines, read at each
+   * `/fans/:id/card`, his card read and corrected (ADR 0085), `/fans/:id/sales`, what he buys, `/fans/:id/language`, his kept language with her active persona's languages (`personaLanguagesOf`, ADR 0168), and `/fans/:id/kyc`, what is left to learn among `kycSlotsOf` (her active persona's canvas lines, read at each
    * request; all of them when she has none, or without it). `fanAccess` (the `conversations` module) lets a member
    * whose scope is `self` read, never write, the sheet of a fan of a creator his window opens or of a conversation he
    * holds, each read in the audit log (ADR 0025). `/fans?creatorId=…`, every fan of a creator for the agency (ADR
@@ -59,7 +70,8 @@ export interface FansModule extends FansService, FanMemoryService {
   ): FastifyPluginAsyncZod;
   /**
    * The extension's door (Charles 06/12, « Oui aux trois »): `POST /fans/extension/:id/age-doubt`, the CRM's doubt on
-   * his age with the person's extension link (ADR 0109, amendement du 06/12), the same right through `fanAccess`.
+   * his age with the person's extension link (ADR 0109, amendement du 06/12), the same right through `fanAccess`; and
+   * `/fans/extension/:id/card/…`, his card corrected and a note of the team from the panel (ADR 0086, amendement du 25/12).
    */
   extensionRoutes(linkUser: LinkUser, fanAccess: FanAccess): FastifyPluginAsyncZod;
 }
@@ -84,6 +96,8 @@ export function createFansModule(deps: FansDeps): FansModule {
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
     flags,
+    createDrizzlePlatformNoteStore(deps.db),
+    createDrizzlePresenceStore(deps.db),
     undefined,
     createAgeCasesReader(deps.db),
   );
@@ -108,6 +122,7 @@ export function createFansModule(deps: FansDeps): FansModule {
         await app.register(createFlagRoutes(service, requireRole, undefined, fanAccess));
         await app.register(createAgeRoutes(service, requireRole, fanAccess));
         await app.register(createCardRoutes(service, requireRole, fanAccess));
+        await app.register(createSalesRoutes(createFanSalesReader(deps.db), requireRole, fanAccess));
         await app.register(createLanguageRoutes(service, requireRole, personaLanguagesOf, fanAccess));
         await app.register(
           createKycRoutes(
@@ -118,7 +133,10 @@ export function createFansModule(deps: FansDeps): FansModule {
           ),
         );
       },
-    extensionRoutes: (linkUser, fanAccess) => createExtensionAgeRoutes(service, linkUser, fanAccess),
+    extensionRoutes: (linkUser, fanAccess) => async (app) => {
+      await app.register(createExtensionAgeRoutes(service, linkUser, fanAccess));
+      await app.register(createExtensionCardRoutes(service, linkUser, fanAccess));
+    },
     jobs: { purgeFacts: () => purge.dropFactsOfFansLastSeenBefore(factRetentionCutoff(new Date())) },
   };
 }

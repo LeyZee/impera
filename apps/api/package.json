@@ -20,9 +20,11 @@
     "evals": "tsx --env-file-if-exists=../../.env src/scripts/evals.ts",
     "comment-calibration": "tsx --env-file-if-exists=../../.env src/scripts/comment-calibration.ts",
     "fan-sim": "tsx --env-file-if-exists=../../.env src/scripts/fan-sim.ts",
+    "blind-pairs": "tsx --env-file-if-exists=../../.env src/scripts/blind-pairs.ts",
     "judge-items": "tsx --env-file-if-exists=../../.env src/scripts/judge-items.ts",
     "persona:validate": "tsx src/scripts/persona-validate.ts",
     "script-texts:trial": "tsx --env-file-if-exists=../../.env src/scripts/script-texts-trial.ts",
+    "memory:trial": "tsx --env-file-if-exists=../../.env src/scripts/memory-trial.ts",
     "persona:load": "tsx --env-file-if-exists=../../.env src/scripts/persona-load.ts",
     "rebuild-projections": "tsx --env-file-if-exists=../../.env src/scripts/rebuild-projections.ts",
     "ops:kill-switch": "tsx --env-file-if-exists=../../.env src/scripts/ops-kill-switch.ts",
@@ -35,6 +37,7 @@
     "card:first-pass-cost": "tsx --env-file-if-exists=../../.env src/scripts/card-first-pass-cost.ts",
     "ops:release-ai-account": "tsx --env-file-if-exists=../../.env src/scripts/ops-release-ai-account.ts",
     "ops:requeue-jobs": "tsx --env-file-if-exists=../../.env src/scripts/ops-requeue-jobs.ts",
+    "ops:reveal-export-shape": "tsx --env-file-if-exists=../../.env src/scripts/ops-reveal-export-shape.ts",
     "sandbox:world": "tsx --env-file-if-exists=../../.env src/__tests__/sandbox-world/main.ts"
   },
   "dependencies": {
@@ -70,6 +73,7 @@
     "better-auth": "1.7.16",
     "eslint": "10.13.0",
     "pdfjs-dist": "6.3.289",
+    "playwright-core": "1.63.0",
     "testcontainers": "12.2.1",
     "tsup": "9.0.0",
     "tsx": "4.23.15",

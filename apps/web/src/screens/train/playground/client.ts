@@ -4,17 +4,18 @@ import {
   PlaygroundAnswerSchema,
   PlaygroundComparisonSchema,
   PlaygroundRatingResultSchema,
+  PlaygroundRefusalsSchema,
   PlaygroundStateSchema,
   VoiceBankSchema,
   type CreatorId,
   type DesireMarks,
   type DesireMarkVerdict,
-  type Destination,
   type PlaygroundComparison,
   type PlaygroundMedia,
   type PersonaVersionId,
   type PlaygroundGuardViolation,
   type PlaygroundPersonaBody,
+  type PlaygroundRefusals,
   type PlaygroundState,
   type Verdict,
   type VoiceBank,
@@ -38,7 +39,13 @@ export interface PlaygroundClient {
   /** His message; her answer comes back as `pending`. */
   send(text: string, media: readonly PlaygroundMedia[]): Promise<PlaygroundState>;
   /** The state after it; a correction a hard guard keeps out of her bank says which guard (ADR 0102 § 4). */
-  rate(verdict: Verdict, destination?: Destination): Promise<RatedState>;
+  rate(verdict: Verdict): Promise<RatedState>;
+  /** What was refused of who is played, and where each one stands (ADR 0103 § 4). */
+  refusals(): Promise<PlaygroundRefusals>;
+  /** Her of today answers them again; paid, so only the ones asked for. Read `refusals` until none is being written. */
+  replayRefusals(ids: readonly string[]): Promise<PlaygroundRefusals>;
+  judgeRefusal(id: string, verdict: Verdict): Promise<PlaygroundRefusals>;
+  undoRefusal(id: string): Promise<PlaygroundRefusals>;
   /** Back to just before his n-th message (from 1), sent again: a new answer to the same moment. */
   branch(fanMessageNumber: number): Promise<PlaygroundState>;
   /** The owner's mark on his desire score after his n-th message (ADR 0103 § 6): kept, with what was counted. */
@@ -127,32 +134,70 @@ async function call<S extends z.ZodType>(
   return schema.parse(await response.json());
 }
 
+/** How often, and how many times at most, the screen asks for an answer whose request was cut: five minutes in all. */
+const RECOVER_POLL_MS = 3_000;
+const RECOVER_TRIES = 100;
+
+const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 export function createHttpClient(): PlaygroundClient {
   const state = (): Promise<PlaygroundState> => call(PlaygroundStateSchema, '');
+
+  /**
+   * A long answer outlives its request: the proxy cuts it at 90 s while the server goes on writing. The answer is then
+   * read from the state once written; a server that writes nothing did fail, and the first error stands. An answer
+   * finished before the first look is known by differing from the one that stood before the request.
+   */
+  const recovered = async (asked: () => Promise<PlaygroundState>): Promise<PlaygroundState> => {
+    const before = await state().catch(() => undefined);
+    try {
+      return await asked();
+    } catch (cause) {
+      if (!(cause instanceof PlaygroundError) || cause.code !== 'unreachable') throw cause;
+      const isNew = (now: PlaygroundState): boolean =>
+        before !== undefined && JSON.stringify(now.pending) !== JSON.stringify(before.pending);
+      let wasWriting = false;
+      for (let tries = 0; tries < RECOVER_TRIES; tries += 1) {
+        const now = await state().catch(() => undefined);
+        if (now?.isWriting === true) wasWriting = true;
+        else if (now !== undefined && now.pending !== null && (wasWriting || isNew(now))) return now;
+        else if (now !== undefined || !wasWriting) throw cause;
+        await wait(RECOVER_POLL_MS);
+      }
+      throw cause;
+    }
+  };
+
   return {
     isDemo: false,
     state,
     choosePreset: (presetId) => call(PlaygroundStateSchema, '/preset', 'POST', { presetId }),
     choosePersona: (body) => call(PlaygroundStateSchema, '/persona', 'POST', body),
     reset: () => call(PlaygroundStateSchema, '/reset', 'POST'),
-    send: async (text, media) => {
-      await call(PlaygroundAnswerSchema, '/messages', 'POST', {
-        text,
-        ...(media.length > 0 && { media }),
-      });
-      return state();
-    },
-    rate: async (verdict, destination) => {
-      const result = await call(PlaygroundRatingResultSchema, '/rating', 'POST', {
-        verdict,
-        ...(destination !== undefined && { destination }),
-      });
+    send: (text, media) =>
+      recovered(async () => {
+        await call(PlaygroundAnswerSchema, '/messages', 'POST', {
+          text,
+          ...(media.length > 0 && { media }),
+        });
+        return state();
+      }),
+    refusals: () => call(PlaygroundRefusalsSchema, '/refusals'),
+    replayRefusals: (ids) => call(PlaygroundRefusalsSchema, '/refusals/replay', 'POST', { ids }),
+    judgeRefusal: (id, verdict) => call(PlaygroundRefusalsSchema, '/refusals/judge', 'POST', { id, verdict }),
+    undoRefusal: (id) => call(PlaygroundRefusalsSchema, '/refusals/undo', 'POST', { id }),
+    rate: async (verdict) => {
+      const result = await call(PlaygroundRatingResultSchema, '/rating', 'POST', { verdict });
       const next = await state();
       return result.exampleBlockedBy === undefined
         ? next
         : { ...next, exampleBlockedBy: result.exampleBlockedBy };
     },
-    branch: (fanMessageNumber) => call(PlaygroundStateSchema, '/branch', 'POST', { fanMessageNumber }),
+    branch: (fanMessageNumber) =>
+      recovered(() => call(PlaygroundStateSchema, '/branch', 'POST', { fanMessageNumber })),
     markDesire: (fanMessageNumber, verdict) =>
       call(PlaygroundStateSchema, '/desire-marks', 'POST', { fanMessageNumber, verdict }),
     desireMarks: (creatorId) =>

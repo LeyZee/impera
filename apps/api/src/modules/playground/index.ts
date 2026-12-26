@@ -32,6 +32,7 @@ import {
 import { createMemoryDesireMarkStore, type DesireMarkStore } from './application/desire-marks';
 import { PlaygroundPersonaNotFound } from './application/engine';
 import { createPlaygroundService, type Trainer } from './application/playground-service';
+import { createMemoryReplayStore, type ReplayStore } from './application/replays';
 import { createVoiceBankView } from './infra/bank';
 import type { Catalogue, HerScriptsSource } from './infra/catalogue';
 import { importRatings, type RatingImport, type VoiceBankStore } from './infra/db/rating-store';
@@ -43,6 +44,7 @@ import {
   createVoiceVariant,
   type PlaygroundGatewayDeps,
 } from './infra/gateways';
+import { createRefusals } from './infra/refusals';
 import { createPlaygroundRoutes, type PlaygroundRoutesOptions } from './infra/routes';
 
 export { FAN_PRESETS, findPreset } from './domain/fan-presets';
@@ -73,6 +75,7 @@ export {
   createDbVoiceExampleBank,
   importRatings,
 } from './infra/db/rating-store';
+export { createDbReplayStore } from './infra/db/replay-store';
 export type { DesireMarkRecord } from './application/desire-marks';
 
 /** One of her stored versions with her name, as `persona.versions.version` answers it (matched by shape). */
@@ -149,10 +152,16 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly baseStyleOf?: BaseStyleSource;
   /** Her bank as Entraîner lists it and « Retirer » (ADR 0102 § 5); absent without a database. */
   readonly bank?: VoiceBankStore;
+  /** The refusals answered again (ADR 0103 § 4); in memory without a database. */
+  readonly replays?: ReplayStore;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), as her real drafts write: compared here first. */
   readonly naturalForm?: boolean;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: boolean;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
   readonly ageTwoLevels?: boolean;
+  /** The guards in two stages (`GUARD_CONFIRM`, Charles 10/12/2026), as her real drafts read them; absent, off. */
+  readonly guardConfirm?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }
 
@@ -177,6 +186,14 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
   };
   const now = deps.now ?? (() => new Date());
   const desireMarks = deps.desireMarks ?? createMemoryDesireMarkStore();
+  const refusals = createRefusals({
+    replays: deps.replays ?? createMemoryReplayStore(),
+    records: deps.records,
+    store: deps.store,
+    ...(deps.bank !== undefined && { bank: deps.bank }),
+    usdPerEur: DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur,
+    now,
+  });
   // The base style last read: the invented persona's engine is built at once, without waiting on a read.
   let baseStyle: Awaited<ReturnType<typeof baseStyleOrNone>> = null;
   const readBaseStyle = async () => {
@@ -202,6 +219,10 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
       sessionId: `api-${randomUUID()}`,
       usdPerEur: DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur,
       desireMarks,
+      refusals,
+      ...(played !== undefined && {
+        readBank: async () => deps.voiceExamplesOf?.(played.creatorId),
+      }),
       ...(played !== undefined && { played }),
       // Her own scripts when one of her versions is played, read as the trainer reads them; the trial ones otherwise.
       ...(played !== undefined &&
@@ -211,7 +232,9 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
         }),
       ...(bank !== undefined && { bank }),
       ...(deps.naturalForm === true && { naturalForm: true }),
+      ...(deps.voiceLeads === true && { voiceLeads: true }),
       ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
+      ...(deps.guardConfirm === true && { guardConfirm: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
       ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
@@ -300,9 +323,13 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly herScripts?: HerScriptsSource;
   readonly voiceExamplesOf?: NonNullable<PlaygroundDeps['voiceExamplesOf']>;
   readonly bank?: VoiceBankStore;
+  readonly replays?: ReplayStore;
   readonly baseStyleOf?: BaseStyleSource;
   readonly naturalForm?: boolean;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: boolean;
   readonly ageTwoLevels?: boolean;
+  readonly guardConfirm?: boolean;
   readonly fanSim?: PlaygroundFanSimOptions;
 }
 

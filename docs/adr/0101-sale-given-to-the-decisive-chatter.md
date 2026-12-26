@@ -65,6 +65,15 @@ Charles, le 03/12/2026 à 19 h 28 et 19 h 30 (fil « Attribuer les PPV vendus ap
 27. **L'IA peut relancer un PPV hors script** envoyé récemment à ce fan et pas acheté, quand elle écrit elle-même au fan (mode automatique ; en copilote, c'est le chatteur qui envoie, et son message compte comme celui d'un humain) : un mot qui le lui rappelle, jamais un rabais (le prix ne baisse jamais), jamais un nouveau média. La relance est inscrite sur son brouillon (le message payant relancé), c'est elle que lit la règle 24. **Ligne dure, vérifiée par le code** : jamais un PPV qui appartient à un script (étape d'un déroulé, média d'une étape d'un script de son catalogue, envoi de l'historique des scripts de Reveal). Un script envoyé est brûlé ; seul ADR 0128 le rejoue, par une autre variante de teasing, à un fan qui n'a rien acheté. Dans le doute sur l'appartenance à un script, pas de relance.
 28. **Rien ne change** pour une vente faite en poste, pour un pourboire ou un message payant (Reveal les donne au dernier qui a écrit), pour les décisions du valideur (elles passent toujours avant la règle 23 : il peut « Écarter », « Donner à … » ou, sur une vente donnée à l'IA par la règle 24, « Compter » pour l'envoyeur), ni pour une quinzaine clôturée.
 
+## Amendement du 24/12/2026 : la vente d'un Mass DM n'est à personne (accepté)
+
+Reveal attribue maintenant une vente de Mass DM au membre qui a créé la campagne. Charles, le 24/12/2026 : « Non, à personne ».
+
+29. **Une vente de Mass DM ne compte pour aucun chatteur**, quel que soit son auteur chez Reveal, et ne part jamais « à décider ». Son remboursement la suit. Une quinzaine clôturée ne bouge pas (0032).
+30. **Le valideur garde la main** : « Donner une vente » montre ces ventes au jour choisi, même sans autre membre en poste ; il peut « Compter » pour l'auteur ou « Donner à … ».
+
+*(Avenant du 25/12/2026 : le § 29 vaut partout où Impera nomme un vendeur, pas seulement en paie : « Qui a vendu » du Dashboard, les écrans de Lyah, le récapitulatif du soir et l'alerte de vente disent « sans chatteur ». La vérification avec Reveal compare toujours les chiffres bruts, et les décisions du valideur restent dans la paie.)*
+
 ## Conséquences
 
 - Positives : la règle de Charles est entière dans la paie ; un manager n'a plus besoin d'une prime à la main, et une vente donnée suit paliers et remboursements.

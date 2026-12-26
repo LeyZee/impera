@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bookedAsBusy,
+  agreedCamAt,
   camDelaysOf,
+  heldCam,
   camSlotOf,
   needsCamSlot,
   type CamDelays,
@@ -90,6 +92,8 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       answerHours: null,
       camReschedules: null,
       camReminderMinutes: null,
+      payMinutes: null,
+      latePaymentDays: null,
     };
     expect(camDelaysOf(typed)).toEqual(DELAYS);
     expect(camDelaysOf({ ...typed, camNoticeMinutes: null })).toBeNull();
@@ -131,10 +135,58 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
     expect(await camSlotOf(p, 30, NOW, DELAYS)).toBeNull();
   });
 
+  it('keeps an hour agreed by a person outside her dispos, never past, taken nor on her absence', async () => {
+    const start = at('2030-03-05T20:00:00Z');
+    const free = { booked: () => Promise.resolve([]), absence: () => Promise.resolve(null) };
+    expect(await agreedCamAt(free, start, 30, NOW)).toEqual({
+      cam: { startsAt: start, endsAt: at('2030-03-05T20:30:00Z') },
+    });
+    expect(await agreedCamAt(free, start, null, NOW)).toEqual({ refused: 'minutes_unknown' });
+    expect(await agreedCamAt(free, NOW, 30, NOW)).toEqual({ refused: 'past' });
+    const other = (startsAt: string, endsAt: string) => ({
+      ...free,
+      booked: () => Promise.resolve([{ startsAt: at(startsAt), endsAt: at(endsAt) }]),
+    });
+    expect(await agreedCamAt(other('2030-03-05T20:29:00Z', '2030-03-05T21:00:00Z'), start, 30, NOW)).toEqual({
+      refused: 'taken',
+    });
+    // Side by side is a person's choice: her margin counts only for what the code places.
+    expect(
+      await agreedCamAt(other('2030-03-05T20:30:00Z', '2030-03-05T21:00:00Z'), start, 30, NOW),
+    ).toHaveProperty('cam');
+    // Away only at its last minute, past midnight: refused too.
+    const awayAfter = {
+      ...free,
+      absence: (instant: Date) =>
+        Promise.resolve(instant > at('2030-03-05T20:15:00Z') ? { until: '2030-03-07' } : null),
+    };
+    expect(await agreedCamAt(awayAfter, start, 30, NOW)).toEqual({ refused: 'away' });
+  });
+
   it('takes a call and a video call, never a video', () => {
     expect(needsCamSlot('video_call_talk')).toBe(true);
     expect(needsCamSlot('call')).toBe(true);
     expect(needsCamSlot('video')).toBe(false);
     expect(needsCamSlot(null)).toBe(false);
+  });
+});
+
+describe('heldCam', () => {
+  const agreed = {
+    startsAt: new Date('2030-03-04T21:00:00Z'),
+    minutes: 60,
+    decidedAt: new Date('2030-03-04T12:00:00Z'),
+  };
+  const kept = { startsAt: agreed.startsAt, endsAt: new Date('2030-03-04T22:00:00Z') };
+
+  it('keeps the hour of her yes for the time the agency typed, no longer', () => {
+    expect(heldCam(agreed, 37, new Date('2030-03-04T12:36:00Z'))).toEqual(kept);
+    expect(heldCam(agreed, 37, new Date('2030-03-04T12:37:00Z'))).toBeNull();
+  });
+
+  it('keeps it until the hour itself while nothing is typed, never past it', () => {
+    expect(heldCam(agreed, null, new Date('2030-03-04T20:59:00Z'))).toEqual(kept);
+    expect(heldCam(agreed, null, agreed.startsAt)).toBeNull();
+    expect(heldCam(agreed, 5000, agreed.startsAt)).toBeNull();
   });
 });

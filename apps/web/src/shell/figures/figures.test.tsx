@@ -44,6 +44,28 @@ describe('Donut', () => {
     expect(seen).toEqual([0, null]);
   });
 
+  it('keeps the slices apart whatever the tube, and a tiny one long enough to touch', () => {
+    const lengths = (selector: string): number[] =>
+      [...screen.getByRole('img').querySelectorAll<SVGElement>(selector)].map((one) =>
+        Number(
+          (one.style.getPropertyValue('--_dash') || one.getAttribute('stroke-dasharray'))?.split(' ')[0],
+        ),
+      );
+    const slices = [
+      { key: 'large', colour: 'var(--nv-series-1)', value: 99 },
+      { key: 'tiny', colour: 'var(--nv-series-2)', value: 1 },
+    ];
+    for (const tube of [6, 9, 14]) {
+      render(<Donut label="x" slices={slices} tube={tube} />);
+      const drawn = lengths('.nv-donut__arc');
+      const met = lengths('.nv-donut__hit');
+      // The round ends take a tube's width: what is left between two slices is still seen.
+      expect(met.map((length, i) => Math.round(length - (drawn[i] ?? 0) - tube))).toEqual([3, 3]);
+      expect(drawn[1]).toBe(3);
+      cleanup();
+    }
+  });
+
   it('draws one share alone against the whole, with a round end and no gap', () => {
     render(<Donut label="25 %" slices={[{ key: 'p', colour: 'var(--nv-sale)', value: 25 }]} of={100} />);
     const ring = screen.getByRole('img');
@@ -257,6 +279,9 @@ describe('Meter with its objective, and Ring', () => {
     const mark = container.querySelector('.nv-meter__mark');
     expect(mark?.getAttribute('style')).toContain('--_m: 100%');
     expect(render(<Meter percent={40} />).container.querySelector('.nv-meter__mark')).toBeNull();
+    // One line per step on the same track.
+    const steps = render(<Meter percent={40} mark={[60, 100]} />).container;
+    expect(steps.querySelectorAll('.nv-meter__mark')).toHaveLength(2);
   });
 
   it('draws a ring to its share, says it to a screen reader, and draws no value at nothing', () => {

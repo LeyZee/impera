@@ -152,21 +152,14 @@ export function WeekPlanPanel({
   timezone: string;
   week: string;
   canValidate: boolean;
-}): JSX.Element {
+}): JSX.Element | null {
   const query = useAgencyCreatorWeek(creatorId, week);
   if (query.data === undefined) {
     if (query.isError) return <Failure onRetry={() => void query.refetch()} />;
     return <div className="nv-plate ps-panel ps-skeleton" aria-busy="true" />;
   }
-  if (query.data === null)
-    return (
-      <section className="nv-plate wp-card wp-card--empty" aria-label="Semaine de tournage">
-        <h2 className="nv-h2 wp-title">Semaine de tournage</h2>
-        <p className="ps-muted">
-          Elle se prépare le dimanche à partir de 18 h, heure de {creatorName}, puis se relit ici.
-        </p>
-      </section>
-    );
+  // Nothing prepared yet: her rhythm's card says when it is, never an empty card here.
+  if (query.data === null) return null;
   return (
     <Plan
       key={`${query.data.week}·${query.data.computedAt}·${query.data.state}`}
@@ -230,8 +223,9 @@ function Plan({
       </header>
       <p className="wp-facts nv-num">
         <span>
-          Stock : {plan.stock.sessions} séances, {plan.stock.videos} vidéos du jour, {plan.stock.stories}{' '}
-          stories
+          Stock : {plan.stock.sessions} {plan.stock.sessions > 1 ? 'séances' : 'séance'}, {plan.stock.videos}{' '}
+          {plan.stock.videos > 1 ? 'vidéos' : 'vidéo'} du jour, {plan.stock.stories}{' '}
+          {plan.stock.stories > 1 ? 'stories' : 'story'}
         </span>
         <span>Livraison avant {longDay(dayOf(plan.dueAt, timezone))}, 23 h</span>
       </p>

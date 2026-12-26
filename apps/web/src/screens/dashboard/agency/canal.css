@@ -7,7 +7,7 @@
   gap: var(--nv-card-gap);
 }
 @media (min-width: 1025px) {
-  .ovw > .nv-page__head {
+  .ovw > .nv-page__head:has(> .nv-page__guides:not([open])) {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .ovw .nv-page__guides:not([open]) {
@@ -28,14 +28,22 @@
     clip-path: inset(50%);
   }
 }
-.cnl-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+.cnl-day {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--nv-card-gap);
 }
-/* Nothing waits: the month takes the whole width. */
-.cnl-top:not(:has(> .ovw-todo .own-todo__body > *)) {
-  grid-template-columns: minmax(0, 1fr);
+.cnl-day:empty {
+  display: none;
+}
+/* The one thing to do takes the room; alone, either takes the whole row. */
+.cnl-day > .inb {
+  flex: 1.62 1 460px;
+  min-width: 0;
+}
+.cnl-day > .cnl-lyah {
+  flex: 1 1 300px;
+  min-width: 0;
 }
 .cnl-pair {
   display: grid;
@@ -43,8 +51,7 @@
   gap: var(--nv-card-gap);
 }
 
-/* ── The hero: the figure in ink on the sky, the facts at its right (`figures/quay` draws the light and the water). */
-/* Beside a longer « À toi », the water goes on down to the dates. */
+/* ── The hero: the figure in ink, the facts at its right (`figures/quay` draws the lit curve). */
 .cnl-hero {
   display: flex;
   flex-direction: column;
@@ -65,6 +72,7 @@
 .cnl-hero > figure {
   flex: 1 0 auto;
   border-radius: 0;
+  background: none;
 }
 .cnl-hero > figure::after {
   display: none;
@@ -94,207 +102,267 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--nv-space-2);
+  gap: var(--nv-space-1);
   text-align: right;
-}
-.cnl-hero__facts p {
-  margin: 0;
 }
 .cnl-hero__facts b {
   font-weight: 600;
   color: var(--nv-ink);
+  white-space: nowrap;
 }
-.cnl-hero__goal {
+/* ── A row that opens somewhere: its ground and its arrow answer the hand. */
+.cnl-rows {
+  margin: 0 calc(-1 * var(--nv-space-3));
+  padding: 0;
+  list-style: none;
+}
+.cnl-row {
   display: flex;
   align-items: center;
   gap: var(--nv-space-3);
-}
-.cnl-hero__goal .nv-meter {
-  width: 120px;
-}
-.cnl-hero__unread {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin-top: var(--nv-space-1);
-  font-size: var(--nv-text-footnote);
+  min-height: 44px;
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
   color: inherit;
   text-decoration: none;
 }
-.cnl-hero__unread:hover {
-  color: var(--nv-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.cnl-row__text {
+  flex: 1;
+  min-width: 0;
 }
-.cnl-hero__note {
-  margin: 0;
-  padding: var(--nv-space-2) var(--nv-space-8) var(--nv-space-4);
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
+.cnl-row > .nv-icon,
+.cnl-crew__row > .nv-icon,
+.cnl-row14 > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-faint);
 }
-.cnl-today {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
-  margin: 0;
-  padding: 0 var(--nv-plate-pad);
-  color: var(--nv-ink-muted);
-}
-.cnl-today__name {
-  font-weight: 500;
-  color: var(--nv-ink);
-}
-.cnl-today b {
-  font-weight: 600;
-  color: var(--nv-ink);
+:is(.cnl-row, .cnl-crew__row, .cnl-row14, .cnl-tile, .cnl-now__door):focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
 }
 
-/* ── Lyah across the page: her name is the one serif of the content (nuit-pro.md, « Le canal »). */
+/* ── Lyah beside « À toi »: her name is the one serif of the content (nuit-pro.md, « Le canal »). */
 .cnl-lyah {
   display: flex;
-  align-items: center;
-  gap: var(--nv-space-6);
-  padding: var(--nv-space-4) var(--nv-plate-pad);
+  flex-direction: column;
+  padding: var(--nv-plate-pad);
 }
-.cnl-lyah__name {
+.cnl-lyah__name,
+.cnl-lyah p {
   margin: 0;
 }
 .cnl-lyah__sign {
   font-family: var(--nv-font-serif);
-  font-size: var(--nv-text-large-title);
-  line-height: var(--nv-text-large-title-leading);
+  font-size: calc(2 * var(--nv-text-title-2));
+  line-height: 1;
   font-style: italic;
   font-weight: 400;
   color: var(--nv-agent);
 }
-.cnl-lyah__text {
-  flex: 1;
-  min-width: 0;
-}
-.cnl-lyah__text p {
-  margin: 0;
+.cnl-lyah .cnl-lyah__title {
+  margin-top: var(--nv-space-2);
   text-wrap: pretty;
-}
-.cnl-lyah__title {
-  font-weight: 500;
 }
 .cnl-lyah__detail {
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
 }
-.cnl-lyah__acts {
-  display: flex;
+.cnl-lyah > .cnl-rows {
+  margin-top: var(--nv-space-2);
+  margin-bottom: calc(-1 * var(--nv-space-2));
+}
+/* A thing she lacks is a hole to fill, never a warning. */
+.cnl-lyah__hole {
   flex: none;
-  gap: var(--nv-space-3);
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--nv-agent);
+  border-radius: var(--nv-radius-full);
 }
 
-/* ── An amount and its parts: a thin bar, then a line each. */
-.cnl-money__bar {
+/* ── An amount and its parts: a ring, its legend, and what a part is read against. */
+.cnl-money {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  flex: 1;
+  align-content: center;
+  align-items: center;
+  gap: 0 var(--nv-space-5);
+  --nv-donut-size: 212px;
+  --nv-breakdown-cols: auto minmax(0, 1fr) auto 44px;
+}
+.cnl-money .nv-donut {
+  margin-inline: auto;
+}
+.cnl-money .nv-donut__value {
+  font-size: var(--nv-text-title-1);
+  letter-spacing: -0.03em;
+}
+.cnl-money .nv-donut__value.is-long {
+  font-size: var(--nv-text-title-2);
+}
+.cnl-money .nv-donut__sub {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cnl-money .nv-donut__sub[data-up='true'] {
+  color: var(--nv-trend-up-text);
+}
+.cnl-money__middle {
   display: flex;
-  gap: 2px;
-  height: 10px;
-  margin-bottom: var(--nv-space-2);
+  flex-direction: column;
+  align-items: center;
 }
-.cnl-money__part {
-  flex-basis: 0;
-  min-width: 3px;
-  border-radius: 2px;
-  background: var(--_c);
+.cnl-money .nv-breakdown__row {
+  min-height: 40px;
 }
-/* Of another nature than the rest: hatched, never told by its colour alone (the commission of « Où va l'argent »). */
-.cnl-money__part[data-hatched] {
-  background: repeating-linear-gradient(135deg, var(--_c) 0 3px, transparent 3px 6px);
+.cnl-money__list .nv-breakdown__row {
+  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
 }
-/* Its dot is too small for the bar's stripes. */
-.cnl-money__dot[data-hatched] {
-  background: repeating-linear-gradient(135deg, var(--_c) 0 1.5px, transparent 1.5px 3px);
+.cnl-money__list[data-lit] .nv-breakdown__row:not(.is-on) {
+  opacity: 0.55;
 }
-.cnl-money__list {
+.cnl-money__against {
+  grid-column: 1 / -1;
+  min-height: var(--nv-text-footnote-leading);
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+
+/* ── The creators: a line each, the whole of it the way in. */
+.cnl-crew {
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+}
+.cnl-crew__list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.cnl-money__line {
-  display: flex;
+.cnl-crew__line {
+  display: grid;
+  grid-template:
+    'face who days money goal go' auto / 36px minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(96px, auto)
+    minmax(0, 1.1fr) 20px;
   align-items: center;
-  gap: var(--nv-space-3);
-  min-height: 32px;
-  border-radius: var(--nv-radius-control);
-  font-size: var(--nv-text-callout);
-  cursor: default;
+  gap: var(--nv-space-5);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--nv-space-4) var(--nv-space-3);
 }
-.cnl-money__line:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
+.cnl-crew[data-days='false'] .cnl-crew__line {
+  grid-template-columns: 36px minmax(0, 1.2fr) 0 minmax(96px, auto) minmax(0, 1.1fr) 20px;
 }
-.cnl-money__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--_c);
+.cnl-crew[data-aims='false'] .cnl-crew__line {
+  grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(96px, auto) 0 20px;
 }
-.cnl-money__label {
-  flex: 1;
-  min-width: 0;
-}
-.cnl-money__line b {
-  font-weight: 600;
-}
-.cnl-money__share {
-  min-width: 44px;
-  text-align: right;
+.cnl-crew__head {
+  padding-block: 0;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
-.cnl-money__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: auto 0 0;
-  padding-top: var(--nv-space-3);
-  border-top: 1px solid var(--nv-hairline);
-  font-size: var(--nv-text-callout);
-}
-
-/* ── What the agency runs now: one strip of doors. */
-.cnl-now {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  overflow: hidden;
-}
-.cnl-now__title {
-  display: none;
-}
-.cnl-now__door {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-  min-width: 0;
-  padding: var(--nv-space-4) var(--nv-plate-pad);
+.cnl-crew__row {
   border: 0;
+  border-radius: var(--nv-radius-card);
   background: none;
   font: inherit;
   text-align: start;
   text-decoration: none;
   color: inherit;
-}
-.cnl-now__door + .cnl-now__door {
-  border-inline-start: 1px solid var(--nv-hairline);
-}
-:is(a, button).cnl-now__door {
   cursor: pointer;
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
-:is(a, button).cnl-now__door:hover {
-  background: var(--nv-plate-hover);
+.cnl-crew__who {
+  grid-area: who;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-.cnl-now__door:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
+.cnl-crew__name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cnl-crew__under {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cnl-crew__under[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.cnl-crew__under[data-tone='bad'] {
+  color: var(--nv-danger);
+}
+.cnl-crew__days {
+  grid-area: days;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.cnl-crew__row .cnl-crew__days {
+  height: 36px;
+}
+.cnl-crew__day {
+  flex: 1;
+  max-width: 14px;
+  height: 100%;
+  background: linear-gradient(var(--_day, color-mix(in srgb, var(--nv-ink) 28%, transparent)) 0 0) bottom /
+    100% calc(var(--_h) * 100%) no-repeat;
+  border-radius: 3px;
+  transform-origin: bottom;
+}
+.cnl-crew__money {
+  grid-area: money;
+  font-size: var(--nv-text-title-2);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.cnl-crew__goal {
+  grid-area: goal;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-width: 0;
+  font-size: var(--nv-text-footnote);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-crew__goal .nv-meter {
+  flex: 1;
+}
+.cnl-crew__row > .nv-icon {
+  grid-area: go;
+}
+
+/* ── What the agency runs now: one quiet line of doors at the foot. */
+.cnl-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-3);
+}
+.cnl-now__door {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  font-size: var(--nv-text-callout);
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
 }
 .cnl-now__door > .nv-icon {
   flex: none;
@@ -305,19 +373,15 @@
 }
 .cnl-now__text {
   display: flex;
-  flex: 1;
-  flex-direction: column;
+  gap: var(--nv-space-2);
   min-width: 0;
 }
 .cnl-now__name {
-  white-space: nowrap;
-  font-size: var(--nv-text-callout);
   font-weight: 500;
+  white-space: nowrap;
 }
 .cnl-now__state {
   overflow: hidden;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--nv-ink-muted);
@@ -327,6 +391,85 @@
 }
 .cnl-now__state[data-tone='bad'] {
   color: var(--nv-danger);
+}
+
+/* ── Pour creuser, the Dashboard's: an answer per tile, the one opened under them all. */
+.cnl-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--_columns, 4), minmax(0, 1fr));
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+}
+.cnl-tiles[data-columns='3'] {
+  --_columns: 3;
+}
+/* Seven tiles: the last one takes the row it would leave empty. */
+.cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+/* Five or eight: the last one takes the two places left. */
+.cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(3n + 2) {
+  grid-column: span 2;
+}
+.cnl-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+  padding: var(--nv-space-4) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+.cnl-tile[aria-expanded='true'] {
+  background: var(--nv-select);
+}
+.cnl-tile__title {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cnl-tile[aria-expanded='true'] .nv-icon {
+  transform: rotate(180deg);
+}
+.cnl-tile__value {
+  font-size: var(--nv-text-headline);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.cnl-tile__words {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cnl-hours {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+}
+.cnl-hours [data-best='true'] {
+  --_day: var(--nv-ink);
+}
+.cnl-tiles__body {
+  margin-top: var(--nv-space-3);
+  padding-top: var(--nv-space-5);
+  border-top: 1px solid var(--nv-hairline);
+}
+.cnl-tiles__body > .nv-h3 {
+  margin-bottom: var(--nv-space-4);
+}
+
+/* Five or six on two rows of three: four then two left a hole. */
+@media (min-width: 1201px) {
+  .cnl-tiles:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* ── Pour creuser: folded lines in two columns, the one opened takes the whole width. */
@@ -366,17 +509,34 @@
 .cnl-dig__body {
   padding: var(--nv-space-2) 0 var(--nv-space-5);
 }
-/* The card is the plate: what a fold holds has none of its own. */
-.cnl-dig__body > .nv-plate {
+/* The card is the plate: what a fold holds has none of its own, however deep. */
+.cnl-dig__body .nv-plate {
   padding-inline: 0;
   border: 0;
   background: none;
   box-shadow: none;
 }
 
-@media (max-width: 1024px) {
-  .cnl-top {
+@media (min-width: 721px) and (max-width: 1400px) {
+  /* The title keeps its row: the period's controls, too wide beside it, take the one under. */
+  .ovw > .nv-page__head {
+    row-gap: var(--nv-space-3);
+  }
+  .ovw > .nv-page__head > .nv-page__actions {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+@media (max-width: 1200px) {
+  /* The ring over its legend: two cards side by side leave no room for both. */
+  .cnl-pair .cnl-money {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--nv-space-4) 0;
+  }
+  .cnl-tiles:not([data-columns='3']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 720px) {
@@ -389,59 +549,45 @@
   }
   .cnl-hero__head {
     flex-direction: column;
-    gap: var(--nv-space-1);
+    gap: var(--nv-space-2);
   }
   .cnl-hero__facts {
-    align-items: flex-start;
-    text-align: left;
-  }
-  .cnl-hero__goal .nv-meter {
-    width: 150px;
-  }
-  /* Said on its own row under the hero (`TodayRow`). */
-  .cnl-hero__today {
-    display: none;
-  }
-  .cnl-lyah {
-    flex-wrap: wrap;
+    flex-direction: row;
     gap: var(--nv-space-4);
+    font-size: var(--nv-text-footnote);
   }
-  .cnl-lyah__acts {
-    flex-basis: 100%;
+  .cnl-money .nv-breakdown__row {
+    min-height: 44px;
   }
-  .cnl-lyah__acts .nv-btn {
-    flex: 1;
-    min-height: 48px;
+  .cnl-crew:is([data-days], [data-aims]) .cnl-crew__line {
+    grid-template:
+      'face who money' auto
+      'face days days' auto
+      'face goal goal' auto / 36px minmax(0, 1fr) auto;
+    gap: var(--nv-space-2) var(--nv-space-3);
   }
-  /* The menu's Lyah is one tap away: the band keeps the gesture alone when there is one. */
-  .cnl-lyah__open:not(:only-child) {
+  .cnl-crew .cnl-crew__head {
+    grid-template: 'days' auto / minmax(0, 1fr);
+  }
+  .cnl-crew__head .cnl-crew__goal,
+  .cnl-crew__row > .nv-icon,
+  .cnl-crew__goal:empty,
+  .cnl-crew__days:empty {
     display: none;
   }
-  .cnl-money__line {
-    min-height: 40px;
+  .cnl-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .cnl-now {
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
-    padding: var(--nv-space-4) var(--nv-plate-pad) var(--nv-space-2);
-  }
-  .cnl-now__title {
-    display: block;
-    margin: 0;
+    flex-direction: column;
   }
   .cnl-now__door {
-    min-height: 52px;
-    padding: 0;
-  }
-  .cnl-now__door + .cnl-now__door {
-    border-inline-start: 0;
-    border-top: 1px solid var(--nv-hairline);
+    justify-content: space-between;
+    min-height: 44px;
   }
   .cnl-now__text {
-    flex-direction: row;
-    align-items: center;
+    flex: 1;
     justify-content: space-between;
-    gap: var(--nv-space-3);
   }
   .cnl-dig {
     grid-template-columns: minmax(0, 1fr);
@@ -457,5 +603,729 @@
   }
   .cnl-dig__item .nv-disclosure__sum {
     text-align: end;
+  }
+}
+
+/* ── The light under the hand, on every card of the page (`useHandLight`): neutral, never the neon. */
+.ovw .nv-plate {
+  isolation: isolate;
+}
+.ovw .nv-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--hand-x, 50%) var(--hand-y, 0%),
+    var(--nv-plate-hover),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+/* A plate inside another is flat: the light is the outer card's. */
+.ovw .nv-plate .nv-plate::before {
+  display: none;
+}
+@media (hover: hover) {
+  .ovw .nv-plate:hover {
+    --nv-plate-edge: color-mix(in srgb, var(--nv-ink) 20%, transparent);
+  }
+  .ovw .nv-plate:hover::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ovw .nv-plate {
+    transition: box-shadow var(--nv-dur-fast) var(--nv-ease-out);
+  }
+  .ovw .nv-plate::before {
+    transition: opacity var(--nv-dur-base) var(--nv-ease-out);
+  }
+}
+
+/* ── What answers the hand: a ground, an arrow that moves on. Nothing under a finger, which has no hover. */
+@media (hover: hover) {
+  :is(.cnl-row, .cnl-crew__row, .cnl-row14, .cnl-tile, a.cnl-now__door, button.cnl-now__door):hover {
+    background: var(--nv-select);
+  }
+  :is(.cnl-row, .cnl-crew__row, .cnl-row14):hover > .nv-icon {
+    color: var(--nv-ink);
+    transform: translateX(4px);
+  }
+  .cnl-row:hover .cnl-lyah__hole {
+    border-style: solid;
+    background: var(--nv-agent);
+  }
+  .cnl-crew__row:hover .cnl-crew__day {
+    --_day: var(--nv-ink-faint);
+  }
+  .cnl-crew__row .cnl-crew__day:hover {
+    --_day: var(--nv-ink);
+  }
+  .cnl-tile:hover .nv-icon {
+    color: var(--nv-ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cnl-row,
+  .cnl-crew__row,
+  .cnl-row14,
+  .cnl-tile,
+  .cnl-now__door {
+    transition:
+      background-color var(--nv-dur-fast) var(--nv-ease-out),
+      transform var(--nv-dur-base) var(--nv-ease-out);
+  }
+  .cnl-row > .nv-icon,
+  .cnl-crew__row > .nv-icon,
+  .cnl-row14 > .nv-icon,
+  .cnl-tile .nv-icon,
+  .cnl-lyah__hole {
+    transition:
+      transform var(--nv-dur-base) var(--nv-ease-out),
+      background-color var(--nv-dur-base) var(--nv-ease-out);
+  }
+  :is(.cnl-crew__day, .cnl-row14__bar) {
+    animation: cnl-grow var(--nv-dur-data) var(--nv-ease-out) backwards;
+    animation-delay: calc(var(--_i) * 22ms);
+  }
+  @keyframes cnl-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  .cnl-money__middle {
+    animation: cnl-middle var(--nv-dur-base) var(--nv-ease-out);
+  }
+  @keyframes cnl-middle {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+}
+
+/*
+ * The Dashboard on one grid, two thirds and one on every row (maquette « façon Reveal », validée par Charles le 24/12):
+ * the period's chart, the figures and their small curves, the rings, the creators. On a phone, one column in the order a
+ * hand needs: the chart, what to do, the figures, the rings, the creators.
+ */
+.ovw.ovw--grid {
+  gap: var(--nv-card-gap);
+}
+.ovw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--nv-card-gap);
+}
+.ovw-row > :only-child {
+  grid-column: 1 / -1;
+}
+.ovw-row > * {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ovw-row > * > .nv-plate {
+  flex: 1;
+}
+.ovw-row > .ovw-row__detail {
+  grid-column: 1 / -1;
+}
+.ovw--grid > .cnl-day {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.ovw--grid > .cnl-day > :only-child {
+  grid-column: 1 / -1;
+}
+.ovw--grid > .cnl-day:empty {
+  display: none;
+}
+/* Closed, the morning's point still says so to a screen reader, and takes no room. */
+.ovw-row__brief:not(:has(.nv-plate)) {
+  position: absolute;
+}
+/* A button keeps the title on the same line as its neighbour's, its word against the card's edge. */
+.ovw-row__creators header > .nv-btn {
+  margin: -8px calc(-1 * var(--nv-space-3)) -8px 0;
+}
+.ovw-card__sub {
+  margin-right: auto;
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink-muted);
+}
+
+/* ── How far a figure moved. */
+.cnl-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--nv-trend-down-text);
+}
+.cnl-change.nv-delta {
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  background: color-mix(in srgb, currentcolor 13%, transparent);
+}
+.cnl-change[data-up='true'] {
+  color: var(--nv-trend-up-text);
+}
+.cnl-change > .nv-icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── The large chart: its figure in ink, its reading and its facts at its right. */
+.cnl-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--nv-space-2);
+}
+.cnl-chart__head {
+  display: grid;
+  grid-template: 'figure mode' auto 'figure facts' 1fr / minmax(0, 1fr) auto;
+  gap: var(--nv-space-3) var(--nv-space-6);
+  padding: var(--nv-plate-pad) var(--nv-plate-pad) 0;
+}
+.cnl-chart__figure {
+  grid-area: figure;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.cnl-chart__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--nv-space-3);
+  min-height: 30px;
+  font-size: var(--nv-text-headline);
+  font-weight: 600;
+}
+.cnl-chart__value {
+  font-size: var(--nv-text-hero);
+  line-height: 60px;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cnl-chart__versus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 22px;
+  margin-top: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+}
+.cnl-chart__mode {
+  grid-area: mode;
+  justify-self: end;
+}
+.cnl-chart__facts {
+  grid-area: facts;
+  display: flex;
+  justify-content: flex-end;
+  align-self: start;
+  gap: var(--nv-space-4);
+  margin: 0;
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-chart__facts b {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cnl-chart__unread {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+}
+.cnl-chart__unread:hover {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cnl-chart__note {
+  margin: 0;
+  padding: 0 var(--nv-plate-pad) var(--nv-space-4);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+
+/* ── The four figures. */
+.cnl-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-card-gap);
+}
+.cnl-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: 196px;
+  padding: 16px var(--nv-plate-pad) 0;
+  border: 0;
+  overflow: hidden;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+.cnl-figure:disabled {
+  cursor: default;
+}
+/* No card has a curve to draw: none keeps its room. */
+.cnl-figures[data-height='plain'] > .cnl-figure {
+  height: 132px;
+}
+.cnl-figures[data-height='bare'] > .cnl-figure {
+  height: 158px;
+}
+.cnl-figure[aria-pressed='true'] {
+  --nv-plate-edge: var(--nv-ink);
+}
+.cnl-figure:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.cnl-figure__title {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-figure__title > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-faint);
+}
+.cnl-figure__title > .nv-icon:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.cnl-figure__value {
+  margin-top: var(--nv-space-2);
+  font-size: var(--nv-text-large-title);
+  line-height: 42px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.cnl-figure__words {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 20px;
+  margin-top: var(--nv-space-1);
+  font-size: var(--nv-text-footnote);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+
+/* ── The rings: a share in the middle, each part's amount and how it moved. */
+.cnl-ring {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  --nv-donut-size: 184px;
+}
+.cnl-ring > .nv-donut {
+  margin: auto;
+}
+.cnl-ring .nv-donut__value {
+  font-size: var(--nv-text-large-title);
+  line-height: 38px;
+  letter-spacing: -0.03em;
+}
+.cnl-ring .nv-donut__sub {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.cnl-ring > .cnl-ring__list {
+  flex: none;
+  margin-inline: -8px;
+  --nv-breakdown-cols: auto minmax(0, 1fr) auto minmax(56px, auto);
+}
+.cnl-ring__list .nv-breakdown__row {
+  font-size: var(--nv-text-body);
+}
+.cnl-ring__label {
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cnl-ring small {
+  margin-left: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+  color: var(--nv-ink-faint);
+}
+.cnl-ring__list .nv-breakdown__value {
+  text-align: end;
+}
+.cnl-ring__list[data-lit] .nv-breakdown__row:not(.is-on) {
+  opacity: 0.55;
+}
+.cnl-ring__note {
+  min-height: var(--nv-text-footnote-leading);
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cnl-ring[data-layout='wide'] {
+  display: grid;
+  grid-template: 'ring list' 1fr 'note note' auto / 144px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--nv-space-3) var(--nv-space-4);
+  --nv-donut-size: 144px;
+}
+.cnl-ring[data-layout='wide'] .nv-donut__value {
+  font-size: var(--nv-text-title-1);
+  line-height: 32px;
+}
+.cnl-ring[data-layout='wide'] > .cnl-ring__list {
+  --nv-breakdown-cols: auto minmax(0, 1fr);
+  margin-left: 0;
+}
+.cnl-ring[data-layout='wide'] .cnl-ring__label {
+  white-space: normal;
+}
+.cnl-ring[data-layout='wide'] .nv-breakdown__value {
+  grid-column: 2;
+  text-align: start;
+}
+.cnl-ring[data-layout='wide'] > .cnl-ring__note {
+  grid-area: note;
+}
+/* A title that opens what it names. */
+.cnl-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+h2:has(> .cnl-open) {
+  flex: 1;
+}
+.cnl-open > .nv-icon {
+  color: var(--nv-ink-faint);
+}
+.cnl-open[aria-expanded='true'] > .nv-icon {
+  transform: rotate(90deg);
+}
+.cnl-open:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 4px;
+  border-radius: var(--nv-radius-xs);
+}
+
+/* ── The creators: fourteen days of columns, her revenue, her objective. */
+.cnl-rows14 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+  padding: 0;
+  list-style: none;
+}
+.cnl-row14 {
+  display: grid;
+  grid-template: 'face who days money go' auto / 36px minmax(0, 0.9fr) minmax(0, 2fr) 132px 16px;
+  align-items: center;
+  gap: var(--nv-space-4);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+.cnl-row14 > .nv-icon {
+  grid-area: go;
+}
+.cnl-row14__days {
+  grid-area: days;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.cnl-row14__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--nv-space-1);
+  height: 54px;
+}
+.cnl-row14__bar {
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(var(--_day, color-mix(in srgb, var(--nv-ink) 24%, transparent)) 0 0) bottom /
+    100% calc(var(--_h) * 100%) no-repeat;
+  border-radius: calc(var(--nv-radius-control) / 2);
+  transform-origin: bottom;
+}
+.cnl-row14__ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--nv-text-footnote);
+  line-height: 16px;
+  color: var(--nv-ink-faint);
+}
+.cnl-row14__money {
+  grid-area: money;
+  display: flex;
+  flex-direction: column;
+  text-align: end;
+  font-size: var(--nv-text-footnote);
+  white-space: nowrap;
+  color: var(--nv-ink-muted);
+}
+.cnl-row14__money > b {
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cnl-row14__money > .nv-meter {
+  height: 5px;
+  margin-top: var(--nv-space-2);
+}
+
+@media (hover: hover) {
+  .cnl-figure:not(:disabled):hover .cnl-figure__title > .nv-icon:last-child,
+  .cnl-figure[aria-pressed='true'] .cnl-figure__title > .nv-icon:last-child,
+  .cnl-open:hover > .nv-icon {
+    color: var(--nv-ink);
+  }
+  .cnl-row14:hover .cnl-row14__bar {
+    --_day: var(--nv-ink-faint);
+  }
+  .cnl-row14 .cnl-row14__bar:hover {
+    --_day: var(--nv-ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cnl-open > .nv-icon {
+    transition: transform var(--nv-dur-base) var(--nv-ease-out);
+  }
+  .cnl-ring__list .nv-breakdown__row {
+    transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1360px) {
+  .cnl-ring[data-layout='tall'] small {
+    display: none;
+  }
+  .cnl-ring[data-layout='wide'] {
+    grid-template-columns: 120px minmax(0, 1fr);
+    --nv-donut-size: 120px;
+  }
+}
+@media (min-width: 1121px) and (max-width: 1240px) {
+  .cnl-figure__title > .nv-icon:first-child:not(:last-child) {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .ovw-row,
+  .ovw--grid > .cnl-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cnl-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 721px) and (max-width: 1120px) {
+  .cnl-ring[data-layout='tall'] {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    align-items: center;
+  }
+  .cnl-ring[data-layout='tall'] > .cnl-ring__note {
+    grid-column: 2;
+  }
+}
+@media (max-width: 720px) {
+  .ovw--grid > .ovw-row,
+  .ovw--grid > .ovw-row:has(> *) {
+    display: contents;
+  }
+  .ovw--grid > * {
+    order: 0;
+  }
+  .ovw-row__chart {
+    order: 1;
+  }
+  .ovw--grid > .ovw-row__brief {
+    order: 2;
+  }
+  .ovw--grid > .cnl-day {
+    order: 3;
+  }
+  .ovw--grid > .ovw-row__figures {
+    order: 4;
+  }
+  .ovw-row__from {
+    order: 5;
+  }
+  .ovw-row__goes {
+    order: 6;
+  }
+  .ovw-row > .ovw-row__detail {
+    order: 7;
+  }
+  .ovw-row__creators {
+    order: 8;
+  }
+  .ovw--grid > .ovw-row__dig {
+    order: 9;
+  }
+  .ovw--grid > .cnl-now {
+    order: 10;
+  }
+  /* The chart goes from edge to edge, without a card. */
+  .ovw-row__chart {
+    margin-inline: calc(-1 * var(--nv-space-4));
+  }
+  .ovw .cnl-chart {
+    padding-bottom: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .cnl-chart__head {
+    grid-template:
+      'label label' auto 'value mode' auto 'versus versus' auto 'unread unread' auto 'facts facts' auto / minmax(
+        0,
+        1fr
+      )
+      auto;
+    align-items: center;
+    gap: 0 var(--nv-space-2);
+    padding: 0 var(--nv-space-4);
+  }
+  .cnl-chart__figure {
+    display: contents;
+  }
+  .cnl-chart__label {
+    grid-area: label;
+  }
+  .cnl-chart__value {
+    grid-area: value;
+    font-size: calc(var(--nv-text-hero) * 0.82);
+    line-height: 54px;
+  }
+  .cnl-chart__versus {
+    grid-area: versus;
+    margin: 0;
+  }
+  .cnl-chart__unread {
+    grid-area: unread;
+  }
+  .cnl-chart__facts {
+    margin-top: var(--nv-space-1);
+    justify-content: flex-start;
+    font-size: var(--nv-text-callout);
+  }
+  .cnl-chart__facts:empty {
+    display: none;
+  }
+  .cnl-chart__mode .nv-seg__opt {
+    height: 40px;
+  }
+  .cnl-chart__note {
+    padding-inline: var(--nv-space-4);
+  }
+  .cnl-figure {
+    height: 178px;
+    padding-top: 12px;
+  }
+  .cnl-figure__title {
+    gap: var(--nv-space-1);
+    font-size: var(--nv-text-callout);
+  }
+  .cnl-figure__title > .nv-icon {
+    display: none;
+  }
+  .cnl-figure__value {
+    margin-top: var(--nv-space-1);
+    font-size: var(--nv-text-title-1);
+    line-height: 36px;
+  }
+  .cnl-figure__words {
+    gap: var(--nv-space-1);
+  }
+  .cnl-ring[data-layout='tall'] {
+    --nv-donut-size: 196px;
+  }
+  .cnl-ring[data-layout='wide'] .nv-breakdown__row {
+    min-height: 0;
+  }
+  .cnl-row14 {
+    grid-template: 'face who money' auto 'days days days' auto / 36px minmax(0, 1fr) 124px;
+    gap: var(--nv-space-3);
+  }
+  .cnl-row14__bars {
+    height: 48px;
+  }
+  .cnl-row14 > .nv-icon {
+    display: none;
+  }
+  .ovw-row__creators header {
+    flex-wrap: wrap;
+    gap: 0 var(--nv-space-4);
+  }
+  .ovw-row__creators header > .nv-btn {
+    margin: 0 0 0 calc(-1 * var(--nv-space-3));
+  }
+  .cnl-tiles[data-columns='3'] {
+    --_columns: 2;
+  }
+  .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:is(:nth-child(3n + 1), :nth-child(3n + 2)) {
+    grid-column: auto;
+  }
+  .cnl-tiles[data-columns='3'] > .cnl-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 380px) {
+  .cnl-chart__value {
+    font-size: calc(var(--nv-text-hero) * 0.73);
+  }
+  .cnl-figure__title {
+    font-size: var(--nv-text-footnote);
+  }
+  .cnl-ring[data-layout='wide'] {
+    grid-template-columns: 122px minmax(0, 1fr);
+    --nv-donut-size: 122px;
   }
 }

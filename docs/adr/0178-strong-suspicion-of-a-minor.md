@@ -58,9 +58,26 @@ Le 03/12, deux fans ont écrit un âge sous 18 ans dans un historique importé s
 - L'historique importé garde un seul niveau (`safetySigns(…, 'one')`) : un nombre de lui lu en retard est un doute, un nombre seul non demandé n'y est pas lu.
 - Interrupteur `AGE_TWO_LEVELS`, éteint par défaut : tout signe coupe comme avant, les faux doutes du banc restent corrigés. Il s'allume sur le mot de Charles, une fois le bandeau des chatteurs livré. Un signal faible gardé alors que l'interrupteur est éteint coupe, du côté sûr.
 
+## Avenant du 24/12/2026 : l'âge quitte le Dashboard, il se lit sur le fan (décision de Charles)
+
+Charles, 24/12 : « je suis floudé par les trucs un doute sur l'âge […] ça doit être notifié sur le fan directement », puis « la suspicion, il faut alerter personne », « là, elle s'arrête de parler automatiquement, elle prévient le manager, le chatter et tout. Et puis même moi. Mais ça ne doit pas être sur le dashboard », « une fois de temps en temps, je vais vérifier quand même. Et si je vois que c'est pas un mineur, là je le réactive sur le fan ».
+
+### 8. Où cela se dit
+
+Ce qui coupe, ce qui le déclenche et qui décide ne changent pas. Remplace la place de la carte (§ 3), les rappels et l'alerte d'un signal faible (§ 7).
+
+- **Dashboard, « À toi », Aperçu d'une créatrice** : plus rien sur l'âge d'un fan, ni bandeau, ni carte, ni ligne « Mineur possible ».
+- **Sur le fan** : le bandeau de sa conversation porte « Vérifier » pour le propriétaire et un manager : ce qui a été relevé, « Réactiver » (l'ancienne « Fausse alerte » ou « Lever le doute », raison écrite obligatoire), « Bloquer et signaler » et son guide. Ce que le fan dit ensuite ne réactive jamais rien.
+- **La liste** : le filtre « Âge à vérifier » des fans d'une créatrice (`GET /v1/fans?filter=age_check`), signaux faibles compris, pour y passer de temps en temps.
+- **Les comptes « sans réponse »** (« Réponds à N fans », la pastille de Messages, « Attendent ») : un fan que son âge arrête n'y est plus, puisque personne ne doit lui écrire ; sa ligne dit « À l'arrêt ». Un signal faible y reste.
+- **« À traiter »** suit la même règle : ni son brouillon, ni son envoi raté, ni sa commande, ni son silence n'y sont tant que son âge l'arrête. Ce que Lyah a passé à une personne pour sa sécurité y reste.
+- **Signal faible** : aucune notification. Sa conversation dit « Âge à vérifier. », jamais « Ne lui écris pas. », puisque les chatteurs peuvent lui répondre.
+- **Doute réel ou aveu** : une notification au propriétaire, aux managers de la créatrice et au chatteur en poste, puis plus de rappel. Le rappel ne reste que si la marque qui coupe le fan n'a pas pu s'écrire (rien ne le retient alors).
+- **Demande de levée d'un chatteur** : une notification au propriétaire, puisque plus aucun écran d'accueil ne la porte.
+
 ## Avenant du 23/12/2026 : un âge jamais donné ne retient plus rien (décision de Charles, relue par Sécurité)
 
-### 8. Seul un doute retient
+### 9. Seul un doute retient
 
 - Reveal vérifie l'âge à l'inscription : l'âge est une formalité, pas une porte. Le sexto, un script, une commande sur mesure, un exemple explicite d'elle et la relance d'un média non acheté ne demandent plus son âge confirmé ; ils demandent qu'**aucun doute** ne pèse sur son âge (`ageClear` : ni `ageDisputed`, signal faible compris, ni signe de mineur lu ce tour-ci). Sans réglage de sexualisation sur la fiche, il faut encore qu'il ait dit un âge majeur.
 - Les deux niveaux du § 7 ne changent pas : un signal faible la met en neutre (rien de sexuel, aucune offre, aucune étape, aucune relance), un doute réel coupe tout, script en cours compris. Les gardes `minor_reference` et le filet de sécurité lisent chaque message comme avant.

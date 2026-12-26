@@ -1,6 +1,7 @@
 import {
   FanIdSchema,
   newId,
+  settlesNote,
   type CreatorId,
   type ClearableFanFlagName,
   type FanCardField,
@@ -15,11 +16,20 @@ import {
   UserIdSchema,
 } from '@impera/contracts';
 
-import { cardOf, planCardEdit, planOtherRetraction, type Card, type CardEdit } from '../domain/card';
+import {
+  cardOf,
+  planCardEdit,
+  noteProposal,
+  planOtherRetraction,
+  type Card,
+  type CardEdit,
+  type CardEntry,
+} from '../domain/card';
 import { cardLinesOf, proposalsOfRead, type ReadSource } from '../domain/card-read';
 import { FanNotFound } from '../domain/errors';
 import {
   kycSlotsToLearn,
+  factRetentionCutoff,
   planFacts,
   selectActiveFacts,
   type FactProposal,
@@ -35,6 +45,8 @@ import type {
   KeptLanguage,
   LanguageActor,
   PlatformFanKey,
+  FanPresenceStore,
+  PlatformNoteStore,
 } from '../domain/fan';
 import {
   withAgeDisputed,
@@ -50,8 +62,11 @@ import {
   withHumanConfirmation,
   withoutFlag,
   type FlagAuthor,
+  withBrake,
+  type FlagBrake,
   type FlagChange,
 } from '../domain/flags';
+import { keptNote, platformNoteLines, withoutSettled, type PlatformNoteLines } from '../domain/platform-note';
 
 /** A person's command about a fan whose age is in doubt (ADR 0178): always a person, never the policy. */
 interface PersonCommand {
@@ -86,6 +101,21 @@ export interface FansService {
   seniorityUnread(key: PlatformFanKey): Promise<boolean>;
   /** His seniority as read once on the platform: kept the first time only. */
   recordSeniority(key: PlatformFanKey, seniority: FanSeniority): Promise<void>;
+  /** The team's notes about her fans as just read on the platform (ADR 0018); returns how many changed. */
+  keepPlatformNotes(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    notes: readonly { readonly platformFanId: string; readonly note: string }[],
+  ): Promise<number>;
+  /**
+   * The team's note about him on the platform, by line, without those a person settled on his sheet: what the sheet
+   * shows and what the engine reads. `null` when there is none; 404 unknown.
+   */
+  platformNote(creatorId: CreatorId, fanId: FanId): Promise<PlatformNoteLines | null>;
+  /** Where these fans stand on the platform, as just read there; a fan Impera does not know is left out. */
+  keepPresence(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    fans: Parameters<FanPresenceStore['keep']>[1],
+  ): Promise<void>;
   /** His kept language (ADR 0168 § 3), `null` before any; 404 unknown. */
   language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
   /** Code read his language on his message: kept unless a person set it. */
@@ -122,6 +152,8 @@ export interface FansService {
    * name supersedes it. Not one of his active « Autres »: `FanCardOtherNotFound`.
    */
   retractOther(creatorId: CreatorId, fanId: FanId, factId: string, author: UserId): Promise<Card>;
+  /** A person leaves a note on him, which the agent reads (écran Messages, 24/12), and gets the card back. */
+  addNote(creatorId: CreatorId, fanId: FanId, note: string, author: UserId): Promise<Card>;
   /** His card as the AI's read gets it (ADR 0085 § 7): one line per field it shows, with where it comes from. */
   cardLines(creatorId: CreatorId, fanId: FanId): Promise<string[]>;
   /**
@@ -152,6 +184,16 @@ export interface FansService {
    * confirm a disputed age, read in the same transaction.
    */
   setFlag(creatorId: CreatorId, fanId: FanId, change: FlagChange, command: FlagCommand): Promise<FlagsAfter>;
+  /**
+   * Sets one limit for a connected agent, only ever tighter (`withBrake`, ADR 0026 § 5), under the row lock. Returns
+   * his limits before and after: `changed` is `false` when nothing was written.
+   */
+  brakeFlag(
+    creatorId: CreatorId,
+    fanId: FanId,
+    brake: FlagBrake,
+    command: FlagCommand,
+  ): Promise<{ readonly changed: boolean; readonly before: FanFlags; readonly after: FanFlags }>;
   /** Sets one limit only where none of that name is set (a human's freeze keeps its reason). Returns his limits after. */
   setFlagIfUnset(
     creatorId: CreatorId,
@@ -233,13 +275,22 @@ export interface FansService {
   ageCases(creatorId: CreatorId, userId: UserId): Promise<AgeCase[] | null>;
 }
 
+const entryOf = (card: Card, field: FanCardField): CardEntry | undefined =>
+  card.fields.find((entry) => entry.field === field);
+
 export function createFansService(
   store: FanStore,
   facts: FactStore,
   flagStore: FlagStore,
+  notes: PlatformNoteStore,
+  presence: FanPresenceStore,
   now: () => Date = () => new Date(),
   ageCases: (creatorId: CreatorId, userId: UserId) => Promise<AgeCase[] | null> = () => Promise.resolve(null),
 ): FansService {
+  const platformNote: FansService['platformNote'] = async (creatorId, fanId) => {
+    const note = await notes.of(creatorId, fanId);
+    return note === null ? null : withoutSettled(platformNoteLines(note.text), note.setAside);
+  };
   return {
     ageCases,
     upsertFanByPlatformId: (sighting) => store.upsert(sighting, newId(FanIdSchema)),
@@ -270,11 +321,19 @@ export function createFansService(
     editCard: async (creatorId, fanId, field, edit, author) => {
       const at = now();
       // Planned under the fan's lock (404 unknown); a refused value throws there and nothing is written.
-      await facts.write(creatorId, fanId, (current, pending) =>
-        planCardEdit(field, edit, current, pending, author, at),
-      );
+      let before: CardEntry | undefined;
+      await facts.write(creatorId, fanId, (current, pending) => {
+        before = entryOf(cardOf(current, pending, at), field);
+        return planCardEdit(field, edit, current, pending, author, at);
+      });
       const { active, pending, names } = await facts.card(creatorId, fanId);
-      return cardOf(active, pending, at, names);
+      const card = cardOf(active, pending, at, names);
+      // Kept, replaced or cleared, what the platform's note says of this field now no longer counts.
+      const line = settlesNote(before, entryOf(card, field))
+        ? (await platformNote(creatorId, fanId))?.canvas.find(({ slot }) => slot === field)
+        : undefined;
+      if (line !== undefined) await notes.setAside(creatorId, fanId, line.slot, line.value);
+      return card;
     },
     retractOther: async (creatorId, fanId, factId, author) => {
       const at = now();
@@ -282,6 +341,28 @@ export function createFansService(
       const { active, pending, names } = await facts.card(creatorId, fanId);
       return cardOf(active, pending, at, names);
     },
+    addNote: async (creatorId, fanId, note, author) => {
+      const at = now();
+      const proposal = noteProposal(note, author, at);
+      // Under the fan's lock (404 unknown).
+      await facts.write(creatorId, fanId, (current, pending) => planFacts(current, [proposal], at, pending));
+      const { active, pending, names } = await facts.card(creatorId, fanId);
+      return cardOf(active, pending, at, names);
+    },
+    keepPlatformNotes: (account, read) => {
+      const at = now();
+      // A fan whose facts are purged is not remembered through his note either.
+      return notes.keep(
+        account,
+        read.map((one) => ({ ...one, note: keptNote(one.note) })),
+        { seenSince: factRetentionCutoff(at), at },
+      );
+    },
+    keepPresence: (account, fans) => {
+      const at = now();
+      return presence.keep(account, fans, { seenSince: factRetentionCutoff(at), at });
+    },
+    platformNote,
     activeFacts: async (creatorId, fanId) => selectActiveFacts(await facts.current(creatorId, fanId), now()),
     kycToLearn: async (creatorId, fanId, slots) =>
       kycSlotsToLearn(slots, await facts.current(creatorId, fanId), now()),
@@ -303,6 +384,22 @@ export function createFansService(
       return flagStore
         .change(creatorId, fanId, apply, { type: 'fan_flag_set', flag: change.flag, ...command })
         .then(after);
+    },
+    brakeFlag: async (creatorId, fanId, brake, command) => {
+      let before: FanFlags = {};
+      let changed = false;
+      const { flags: after } = await flagStore.change(
+        creatorId,
+        fanId,
+        (flags) => {
+          before = flags;
+          const braked = withBrake(flags, brake);
+          changed = braked !== null;
+          return braked;
+        },
+        { type: 'fan_flag_set', flag: brake.flag, ...command },
+      );
+      return { changed, before, after };
     },
     setFlagIfUnset: (creatorId, fanId, change, command) => {
       return flagStore

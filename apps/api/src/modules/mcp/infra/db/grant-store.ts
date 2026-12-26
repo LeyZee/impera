@@ -1,12 +1,24 @@
 import {
   AuditEntryIdSchema,
   CreatorIdSchema,
+  EVENT_PAYLOADS,
+  EventIdSchema,
   McpCapabilitySchema,
   McpGrantIdSchema,
   newId,
   UserIdSchema,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withAdmin, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  eq,
+  schema,
+  sql,
+  withAdmin,
+  withMember,
+  withTenantMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 
 import type { GrantRecord, McpGrantStore, McpOwner } from '../../domain/ports';
 
@@ -22,6 +34,7 @@ const columns = {
   expiresAt: mcpGrants.expiresAt,
   lastUsedAt: mcpGrants.lastUsedAt,
   revokedAt: mcpGrants.revokedAt,
+  suspendedAt: mcpGrants.suspendedAt,
 };
 
 type Row = Pick<typeof mcpGrants.$inferSelect, keyof typeof columns>;
@@ -37,6 +50,7 @@ function recordOf(row: Row): GrantRecord {
     expiresAt: row.expiresAt,
     lastUsedAt: row.lastUsedAt,
     revokedAt: row.revokedAt,
+    suspendedAt: row.suspendedAt,
   };
 }
 
@@ -102,6 +116,29 @@ export function createDrizzleGrantStore(db: Database, serviceDb: Database): McpG
         return true;
       }),
 
+    suspend: (owner, id, creatorId) =>
+      withTenantMember(db, creatorId, owner.userId, async (tx) => {
+        const suspended = await tx
+          .update(mcpGrants)
+          .set({ suspendedAt: sql`now()` })
+          .where(and(eq(mcpGrants.id, id), sql`${mcpGrants.suspendedAt} is null`))
+          .returning({ id: mcpGrants.id });
+        if (suspended.length === 0) return;
+        await audit(tx, owner, 'mcp_grant.suspend', id);
+        await tx.insert(schema.domainEvents).values({
+          id: newId(EventIdSchema),
+          creatorId,
+          type: 'security_alert',
+          payload: EVENT_PAYLOADS.security_alert.parse({
+            reason: 'agent_access_suspended',
+            userId: owner.userId,
+            grantId: id,
+          }),
+          actor: 'system',
+          correlationId: `security:agent_access_suspended:${id}`,
+        });
+      }),
+
     findByTokenHashUnscoped: (tokenHash) =>
       withAdmin(serviceDb, async (tx) => {
         const [row] = await tx
@@ -110,7 +147,7 @@ export function createDrizzleGrantStore(db: Database, serviceDb: Database): McpG
           .where(
             and(
               eq(mcpGrants.tokenHash, tokenHash),
-              sql`${mcpGrants.revokedAt} is null and ${mcpGrants.expiresAt} > now()`,
+              sql`${mcpGrants.revokedAt} is null and ${mcpGrants.suspendedAt} is null and ${mcpGrants.expiresAt} > now()`,
             ),
           );
         return row === undefined ? null : recordOf(row);

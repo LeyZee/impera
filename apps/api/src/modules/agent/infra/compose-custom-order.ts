@@ -1,7 +1,8 @@
-import { supplementsIn } from '@impera/contracts';
+import { ageMutedOf, supplementsIn } from '@impera/contracts';
 import type { Brief } from '@impera/llm';
 
 import { customOrderTurn, type CustomOrderTurn } from '../../custom-orders';
+import { camTimeAnswer } from '../domain/cam-time';
 import {
   customOrderDecision,
   customOrderStop,
@@ -21,6 +22,24 @@ function decisionOf(turn: ReturnType<typeof customOrderTurn> | undefined): Custo
   if (turn === undefined || turn.kind === 'none') return { kind: 'none' };
   if (turn.kind === 'handoff') return { kind: 'handoff' };
   return { kind: 'reply', brief: turn.brief, opens: turn.event?.type === 'custom_order_card_ready' };
+}
+
+/**
+ * He asks when the cam he paid is (Charles 23/12): its hour as the order keeps it, never for a fan nobody writes to
+ * any more, whose cam waits for the owner. His limits unknown count as one.
+ */
+function camTimeOf(input: ComposeTurnInput) {
+  const custom = input.customOrder;
+  const flags = custom?.flags;
+  if (custom?.paidCams === undefined || flags === undefined) return undefined;
+  if (flags.doNotContact === true || ageMutedOf(flags)) return undefined;
+  return camTimeAnswer({
+    fanText: input.fanText,
+    earlier: input.history.map((turn) => turn.text),
+    paidCams: custom.paidCams,
+    now: input.situation.now,
+    timeZone: input.situation.timeZone,
+  });
 }
 
 /**
@@ -58,6 +77,13 @@ export function customOrderOf(facts: {
           ),
         };
   const held = brief === undefined || orderContext === undefined || facts.trapped || facts.care;
+  const camTime = held ? undefined : camTimeOf(input);
+  // His question on what he already paid, not a new order: nothing is opened, recorded nor handed over.
+  if (camTime !== undefined)
+    return {
+      customOrder: { kind: 'reply', brief: camTime.brief, opens: false, camTime: { said: camTime.said } },
+      customOrderKept: undefined,
+    };
   const turn =
     held || kept === undefined
       ? undefined

@@ -30,6 +30,7 @@ import { DEFAULT_AFTER_PURCHASE_HOURS } from '../domain/policy';
 import type { OfferLimits } from '../domain/policy';
 import type { ResumedKycSettings } from '../domain/resumed';
 import type { SexualizationLimits } from '../domain/sexualization';
+import type { ShortSilenceSetting } from '../domain/short-silence';
 
 /** Who she is for the models, read from the persona YAML: the playground and the drafts share it. */
 export interface PersonaForModels {
@@ -63,6 +64,8 @@ export interface PersonaForModels {
   readonly splitMessages: boolean;
   /** She may play the jealous one when he speaks of another woman (`behavior.plays_jealous`); absent, she is not. */
   readonly playsJealous: boolean;
+  /** Her short silence (`behavior.short_silence_*`, Charles 23/12/2026): both set, on; absent, it never starts. */
+  readonly shortSilence?: ShortSilenceSetting;
   /** She may write stage directions (`behavior.stage_directions`, Charles 27/11); absent, she does not. */
   readonly stageDirections: boolean;
   /** The only pet names she gives fans (`behavior.pet_names`); a guard flags any other. */
@@ -139,12 +142,16 @@ function approach(strategies: PersonaStrategies): Record<string, Record<string, 
   return written;
 }
 
+/** The name her portrait carries at the head of the sheet, as the prompts call it. */
+const PORTRAIT_LABEL = 'Son portrait : son caractère, son humour, sa façon de réagir';
+
 const LANGUAGE_LABELS = new Map<string, string>(PERSONA_OPTIONS.languages.map((o) => [o.value, o.label]));
 
 /**
  * Her answers as the model reads them (ADR 0079 § 3): each panel under Desirali's title, each answer under its label,
  * in the sheet's order. Left out: what she left empty or as a placeholder, and the time zone, which is the creator's
- * own; the birth date gives way to her age on `today`.
+ * own; the birth date gives way to her age on `today`. Her portrait (« Description de la conversation » : her
+ * character, her humour, how she reacts) opens the sheet instead of being lost in the middle of it (Charles 24/12/2026).
  */
 function sheetForModels(
   sheet: PersonaSheet,
@@ -152,11 +159,16 @@ function sheetForModels(
   omitted: ReadonlySet<string> = new Set(),
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const portrait = sheet.conversation.conversation_description;
+  const portraitFirst =
+    portrait !== null && !isPlaceholder(portrait) && !omitted.has('conversation_description');
+  if (portraitFirst) out[PORTRAIT_LABEL] = portrait;
   for (const section of PERSONA_SHEET) {
     const answers = sectionAnswers(sheet, section.key);
     const shown: Record<string, unknown> = {};
     for (const question of section.questions) {
       if (question.key === 'timezone' || omitted.has(question.key)) continue;
+      if (question.key === 'conversation_description') continue;
       const value = answers[question.key];
       if (value === null || value === undefined) continue;
       if (question.key === 'birth_date' && typeof value === 'string') {
@@ -259,6 +271,7 @@ export function personaForModels(
     },
     splitMessages: agent.behavior.split_messages,
     playsJealous: agent.behavior.plays_jealous ?? false,
+    ...shortSilenceOf(agent.behavior),
     stageDirections: agent.behavior.stage_directions ?? false,
     petNames: agent.behavior.pet_names.filter((term) => !isPlaceholder(term)),
     alertKeywords: agent.notifications.alert_keywords.filter((term) => !isPlaceholder(term)),
@@ -407,6 +420,15 @@ function activeSellingOf(launch: {
       unknownShare: unknown / 100,
     },
   };
+}
+
+/** Her short silence (Charles 23/12/2026): only with both of her settings, otherwise off. */
+function shortSilenceOf(behavior: {
+  readonly short_silence_hours?: number | undefined;
+  readonly short_silence_gap_hours?: number | undefined;
+}): { shortSilence?: ShortSilenceSetting } {
+  const { short_silence_hours: hours, short_silence_gap_hours: gapHours } = behavior;
+  return hours === undefined || gapHours === undefined ? {} : { shortSilence: { hours, gapHours } };
 }
 
 /** Her switch spaced out (Charles 04/12): only with both of her settings, otherwise a try every day. */

@@ -59,6 +59,20 @@ export function renderPrompt(template: PromptTemplate, values: Readonly<Record<s
   return template.body.replace(VARIABLE, (_, key: string) => values[key] ?? '');
 }
 
+/** A passage of a prompt that only serves a turn the code leads (a sale, a script, a sexual turn): `<!-- led -->`. */
+const LED_PASSAGE = /<!-- led -->\n([\s\S]*?)<!-- \/led -->\n/g;
+
+/**
+ * The prompt as this turn reads it: the passages for a led turn kept, their marks removed, or left out when she answers
+ * by herself (`VOICE_LEADS`). Same name, version and hash: the file is one.
+ */
+export function withLedPassages(template: PromptTemplate, kept: boolean): PromptTemplate {
+  return {
+    ...template,
+    body: template.body.replace(LED_PASSAGE, kept ? '$1' : '').replace(/\n{3,}/g, '\n\n'),
+  };
+}
+
 export function loadPrompt(role: 'voice' | 'brain' | 'sense' | 'judge', name = 'default'): PromptTemplate {
   const url = new URL(`../prompts/${role}/${name}.md`, import.meta.url);
   return parsePrompt(`${role}/${name}`, readFileSync(url, 'utf8'));

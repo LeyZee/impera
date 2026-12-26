@@ -27,7 +27,7 @@ import { addDays, clockAt, dayMonth, dayOf, daysFrom, longDay, weekdayOf } from 
 
 /** A line of « À traiter », in the words of the todo the server computed. */
 export function todoLabel(todo: DashboardTodo): string {
-  if (todo.kind === 'awaiting_approval') return 'Brouillon à valider';
+  if (todo.kind === 'awaiting_approval') return 'Réponse prête';
   if (todo.kind === 'send_failed') return 'Envoi échoué';
   if (todo.kind === 'unanswered') return 'Sans réponse';
   if (todo.kind === 'fragile_proposed') return 'Le marquer fragile ?';
@@ -41,13 +41,17 @@ export type ThreadItem =
       readonly kind: 'message';
       readonly id: string;
       readonly from: 'fan' | 'creator';
-      /** Outbound only: written by a person (in Reveal), not by the agent. */
-      readonly byHuman: boolean;
-      /** Outbound only: written by the agent, signed « Automatique » as the creator reads it (D-03). */
-      readonly byAgent: boolean;
+      /** Who wrote it: said once, under the last bubble of the run. */
+      readonly author: MessageView['author'];
+      /** Inbound only: a ready-made phrase he touched, not words of his own. */
+      readonly touched: boolean;
       readonly text: string;
       /** Its media: what kind, and what it shows once the media module described it (SUIVI-26). */
-      readonly media: readonly { readonly label: string; readonly description: string | null }[];
+      readonly media: readonly {
+        readonly kind: MessageView['media'][number]['kind'];
+        readonly label: string;
+        readonly description: string | null;
+      }[];
       /** A paid media: its price, and whether he bought it. */
       readonly ppv: { readonly price: string; readonly isPaid: boolean } | null;
       /** When it was written on the platform (ISO): the reader says it under a run of bubbles (CHAT-24). */
@@ -66,6 +70,8 @@ const MEDIA_LABELS: Readonly<Record<MessageView['media'][number]['kind'], string
   image: 'Photo',
   video: 'Vidéo',
   audio: 'Audio',
+  // Read with the agency key, which gives no kind: said once the session has read it.
+  unknown: 'Média',
 };
 
 const withReason = (text: string, reason: string | undefined): string =>
@@ -166,10 +172,14 @@ export function threadOf(
         kind: 'message',
         id: message.id,
         from: message.direction === 'inbound' ? 'fan' : 'creator',
-        byHuman: message.direction === 'outbound' && message.author === 'human',
-        byAgent: message.direction === 'outbound' && message.author === 'ai',
+        author: message.author,
+        touched: message.touched,
         text: message.text,
-        media: message.media.map((m) => ({ label: MEDIA_LABELS[m.kind], description: m.description })),
+        media: message.media.map((m) => ({
+          kind: m.kind,
+          label: MEDIA_LABELS[m.kind],
+          description: m.description,
+        })),
         ppv:
           message.priceMinor === null ? null : { price: euros(message.priceMinor), isPaid: message.isPaid },
         at: message.platformCreatedAt,
@@ -221,7 +231,7 @@ export function endsRun(items: readonly ThreadItem[], index: number): boolean {
   const item = items[index];
   if (item?.kind !== 'message') return false;
   const next = items[index + 1];
-  if (next?.kind !== 'message' || next.from !== item.from) return true;
+  if (next?.kind !== 'message' || next.from !== item.from || next.author !== item.author) return true;
   return Date.parse(next.at) - Date.parse(item.at) > 10 * 60_000;
 }
 
@@ -241,6 +251,21 @@ export function whyHuman(
   if (event?.type === 'takeover_started')
     return withReason(mine ? 'Tu as repris la main' : 'Un humain a repris la main', event.payload.reason);
   return null;
+}
+
+/**
+ * Whether a refused draft is the last word on who answers him, as the server reads it (ADR 0086, Charles 23/12): in
+ * Copilote, once a person answered him, Lyah prepares his next answers again without anyone giving her the hand back.
+ */
+export function heldByRefusal(read: { readonly events: readonly ConversationEventView[] }): boolean {
+  const event = read.events.find(
+    (e) =>
+      e.type === 'draft_rejected' ||
+      e.type === 'handoff_requested' ||
+      e.type === 'takeover_started' ||
+      e.type === 'takeover_ended',
+  );
+  return event?.type === 'draft_rejected';
 }
 
 /** The handoffs a person must have checked before the agent writes again: a minor, no consent, distress. */
@@ -325,20 +350,29 @@ export function retriedLine(retried: readonly GuardCode[]): string | null {
   return `1 réponse écartée : ${[...new Set(retried.map((code) => GUARD_LABELS[code]))].join(', ')}`;
 }
 
-/**
- * Under a draft, what leaves with it of her script (REV-03): « Part avec : étape 2 de « Café » · un média · 9 € ».
- * `null` for words only, or while the server does not say it.
- */
-export function scriptStepLine(step: DraftScriptStepView | null | undefined): string | null {
-  if (step === null || step === undefined) return null;
-  const which =
-    step.scriptName === null
-      ? `étape ${String(step.stepIndex + 1)} de son script`
-      : `étape ${String(step.stepIndex + 1)} de « ${step.scriptName} »`;
-  const which2 = step.stepName === null ? which : `${which} (${step.stepName})`;
-  const kinds = step.hasMedia ? ['un média'] : [];
-  const price = step.priceMinor === 0 ? 'offerte' : euros(step.priceMinor);
-  return `Part avec : ${[which2, ...kinds, price].join(' · ')}`;
+/** What leaves with a draft of her script, in the words of the reader's foot. */
+export interface DraftOffer {
+  /** « Propose « La suite » à 12 € »: only what is sold has a title. */
+  readonly title: string | null;
+  /** « Café, étape 2 ». */
+  readonly step: string | null;
+  /** A media goes with the text: a person sends it from Reveal. */
+  readonly media: boolean;
+  /** « 12 € », `null` for what is offered. */
+  readonly price: string | null;
+}
+
+/** The step of her script a draft carries (REV-03); nothing for words only, or while the server does not say it. */
+export function offerOf(step: DraftScriptStepView | null | undefined): DraftOffer {
+  if (step === null || step === undefined) return { title: null, step: null, media: false, price: null };
+  const price = step.priceMinor === 0 ? null : euros(step.priceMinor);
+  const named = step.stepName ?? step.scriptName;
+  return {
+    title: price === null ? null : `Propose ${named === null ? 'son média' : `« ${named} »`} à ${price}`,
+    step: `${step.scriptName ?? 'Son script'}, étape ${String(step.stepIndex + 1)}`,
+    media: step.hasMedia,
+    price,
+  };
 }
 
 /** The codes a refusal names; one this screen does not know yet is left out, never shown raw. */

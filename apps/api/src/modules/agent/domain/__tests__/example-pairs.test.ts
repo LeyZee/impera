@@ -34,6 +34,32 @@ describe('pickExamplePairs', () => {
     expect(next[0]?.index).toBe(1);
   });
 
+  it('within his moment, shows first the exchanges that share his words, the rotation after them (Charles 23/12/2026)', () => {
+    const bank: VoiceExamplePair[] = [
+      ...Array.from({ length: EXAMPLE_PAIRS_MAX }, (_, n) => pair('small_talk', n)),
+      {
+        situation: 'small_talk',
+        fan: 'ma voiture est encore tombée en panne ce matin',
+        reply: 'réponse panne',
+      },
+      { situation: 'small_talk', fan: 'grosse journée au boulot, je suis lessivé', reply: 'réponse journée' },
+    ];
+    const chosen = pickExamplePairs(bank, {
+      ...base,
+      intent: 'small_talk',
+      fanText: 'Encore une panne de voiture, la galère',
+    });
+    expect(chosen).toHaveLength(EXAMPLE_PAIRS_MAX);
+    expect(chosen[0]?.reply).toBe('réponse panne');
+    // Beyond it, the rotation as before: the turn still turns the rest.
+    expect(chosen.slice(1).map((c) => c.index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    // Nothing shared, or no message: the rotation alone.
+    const none = pickExamplePairs(bank, { ...base, intent: 'small_talk', fanText: 'ok' });
+    expect(none.map((c) => c.index)).toEqual(
+      pickExamplePairs(bank, { ...base, intent: 'small_talk' }).map((c) => c.index),
+    );
+  });
+
   it('without a moment read, shows only her everyday exchanges', () => {
     const bank = [pair('distress', 0), pair('small_talk', 1), pair('other', 2)];
     expect(pickExamplePairs(bank, base).map((c) => c.index)).toEqual([1, 2]);

@@ -10,6 +10,7 @@ import {
   PersonaVersionIdSchema,
   PlaygroundAnswerSchema,
   PlaygroundRatingResultSchema,
+  PlaygroundRefusalsSchema,
   PlaygroundStateSchema,
 } from '@impera/contracts';
 import {
@@ -95,6 +96,7 @@ function gateway(voice: VoiceOutput, control: GatewayControl = { hasKey: true })
     channelPost: () => Promise.reject(new Error('not used')),
     instagramComment: () => Promise.reject(new Error('not used')),
     proposeCaptions: () => Promise.reject(new Error('not used')),
+    writeRelease: () => Promise.reject(new Error('not used')),
     writeScriptTexts: () => Promise.reject(new Error('not used')),
     summarizeScript: () => Promise.reject(new Error('not used')),
     identifyScript: () => Promise.reject(new Error('not used')),
@@ -238,7 +240,6 @@ describe('/v1/playground', () => {
     await post('/messages', { text: 'Salut' });
     const rated = await post('/rating', {
       verdict: { kind: 'corrected', text: 'Je suis une IA' },
-      destination: 'voice_example',
     });
     const result = PlaygroundRatingResultSchema.parse(rated.json());
     expect(result.exampleBlockedBy?.map((v) => v.severity)).toContain('blocking');
@@ -345,6 +346,24 @@ describe('/v1/playground', () => {
     const back = stateOf(await post('/persona', { kind: 'invented' }));
     expect(back.scripts).toMatchObject({ source: 'trial', unavailable: null });
     expect(asked).toHaveLength(1);
+  });
+
+  it('never mixes the invented persona’s ratings with hers (audit du 25/12)', async () => {
+    const { post, app, headers } = await server({ creatorId: MIA });
+    const rateNow = async () =>
+      stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers })).rate.rated;
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    expect(await rateNow()).toBe(1);
+    await post('/persona', { kind: 'version', creatorId: MIA, versionId: DRAFT });
+    expect(await rateNow()).toBe(0);
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    await post('/messages', { text: 'Ça va ?' });
+    await post('/rating', { verdict: { kind: 'validated' } });
+    expect(await rateNow()).toBe(2);
+    await post('/persona', { kind: 'invented' });
+    expect(await rateNow()).toBe(1);
   });
 
   it('answers, rates once, and counts the rate', async () => {
@@ -541,12 +560,35 @@ describe('/v1/playground', () => {
     expect(codeOf(await post('/compare', { voiceModel: 'gpt-x' }))).toBe('voice_model_invalid');
   });
 
-  it('refuses an empty message and a destination on a validated answer', async () => {
+  it('refuses an empty message', async () => {
     const { post } = await server();
     expect((await post('/messages', { text: '  ' })).statusCode).toBe(400);
+  });
+
+  it('files a refusal nowhere: it waits to be replayed, never paid while she has not changed (ADR 0103 § 4)', async () => {
+    const { app, headers, post, stored } = await server();
+    const refusals = async () =>
+      PlaygroundRefusalsSchema.parse(
+        (await app.inject({ method: 'GET', url: '/v1/playground/refusals', headers })).json(),
+      ).refusals;
+    // The invented persona keeps none.
     await post('/messages', { text: 'Salut' });
-    const rating = await post('/rating', { verdict: { kind: 'validated' }, destination: 'rule' });
-    expect(rating.statusCode).toBe(400);
+    await post('/rating', { verdict: { kind: 'rejected', reason: 'too_cold' } });
+    expect(await refusals()).toEqual([]);
+
+    await post('/persona', { kind: 'version', creatorId: MIA, versionId: DRAFT });
+    await post('/messages', { text: 'Salut' });
+    await post('/rating', { verdict: { kind: 'rejected', reason: 'too_cold' } });
+    expect(stored.at(-1)).not.toHaveProperty('destination');
+    const [refusal] = await refusals();
+    expect(refusal).toMatchObject({ reason: 'too_cold', state: 'unchanged', answer: null });
+    const id = refusal?.id ?? '';
+    const replayed = await post('/refusals/replay', { ids: [id] });
+    expect(PlaygroundRefusalsSchema.parse(replayed.json()).refusals[0]?.state).toBe('unchanged');
+    expect(codeOf(await post('/refusals/judge', { id, verdict: { kind: 'validated' } }))).toBe(
+      'nothing_to_rate_conflict',
+    );
+    expect(codeOf(await post('/refusals/undo', { id }))).toBe('nothing_to_rate_conflict');
   });
 
   it('keeps the conversation whole when a replay cannot be answered', async () => {
@@ -585,10 +627,12 @@ describe('/v1/playground', () => {
     const writing = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers }));
     expect(writing.reading).toMatchObject({ intent: BRIEF.intent, action: BRIEF.action });
     expect(writing.pending).toBeNull();
+    expect(writing.isWriting).toBe(true);
     release();
     expect((await first).statusCode).toBe(200);
     const answered = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers }));
     expect(answered.reading).toBeUndefined();
+    expect(answered.isWriting).toBeUndefined();
   });
 
   it('answers « Payer (fictif) » and « Refuser » only while a paid step of a trial script waits (ADR 0103 § 16)', async () => {
@@ -709,14 +753,6 @@ describe('/v1/playground for a manager (ADR 0092 § 8, trou 11)', () => {
     const { post, stored, manager } = await asManager();
     await post('/persona', { kind: 'version', creatorId: MIA, versionId: DRAFT }, manager);
     await post('/messages', { text: 'Salut' }, manager);
-    const filed = await post(
-      '/rating',
-      { verdict: { kind: 'corrected', text: 'Coucou toi ✨' }, destination: 'voice_example' },
-      manager,
-    );
-    expect(filed.statusCode).toBe(403);
-    expect(codeOf(filed)).toBe('voice_bank_owner_forbidden');
-
     const corrected = await post(
       '/rating',
       { verdict: { kind: 'corrected', text: 'Coucou toi ✨' } },

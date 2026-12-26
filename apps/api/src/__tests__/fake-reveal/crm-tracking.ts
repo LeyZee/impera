@@ -45,6 +45,16 @@ export const TRACKING_LINKS: readonly FakeTrackingLink[] = [
     createdAt: '2026-10-28T08:00:00.000Z',
     clicksBefore: 0,
   },
+  // The sandbox's own model (ADR 0075): without a link of hers, « Sources » would stay empty in the demo.
+  {
+    trackingLinkId: 'link_recette_insta',
+    modelId: 'model_recette_lina',
+    name: 'Insta @lina',
+    trackingCode: 'RcLnInst',
+    userName: 'lina-test-recette',
+    createdAt: '2026-10-05T10:00:00.000Z',
+    clicksBefore: 0,
+  },
 ];
 
 /** A stable number in [0, modulo) from a text. */
@@ -60,15 +70,25 @@ export interface TrackingDay {
   readonly newSubscribers: number;
   readonly paidSubscribers: number;
   readonly revenueTtc: number;
+  /** Invented share of the amount: what is left without VAT nor commission. */
+  readonly netRevenue: number;
 }
 
 /** One day of a link; a quiet day (nothing happened) is left out of the daily route, as Reveal does. */
 export function trackingDay(link: FakeTrackingLink, date: string): TrackingDay {
   const clicks = drawn(`${link.trackingLinkId}|${date}`, 70) - 10;
-  if (clicks <= 0) return { date, clicks: 0, newSubscribers: 0, paidSubscribers: 0, revenueTtc: 0 };
+  if (clicks <= 0)
+    return { date, clicks: 0, newSubscribers: 0, paidSubscribers: 0, revenueTtc: 0, netRevenue: 0 };
   const newSubscribers = drawn(`${date}|${link.trackingCode}`, 5);
   const paidSubscribers = Math.floor(newSubscribers / 3);
-  return { date, clicks, newSubscribers, paidSubscribers, revenueTtc: paidSubscribers * 999 };
+  return {
+    date,
+    clicks,
+    newSubscribers,
+    paidSubscribers,
+    revenueTtc: paidSubscribers * 999,
+    netRevenue: paidSubscribers * 600,
+  };
 }
 
 /** The days from `from` to `to` inclusive, as `YYYY-MM-DD`. */

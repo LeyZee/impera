@@ -27,6 +27,7 @@ const grant: GrantRecord = {
   expiresAt: new Date('2026-12-14T10:00:00.000Z'),
   lastUsedAt: null,
   revokedAt: null,
+  suspendedAt: null,
 };
 const owner: ActorView = {
   role: 'owner',
@@ -109,6 +110,17 @@ const subscriberFigures = {
   daysRead: 7,
   days: 7,
 };
+const MEASURE = {
+  total: 999_001,
+  previousTotal: null,
+  previousWhole: null,
+  steps: [],
+  previousSteps: [],
+  average: null,
+  projected: null,
+  weekly: [],
+  previousWeekly: [],
+};
 const insights: AgencyInsights = AgencyInsightsSchema.parse({
   period: 'week',
   span: { unit: 'rolling', partial: false, end: '2026-11-16', compare: 'previous', today: '2026-11-16' },
@@ -185,6 +197,25 @@ const insights: AgencyInsights = AgencyInsightsSchema.parse({
     days: [{ day: '2026-11-16', active: 120 }],
     readAt: '2026-11-16T07:00:00.000Z',
   },
+  // The Dashboard's curves: the screen's alone, never the MCP's (ADR 0144).
+  trend: {
+    unit: 'day',
+    slots: 7,
+    previousEnd: '2026-11-09',
+    revenue: MEASURE,
+    basket: MEASURE,
+    sales: MEASURE,
+    firstPurchases: MEASURE,
+    newSubscribers: null,
+    aim: {
+      goalMinor: 888_001,
+      reachedOn: null,
+      expectedOn: null,
+      shortMinor: null,
+      neededPerDayMinor: null,
+    },
+    lastDays: [],
+  },
 });
 const manager: ActorView = {
   role: 'operator',
@@ -210,7 +241,7 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       return Promise.resolve(insights);
     });
     const out = McpStatsSchema.parse(
-      await tool.run({ grant, actor: manager, creatorId: null }, { period: 'week' }),
+      await tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, { period: 'week' }),
     );
     expect(asked).toEqual([
       {
@@ -251,6 +282,8 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       'saleDay',
       'objectives',
       'objectiveMinor',
+      'trend',
+      'goalMinor',
     ])
       expect(text).not.toContain(`"${key}"`);
     expect(text).not.toContain('Chatteur Inventé');
@@ -266,6 +299,7 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       777_003,
       777_004,
       888_001,
+      999_001,
     ])
       expect(numbersIn(out)).not.toContain(amount);
   });
@@ -276,7 +310,7 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       asked.push(reader.creatorIds);
       return Promise.resolve(insights);
     });
-    await tool.run({ grant, actor: owner, creatorId: null }, { period: 'day' });
+    await tool.run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, { period: 'day' });
     expect(asked).toEqual([[]]);
   });
 
@@ -287,18 +321,18 @@ describe('stats_get (ADR 0026 § 5, ADR 0078, decision A of 14/11)', () => {
       return Promise.resolve(insights);
     });
     await tool.run(
-      { grant: { ...grant, creatorId: ines }, actor: owner, creatorId: ines },
+      { grant: { ...grant, creatorId: ines }, actor: owner, creatorId: ines, requestId: 'req-1' },
       { period: 'week' },
     );
-    await tool.run({ grant, actor: owner, creatorId: null }, { period: 'week' });
+    await tool.run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, { period: 'week' });
     expect(asked).toEqual([ines, undefined]);
   });
 
   it('refuses whoever the Dashboard refuses, never an empty answer', async () => {
     const tool = statsOf(() => Promise.resolve(null));
-    await expect(tool.run({ grant, actor: manager, creatorId: null }, { period: 'week' })).rejects.toEqual(
-      new McpReadRefused('role_forbidden'),
-    );
+    await expect(
+      tool.run({ grant, actor: manager, creatorId: null, requestId: 'req-1' }, { period: 'week' }),
+    ).rejects.toEqual(new McpReadRefused('role_forbidden'));
   });
 
   it('lets no field the screen gains one day leave, and asks for a period', () => {
@@ -315,7 +349,9 @@ describe('ai_usage_get (ADR 0091, ADR 0105 § 4)', () => {
   it('gives the spend as the screen shows it, never a balance nor a key', async () => {
     const tool = statusTools({ read: () => Promise.resolve(usage) }, noStats)['ai_usage_get'];
     if (tool === undefined) throw new Error('no ai_usage_get');
-    const value = McpAiUsageSchema.parse(await tool.run({ grant, actor: owner, creatorId: null }, {}));
+    const value = McpAiUsageSchema.parse(
+      await tool.run({ grant, actor: owner, creatorId: null, requestId: 'req-1' }, {}),
+    );
     expect(value).toEqual({
       readAt: '2026-11-14T10:00:00.000Z',
       today: { day: '2026-11-14', eur: 3.2, capEur: 20, alertAtEur: 16, state: 'ok', calls: 120, failed: 2 },

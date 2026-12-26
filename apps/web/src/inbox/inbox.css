@@ -7,12 +7,62 @@
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-4);
+  padding: var(--nv-plate-pad);
 }
-.inb__level-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+.inb__head {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.inb__head > h2 {
+  margin: 0;
+}
+/* The first thing to do, in large, with its one gesture. */
+.inb__lead {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.inb__lead-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.inb__lead-words {
+  flex: 1;
+  min-width: 0;
+}
+.inb__lead-title,
+.inb__lead-detail {
+  margin: 0;
+  text-wrap: pretty;
+}
+.inb__lead-title {
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.inb__lead-detail {
+  margin-top: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+}
+.inb__lead-detail[data-late] {
+  color: var(--nv-warning);
+}
+.inb__lead-act {
+  flex: none;
+}
+@media (max-width: 720px) {
+  .inb__lead-row {
+    flex-wrap: wrap;
+  }
+  .inb__lead-row > .inb__lead-act {
+    order: 1;
+    flex: 1 0 100%;
+    min-height: 48px;
+  }
 }
 .inb__line {
   display: flex;
@@ -54,15 +104,18 @@
 .inb__line {
   position: relative;
 }
-.inb__line .inb__later {
-  position: absolute;
-  inset-block-start: calc(50% - 17px);
-  inset-inline-end: var(--nv-space-1);
+/* Never as loud as the gesture beside it. */
+.inb__later.nv-iconbtn {
   color: var(--nv-ink-muted);
   background: none;
   box-shadow: none;
 }
-.inb__line .inb__later:hover {
+.inb__line .inb__later {
+  position: absolute;
+  inset-block-start: calc(50% - 17px);
+  inset-inline-end: var(--nv-space-1);
+}
+.inb__later.nv-iconbtn:hover {
   color: var(--nv-ink);
   background: var(--nv-select);
 }
@@ -74,6 +127,10 @@
 @media (hover: hover) {
   .inb__line[data-later]:is(:hover, :focus-within) {
     --_go: hidden;
+  }
+  /* A line that leads nowhere has no chevron: its level leaves the same room, « Plus tard » would cover it. */
+  .inb__line[data-later] > div .inb__when {
+    margin-inline-end: var(--nv-space-5);
   }
 }
 /* Under a finger the chevron stays, as on every line; « Plus tard » stands before it, the level goes under the words. */
@@ -95,12 +152,10 @@
   }
 }
 /* The hairlines start and stop with the words; only the pressed fill runs past them. */
-.inb__item,
-.inb__chores {
+.inb__item {
   position: relative;
 }
-.inb__item + .inb__item::before,
-.inb__chores:not(:first-child)::before {
+.inb__item + .inb__item::before {
   content: '';
   position: absolute;
   inset: 0 var(--nv-space-3) auto;
@@ -135,33 +190,41 @@
     padding-left: 0;
   }
 }
-/* « Voir les N autres » and the paperwork apart (avis d'agence, 21/12): folded, never dropped. */
-/* Their words line up with the list; only the pressed fill runs past it. */
-.inb > .inb__more {
-  align-self: flex-start;
-  padding-inline: var(--nv-space-3);
-  margin-inline-start: calc(-1 * var(--nv-space-3));
-  color: var(--nv-ink-muted);
+/* The rest behind one tap, its head saying how many and how many before tonight; its words line up with the list. */
+.inb__fold {
+  display: flex;
+  flex-direction: column;
 }
-.inb__due {
-  flex: none;
-  color: var(--nv-warning);
-}
-/* Wider than the list by its inner space, so the opened fold does not clip the rings of its dots. */
-.inb__chores {
-  margin-inline: calc(-1 * var(--nv-space-3));
-}
-.inb > .inb__chores > summary {
-  padding-inline: var(--nv-space-3);
+.inb__more {
+  order: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0 calc(-1 * var(--nv-space-3)) calc(-1 * var(--nv-space-3));
+  padding: 0 var(--nv-space-3);
+  border: 0;
   border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  color: var(--nv-ink-muted);
+  cursor: pointer;
 }
-.inb > .inb__chores > .nv-disclosure__body {
-  padding-inline: var(--nv-space-3);
+.inb__more:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
 }
-/* The hairline parts the paperwork from the list above it; alone under the title, there is nothing to part. */
-.inb__chores:not(:first-child) {
-  /* A line like the others: the list's gap stays for what is not one. */
-  margin-top: calc(-1 * var(--nv-space-4));
+.inb__more[aria-expanded='true'] > .nv-icon {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .inb__more:hover {
+    background: var(--nv-select);
+    color: var(--nv-ink);
+  }
+}
+h3.inb__chores {
+  margin: var(--nv-space-6) 0 var(--nv-space-2);
 }
 .inb__aside {
   display: flex;

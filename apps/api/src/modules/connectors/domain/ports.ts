@@ -1,6 +1,7 @@
 import type {
   ConnectorConfig,
   CreatorId,
+  CreatorProfile,
   EventBody,
   ExternalMessage,
   Platform,
@@ -62,9 +63,11 @@ export interface SendJournal {
   ownIds(platformConversationId: string, platformMessageIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
-/** What the module gives an adapter besides its session: its account's send journal. */
+/** What the module gives an adapter besides its session: its account's send journal and her welcome's texts. */
 interface ConnectorContext {
   readonly sends: SendJournal;
+  /** Her welcome's texts as the agency told Impera (`fan-arrival`), beside the one the platform gives. */
+  readonly welcomeTexts: () => Promise<readonly string[]>;
 }
 
 /** Builds the connector of one account from its decrypted session (`null` when none was captured). */
@@ -89,7 +92,11 @@ type SessionMeta = EventMeta & { readonly userId: string | null; readonly trigge
 /** `platform_accounts` and the account-level events. Tenant methods run under RLS. */
 export interface AccountStore {
   /** Every account the dispatcher may poll, all creators (owner role). */
-  listPollable(platforms: readonly Platform[]): Promise<ConnectorAccount[]>;
+  listPollable(
+    platforms: readonly Platform[],
+    /** With those whose session is expired, for the key's reading (ADR 0050): never polled. */
+    options?: { readonly expiredToo: boolean },
+  ): Promise<ConnectorAccount[]>;
   /** Unscoped lookup of an account's creator and platform, for the extension's route (owner role). */
   creatorOf(
     id: PlatformAccountId,
@@ -105,8 +112,16 @@ export interface AccountStore {
    * #1117): a fan's message read by that poll is then dated before it, and his first answer already knows him resumed.
    */
   recordFirstRead(creatorId: CreatorId, id: PlatformAccountId, at: Date): Promise<void>;
-  /** Her bio as just read on her profile (ADR 0154), and when: an empty one is kept as empty. */
-  recordProfileBio(creatorId: CreatorId, id: PlatformAccountId, bio: string, at: Date): Promise<void>;
+  /**
+   * Her bio as just read on her profile (ADR 0154), and when: an empty one is kept as empty; with it what a new
+   * subscriber receives by itself, the last one kept when this read does not say it.
+   */
+  recordProfile(
+    creatorId: CreatorId,
+    id: PlatformAccountId,
+    profile: CreatorProfile,
+    at: Date,
+  ): Promise<void>;
   /** Her bio last read on any of her accounts, the most recent read first (ADR 0154); `null`: none read or empty. */
   profileBioOf(creatorId: CreatorId): Promise<string | null>;
   recordFailure(creatorId: CreatorId, id: PlatformAccountId, state: BreakerState): Promise<void>;
@@ -185,6 +200,8 @@ interface SyncableAccount {
 export interface AccountJobs {
   enqueuePoll(account: ConnectorAccount, runAt: Date, correlationId: string): Promise<void>;
   enqueueReconcile(account: ConnectorAccount, correlationId: string): Promise<void>;
+  /** Its conversations read with the agency key; one already waiting is kept, never stacked. */
+  enqueueKeyRead(account: ConnectorAccount, correlationId: string): Promise<void>;
   /** Her vault's sync on the account's queue (fiche vault-sync); a sync already waiting is kept, never stacked. */
   enqueueVaultSync(account: ConnectorAccount, correlationId: string): Promise<void>;
   /** One conversation read by its id (recette du 16/11); the same one already waiting is kept, never stacked. */
@@ -231,6 +248,24 @@ export interface PlatformFanKey {
   readonly creatorId: CreatorId;
   readonly platformAccountId: PlatformAccountId;
   readonly platformFanId: string;
+}
+
+/** What the `fans` module keeps of the team's notes and of where a fan stands on the platform (ADR 0018, avenants du 25/12/2026), injected. */
+export interface FanNoteStore {
+  /** Kept when changed, for the fans she already knows; returns how many were. */
+  keepPlatformNotes(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    notes: readonly { readonly platformFanId: string; readonly note: string }[],
+  ): Promise<number>;
+  /** Where they stand on the platform (blocked, last seen), for the fans she already knows. */
+  keepPresence(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    fans: readonly {
+      readonly platformFanId: string;
+      readonly blocked: boolean;
+      readonly lastOnlineAt: Date | null;
+    }[],
+  ): Promise<void>;
 }
 
 /**

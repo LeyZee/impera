@@ -5,8 +5,8 @@ import {
   McpGrantRefusalBodySchema,
   REAUTHENTICATION_ERROR_CODE,
   type CreateMcpGrantBody,
-  type McpGrant,
   type McpGrantCreated,
+  type McpGrantList,
 } from '@impera/contracts';
 
 /**
@@ -19,8 +19,8 @@ export type GrantFailure = 'reauth' | 'refused' | 'forbidden' | 'failed';
 
 export const GRANT_FAILURES: Readonly<Record<GrantFailure, string>> = {
   reauth: 'Confirme ton mot de passe et ton code pour créer ce jeton.',
-  refused: 'Une des lectures cochées n’est pas permise sur cet accès. Décoche-la et réessaie.',
-  forbidden: 'Seul le propriétaire connecte un agent.',
+  refused: 'Un des droits activés n’est pas permis sur cet accès. Éteins-le et réessaie.',
+  forbidden: 'Seul le propriétaire connecte un assistant.',
   failed: 'Le serveur ne répond pas. Réessaie dans un instant.',
 };
 
@@ -52,13 +52,13 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   return response;
 }
 
-/** The owner's accesses, the newest first, revoked and expired ones included. */
-export async function fetchGrants(): Promise<readonly McpGrant[]> {
+/** The owner's accesses, the newest first, revoked and expired ones included, and whether the server serves gestures. */
+export async function fetchGrants(): Promise<McpGrantList> {
   const response = await call('');
   if (!response.ok) throw new GrantError('failed');
   const parsed = McpGrantListSchema.safeParse(await response.json().catch(() => null));
   if (!parsed.success) throw new GrantError('failed');
-  return parsed.data.items;
+  return parsed.data;
 }
 
 /** A new access and its token, shown this once. */

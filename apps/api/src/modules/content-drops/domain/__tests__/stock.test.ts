@@ -1,10 +1,9 @@
-import { DROP_CATEGORIES } from '@impera/contracts';
+import { StockDropCategorySchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
 import {
   STOCK_ORDER,
-  platformDays,
   statusOf,
   stockCategory as categoryWith,
   stockRulesOf,
@@ -29,7 +28,7 @@ const counts = (over: Partial<StockCounts> = {}): StockCounts => ({
 describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 0163)', () => {
   it('asks nothing of a creator without a rhythm, and nothing of a pace set to zero (audit du 03/12)', () => {
     const none = stockRulesOf(null);
-    for (const category of DROP_CATEGORIES) expect(none[category].mode).toBe('bonus');
+    for (const category of StockDropCategorySchema.options) expect(none[category].mode).toBe('bonus');
     expect(categoryWith('feed_video', counts(), none)).toMatchObject({
       status: 'ok',
       lacking: 0,
@@ -56,8 +55,8 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
   });
 
   it('has a rule and a place on screen for every category', () => {
-    expect([...STOCK_ORDER].sort()).toEqual([...DROP_CATEGORIES].sort());
-    for (const category of DROP_CATEGORIES) expect(STOCK_RULES[category]).toBeDefined();
+    expect([...STOCK_ORDER].sort()).toEqual([...StockDropCategorySchema.options].sort());
+    for (const category of StockDropCategorySchema.options) expect(STOCK_RULES[category]).toBeDefined();
   });
 
   it('asks 7 days of advance on Reveal and 3 on Instagram', () => {
@@ -126,16 +125,5 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
     expect(statusOf(3, 7)).toBe('low');
     expect(statusOf(3.5, 7)).toBe('short');
     expect(statusOf(7, 7)).toBe('ok');
-  });
-
-  it('gives a platform the days of its weakest category', () => {
-    const categories = [
-      stockCategory('instagram_post', counts({ stockFiles: 5 })),
-      stockCategory('instagram_story', counts({ stockFiles: 8 })),
-      stockCategory('feed_video', counts({ stockFiles: 4 })),
-    ];
-    expect(platformDays(categories, 'instagram')).toBe(2);
-    expect(platformDays(categories, 'reveal')).toBe(4);
-    expect(platformDays(categories, 'telegram')).toBeNull();
   });
 });

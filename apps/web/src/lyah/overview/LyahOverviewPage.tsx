@@ -1,10 +1,11 @@
-import type { LyahOverview, LyahPeriod } from '@impera/contracts';
+import type { LyahOverview, LyahPeriod, Responder } from '@impera/contracts';
 import { niceTicks } from '@impera/design-system';
 import { Link } from '@tanstack/react-router';
-import { useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 
 import { useLyahOverview } from './api';
 import {
+  askOf,
   bestNightWord,
   conversationsWord,
   creatorsWord,
@@ -22,34 +23,40 @@ import {
   PERIODS,
   RESPONDER_LABELS,
   RESPONDER_ORDER,
+  respondersNow,
   ratioText,
   responderTotal,
   salesQuay,
   shares,
   teamWord,
+  versusWord,
 } from './view';
 
 import { CAUSE_LABELS } from '@/agent/causes';
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { useLyahCuts } from '@/lyah/cuts/api';
-import { creatorToJudge, cutCodeLines, judgedText } from '@/lyah/cuts/model';
+import { creatorToJudge, cutCodeLines, cutsLeft, judgedText } from '@/lyah/cuts/model';
 import { Dig } from '@/screens/dashboard/agency/Dig';
 import { MissingLink } from '@/screens/dashboard/agency/LyahBand';
+import { MoneyDonut } from '@/screens/dashboard/agency/MoneyDonut';
 import { wholeEuros } from '@/screens/dashboard/agency/Objectives';
 import { lyahLinesOf, type CreatorLine } from '@/screens/dashboard/agency/creator-lines';
-import { missingCount, missingOf, missingThing } from '@/screens/dashboard/agency/lyah-band';
+import { missingCount, missingOf } from '@/screens/dashboard/agency/lyah-band';
 import { pillarLines, stoppedOf, TONE_CLASS, type StoppedLyah } from '@/screens/dashboard/agency/lyah-today';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
 import { CountUp } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
+import { FirstThing, type Thing } from '@/shell/FirstThing';
 import { Icon } from '@/shell/Icon';
-import { LyahName } from '@/shell/LyahName';
+import { StateWord } from '@/shell/StateWord';
 import { Columns, Meter } from '@/shell/figures/figures';
 import { Quay, QuaySign } from '@/shell/figures/quay/Quay';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
+import '@/screens/dashboard/agency/canal.css';
+import '@/shell/next-card.css';
 import './lyah-overview.css';
 
 /** The nights are cut in the reader's clock: the server gives instants, the screen says the evening they start. */
@@ -58,9 +65,9 @@ const AGENT = 'var(--nv-agent)';
 const INK = 'var(--nv-data-1)';
 
 /**
- * Lyah › Aperçu as « Le canal » draws it (maquette validée par Charles le 22/12): before her first night, her name on
- * the water and what she lacks to start; then what she sold, her sales as the one lit curve, her five lights, who
- * answers the fans now and why she hands over. The rest folds under « Pour creuser ». The owner's alone. Read only.
+ * Lyah › Aperçu (maquette validée par Charles le 23/12): before her first night, her name on the card and what she lacks
+ * to start; then what she sold, as the one lit curve; what she waits for beside her five lights; who answers the fans
+ * now, as a ring, and why she hands over. The rest folds under « Pour creuser ». The owner's alone. Read only.
  */
 export function LyahOverviewPage(): JSX.Element {
   const [period, setPeriod] = useState<LyahPeriod>('week');
@@ -86,19 +93,23 @@ export function LyahOverviewPage(): JSX.Element {
     return (
       <div className="lyo">
         <QuaySign name="Lyah">
-          <Lacks lines={lines} stopped={stopped} />
+          <ForHer lines={lines} stopped={stopped} cuts={cuts} />
         </QuaySign>
-        <Who data={data} />
+        <div className="cnl-pair lyo-alone">
+          <Who data={data} stopped />
+        </div>
         <p className="lyo-quiet">Ses ventes, son coût et ses notes s’affichent dès sa première nuit.</p>
       </div>
     );
   return (
     <div className="lyo">
       <Sold data={data} period={period} onPeriod={setPeriod} />
-      {stopped === null ? null : <Lacks lines={lines} stopped={stopped} />}
-      <Lights data={data} stopped={stopped} />
-      <div className="lyo-pair">
-        <Who data={data} />
+      <div className="first-row">
+        <ForHer lines={lines} stopped={stopped} cuts={cuts} />
+        <Lights data={data} stopped={stopped} />
+      </div>
+      <div className="cnl-pair">
+        <Who data={data} stopped={stopped !== null} />
         <Handoffs data={data} />
       </div>
       <Deeper data={data} cuts={cuts} lines={lines} tip={tip} />
@@ -155,6 +166,12 @@ function PeriodChoice({
   );
 }
 
+const SOLD_OVER: Readonly<Record<LyahPeriod, string>> = {
+  night: 'cette nuit',
+  week: 'en 7 nuits',
+  month: 'en 30 nuits',
+};
+
 /** What she sold over the period, in ink, and what it cost, over her sales in her violet neon. */
 function Sold({
   data,
@@ -167,11 +184,11 @@ function Sold({
 }): JSX.Element {
   const { summary } = data;
   const kept = keptWord(summary);
+  const versus = versusWord(data);
   const quay = salesQuay(data, ZONE);
   return (
     <Quay
       {...quay.drawing}
-      before={null}
       format={wholeEuros}
       tone="agent"
       phone="bleed"
@@ -181,10 +198,13 @@ function Sold({
     >
       <div className="lyo-sold">
         <div className="lyo-sold__figure">
-          <h2 className="nv-h3 lyo-sold__title">
-            <LyahName /> <span className="lyo-sold__what">a vendu</span>
-          </h2>
+          <h2 className="nv-h3 lyo-sold__title">Ce qu’elle a vendu {SOLD_OVER[data.period]}</h2>
           <CountUp className="lyo-sold__value" value={summary.salesMinor} format={wholeEuros} />
+          {versus === null ? null : (
+            <p className="lyo-sold__versus">
+              {versus.gap === null ? null : <b data-up={versus.up}>{versus.gap}</b>} {versus.text}
+            </p>
+          )}
         </div>
         <div className="lyo-sold__facts">
           <PeriodChoice period={period} onPeriod={onPeriod} />
@@ -199,86 +219,142 @@ function Sold({
   );
 }
 
-/** What she waits for, a line each with its gesture, the first one lit; a pause or an outage says itself alone. */
-function Lacks({ lines, stopped }: { lines: readonly CreatorLine[]; stopped: StoppedLyah }): JSX.Element {
+/**
+ * « À toi »: what she waits for, the first in large with its gesture, all in sight while she stands still; then her cuts
+ * to judge. A pause or an outage says itself, with nothing to press.
+ */
+function ForHer({
+  lines,
+  stopped,
+  cuts,
+}: {
+  lines: readonly CreatorLine[];
+  stopped: StoppedLyah | null;
+  cuts: ReturnType<typeof useLyahCuts>;
+}): JSX.Element {
   const missing = missingOf(lines);
-  return (
-    <section className="nv-plate lyo-lacks" aria-labelledby="lyo-lacks-title">
-      <h2 className="nv-h3" id="lyo-lacks-title">
-        {missing.length === 0 ? stopped.text : `${missingCount(missing)} pour prendre la nuit`}
-      </h2>
-      {missing.length === 0 ? null : (
-        <ul className="lyo-lacks__list">
-          {missing.map((one, i) => {
-            const thing = missingThing(one);
-            const verb = GIVE[one.what];
-            return (
-              <li key={`${one.creatorId} ${one.what}`} className="lyo-lacks__line">
-                <span>{thing}</span>
-                <MissingLink
-                  missing={one}
-                  className={`nv-btn ${i === 0 ? 'nv-btn--neon' : 'nv-btn--soft'} lyo-lacks__act`}
-                  label={`${verb} : ${thing}`}
-                >
-                  {verb}
-                </MissingLink>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
+  const now = new Date();
+  const listed = cuts.data?.cuts ?? [];
+  const left = cutsLeft(listed, now);
+  const toJudge = creatorToJudge(listed, now);
+  const things: Thing[] = [
+    // A session that expired cuts her from every fan: it comes first.
+    ...[...missing]
+      .sort((a, b) => Number(b.what === 'session') - Number(a.what === 'session'))
+      .map((one, index): Thing => ({
+        key: `${one.creatorId} ${one.what}`,
+        title: askOf(one),
+        detail: stopped !== null && index === 0 ? `${missingCount(missing)} pour prendre la nuit` : null,
+        urgent: one.what === 'session',
+        late: stopped !== null,
+        gesture: GIVE[one.what],
+        wrap: (className, children) => (
+          <MissingLink missing={one} className={className} label={`${GIVE[one.what]} : ${askOf(one)}`}>
+            {children}
+          </MissingLink>
+        ),
+      })),
+    ...(stopped !== null && missing.length === 0
+      ? [{ key: 'stopped', title: stopped.text, detail: null, urgent: false, gesture: '', wrap: null }]
+      : []),
+    ...(left === 0
+      ? []
+      : [
+          {
+            key: 'judge',
+            title: left === 1 ? 'Juge une de ses coupures' : `Juge ${frNumber(left)} de ses coupures`,
+            detail: 'Dis si le code a eu raison de la couper',
+            urgent: false,
+            gesture: 'Juger',
+            wrap: (className: string, children: ReactNode) => (
+              <Link
+                to="/lyah/a-relire"
+                search={toJudge === null ? {} : { creatrice: toJudge }}
+                className={className}
+              >
+                {children}
+              </Link>
+            ),
+          },
+        ]),
+  ];
+  return <FirstThing things={things} empty="Elle a tout ce qu’il lui faut" />;
 }
 
-/** Who answers the period's fans now; nobody is the one to act on, in the urgencies' red. */
-function Who({ data }: { data: LyahOverview }): JSX.Element {
-  const { responders } = data;
+const WHO_COLOURS: Readonly<Record<Responder, string>> = {
+  lyah: AGENT,
+  lyah_proposes: 'color-mix(in oklab, var(--nv-agent) 50%, var(--nv-surface-raised))',
+  chatter: 'var(--nv-ink)',
+  nobody: 'var(--nv-ink-faint)',
+};
+
+/** Who answers the period's fans now, as one ring; nobody is the one to act on, said under it. */
+function Who({ data, stopped }: { data: LyahOverview; stopped: boolean }): JSX.Element {
+  const responders = respondersNow(data.responders, stopped);
+  const total = responderTotal(responders);
   return (
     <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-who-title">
       <h2 className="nv-h3" id="lyo-who-title">
         Qui répond maintenant
       </h2>
-      {responderTotal(responders) === 0 ? (
+      {total === 0 ? (
         <p className="lyo-quiet">Aucun fan n’a écrit sur la période.</p>
       ) : (
         <>
-          <dl className="lyo-who">
-            {RESPONDER_ORDER.map((key) => (
-              <div key={key} data-who={key} data-some={responders[key] > 0 ? 'yes' : 'no'}>
-                <dt>{RESPONDER_LABELS[key]}</dt>
-                <dd className="nv-num">{frNumber(responders[key])}</dd>
-              </div>
-            ))}
-          </dl>
-          <Link to="/suivi" className="nv-btn nv-btn--soft nv-btn--sm lyo-who__act">
-            Ouvrir Messages
-          </Link>
+          <MoneyDonut
+            title="Qui répond maintenant"
+            parts={RESPONDER_ORDER.map((key) => ({
+              key,
+              label: RESPONDER_LABELS[key],
+              cents: responders[key],
+              share: Math.round((responders[key] / total) * 100),
+              colour: WHO_COLOURS[key],
+              previousCents: null,
+            }))}
+            middle={{ value: frNumber(total), words: total > 1 ? 'fans ont écrit' : 'fan a écrit' }}
+            against=""
+            format={frNumber}
+          />
+          <div className="lyo-who__foot">
+            {responders.nobody === 0 ? (
+              <StateWord tone="quiet">Chacun a quelqu’un</StateWord>
+            ) : (
+              <strong className="lyo-who__none">{fans(responders.nobody)} sans personne</strong>
+            )}
+            <Link to="/suivi" className="nv-btn nv-btn--soft nv-btn--sm">
+              Ouvrir Messages
+            </Link>
+          </div>
         </>
       )}
     </section>
   );
 }
 
-/** Her five lights: five plates on a computer, one plate of five lines on a phone. */
+/** Her five lights, a line each, beside what she waits for. */
 function Lights({ data, stopped }: { data: LyahOverview; stopped: StoppedLyah | null }): JSX.Element {
   return (
-    <ul className="lyo-lights" aria-label="Ses cinq voyants">
-      {pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped, data.summary.sales).map(
-        (line) => (
-          <li key={line.key} className="lyo-light" data-read={line.tone === null ? 'no' : 'yes'}>
-            <span className="lyo-light__label">
-              <span
-                className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
-                aria-hidden="true"
-              />
-              {line.label}
-            </span>
-            <span className="lyo-light__value nv-num">{line.value}</span>
-          </li>
-        ),
-      )}
-    </ul>
+    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-lights-title">
+      <h2 className="nv-h3" id="lyo-lights-title">
+        Comment elle va
+      </h2>
+      <ul className="lyo-lights" aria-labelledby="lyo-lights-title">
+        {pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped, data.summary.sales).map(
+          (line) => (
+            <li key={line.key} className="lyo-light" data-read={line.tone === null ? 'no' : 'yes'}>
+              <span className="lyo-light__label">
+                <span
+                  className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
+                  aria-hidden="true"
+                />
+                {line.label}
+              </span>
+              <span className="lyo-light__value nv-num">{line.value}</span>
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
   );
 }
 
@@ -333,7 +409,7 @@ function Deeper({
           {
             key: 'coupures',
             title: 'Ses coupures',
-            answer: cuts.isError ? 'lecture impossible' : cutsWord(cuts.data?.byCode),
+            answer: cuts.isError ? 'lecture impossible' : cutsWord(cuts.data),
             body: () => <CutCounts cuts={cuts} />,
           },
           {
@@ -427,11 +503,12 @@ function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
       {data.handoffs.length === 0 ? (
         <p className="lyo-quiet">Aucun passage de main sur la période.</p>
       ) : (
-        <ul className="lyo-why">
+        <ul className="lyo-bars">
           {data.handoffs.map((one) => (
-            <li key={one.cause} className="lyo-why__line">
-              <span>{CAUSE_LABELS[one.cause]}</span>
-              <span className="nv-num">{frNumber(one.count)}</span>
+            <li key={one.cause} className="lyo-bar lyo-bar--why">
+              <span className="lyo-bar__label">{CAUSE_LABELS[one.cause]}</span>
+              <span className="lyo-bar__value nv-num">{frNumber(one.count)}</span>
+              <Meter percent={(one.count / (data.handoffs[0]?.count ?? 1)) * 100} colour={AGENT} />
             </li>
           ))}
         </ul>
@@ -589,7 +666,7 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });
   return (
-    <>
+    <div className="lyo-card">
       <p className="lyo-quiet">{callsLine(data.health)}</p>
       <Columns
         label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
@@ -616,6 +693,6 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
           };
         })}
       />
-    </>
+    </div>
   );
 }

@@ -8,18 +8,21 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { correctionsError, useDraftCorrections } from './corrections/api';
-import { correctionsHeadline, REASON_COLOURS, wordDiff, type DiffPart } from './corrections/model';
+import { mostlyLine, wordDiff, type DiffPart } from './corrections/model';
 
 import { useCreators } from '@/creators/api';
 import { CutsSection } from '@/lyah/cuts/CutsSection';
-import { Donut, useLit } from '@/shell/figures/figures';
+import { Icon } from '@/shell/Icon';
+import { Select } from '@/shell/Select';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
+import { useBesideList } from '@/shell/useBesideList';
 
 import './corrections/corrections.css';
 
 /**
- * Lyah › À relire (ex Entraîner › Corrections, trou béant 12, recette du 21/11): the drafts a human refused or retouched in her real
- * conversations, by reason, what the agent wrote beside what left. The owner's alone (ADR 0092 § 8). Read only: what
+ * Lyah › À relire (ex Entraîner › Corrections, trou béant 12; « ok maquette », 23/12): the drafts a human refused or
+ * retouched in her real conversations, one read beside the list: what the agent wrote beside what left. Then what the
+ * code cut on its own, by cause. The owner's alone (ADR 0092 § 8). Read only: what
  * to change goes through the Playground and her persona. One creator at a time: the one the address names or the
  * menu's selector is set on (ADR 0134 § 3), or on « Toutes » the first, which the selector then says, as Diffusion ›
  * Liens does: never a second selector here.
@@ -50,27 +53,35 @@ export function CorrectionsPage({
     );
   if (creatorId === null)
     return (
-      <Empty plate title="Aucune créatrice pour l’instant">
-        Ses brouillons corrigés arrivent ici dès qu’une créatrice est ajoutée dans Créatrices.
-      </Empty>
+      <Empty
+        plate
+        icon={<Icon name="lyah" size={20} />}
+        title="Aucune créatrice pour l’instant."
+        action={
+          <Link to="/creatrices" search={{}} className="nv-btn nv-btn--soft">
+            Ouvrir Créatrices
+          </Link>
+        }
+      />
     );
   return (
     <div className="co-page">
-      <CreatorCorrections
-        key={creatorId}
-        creatorId={creatorId}
-        name={list.find((one) => one.id === creatorId)?.displayName ?? null}
-      />
+      <CreatorCorrections key={creatorId} creatorId={creatorId} />
       {/* What the code cut on its own, judged by the owner (ADR 0193 § 2): after what the team corrected. */}
       <CutsSection key={`cuts-${creatorId}`} creatorId={creatorId} />
     </div>
   );
 }
 
-function CreatorCorrections({ creatorId, name }: { creatorId: string; name: string | null }): JSX.Element {
+const keyOf = (item: DraftCorrection): string => `${item.draftId}-${item.kind}`;
+const fanOf = (item: DraftCorrection): string =>
+  item.fanDisplayName === '' ? 'Fan sans nom' : item.fanDisplayName;
+
+function CreatorCorrections({ creatorId }: { creatorId: string }): JSX.Element {
   const corrections = useDraftCorrections(creatorId);
-  const [reason, setReason] = useState<DraftCorrectionReason | null>(null);
-  const { lit, setLit, row } = useLit();
+  const [reason, setReason] = useState<DraftCorrectionReason | 'all'>('all');
+  const [picked, setPicked] = useState<string | null>(null);
+  const beside = useBesideList();
 
   if (corrections.isPending)
     return (
@@ -96,163 +107,159 @@ function CreatorCorrections({ creatorId, name }: { creatorId: string; name: stri
     return (
       <Empty
         plate
-        title={`Aucun brouillon refusé ni retouché depuis ${String(DRAFT_CORRECTIONS_DAYS)} jours`}
-      >
-        Chaque brouillon refusé ou retouché dans Messages ou le panneau copilote arrive ici, avec sa raison.
-      </Empty>
+        icon={<Icon name="done" size={20} />}
+        title={`Aucune réponse refusée ni retouchée depuis ${String(DRAFT_CORRECTIONS_DAYS)} jours.`}
+        action={
+          <Link to="/lyah/playground" className="nv-btn nv-btn--soft">
+            Essayer Lyah
+          </Link>
+        }
+      />
     );
   }
-  const colourOf = (one: DraftCorrectionReason): string => REASON_COLOURS[one];
-  const shown = reason === null ? view.items : view.items.filter((item) => item.reason === reason);
-  const litCount = lit === null ? undefined : view.counts[lit];
+  const items = reason === 'all' ? view.items : view.items.filter((item) => item.reason === reason);
+  // Beside the list, the first is open already: never an empty pane.
+  const shown = items.find((item) => keyOf(item) === picked) ?? (beside ? items[0] : undefined);
+  const mostly = mostlyLine(view);
   return (
-    <>
-      {/* The answer first, in big, then the reasons as a ring that answers the pointer (Charles's screen rule). */}
-      <section className="nv-plate nv-plate--pad co-top" aria-label="En bref">
-        <div className="co-top__answer">
-          <p className="co-headline">{correctionsHeadline(view)}</p>
-          <p className="co-lead">
-            {`Les ${String(DRAFT_CORRECTIONS_DAYS)} derniers jours${name === null ? '' : ` de ${name}`}`}
-            {view.truncated ? `, les ${String(view.items.length)} plus récentes` : ''}.
+    <div className="co-split" data-reading={picked === null ? undefined : 'true'}>
+      <section className="nv-plate co-side-list" aria-label="Ce que l’équipe a corrigé">
+        <header className="co-list__head">
+          <h2 className="nv-h3 co-list__title">
+            Corrigé par l’équipe{' '}
+            <span className="nv-num">
+              {String(view.items.length)}
+              {view.truncated ? ' et plus' : ''}
+            </span>
+          </h2>
+          <p className="co-list__note">
+            {`En ${String(DRAFT_CORRECTIONS_DAYS)} jours`}
+            {mostly === null ? '' : `, ${mostly}`}
           </p>
-        </div>
-        <Donut
-          label={`Par raison : ${view.counts
-            .map((one) => `${DRAFT_CORRECTION_REASON_LABELS[one.reason]} ${String(one.count)}`)
-            .join(', ')}`}
-          slices={view.counts.map((one) => ({
-            key: one.reason,
-            colour: colourOf(one.reason),
-            value: one.count,
-          }))}
-          lit={lit}
-          onLit={setLit}
-        >
-          {litCount === undefined ? (
-            <>
-              <b className="nv-donut__value nv-num">{String(view.items.length)}</b>
-              <span className="nv-donut__sub">corrections</span>
-            </>
-          ) : (
-            <>
-              <b className="nv-donut__value nv-num">{String(litCount.count)}</b>
-              <span className="nv-donut__sub">{DRAFT_CORRECTION_REASON_LABELS[litCount.reason]}</span>
-            </>
-          )}
-        </Donut>
-      </section>
-      <div className="co-reasons" role="group" aria-label="Raisons">
-        <button
-          type="button"
-          className="nv-chip"
-          aria-pressed={reason === null}
-          onClick={() => {
-            setReason(null);
-          }}
-        >
-          Toutes · {String(view.items.length)}
-        </button>
-        {view.counts.map((one, index) => {
-          const lighting = row(index);
-          return (
-            <button
-              key={one.reason}
-              type="button"
-              className={lit === index ? 'nv-chip co-chip is-on' : 'nv-chip co-chip'}
-              aria-pressed={reason === one.reason}
-              onPointerEnter={lighting.onPointerEnter}
-              onPointerLeave={lighting.onPointerLeave}
-              onFocus={lighting.onFocus}
-              onBlur={lighting.onBlur}
-              onClick={() => {
-                setReason(reason === one.reason ? null : one.reason);
+          {view.counts.length < 2 ? null : (
+            <Select<DraftCorrectionReason | 'all'>
+              ariaLabel="Raison"
+              value={reason}
+              options={[
+                { value: 'all', label: 'Toutes les raisons' },
+                ...view.counts.map((one) => ({
+                  value: one.reason,
+                  label: `${DRAFT_CORRECTION_REASON_LABELS[one.reason]} (${String(one.count)})`,
+                })),
+              ]}
+              onChange={(next) => {
+                setReason(next);
+                setPicked(null);
               }}
-            >
-              <span className="nv-key" style={{ '--_c': colourOf(one.reason) }} aria-hidden="true" />
-              {DRAFT_CORRECTION_REASON_LABELS[one.reason]} · {String(one.count)}
-            </button>
-          );
-        })}
-      </div>
-      <ul className="co-list">
-        {shown.map((item) => (
-          <CorrectionCard
-            key={`${item.draftId}-${item.kind}`}
-            creatorId={creatorId}
-            item={item}
-            colour={colourOf(item.reason)}
-          />
-        ))}
-      </ul>
-    </>
+            />
+          )}
+        </header>
+        <ul className="co-rows">
+          {items.map((item) => (
+            <li key={keyOf(item)}>
+              <button
+                type="button"
+                className="nv-convo co-row"
+                aria-current={shown !== undefined && keyOf(shown) === keyOf(item) ? 'true' : undefined}
+                onClick={() => {
+                  setPicked(keyOf(item));
+                }}
+              >
+                <span className="nv-convo__main">
+                  <span className="nv-convo__name">{DRAFT_CORRECTION_REASON_LABELS[item.reason]}</span>
+                  <span className="nv-convo__preview">{fanOf(item)}</span>
+                </span>
+                <span className="nv-convo__time">{DAY.format(new Date(item.at))}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {shown === undefined ? null : (
+        <Correction
+          creatorId={creatorId}
+          item={shown}
+          onBack={() => {
+            setPicked(null);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
+const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 const WHEN = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
+  weekday: 'long',
   day: 'numeric',
-  month: 'short',
+  month: 'long',
   hour: '2-digit',
   minute: '2-digit',
 });
 
 /**
  * One draft. A retouch: what the agent wrote beside what left, the words it changed lit on each side (Design 21/11:
- * that is the information). A refusal: « Refusé » and the agent's text full width, nothing left to set beside it.
+ * that is the information). A refusal: the agent's text full width, nothing left to set beside it.
  */
-function CorrectionCard({
+function Correction({
   creatorId,
   item,
-  colour,
+  onBack,
 }: {
   creatorId: string;
   item: DraftCorrection;
-  colour: string;
+  onBack: () => void;
 }): JSX.Element {
   const diff = item.kind === 'edited' && item.after !== null ? wordDiff(item.before, item.after) : null;
   return (
-    <li className="nv-plate nv-plate--pad co-card" style={{ '--_c': colour }}>
-      <div className="co-card__head">
-        <span className="co-card__reason">
-          <span className="nv-key" aria-hidden="true" />
-          {DRAFT_CORRECTION_REASON_LABELS[item.reason]}
-          {item.kind === 'rejected' ? <span className="nv-tag nv-tag--declared">Refusé</span> : null}
-        </span>
-        <span className="co-card__meta">
-          <Link to="/suivi" search={{ conversation: item.conversationId, creatrice: creatorId }}>
-            {item.fanDisplayName === '' ? 'Sa conversation' : item.fanDisplayName}
-          </Link>
-          {' · '}
-          {WHEN.format(new Date(item.at))}
-        </span>
-      </div>
-      {item.note === null ? null : <p className="co-card__note">« {item.note} »</p>}
-      {diff === null ? (
-        <section className="co-side" aria-label="Avant">
-          <h3 className="nv-eyebrow co-side__title">Lyah avait écrit</h3>
-          {item.before.map((bubble, index) => (
-            <p key={index} className="co-side__bubble">
-              {bubble}
-            </p>
-          ))}
-        </section>
-      ) : (
-        <div className="co-card__sides">
-          <section className="co-side" aria-label="Avant">
-            <h3 className="nv-eyebrow co-side__title">Lyah avait écrit</h3>
-            <p className="co-side__bubble">
+    <section className="nv-plate co-detail" aria-label="La correction">
+      <button type="button" className="nv-btn nv-btn--plain nv-btn--sm co-detail__back" onClick={onBack}>
+        <Icon name="back" />
+        Toutes les corrections
+      </button>
+      <h2 className="nv-h2 co-detail__title">{DRAFT_CORRECTION_REASON_LABELS[item.reason]}</h2>
+      <p className="co-detail__who">
+        {fanOf(item)}, {WHEN.format(new Date(item.at))}
+        {item.kind === 'rejected' ? '. Refusé, rien n’est parti.' : ''}
+      </p>
+      {item.note === null ? null : <p className="co-detail__note">{`«\u00a0${item.note}\u00a0»`}</p>}
+      <div className="co-sides" data-alone={diff === null || undefined}>
+        <section className="co-text" aria-label="Avant">
+          <h3 className="nv-eyebrow co-text__title">Ce qu’elle avait écrit</h3>
+          {diff === null ? (
+            item.before.map((bubble, index) => (
+              <p key={index} className="co-text__words">
+                {bubble}
+              </p>
+            ))
+          ) : (
+            <p className="co-text__words">
               <Parts parts={diff.before} mark="del" />
             </p>
-          </section>
-          <section className="co-side" aria-label="Après">
-            <h3 className="nv-eyebrow co-side__title">Parti à la place</h3>
-            <p className="co-side__bubble">
+          )}
+        </section>
+        {diff === null ? null : (
+          <section className="co-text" aria-label="Après">
+            <h3 className="nv-eyebrow co-text__title">Ce qui est parti</h3>
+            <p className="co-text__words">
               <Parts parts={diff.after} mark="ins" />
             </p>
           </section>
-        </div>
-      )}
-    </li>
+        )}
+      </div>
+      <div className="co-detail__acts">
+        <Link
+          to="/suivi"
+          search={{ conversation: item.conversationId, creatrice: creatorId }}
+          className="nv-btn nv-btn--neon"
+        >
+          Voir la conversation
+        </Link>
+        <Link to="/lyah/playground" className="nv-btn nv-btn--soft">
+          Lui apprendre au Playground
+        </Link>
+      </div>
+    </section>
   );
 }
 

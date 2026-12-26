@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { contestRemark, markReviewSeen, REVIEW_KEY, useMyShiftReview } from './api';
 import './review.css';
 
-import { amountText } from '@/reports/model';
+import { roundAmountText } from '@/payroll/model';
+import { signedAmountText } from '@/reports/model';
 import { Panel, PanelSection } from '@/shell/layout';
 
 /** What a level says on a card (ADR 0170 § 30): grey, amber, red. */
@@ -181,7 +182,7 @@ function Fault({
             </>
           ) : (
             <>
-              <b className="nv-num">≈ {amountText(card.missed.minor, card.missed.currency)}</b>
+              <b className="nv-num">≈ {roundAmountText(card.missed.minor, card.missed.currency)}</b>
               <span>
                 {card.missed.source === 'script_step'
                   ? 'L’étape suivante du script.'
@@ -193,10 +194,12 @@ function Fault({
       </div>
       <p className="rv-faint">{timeOf(card.occurredAt, zone)} · ce que tu as écrit</p>
       <Excerpt lines={card.excerpt} zone={zone} us="Toi" />
-      <div className="rv-why">
-        <p className="rv-why__label">Ce qu’il a ressenti</p>
-        <p>{card.fanFeeling}</p>
-      </div>
+      {card.fanFeeling === '' ? null : (
+        <div className="rv-why">
+          <p className="rv-why__label">Ce qu’il a ressenti</p>
+          <p>{card.fanFeeling}</p>
+        </div>
+      )}
       {card.alternative.length === 0 ? null : (
         <div className="rv-better">
           <p className="rv-better__label">Comment tu aurais pu la mener</p>
@@ -218,14 +221,23 @@ function Fault({
 }
 
 const totalText = (totals: readonly { minor: number; currency: Currency }[]): string | null =>
-  totals.length === 0 ? null : totals.map((t) => amountText(t.minor, t.currency)).join(' + ');
+  totals.length === 0 ? null : totals.map((t) => roundAmountText(t.minor, t.currency)).join(' + ');
 
 /**
- * « Mon bilan » in Aujourd'hui (ADR 0170 §§ 12, 26 to 31): the review of his last ended shift. The verdict first, the
+ * « Mon bilan » of one shift (ADR 0170 §§ 12, 26 to 31 and 54), in Aujourd'hui just after it and in Moi › Mon bilan. The verdict first, the
  * missed total, at most three fault cards, the gravest first, then what he did well. Nothing at all when the shift
  * has no remark: the card never stands empty. Opening it records that each fault shown was explained.
  */
-export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: string }): JSX.Element | null {
+export function MyReviewCard({
+  shift,
+  zone,
+  label = 'Mon bilan',
+}: {
+  shift: Pick<MyShift, 'id' | 'creatorId' | 'creatorName'> | null;
+  zone: string;
+  /** What the card is about: Moi › Mon bilan names the shift, or nothing under the list that says it already. */
+  label?: string | null;
+}): JSX.Element | null {
   const review = useMyShiftReview(shift);
   const seen = useRef<string | null>(null);
   const data = review.data;
@@ -243,21 +255,25 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
   return (
     <Panel
       className="rv-card nv-enter"
-      eyebrow={`Mon bilan · ${shift.creatorName}`}
+      eyebrow={label === null ? undefined : `${label} · ${shift.creatorName}`}
       title={verdict(data.faults, missed)}
     >
       <PanelSection>
         <div className="nv-tiles rv-totals">
-          <div className="nv-tile rv-total" data-tone="miss">
+          <div className="nv-tile rv-total" data-tone={missed === null ? undefined : 'miss'}>
             <span className="nv-tile__label">Manqué, à peu près</span>
             <b className="nv-tile__value">{missed === null ? '0 €' : `≈ ${missed}`}</b>
           </div>
-          <div className="nv-tile rv-total" data-tone="win">
+          <div className="nv-tile rv-total" data-tone={earned === null ? undefined : 'win'}>
             <span className="nv-tile__label">Rapporté, bien fait</span>
             <b className="nv-tile__value">{earned ?? '0 €'}</b>
           </div>
         </div>
-        <p className="rv-faint">Le manqué est compté au prix de l’étape suivante du script, pas au hasard.</p>
+        {missed === null ? null : (
+          <p className="rv-faint">
+            Le manqué est compté au prix de l’étape suivante du script, pas au hasard.
+          </p>
+        )}
       </PanelSection>
       {data.faults.length === 0 ? null : (
         <PanelSection label="À travailler" className="rv-section">
@@ -277,10 +293,13 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
           {data.wellDone.map((card) => (
             <article key={card.remarkId} className="nv-tile rv-tile nv-enter">
               <div className="rv-top">
-                <p className="rv-text">{card.fanFeeling}</p>
+                <p className="rv-text">
+                  {/* A well-done point is never silent: what was bought says it by itself. */}
+                  {card.fanFeeling === '' ? 'Il a acheté ce que tu lui as proposé.' : card.fanFeeling}
+                </p>
                 {card.earned === null ? null : (
                   <div className="rv-cost" data-tone="win">
-                    <b className="nv-num">+ {amountText(card.earned.minor, card.earned.currency)}</b>
+                    <b className="nv-num">{signedAmountText(card.earned.minor, card.earned.currency)}</b>
                   </div>
                 )}
               </div>
@@ -291,8 +310,10 @@ export function MyReviewCard({ shift, zone }: { shift: MyShift | null; zone: str
       )}
       <PanelSection>
         <p className="rv-faint">
-          Tes conversations avec les fans sont relues pour t’aider. Rien d’autre : ni le temps d’inactivité,
-          ni les clics. Tu peux contester chaque point.
+          Tes conversations avec les fans sont relues pour t’aider. L’agence voit aussi tes chiffres de Reveal
+          : fans qui achètent, PPV, délai de première réponse, nombre de messages. Tu retrouves les trois
+          premiers dans Moi. Ni le temps d’inactivité, ni les clics ne sont suivis. Tu peux contester chaque
+          point.
         </p>
       </PanelSection>
     </Panel>

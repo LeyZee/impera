@@ -6,11 +6,13 @@ import {
   ConnectorError,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
+  ScriptStepMediaMissing,
   ScriptStepPriceChanged,
   type PlatformConnector,
 } from '../domain/platform-connector';
 import type { AccountStore, Clock } from '../domain/ports';
 
+import type { KeySendCheck } from './key-send-check';
 import type { ConnectorResolver } from './resolver';
 
 type ConversationKey = Parameters<OutboundSender['sendText']>[0];
@@ -59,6 +61,11 @@ function capable<T>(
   return result;
 }
 
+const isSessionExpired = (error: unknown): boolean =>
+  error instanceof ConnectorFailed &&
+  error.cause instanceof ConnectorError &&
+  error.cause.code === 'session_expired';
+
 /**
  * The `OutboundSender` port of `conversations` (modules.md, inversion), and the other writes of ADR 0018: resolves the
  * conversation's account and connector, and turns a `ConnectorError` into a `DomainError` (`connector_rate_limited`…)
@@ -66,12 +73,15 @@ function capable<T>(
  * account's write guard (`config.writes`, off by default) before the connector is even built; reading what was sent
  * does not. A script step the platform already lists as sent is refused for good (`SendRefused`, ADR 0018 § 5), and
  * so is one whose price changed on the platform since it was validated (`script_price_changed`), or that carries a
- * reduced price there (`script_step_discounted`, recette 16/11).
+ * reduced price there (`script_step_discounted`, recette 16/11) or has no media left to sell
+ * (`script_step_media_missing`).
  */
 export function createOutboundSender(deps: {
   readonly accounts: Pick<AccountStore, 'get' | 'setSessionState'>;
   readonly resolver: ConnectorResolver;
   readonly clock: Clock;
+  /** Asked once the session is dead and cannot say what became of a send. */
+  readonly checkByKey?: KeySendCheck;
 }): OutboundSender & ConnectorWrites {
   async function run<T>(
     conversation: ConversationKey,
@@ -106,6 +116,12 @@ export function createOutboundSender(deps: {
           'L’étape a un tarif réduit sur la plateforme : Impera ne vend jamais en remise',
         );
       }
+      if (error instanceof ScriptStepMediaMissing) {
+        throw new SendRefused(
+          'script_step_media_missing',
+          'L’étape payante n’a plus de média sur la plateforme : rien n’est parti',
+        );
+      }
       if (!(error instanceof ConnectorError)) throw error;
       if (error.code === 'session_expired') {
         await deps.accounts.setSessionState(account.creatorId, account.id, 'expired', {
@@ -121,7 +137,23 @@ export function createOutboundSender(deps: {
     sendText: (conversation, text, key) => run(conversation, (c, ref) => c.sendText(ref, text, key), true),
     sendMedia: (conversation, media, key) =>
       run(conversation, (c, ref) => c.sendMedia(ref, media, key), true),
-    verifySent: (conversation, key) => run(conversation, (c, ref) => c.verifySent(ref, key), false),
+    async verifySent(conversation, key) {
+      try {
+        return await run(conversation, (c, ref) => c.verifySent(ref, key), false);
+      } catch (error) {
+        if (!isSessionExpired(error)) throw error;
+        const byKey = await deps
+          .checkByKey?.(
+            { id: conversation.platformAccountId, creatorId: conversation.creatorId },
+            conversation.platformConversationId,
+            key,
+          )
+          // The key's own trouble says nothing of the send: the session's refusal stands.
+          .catch(() => null);
+        if (byKey == null) throw error;
+        return byKey;
+      }
+    },
     // The send job's step (ADR 0098): the refs it keeps are the platform's, on the conversation's account.
     sendStep: (conversation, step, expectedPrice, key) =>
       run(

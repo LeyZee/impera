@@ -57,28 +57,20 @@ export const folderName = (folder: Pick<VaultFolderView, 'folderName' | 'folderR
   folder.folderName ?? (folder.folderRef === null ? 'Hors dossier' : 'Dossier sans nom');
 
 /**
- * The pill of a folder's moment (PRO1-04): « ☀️ Jour », « 🌙 Nuit » from its name, « À classer » when it says neither;
+ * The pill of a folder's moment (PRO1-04): « Jour », « Nuit » from its name, « À classer » when it says neither;
  * nothing for the vault's root, which has no name to change. `declared` when its name says it, `inferred` when not.
  */
 export function momentTag(
   folder: Pick<VaultFolderView, 'folderRef' | 'moment'>,
 ): { readonly label: string; readonly tone: 'declared' | 'inferred' } | null {
-  if (folder.moment === 'day') return { label: '☀️ Jour', tone: 'declared' };
-  if (folder.moment === 'night') return { label: '🌙 Nuit', tone: 'declared' };
+  if (folder.moment === 'day') return { label: 'Jour', tone: 'declared' };
+  if (folder.moment === 'night') return { label: 'Nuit', tone: 'declared' };
   return unmarked(folder) ? { label: 'À classer', tone: 'inferred' } : null;
 }
 
 /** « 1 retiré de Reveal », « 3 retirés de Reveal »; `null` when none. */
 export const removedLine = (count: number): string | null =>
   count === 0 ? null : `${String(count)} ${count === 1 ? 'retiré' : 'retirés'} de Reveal`;
-
-/** A folder's whole line: what Reveal still lists, then what it removed (« 9 photos · 1 vocal · 1 retiré de Reveal »). */
-export function folderLine(media: VaultFolderView['media']): string {
-  const removed = removedLine(media.filter((each) => each.removed).length);
-  const listed = mediaLine(media);
-  if (removed === null) return listed;
-  return listed === 'Vide' ? removed : `${listed} · ${removed}`;
-}
 
 /**
  * The bars of a voice note's drawn wave, each from 0.2 to 1: Reveal gives no wave, so it is drawn from the media's id,
@@ -139,19 +131,6 @@ const euros = (minor: number): string => (minor % 100 === 0 ? WHOLE : CENTS).for
 /** « 10 € – 25,50 € », Reveal's suggested range from its minor unit (cents); one figure when both ends meet. */
 export function suggestedLine(range: NonNullable<VaultMediaView['suggestedPriceMinor']>): string {
   return range.min === range.max ? euros(range.min) : `${euros(range.min)} – ${euros(range.max)}`;
-}
-
-/** The three figures at the head of the card: media still listed, folders, and those without ☀️ or 🌙 (« À classer »). */
-export function vaultFigures(view: VaultView): {
-  readonly media: number;
-  readonly folders: number;
-  readonly unmarked: number;
-} {
-  return {
-    media: view.folders.reduce((sum, folder) => sum + folder.media.filter((each) => !each.removed).length, 0),
-    folders: view.folders.length,
-    unmarked: view.folders.filter(unmarked).length,
-  };
 }
 
 /**

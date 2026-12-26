@@ -3,6 +3,7 @@ import {
   CopilotDraftViewSchema,
   CopilotSwitchesSchema,
   CopilotVerdictResultSchema,
+  FanCardViewSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
   ExtensionLinkCreatedSchema,
@@ -10,6 +11,7 @@ import {
   PlatformAccountIdSchema,
   ShiftIdSchema,
   TeamMemberIdSchema,
+  UserIdSchema,
   type ConversationId,
   type CopilotDraftView,
   type CreatorId,
@@ -595,6 +597,47 @@ describe('copilot panel (ADR 0086)', () => {
       expect(await flagsRow(hugo)).toEqual(before);
       expect(await auditsOf(hugo)).toHaveLength(auditsBefore);
     });
+
+    /** His sheet corrected from the panel, with a real link (Charles 25/12, ADR 0086 amendement du 25/12). */
+    it('corrects his sheet and adds a note in his name; a fan of another creator is refused, nothing written', async () => {
+      const fanId = await fanOf(await seed(nora, 'Bastien'));
+      const onShift = await chatter({ from: -30, to: 60 });
+      const token = await linkOf(onShift.cookie);
+      const send = (method: 'PUT' | 'POST', path: string, payload: object, fan = fanId) =>
+        server.inject({
+          method,
+          url: `/v1/fans/extension/${fan}/card/${path}?creatorId=${nora.creatorId}`,
+          headers: { 'x-extension-link': token },
+          payload,
+        });
+      expect((await send('PUT', 'limits', { items: ['les vocaux'] })).statusCode).toBe(200);
+      const noted = await send('POST', 'notes', { note: 'Écrit après son service' });
+      expect(noted.statusCode).toBe(200);
+      const card = FanCardViewSchema.parse(noted.json());
+      expect(card.fields.find(({ field }) => field === 'limits')?.current).toMatchObject({
+        items: ['les vocaux'],
+        source: 'noted',
+        notedBy: onShift.userId,
+      });
+      expect(card.others).toMatchObject([{ value: 'Écrit après son service', notedBy: onShift.userId }]);
+
+      const [hugo] = await test.admin.db
+        .select({ fanId: schema.conversations.fanId })
+        .from(schema.conversations)
+        .where(eq(schema.conversations.platformConversationId, 'c-Hugo'));
+      if (hugo === undefined) throw new Error('no conversation for Hugo');
+      const facts = () =>
+        test.admin.db.select().from(schema.fanFacts).where(eq(schema.fanFacts.fanId, hugo.fanId));
+      const before = await facts();
+      for (const refused of [
+        await send('PUT', 'job', { items: ['cuisinier'] }, hugo.fanId),
+        await send('POST', 'notes', { note: 'Une note' }, hugo.fanId),
+      ]) {
+        expect(refused.statusCode).toBeGreaterThanOrEqual(400);
+        expect(refused.statusCode).toBeLessThan(500);
+      }
+      expect(await facts()).toEqual(before);
+    });
   });
 
   it('rejects with a reason, writes one live rating without his words, and replays without writing again', async () => {
@@ -809,15 +852,60 @@ describe('copilot panel (ADR 0086)', () => {
     it('corrects the draft with the text really sent when a word changed', async () => {
       const onShift = await chatter({ from: -30, to: 60 });
       const token = await linkOf(onShift.cookie);
-      const { draftId } = await placedDraft('Mila', onShift, token);
+      const { conversationId, draftId } = await placedDraft('Mila', onShift, token);
 
       await sentOnReveal('Mila', 'Coucou mon cœur ✨');
       await sentOnReveal('Mila', FIXED_BUBBLES[1]);
+      // As many bubbles, other words: another one may still follow, so it waits a moment.
+      expect((await settled(draftId)).status).toBe('pending');
+      expect(await queued(`conversation.settle_placed:${draftId}`)).toEqual([{ in_minutes: 2 }]);
+      await sentOnReveal('Mila', 'tu me racontes ?');
+      await settle(conversationId, draftId);
+      const sent = ['Coucou mon cœur ✨', FIXED_BUBBLES[1], 'tu me racontes ?'];
       expect(await settled(draftId)).toEqual({
         status: 'sent',
-        finalBubbles: ['Coucou mon cœur ✨', FIXED_BUBBLES[1]],
-        ratings: [['live', { kind: 'corrected', text: `Coucou mon cœur ✨\n${FIXED_BUBBLES[1]}` }]],
+        finalBubbles: sent,
+        ratings: [['live', { kind: 'corrected', text: sent.join('\n') }]],
       });
+    });
+
+    it('drafts again for a fan once the chatter who refused her draft answered him, in Copilote only (Charles 23/12)', async () => {
+      const onShift = await chatter({ from: -30, to: 60 });
+      const token = await linkOf(onShift.cookie);
+      const refused = async (name: string) => {
+        const conversationId = await seed(nora, name);
+        const { draft } = await readyDraft(name, onShift.cookie);
+        const answer = await gesture(
+          draft.draftId,
+          { kind: 'rejected', creatorId: nora.creatorId, reason: 'too_long' },
+          token,
+        );
+        expect(answer.statusCode).toBe(200);
+        expect(await stateOf(conversationId)).toBe('human');
+        return conversationId;
+      };
+      const copilot = await refused('Suzie');
+      await sentOnReveal('Suzie', 'Ma propre réponse');
+      expect(await stateOf(copilot)).toBe('idle');
+
+      // A person who took the hand keeps it, whatever was refused before.
+      const taken = await refused('Tess');
+      await app.modules.conversations.takeover({
+        creatorId: nora.creatorId,
+        conversationId: taken,
+        userId: UserIdSchema.parse(ownerId),
+        correlationId: 'take',
+      });
+      await sentOnReveal('Tess', 'Ma propre réponse');
+      expect(await stateOf(taken)).toBe('human');
+
+      const automatic = await refused('Ugo');
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ mode: 'auto' })
+        .where(eq(schema.conversations.id, automatic));
+      await sentOnReveal('Ugo', 'Ma propre réponse');
+      expect(await stateOf(automatic)).toBe('human');
     });
 
     it('settles at its window what left of it, and expires a draft nothing left of', async () => {

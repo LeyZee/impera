@@ -1,10 +1,10 @@
 /*
  * Réglages › Agents connectés. Built on the design-system tokens and nv-* classes, the ready sets on the planning's
  * `sc-option`; only what the package has no class for lives here, prefixed `mca-`. One card per subject: the agents,
- * the new one, the token just made. Never a bar on a side; the state is a dot, the warnings amber.
+ * the new one, the token just made. Never a bar on a side; the warnings are amber words.
  */
 
-/* The agents, one row each: a dot for its state, its name and its reach, then what it reads. */
+/* The agents, one row each: its name and its reach, then what it reads. */
 .mca-list {
   display: flex;
   flex-direction: column;
@@ -14,7 +14,7 @@
 }
 .mca-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--nv-space-1) var(--nv-space-3);
   align-items: start;
   padding: var(--nv-space-4) 0;
@@ -26,9 +26,6 @@
 }
 .mca-row:last-child {
   padding-bottom: 0;
-}
-.mca-row > .nv-dot {
-  margin-top: var(--nv-space-2);
 }
 .mca-row__name {
   margin: 0;
@@ -43,9 +40,6 @@
 .mca-row__meta [data-soon] {
   color: var(--nv-warning);
 }
-.mca-row .nv-tags {
-  margin-top: var(--nv-space-2);
-}
 .mca-row__end {
   display: flex;
   flex-wrap: wrap;
@@ -55,13 +49,12 @@
 }
 @media (max-width: 560px) {
   .mca-row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   /* Under the name, its first button's words on the name's edge: the small button's own padding (`nv-btn--sm`) pulled back. */
   .mca-row__end {
-    grid-column: 2;
     justify-content: flex-start;
-    margin-inline-start: calc(-1 * var(--nv-space-4));
+    margin-inline-start: calc(-1 * var(--nv-space-3));
   }
 }
 
@@ -148,4 +141,9 @@
 .mca-foot {
   display: flex;
   justify-content: flex-end;
+}
+/* Its words on the card's text edge: the small button's own padding pulled back. */
+.mca-past {
+  align-self: flex-start;
+  margin-inline-start: calc(-1 * var(--nv-space-3));
 }

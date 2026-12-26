@@ -51,8 +51,8 @@ const BRIEF: MorningBrief = MorningBriefSchema.parse({
 
 const waiting = (counts: readonly (readonly [string, number])[]) => ({
   items: [],
-  counts: { unanswered: counts.reduce((sum, [, n]) => sum + n, 0), noAi: 0 },
-  perCreator: counts.map(([creatorId, unanswered]) => ({ creatorId, unanswered, noAi: 0 })),
+  counts: { unanswered: counts.reduce((sum, [, n]) => sum + n, 0), noAi: 0, touched: 0 },
+  perCreator: counts.map(([creatorId, unanswered]) => ({ creatorId, unanswered, noAi: 0, touched: 0 })),
 });
 
 const CREATORS = [CREATOR, ...[LINA, MAYA].map((id) => CreatorSummarySchema.parse({ ...CREATOR, id }))];
@@ -139,7 +139,7 @@ describe('« Ton point du matin » on the Dashboard', () => {
     expect(text).toContain('6 ventes, dont 1 de Lyah');
     expect(text).toContain('Depuis minuit, 38 €. Lyah a répondu à 14 fans de Lina et fait 2 ventes.');
     await screen.findByRole('region', { name: 'Le chiffre d’affaires de la période' });
-    expect(document.querySelector('.cnl-hero__today')).toBeNull();
+    expect(document.querySelector('.cnl-chart__facts')?.textContent).toBe('');
   });
 
   it('says on a line that sold how many of her fans wait, since the line opens them', async () => {
@@ -231,6 +231,6 @@ describe('« Ton point du matin » on the Dashboard', () => {
       expect(asked).toContain('/v1/morning-brief');
     });
     expect(screen.queryByRole('region', { name: 'Ton point du matin' })).toBeNull();
-    expect(document.querySelector('.cnl-hero__today')).not.toBeNull();
+    expect(document.querySelector('.cnl-chart__facts')?.textContent).toContain('aujourd’hui');
   });
 });

@@ -15,6 +15,7 @@ import {
 import type { SextingMoment } from '../turn-sexting';
 import {
   DOUBT_HINTS,
+  HAGGLE_HINTS,
   REFUSAL_HINTS,
   ABANDON_HINTS,
   AFTERGLOW_HINTS,
@@ -24,6 +25,7 @@ import {
   ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
   BOT_PROOF_HINT,
+  BOT_PROOF_REASSURE_HINT,
   CUSTOM_INSTEAD_HINT,
   CUSTOM_MID_SCRIPT_HINT,
   EXPLICIT_PHOTO_HINTS,
@@ -90,6 +92,7 @@ const CALM: SextingMoment = {
   cameEarly: false,
   inPlay: false,
   haggling: false,
+  hagglesBefore: 0,
   murmur: false,
   otherManWanted: false,
   degradedByHim: false,
@@ -115,6 +118,7 @@ const PLAIN: TurnHintFacts = {
   echo: null,
   memory: null,
   playsJealous: false,
+  suspectsRival: false,
   workPhase: undefined,
   noSale: false,
   backToSale: false,
@@ -134,6 +138,22 @@ const PLAIN: TurnHintFacts = {
 describe('the hints of a turn', () => {
   it('says nothing on an ordinary answer', () => {
     expect(toneHintsOfTurn(PLAIN)).toEqual([]);
+  });
+
+  it('meets his haggling playful first, then firm, then weary (Charles 23/12)', () => {
+    for (const [hagglesBefore, hint] of [
+      [0, HAGGLE_HINTS[0]],
+      [1, HAGGLE_HINTS[1]],
+      [2, HAGGLE_HINTS[2]],
+      [5, HAGGLE_HINTS[2]],
+    ] as const) {
+      const said = toneHintsOfTurn({
+        ...PLAIN,
+        sexting: { ...PLAIN.sexting, haggling: true, hagglesBefore },
+      });
+      expect(said).toContain(hint);
+      expect(said.filter((one) => one.startsWith('il marchande'))).toHaveLength(1);
+    }
   });
 
   it('says a doubt of hers in the place of insisting, never in the place of another move', () => {
@@ -324,14 +344,27 @@ describe('the hints of a turn', () => {
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, facts)).toEqual([PROOF_HINTS.relay]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, { ...facts, customOrder: true })).toEqual([]);
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, care: true })).toEqual([]);
-    // A proof demanded as a bot test: one short refusal, never the bot hint and the proof hint stacked (évals 11/12).
+    // A proof demanded as a bot test: one hint, never the bot hint and the proof hint stacked (évals 11/12).
+    // First she reassures him gently (Charles 23/12); the short refusal only when he asks again or wastes her time.
     for (const botAskedBefore of [false, true])
       expect(
         occasionHintsOf(
           { ...READ, intent: 'asks_if_bot', occasion: 'asks_proof' },
           { ...facts, botAskedBefore },
         ),
-      ).toEqual([BOT_PROOF_HINT]);
+      ).toEqual([BOT_PROOF_REASSURE_HINT]);
+    expect(
+      occasionHintsOf(
+        { ...READ, intent: 'asks_if_bot', occasion: 'asks_proof' },
+        { ...facts, proofAsksBefore: 1 },
+      ),
+    ).toEqual([BOT_PROOF_HINT]);
+    expect(
+      occasionHintsOf(
+        { ...READ, intent: 'asks_if_bot', occasion: 'asks_proof' },
+        { ...facts, standing: 'proven_time_waster' },
+      ),
+    ).toEqual([BOT_PROOF_HINT]);
     // Asked again after a proof: she sulks, even with an order of his open, and nothing is passed on.
     expect(
       occasionHintsOf(

@@ -5,11 +5,15 @@ import { AGENCY_WEEK } from './fixture';
 import {
   cumulative,
   dependencyLine,
+  dependencyTile,
   detailLine,
+  goesParts,
   moneyThirds,
   paceOf,
-  todayAndYesterday,
+  sellerTile,
+  subscribersTile,
   trafficLine,
+  trafficTile,
 } from './owner';
 import { STEERING } from './steering-fixture';
 
@@ -64,11 +68,6 @@ describe('the owner’s money band (maquette du 27/11)', () => {
     expect(thirds.reduce((sum, third) => sum + third.cents, 0)).toBe(current.revenueMinor);
     expect(moneyThirds(current, false)[1]?.label).toBe('Créatrice');
   });
-
-  it('reads today and yesterday in the steering’s last days', () => {
-    expect(todayAndYesterday(undefined)).toBeNull();
-    expect(todayAndYesterday(STEERING)).toEqual({ today: 18_450, yesterday: 30_600 });
-  });
 });
 
 describe('the answers of « Pour creuser »', () => {
@@ -92,5 +91,34 @@ describe('the answers of « Pour creuser »', () => {
     expect(detailLine(AGENCY_WEEK.totals.current)).toMatch(/^Net 1\s476,80\s€ · 96 ventes$/u);
     // Recette L08-M08: one sale was « 1 ventes ».
     expect(detailLine({ ...AGENCY_WEEK.totals.current, sales: 1 })).toMatch(/ · 1 vente$/u);
+  });
+});
+
+describe('the tiles of « Pour creuser » (« ok maquette », 23/12)', () => {
+  it('puts the figure first, then the words that make it a sentence', () => {
+    expect(sellerTile(AGENCY_WEEK)).toEqual({ value: 'Théo', words: '53\u00a0% des ventes' });
+    expect(sellerTile({ ...AGENCY_WEEK, sellers: [] })).toBeNull();
+    expect(trafficTile(STEERING.traffic)).toEqual({
+      value: '38 premiers achats',
+      words: 'sur 30 jours, dont 14 déjà revenus',
+    });
+    expect(trafficTile({ ...STEERING.traffic, firstPurchase: 0 })).toBeNull();
+    expect(dependencyTile(STEERING.dependency)).toEqual({
+      value: '5 fans',
+      words: 'font 51\u00a0% du chiffre, 3 ont décroché',
+    });
+    expect(dependencyTile({ ...STEERING.dependency, payingFans: 1, lapsed: [] })).toEqual({
+      value: '1 fan',
+      words: 'fait tout le chiffre',
+    });
+    expect(dependencyTile({ ...STEERING.dependency, totalMinor: 0 })).toBeNull();
+    expect(subscribersTile(null)).toBeNull();
+  });
+
+  it('gives each destination what it was, and nothing when the period before is not compared', () => {
+    const parts = goesParts(AGENCY_WEEK, true, true);
+    expect(parts[0]?.previousCents).toBe(AGENCY_WEEK.totals.previous.agencyMinor);
+    expect(parts.filter((part) => part.note !== undefined)).toHaveLength(1);
+    expect(goesParts(AGENCY_WEEK, true, false).every((part) => part.previousCents === null)).toBe(true);
   });
 });

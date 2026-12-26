@@ -7,13 +7,14 @@ import { createTelegramApi, type PostLike } from '../telegram-api';
 interface Call {
   readonly url: string;
   readonly body: unknown;
+  readonly redirect: string;
 }
 
 /** Answers every call with the given status and body, and records what was asked. */
 function fakeFetch(status: number, body: unknown, calls: Call[] = []): PostLike {
   return (url, init) => {
     const sent: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
-    calls.push({ url, body: sent });
+    calls.push({ url, body: sent, redirect: init.redirect });
     return Promise.resolve({ status, text: () => Promise.resolve(JSON.stringify(body)) });
   };
 }
@@ -47,6 +48,7 @@ describe('Telegram API adapter', () => {
     });
     expect(sent).toEqual({ ok: true, value: { messageId: 42 } });
     expect(calls[0]?.url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/sendMessage`);
+    expect(calls[0]?.redirect).toBe('error');
     expect(calls[0]?.body).toMatchObject({
       chat_id: '-100',
       parse_mode: 'HTML',
@@ -54,6 +56,60 @@ describe('Telegram API adapter', () => {
       link_preview_options: { is_disabled: true },
       reply_parameters: { message_id: 7, allow_sending_without_reply: true },
     });
+  });
+
+  it('reads who came in by an invitation as a door and a time, never as a person (ADR 0206 § 9)', async () => {
+    const calls: Call[] = [];
+    const person = { id: 42, is_bot: false, first_name: 'Prénom', username: 'invente' };
+    const change = (update_id: number, before: string, after: string, extra: object = {}) => ({
+      update_id,
+      chat_member: {
+        chat: { id: -100, type: 'channel', title: 'Canal' },
+        from: person,
+        date: 1_909_000_000,
+        old_chat_member: { status: before, user: person },
+        new_chat_member: { status: after, user: person },
+        ...extra,
+      },
+    });
+    const invite_link = { invite_link: 'https://t.me/+demo', creator: person, is_primary: false };
+    const api = createTelegramApi({
+      fetch: fakeFetch(
+        200,
+        {
+          ok: true,
+          result: [
+            change(1, 'left', 'member', { invite_link }),
+            // By another way in, and out again: neither is counted.
+            change(2, 'left', 'member'),
+            change(3, 'member', 'left', { invite_link }),
+          ],
+        },
+        calls,
+      ),
+    });
+    expect(await api.getUpdates(FAKE_TOKEN, 0, 0)).toEqual({
+      ok: true,
+      value: [
+        { kind: 'arrival', updateId: 1, invite: 'https://t.me/+demo', at: new Date(1_909_000_000_000) },
+        { kind: 'other', updateId: 2 },
+        { kind: 'other', updateId: 3 },
+      ],
+    });
+    // Telegram sends these changes only when they are asked for by name.
+    expect(calls[0]?.body).toMatchObject({ allowed_updates: ['my_chat_member', 'message', 'chat_member'] });
+  });
+
+  it('asks for a named invitation, and answers its address', async () => {
+    const calls: Call[] = [];
+    const made = { ok: true, result: { invite_link: 'https://t.me/+demo' } };
+    const api = createTelegramApi({ fetch: fakeFetch(200, made, calls) });
+    expect(await api.createInvite(FAKE_TOKEN, '-100', 'Impera x')).toEqual({
+      ok: true,
+      value: { address: 'https://t.me/+demo' },
+    });
+    expect(calls[0]?.url).toMatch(/\/createChatInviteLink$/);
+    expect(calls[0]?.body).toEqual({ chat_id: '-100', name: 'Impera x' });
   });
 
   it('turns each Telegram refusal into one failure kind', async () => {
@@ -140,6 +196,7 @@ describe('Telegram API adapter', () => {
     const batch = foldUpdates(0, result.ok ? result.value : []);
     expect(batch).toEqual({
       nextOffset: 21,
+      arrivals: [],
       chats: [{ telegramChatId: '-100', title: 'Nora', kind: 'group', membership: 'member', canPost: true }],
       migrations: [{ fromChatId: '-100', toChatId: '-1001' }],
       titles: [{ telegramChatId: '-1001', title: 'Canal de Nora' }],

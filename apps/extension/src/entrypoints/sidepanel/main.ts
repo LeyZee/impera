@@ -3,9 +3,14 @@ import './sidepanel.css';
 
 import {
   CRM_RAILS,
+  fanCardAfter,
+  fanCardWithNote,
+  type CopilotAssist,
   type CopilotDraftView,
   type CopilotVerdictBody,
   type DraftId,
+  type FanFlags,
+  type FanSheetCard,
   type RejectReason,
 } from '@impera/contracts';
 import { browser } from 'wxt/browser';
@@ -13,10 +18,13 @@ import { browser } from 'wxt/browser';
 import { AgeDoubtSentSchema, type AgeDoubtFromPanel } from '../../lib/copilot/age-doubt';
 import { readDraftView, readFanCard, readStanding, readToTalk, type CardRead } from '../../lib/copilot/api';
 import { newestOf } from '../../lib/copilot/card';
+import { CARD_UNREACHABLE, CardWrittenSchema } from '../../lib/copilot/card-write';
 import { nextFanOf, type NextFan } from '../../lib/copilot/next';
 import { conversationUrlOf, openConversationOf } from '../../lib/copilot/open-conversation';
+import { QuestionSentSchema, type QuestionSent } from '../../lib/copilot/questions';
+import { sheetDesk, type SheetFan } from '../../lib/copilot/sheet-desk';
 import { SOLD_SHOWN_MS, soldBetween, type MoneySeen, type Sold } from '../../lib/copilot/sold';
-import { standingOf, withheldOf, type Standing } from '../../lib/copilot/standing';
+import { standingOf, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
 import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
 import { changedOrigin, DEFAULT_CRM_ADDRESS } from '../../lib/crm-address';
 import { ADDRESS_KEY, BUILT_IN_CRM, storedOrigin } from '../../lib/crm-origin-store';
@@ -24,15 +32,16 @@ import { readCrmSession } from '../../lib/session';
 import { readMyShifts, shiftEndOf, type ShiftEnd } from '../../lib/shift';
 import { kindOf } from '../../lib/who';
 
-import { drawnKey, keepsDone } from './redraw';
+import { createAsk } from './ask';
+import { markAnswer } from './ask-view';
+import { createPainter, keepsDone } from './redraw';
 import {
-  panelTabs,
+  isMasked,
   render,
   type AgeDoubtStep,
   type DraftPart,
   type GestureDone,
   type PanelScreen,
-  type PanelTab,
 } from './view';
 
 /**
@@ -65,10 +74,14 @@ if (root === null) throw new Error('sidepanel: #app is missing');
 let origin = '';
 let windowId: number | undefined;
 let conversationId: string | null = null;
-let fan: { creatorId: string; fanId: string } | null = null;
-let card: CardRead | null = null;
+let fan: SheetFan | null = null;
+/** His card as shown, its note included, or why there is none to show. */
+let card:
+  { readonly kind: 'card'; readonly card: FanSheetCard } | Exclude<CardRead, { kind: 'card' }> | null = null;
 let cardReadAt = 0;
 let standing: Standing | null = null;
+/** His limits as read, for what his sheet says of his age and what to ask him; null while they are not. */
+let flags: FanFlags | null = null;
 let standingReadAt = 0;
 let fanName: string | null = null;
 /** The newest value of his card when the panel first read it: a value after it is marked « nouveau » (EXT-14). */
@@ -89,13 +102,15 @@ interface Gesture {
   readonly body: CopilotVerdictBody | null;
 }
 let gesture: Gesture | null = null;
-/** The tab under the draft (Charles 21/11, piste C): for this conversation only, « L’essentiel » first. */
-let tab: PanelTab = 'essentials';
-/** « N à découvrir » open (Design 16/11, lot 0141-3): for this conversation only. */
-let discoverOpen = false;
+
+/** What the agent computed, read with the last answer; none while it writes. */
+const assistNow = (): CopilotAssist | null =>
+  view?.state === 'none' || view?.state === 'ready' ? (view.assist ?? null) : null;
+/** Why no text may be copied now, as the panel says it: his limits, and the server's own cuts. */
+const withheld = (): Withheld | null => withheldOf(standing, assistNow()?.cuts);
+/** « Vente » unfolded: for this conversation only. */
+let saleOpen = false;
 let camsOpen = false;
-/** « Où on en est » past its three signals: for this conversation only (ADR 0141). */
-let signalsOpen = false;
 /** The French of a draft in another language, unfolded: kept for the whole shift, a chatter who needs it needs it on every draft. */
 let translationOpen = false;
 /** What he spent at the last read, to see a sale paid between two reads (maquette v4, cadre 9). */
@@ -113,14 +128,64 @@ let shiftReadAt = 0;
 /** « Doute sur son âge » (Charles 06/12): closed, asked, on its way, or its answer; reset with the conversation. */
 let ageDoubt: AgeDoubtStep = 'idle';
 let screen: PanelScreen = { kind: 'loading' };
-let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
 let turn = 0;
+
+/** « Demander » (ADR 0210): its drawer takes the panel's place while it is open. */
+const ask = createAsk({
+  root,
+  origin: () => origin,
+  send: async (message): Promise<QuestionSent> => {
+    const answer: unknown = await browser.runtime.sendMessage(message).catch(() => null);
+    const sent = QuestionSentSchema.safeParse(answer);
+    return sent.success ? sent.data : { kind: 'unreachable' };
+  },
+  redraw: () => {
+    redraw();
+  },
+  covers: () => {
+    painter.forget();
+  },
+});
+const painter = createPainter((next) => {
+  render(root, next, actions);
+}, ask);
+root.addEventListener(
+  'scroll',
+  () => {
+    markAnswer(root);
+  },
+  { capture: true, passive: true },
+);
 
 function setGesture(next: Gesture): void {
   gesture = next;
   redraw();
 }
+
+/** His card as read, with the note written on the platform; null when there is none to show. */
+const shownCard = (): FanSheetCard | null => (card?.kind === 'card' ? card.card : null);
+
+/** His sheet (25/12): what he opens, keeps, corrects or notes; written by the service worker, which holds the link. */
+const desk = sheetDesk({
+  send: async (ask) => {
+    const answer: unknown = await browser.runtime.sendMessage(ask).catch(() => null);
+    const written = CardWrittenSchema.safeParse(answer);
+    return written.success ? written.data : CARD_UNREACHABLE;
+  },
+  card: () => shownCard(),
+  masked: () => isMasked(standing, assistNow()),
+  onCard: (written, field) => {
+    card = { kind: 'card', card: fanCardAfter(shownCard() ?? undefined, written, field) };
+    cardReadAt = Date.now();
+    // What he just wrote is not news to him.
+    newSince = newestOf(written.fields) ?? newSince;
+  },
+  redraw: (focus) => {
+    redraw();
+    if (focus !== undefined) document.querySelector<HTMLElement>(focus)?.focus();
+  },
+});
 
 async function count(draftId: DraftId, body: CopilotVerdictBody): Promise<void> {
   const message: FromPanel = { type: 'panel/verdict', draftId, body };
@@ -168,7 +233,7 @@ const copy = (text: string): Promise<boolean> =>
  * not read.
  */
 async function place(edited: boolean): Promise<void> {
-  if (view?.state !== 'ready' || gesture?.done !== null || withheldOf(standing) !== null) return;
+  if (view?.state !== 'ready' || gesture?.done !== null || withheld() !== null) return;
   const { draftId } = gesture;
   const bubbles = edited
     ? gesture.text
@@ -190,15 +255,16 @@ async function place(edited: boolean): Promise<void> {
   await count(draftId, body);
 }
 
-/** `a` again, after a placing: the next bubble. The gesture was counted once, with the first. */
-async function copyNext(): Promise<void> {
+/** `a` again, after a placing: the next bubble, or the one the clipboard refused. Counted once, with the first. */
+async function copyNext(again = false): Promise<void> {
   const done = gesture?.done;
-  if (gesture === null || done?.outcome !== 'placed' || withheldOf(standing) !== null) return;
-  const next = done.bubbles[done.copied];
+  if (gesture === null || done?.outcome !== 'placed' || withheld() !== null) return;
+  const at = again ? done.copied - 1 : done.copied;
+  const next = done.bubbles[at];
   if (next === undefined) return;
   const copyFailed = await copy(next);
   if (gesture.done !== done) return;
-  setGesture({ ...gesture, done: { ...done, copied: done.copied + 1, copyFailed }, doneAt: Date.now() });
+  setGesture({ ...gesture, done: { ...done, copied: at + 1, copyFailed }, doneAt: Date.now() });
 }
 
 /**
@@ -213,6 +279,7 @@ async function openFan(platformConversationId: string): Promise<void> {
 }
 
 const actions = {
+  ask: ask.actions,
   openCrm: (path = '/') => void browser.tabs.create({ url: `${origin}${path}` }),
   toggleNext: (open: boolean) => {
     nextOpen = open;
@@ -225,32 +292,25 @@ const actions = {
     else void sendDoubt();
     redraw();
   },
-  pickTab: (next: PanelTab) => {
-    if (next === tab) return;
-    tab = next;
-    redraw();
+  sheet: desk.actions,
+  toggleSale: (open: boolean) => {
+    // Kept without a redraw: the fold is already as he left it.
+    saleOpen = open;
   },
   toggleCams: (open: boolean) => {
     // Kept without a redraw: the fold is already as he left it.
     camsOpen = open;
   },
-  toggleDiscover: (open: boolean) => {
-    // Kept without a redraw: the fold is already as he left it.
-    discoverOpen = open;
-  },
   toggleTranslation: (open: boolean) => {
     // Kept without a redraw: the fold is already as he left it.
     translationOpen = open;
   },
-  showSignals: () => {
-    signalsOpen = true;
-    redraw();
-  },
   place: (edited: boolean) => void place(edited),
   copyNext: () => void copyNext(),
+  copyAgain: () => void copyNext(true),
   recount,
   edit: () => {
-    if (view?.state !== 'ready' || gesture?.done !== null || withheldOf(standing) !== null) return;
+    if (view?.state !== 'ready' || gesture?.done !== null || withheld() !== null) return;
     setGesture({ ...gesture, mode: 'editing', text: view.draft.bubbles.join('\n') });
     document.querySelector<HTMLTextAreaElement>('.cp-draft__area')?.focus();
   },
@@ -318,7 +378,20 @@ function typedInARow(event: KeyboardEvent): boolean {
 
 /** The shortcuts work once the panel has the focus; it never takes Reveal's focus by itself (§ 10). */
 document.addEventListener('keydown', (event) => {
+  if (ask.isOpen()) {
+    // The panel's gestures sleep behind the drawer.
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      ask.back();
+    }
+    return;
+  }
   const typing = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement;
+  // While he corrects his sheet or writes a note, no letter is a gesture, wherever the focus is (Design, 25/12).
+  if (desk.typing()) {
+    if (event.key === 'Escape') desk.actions.escape();
+    return;
+  }
   if (event.key === 'Escape' && gesture !== null && gesture.mode !== 'idle') {
     actions.cancel();
     return;
@@ -331,14 +404,6 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  // 1 to 5 open the tabs under the draft, whatever the draft is doing (Charles 21/11, piste C).
-  if (/^[1-9]$/.test(event.key)) {
-    const next = panelTabs(screen)[Number(event.key) - 1];
-    if (next === undefined) return;
-    event.preventDefault();
-    actions.pickTab(next);
-    return;
-  }
   if (typedInARow(event)) {
     clearTimeout(waiting);
     return;
@@ -351,10 +416,19 @@ document.addEventListener('keydown', (event) => {
     actions.openFan(id);
     return;
   }
+  // D: « Demander », whatever the draft is doing but a retouch or a refusal (Charles 24/12).
+  if (event.key.toLowerCase() === 'd' && (gesture === null || gesture.mode === 'idle')) {
+    if (screen.kind !== 'conversation') return;
+    event.preventDefault();
+    clearTimeout(waiting);
+    waiting = setTimeout(ask.actions.open, GESTURE_WAIT_MS);
+    return;
+  }
   if (gesture?.mode !== 'idle') return;
   const run = {
     a: () => {
-      if (gesture?.done?.outcome === 'placed') actions.copyNext();
+      if (gesture?.done?.copyFailed === true) actions.copyAgain();
+      else if (gesture?.done?.outcome === 'placed') actions.copyNext();
       else actions.place(false);
     },
     e: actions.edit,
@@ -419,10 +493,7 @@ function draftPart(): DraftPart {
 /** Draws only what changed: an answer equal to the last one leaves the panel as it is, under his eyes (§ 10). */
 function show(next: PanelScreen): void {
   screen = next;
-  const key = drawnKey(next);
-  if (key === drawn || root === null) return;
-  drawn = key;
-  render(root, screen, actions);
+  painter.show(next);
 }
 
 function cardScreen(cardOn: boolean): PanelScreen {
@@ -433,17 +504,18 @@ function cardScreen(cardOn: boolean): PanelScreen {
     // His Instagram pseudo lives in this answer only: never stored, never sent on (Sécurité 03/12).
     cams: view?.conversation.cams ?? [],
     camsOpen,
+    ask: ask.part(),
     standing,
     cardOn,
     opensCreators: opensCreators === true,
-    card: card === null ? null : card.kind === 'card' ? card.card : card.kind,
-    tab,
+    card: card === null || card.kind === 'card' ? shownCard() : card.kind,
+    flags,
+    sheet: desk.state(),
     newSince,
     draft: draftPart(),
     // A server that does not send it yet draws the panel as before (ADR 0141).
-    assist: view?.state === 'none' || view?.state === 'ready' ? (view.assist ?? null) : null,
-    discoverOpen,
-    signalsOpen,
+    assist: assistNow(),
+    saleOpen,
     sold: sold !== null && Date.now() - sold.seenAt < SOLD_SHOWN_MS ? sold : null,
     next: nextFan,
     nextOpen,
@@ -469,19 +541,24 @@ async function refresh(): Promise<void> {
   if (next !== conversationId) {
     conversationId = next;
     fan = null;
+    desk.show(null);
     card = null;
     standing = null;
+    flags = null;
     fanName = null;
     newSince = null;
     view = null;
     gesture = null;
-    tab = 'essentials';
-    discoverOpen = false;
+    saleOpen = false;
     camsOpen = false;
-    signalsOpen = false;
     moneySeen = null;
     sold = null;
     ageDoubt = 'idle';
+    ask.leave();
+    painter.forget();
+    // « Ensuite » leaves out the fan just opened: read again with him, or N would open him again (recette du 23/12).
+    nextFan = null;
+    nextReadAt = 0;
   }
   if (Date.now() - shiftReadAt >= SHIFT_EVERY_MS) {
     shiftReadAt = Date.now();
@@ -514,11 +591,15 @@ async function refresh(): Promise<void> {
   }
   if (fan?.fanId !== fanId || fan.creatorId !== creatorId) {
     fan = { creatorId, fanId };
+    desk.show(fan);
     card = null;
     standing = null;
+    flags = null;
     fanName = null;
     newSince = null;
   }
+  await ask.follow(creatorId, read.view.conversation.conversationId);
+  if (mine !== turn) return;
   if (Date.now() - nextReadAt >= NEXT_EVERY_MS) {
     nextReadAt = Date.now();
     const answer = await readToTalk(origin, creatorId);
@@ -529,6 +610,7 @@ async function refresh(): Promise<void> {
     const answer = await readStanding(origin, creatorId, read.view.conversation.conversationId, fanId);
     if (mine !== turn) return;
     standing = standingOf(answer.flags, answer.band);
+    flags = answer.flags === 'unread' ? null : answer.flags;
     fanName = answer.fanName ?? fanName;
     standingReadAt = Date.now();
   }
@@ -548,7 +630,10 @@ async function refresh(): Promise<void> {
     if (mine !== turn) return;
     if (newSince === null && answer.kind === 'card')
       newSince = newestOf(answer.card.fields) ?? new Date().toISOString();
-    card = answer;
+    card =
+      answer.kind === 'card'
+        ? { kind: 'card', card: fanCardWithNote(answer.card, answer.note, shownCard() ?? undefined) }
+        : answer;
     cardReadAt = Date.now();
   }
   show(cardScreen(true));
@@ -579,6 +664,24 @@ function schedule(): void {
   round();
 }
 
+/** A line he unfolds behind the gesture, held at the foot of a low window, comes up over it. */
+function showUnfolded(event: MouseEvent): void {
+  const summary = event.target instanceof Element ? event.target.closest('summary') : null;
+  const group = summary?.closest<HTMLElement>('[data-group]')?.dataset['group'];
+  if (group === undefined) return;
+  // Once it is open, or drawn again open.
+  requestAnimationFrame(() => {
+    const scroller = document.querySelector<HTMLElement>('.cp-scroll');
+    const fold = scroller?.querySelector<HTMLDetailsElement>(`[data-group="${group}"]`);
+    const act = scroller?.querySelector<HTMLElement>(':scope > .cp-act') ?? null;
+    if (scroller == null || fold?.open !== true || act?.contains(fold) === true) return;
+    const over = act !== null && (fold.compareDocumentPosition(act) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    const foot = over ? act.getBoundingClientRect().top : scroller.getBoundingClientRect().bottom;
+    const hidden = fold.getBoundingClientRect().bottom - foot;
+    if (hidden > 0) scroller.scrollTop += hidden;
+  });
+}
+
 async function start(): Promise<void> {
   origin = await storedOrigin();
   // In the browser's side panel, its own window; in the small window of the fallback, the one it was opened from.
@@ -605,6 +708,9 @@ async function start(): Promise<void> {
     void refresh();
   });
   document.addEventListener('visibilitychange', schedule);
+  // The panel closes: what he chose on the sheet is written now, « Annuler » or not.
+  window.addEventListener('pagehide', desk.flush);
+  document.addEventListener('click', showUnfolded);
   schedule();
 }
 

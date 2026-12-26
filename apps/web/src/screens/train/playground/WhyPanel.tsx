@@ -11,10 +11,13 @@ import {
   intentLabel,
   isHandoff,
   riskLabel,
+  waitingReason,
   risksBesideTrap,
   sentimentLabel,
   unansweredReason,
 } from './model';
+
+import { Icon } from '@/shell/Icon';
 
 type Level = 'none' | 'ok' | 'warn' | 'blocked' | 'unanswered' | 'handoff' | 'waiting' | 'care';
 
@@ -32,7 +35,7 @@ function levelOf(answer: PlaygroundAnswer | null): Level {
 
 /** The screen knows which of the two happened: the title says it. */
 const TITLES: Readonly<Record<Level, string>> = {
-  none: 'Pourquoi',
+  none: 'Après sa prochaine réponse',
   ok: 'Toutes les règles passent',
   warn: 'À regarder',
   blocked: 'Bloquée avant envoi',
@@ -84,37 +87,18 @@ export function WhyPanel({
           ]),
         ];
 
-  if (!open) {
-    return (
-      <aside className="pg-why nv-glass" data-open="false">
-        <button
-          type="button"
-          className="pg-why__rail"
-          aria-expanded="false"
-          title="Pourquoi Lyah a répondu ça"
-          onClick={onToggle}
-        >
-          <span>Pourquoi</span>
-          <i className={`pg-why__dot is-${DOTS[level]}`} />
-        </button>
-      </aside>
-    );
-  }
-
   return (
-    <aside className="pg-why nv-glass" data-open="true" aria-label="Pourquoi">
-      <div className="pg-why__h">
-        <span className={`pg-why__dot is-${DOTS[level]}`} />
+    <aside className="pg-why nv-plate" data-open={open} aria-label="Pourquoi">
+      <button type="button" className="pg-why__h" aria-expanded={open} onClick={onToggle}>
+        <span className={`pg-why__dot is-${DOTS[level]}`} aria-hidden="true" />
         <span className="pg-why__t">
-          <b>{TITLES[level]}</b>
-          <span>Pourquoi Lyah a répondu ça</span>
+          <b>Pourquoi elle a dit ça</b>
+          <span>{TITLES[level]}</span>
         </span>
-        <button type="button" className="pg-why__x" aria-expanded="true" title="Replier" onClick={onToggle}>
-          ×
-        </button>
-      </div>
-      {answer === null && reading !== undefined ? (
-        <div className="nv-scroll">
+        <Icon name="next" />
+      </button>
+      {!open ? null : answer === null && reading !== undefined ? (
+        <div>
           <Sec label="Ce qu’elle a compris">
             {intentLabel(reading.intent)}, {sentimentLabel(reading.sentiment)}
           </Sec>
@@ -130,7 +114,7 @@ export function WhyPanel({
       ) : answer === null ? (
         <p className="pg-why__empty">Le raisonnement de la prochaine réponse s’affichera ici.</p>
       ) : (
-        <div className="nv-scroll">
+        <div>
           {brief === undefined ? null : (
             <>
               <Sec label="Ce qu’elle a compris">
@@ -162,9 +146,7 @@ export function WhyPanel({
               Il va mal : elle lui répond avec soin, rien n’est vendu, et en vrai un humain valide chaque mot.
             </Sec>
           ) : null}
-          {isWaiting(answer) ? (
-            <Sec label="Décision du code">Elle attend : il a dit qu’il revenait.</Sec>
-          ) : null}
+          {isWaiting(answer) ? <Sec label="Décision du code">{waitingReason(answer).title}.</Sec> : null}
           {answer.cursor === undefined ? null : <Sec label="Curseur">{answer.cursor.label}</Sec>}
           {risks.length > 0 ? (
             <Sec label="Risques">

@@ -1,0 +1,98 @@
+/*
+ * The tabs Contenu and Semaine of a creator's sheet (« ok maquette », 23/12): what answers first in a card, then the
+ * rest on one line each, a part that unfolds (`cr-part`) or a door to its own page (`cr-door`), drawn alike.
+ */
+.cr-stack {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-card-gap);
+  min-width: 0;
+}
+/* A page of its own before, a part of this one now: the room at its foot is the page's alone. */
+.cr-stack .ps-page {
+  padding-bottom: 0;
+}
+/* Its arrow stands on the page's edge: the button's own padding would push it in. */
+.cr-back.nv-btn {
+  align-self: flex-start;
+  margin-inline-start: calc(-1 * var(--nv-space-3));
+}
+
+.cr-part.nv-disclosure > summary {
+  min-height: 52px;
+  padding-inline: var(--nv-plate-pad);
+}
+.cr-part__body.nv-disclosure__body {
+  padding: var(--nv-space-3) var(--nv-plate-pad) var(--nv-plate-pad);
+}
+.cr-part__sum {
+  color: var(--nv-ink-muted);
+}
+.cr-part__sum[data-warn='true'] {
+  color: var(--nv-warning);
+}
+.cr-part[open] > summary > .cr-part__sum[data-echoed='true'] {
+  visibility: hidden;
+}
+
+.cr-door {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 52px;
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink);
+  text-decoration: none;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.cr-door__title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.cr-door > svg {
+  flex: none;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-base) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .cr-door:hover {
+    background: var(--nv-plate-hover);
+  }
+  .cr-door:hover > svg {
+    transform: translateX(var(--nv-space-1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-door:hover > svg {
+    transform: none;
+  }
+}
+
+/* A line whose answer is a sentence: on a phone it goes under the title, whole. */
+@media (max-width: 639px) {
+  .cr-part--long.nv-disclosure > summary,
+  .cr-door--long {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--nv-space-3);
+    padding-block: var(--nv-space-2);
+  }
+  .cr-part--long > summary > .cr-part__sum,
+  .cr-door--long > .cr-part__sum {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+    white-space: normal;
+  }
+  .cr-part--long[open] > summary > .cr-part__sum[data-echoed='true'] {
+    display: none;
+  }
+  .cr-part--long.nv-disclosure > summary::after,
+  .cr-door--long > svg {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}

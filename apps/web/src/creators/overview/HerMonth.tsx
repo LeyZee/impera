@@ -21,7 +21,7 @@ type Unit = AgencySelection['unit'];
 
 /**
  * Her revenue, the one lit place of her page (« Le canal », maquette de Charles, 21/12): the figure in ink, the period
- * under the hand, the running total over the water. Nothing sold yet: the same place, out, and the way to begin.
+ * under the hand, the running total as a lit curve. Nothing sold yet: the same place, out, and the way to begin.
  */
 export function HerMonth({
   insights,
@@ -58,7 +58,12 @@ export function HerMonth({
                 {against === null ? null : <span className="ap-month__comma">, </span>}
               </span>
             )}
-            {against === null ? null : <span>{against}</span>}
+            {against === null ? null : (
+              // After « aujourd’hui, », it goes on with the sentence.
+              <span>
+                {today === null ? against : `${against.charAt(0).toLocaleLowerCase('fr')}${against.slice(1)}`}
+              </span>
+            )}
           </p>
           <div className="ap-month__period">
             <Segment<Unit>
@@ -110,7 +115,7 @@ export function HerMonth({
   );
 }
 
-/** No sale in her register yet: the water, the line out, and where to go on. */
+/** No sale in her register yet: the line out, and where to go on. */
 export function NoSaleYet({
   setup,
   onSetup,

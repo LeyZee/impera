@@ -98,3 +98,7 @@ Négatives, à surveiller :
 - **Laisser Reveal choisir les destinataires avec ses filtres** : ils ne savent pas exclure un fan en doute d'âge ni un fan qui parle en ce moment.
 - **Un Mass DM avec média payant** : il resterait de la vente à l'aveugle, contraire à « relation avant vente ».
 - **Un Mass DM pour chaque story** : trop fréquent.
+
+## Avenant du 24/12/2026 (ADR 0205)
+
+« Oui aux deux » (Charles, carte du 24/12). § 2 : une sortie « pour tout le monde » peut porter un Mass DM d'essai, gratuit, aux visiteurs jamais abonnés, validé et programmé à la main. Il ne laisse jamais entendre qu'on sait qu'ils sont passés.

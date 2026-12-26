@@ -18,13 +18,6 @@
 .cso-head__title {
   margin: 0;
 }
-.cso-head__eyebrow {
-  margin: 0 0 var(--nv-space-1);
-}
-.cso-scope {
-  display: flex;
-  gap: var(--nv-space-2);
-}
 
 .cso-list {
   display: grid;
@@ -128,6 +121,54 @@
   font-weight: 600;
 }
 
+/* « Heure convenue » of a paid cam: the button, then the form in its place, under the line it fills. */
+.cso-time__open {
+  align-self: flex-start;
+}
+/* 16 px before the steps: the gesture is about the hour, not about them. */
+.cso-time__open,
+.cso-time {
+  margin-bottom: var(--nv-space-1);
+}
+.cso-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.cso-time__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--nv-space-2);
+}
+.cso-time__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+  font-weight: 600;
+}
+.cso-time__hint {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+/* Said on the card itself (a paused cam): the same 16 px before the steps. */
+.cso-card > .cso-time__hint {
+  margin-bottom: var(--nv-space-1);
+}
+.cso-time__gestures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+/* The longest date holds on a small phone: it wraps inside the card, never past it. */
+.cso-time__gestures .nv-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--nv-space-8);
+  padding-block: var(--nv-space-1);
+  white-space: normal;
+}
+
 .cso-price {
   margin: 0;
   font-size: var(--nv-text-title);
@@ -160,13 +201,6 @@
   margin: 0;
 }
 
-/* Sur mesure: her orders, then her grid for the owner. */
-.cso-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-6);
-}
-
 /* Under a line of « À traiter »: the toggle, then the card, aligned with the line's text. */
 .cso-unfold {
   display: flex;
@@ -178,4 +212,38 @@
 .cso-unfold > .cso-card {
   width: 100%;
   max-width: 34rem;
+}
+
+/* What she dropped for his order (audit des workflows, 24/12): it is there, the agency has it to send. */
+.cso-arrived {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+  font-weight: 500;
+}
+.cso-arrived svg {
+  flex: none;
+  align-self: center;
+  color: var(--nv-success);
+}
+/* What is left to ask him leads, in ink; the whole price says itself under it. */
+.cso-price > b {
+  display: block;
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.cso-price > small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+}
+/* The gestures that are not the next one: a column of words on the edge of the card's text. */
+.cso-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin-inline-start: calc(-1 * var(--nv-space-3));
 }

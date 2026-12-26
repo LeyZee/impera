@@ -37,7 +37,7 @@ describe('App before any session', () => {
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
     render(<App />);
-    expect(screen.getByRole('status', { name: 'Chargement d’Impera' })).toBeDefined();
+    expect(screen.getByRole('main', { name: 'Chargement d’Impera' })).toBeDefined();
   });
 
   it('asks to sign in only when the server says there is no session', async () => {
@@ -143,7 +143,7 @@ describe('App without a network (CREA-04)', () => {
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     localStorage.setItem('impera.session.me', JSON.stringify(nora));
     offline();
@@ -330,7 +330,7 @@ describe('App signing out', () => {
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     let signOutStatus = 500;
     vi.stubGlobal(
@@ -381,7 +381,7 @@ describe('App when the session ends while it is open (recette 05/11, SEC-01)', (
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     const fake = vi.fn((input: string) => (input === '/v1/session' ? session() : screens()));
     vi.stubGlobal('fetch', fake);
@@ -453,7 +453,7 @@ describe('App when the session ends while it is open (recette 05/11, SEC-01)', (
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     vi.stubGlobal(
       'fetch',
@@ -524,7 +524,7 @@ describe('App on the screens of a contractor’s file', () => {
     );
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: true })),
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     vi.stubGlobal(
       'fetch',
@@ -648,10 +648,20 @@ describe('App on the screens of a contractor’s file', () => {
 
   it('links a manager’s extension for the copilot alone, in Moi › Sécurité', async () => {
     serveAs(member('manager'));
+    // What a link does is said once his browsers are read.
+    const waiting = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        input.startsWith('/v1/trends/extension-links')
+          ? Promise.resolve(Response.json({ items: [] }))
+          : waiting(input),
+      ),
+    );
     window.history.replaceState(null, '', '/moi/securite');
     render(<App />);
-    expect(await screen.findByText(/tes gestes du copilote comptent alors à ton nom/u)).toBeDefined();
-    expect(screen.queryByText(/relève les posts qui marchent/u)).toBeNull();
+    expect(await screen.findByText('Tes gestes du copilote comptent à ton nom.')).toBeDefined();
+    expect(screen.queryByText(/relève les posts/u)).toBeNull();
     expect(screen.queryByText(/copilote et veille/u)).toBeNull();
   });
 });

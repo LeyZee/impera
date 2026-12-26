@@ -9,7 +9,7 @@
  * by itself (Charles 21/11: no question every message, the questionnaire effect).
  */
 const QUIET_WORDS = 6;
-/** At least this many words, he tells a lot: she bounces on it and gives a bit of herself, asking little. */
+/** At least this many words, he tells a lot: she bounces on it, asking little. */
 const TALKATIVE_WORDS = 25;
 /** An emoji in each of her last turns is a tic: she leaves it out this time. */
 const EMOJI_STREAK = 2;
@@ -18,9 +18,9 @@ export const QUIET_FAN_HINT =
   'il écrit peu : elle écrit court aussi ; une question ouverte sur ce qu’il vient de dire seulement si la conversation ne repart pas d’elle-même';
 /** Her last answer asked him something: no question this time (Charles 21/11). */
 export const NO_QUESTION_HINT =
-  'elle lui a posé une question à son dernier message : pas de question cette fois, une réaction, une taquinerie ou un peu d’elle';
+  'elle lui a posé une question à son dernier message : pas de question cette fois, elle réagit à ce qu’il vient de dire ou le taquine';
 export const TALKATIVE_FAN_HINT =
-  'il raconte volontiers : rebondis sur ce qu’il dit et confie un peu de toi, une question seulement si elle vient toute seule';
+  'il raconte volontiers : rebondis sur ce qu’il dit, une question seulement si elle vient toute seule';
 
 const EMOJI = /\p{Extended_Pictographic}/gu;
 
@@ -87,6 +87,14 @@ const ABOUT_HER = new RegExp(
   ].join('|'),
   'u',
 );
+
+/**
+ * He may be asking her something about herself: a question, or « et toi ». Only then may the brain's detail of her life
+ * reach the voice (audit du 23/12/2026): offered every turn, she placed one every turn.
+ */
+export function mayAskHer(fanText: string): boolean {
+  return fanText.includes('?') || /\b(?:et toi|and you)\b/u.test(plainOf(fanText)) || asksAboutHer(fanText);
+}
 
 /** Whether his message(s) since her last answer ask her to talk about herself. */
 export function asksAboutHer(fanText: string): boolean {

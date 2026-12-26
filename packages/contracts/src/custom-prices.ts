@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CreatorIdSchema } from './ids';
+import { TICKET_ASK_MAX, TicketBoxSchema } from './ticket-boxes';
 
 /**
  * Her grid of custom prices (ADR 0159 § C): what a fan's custom order costs, before she says yes. A price per format,
@@ -80,7 +81,7 @@ export const CustomFormatLineSchema = z
   })
   .strict()
   .refine((line) => isPerMinute(line.format) || line.minMinutes === null, {
-    message: 'Un minimum de minutes ne vaut que pour un appel ou une visio',
+    message: 'Un minimum de minutes ne vaut que pour un appel ou une cam',
     path: ['minMinutes'],
   })
   .refine(
@@ -98,6 +99,8 @@ export const CUSTOM_DELAY_MINUTES_MAX = 10_080;
 export const CUSTOM_DELIVERY_DAYS_MAX = 60;
 /** Highest time she has to answer a request, in hours (a week). */
 export const CUSTOM_ANSWER_HOURS_MAX = 168;
+/** Highest time a closed order can still be paid, in days. */
+export const CUSTOM_LATE_PAYMENT_DAYS_MAX = 60;
 /** Highest number of times a cam a fan missed is put off. */
 export const CUSTOM_RESCHEDULES_MAX = 20;
 
@@ -110,7 +113,10 @@ const DelayMinutesSchema = z.number().int().min(0).max(CUSTOM_DELAY_MINUTES_MAX)
  * proposed nor booked by the code. `deliveryDays` to deliver a made order, `answerHours` for her to answer a
  * request, `camReschedules` how often a cam the fan missed is put off (never refunded, Charles 06/12/2026).
  * `camReminderMinutes` before a paid cam starts, she is told on her phone (Charles, « ok maquette rappel cam »,
- * 18/12/2026); empty, no reminder. Missing from a grid saved before it: empty.
+ * 18/12/2026); empty, no reminder. `payMinutes` after her yes for the fan to pay (cam, video or photo): past it the
+ * order closes and its hour is free again; empty, a cam's hour is kept until the hour itself.
+ * `latePaymentDays` after that closing, his payment still opens it again; empty, a person records it by hand (Sécurité,
+ * 25/12/2026). Missing from a grid saved before them: empty.
  */
 export const CustomOrderDelaysSchema = z
   .object({
@@ -121,6 +127,8 @@ export const CustomOrderDelaysSchema = z
     answerHours: z.number().int().min(1).max(CUSTOM_ANSWER_HOURS_MAX).nullable(),
     camReschedules: z.number().int().min(0).max(CUSTOM_RESCHEDULES_MAX).nullable(),
     camReminderMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable().default(null),
+    payMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable().default(null),
+    latePaymentDays: z.number().int().min(1).max(CUSTOM_LATE_PAYMENT_DAYS_MAX).nullable().default(null),
   })
   .strict();
 export type CustomOrderDelays = z.infer<typeof CustomOrderDelaysSchema>;
@@ -134,6 +142,8 @@ export const emptyCustomOrderDelays = (): CustomOrderDelays => ({
   answerHours: null,
   camReschedules: null,
   camReminderMinutes: null,
+  payMinutes: null,
+  latePaymentDays: null,
 });
 
 /** A supplement's id: `sup_` and eight lowercase hex digits, drawn once by the screen and never reused. */
@@ -208,6 +218,8 @@ export const CustomPriceGridSchema = z
     supplements: z.array(CustomSupplementLineSchema).max(CUSTOM_SUPPLEMENTS_MAX),
     readyVideos: z.array(ReadyVideoLineSchema).max(READY_VIDEOS_MAX).default([]),
     delays: CustomOrderDelaysSchema.default(emptyCustomOrderDelays),
+    /** What a chatter may ask the fan for each box of a ticket (ADR 0211), typed by the owner; a box without any, none. */
+    askHim: z.partialRecord(TicketBoxSchema, z.string().trim().min(1).max(TICKET_ASK_MAX)).default({}),
   })
   .strict()
   .refine((grid) => grid.formats.every((line, index) => line.format === CUSTOM_FORMATS[index]), {
@@ -261,6 +273,7 @@ export function emptyCustomPriceGrid(): CustomPriceGrid {
     supplements: [],
     readyVideos: [],
     delays: emptyCustomOrderDelays(),
+    askHim: {},
   };
 }
 

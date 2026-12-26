@@ -1,6 +1,7 @@
 import type { TelegramMembership } from '@impera/contracts';
 import { z } from 'zod';
 
+import { hasJoined } from '../domain/arrivals';
 import type { ChannelFailure, ChannelResult, ChannelUpdate, BotChannel } from '../domain/ports';
 import type { ChannelFile } from '../domain/week-ports';
 
@@ -11,7 +12,13 @@ import type { ChannelFile } from '../domain/week-ports';
 
 export type PostLike = (
   url: string,
-  init: { method: 'POST'; headers?: Record<string, string>; body: string | FormData; signal: AbortSignal },
+  init: {
+    method: 'POST';
+    headers?: Record<string, string>;
+    body: string | FormData;
+    redirect: 'error';
+    signal: AbortSignal;
+  },
 ) => Promise<{ readonly status: number; text(): Promise<string> }>;
 
 export interface TelegramApiOptions {
@@ -62,6 +69,10 @@ const ChatSchema = z.object({
   title: z.string().optional(),
 });
 
+/** A member changed: only whether they came in, by which invitation and when is read; who it is, is not even parsed. */
+const MemberStateSchema = z.object({ status: z.string(), is_member: z.boolean().optional() });
+const InviteSchema = z.object({ invite_link: z.string().min(1) });
+
 const UpdateSchema = z.object({
   update_id: z.number().int(),
   my_chat_member: z
@@ -72,6 +83,14 @@ const UpdateSchema = z.object({
         can_post_messages: z.boolean().optional(),
         can_send_messages: z.boolean().optional(),
       }),
+    })
+    .optional(),
+  chat_member: z
+    .object({
+      date: z.number().int(),
+      old_chat_member: MemberStateSchema,
+      new_chat_member: MemberStateSchema,
+      invite_link: InviteSchema.optional(),
     })
     .optional(),
   message: z
@@ -160,6 +179,15 @@ function toUpdate(raw: unknown): ChannelUpdate | null {
       ...membershipOf(member.new_chat_member, member.chat.type),
     };
   }
+  const person = update.chat_member;
+  if (person?.invite_link !== undefined && hasJoined(person.old_chat_member, person.new_chat_member)) {
+    return {
+      kind: 'arrival',
+      updateId: update.update_id,
+      invite: person.invite_link.invite_link,
+      at: new Date(person.date * 1000),
+    };
+  }
   const message = update.message;
   if (message?.migrate_to_chat_id !== undefined) {
     return {
@@ -201,6 +229,8 @@ export function createTelegramApi(options: TelegramApiOptions): BotChannel {
       // A file goes as an upload (multipart, its boundary set by fetch); everything else as JSON.
       const response = await options.fetch(`${baseUrl}/bot${token}/${method}`, {
         method: 'POST',
+        // The Bot API never redirects: an answer that does is not Telegram's.
+        redirect: 'error',
         ...(body instanceof FormData
           ? { body }
           : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
@@ -247,11 +277,19 @@ export function createTelegramApi(options: TelegramApiOptions): BotChannel {
       const result = await call(token, 'deleteWebhook', { drop_pending_updates: false });
       return result.ok ? { ok: true, value: null } : fail(result.failure);
     },
+    async createInvite(token, telegramChatId, name) {
+      const result = await call(token, 'createChatInviteLink', { chat_id: telegramChatId, name });
+      if (!result.ok) return fail(result.failure);
+      const invite = InviteSchema.safeParse(result.result);
+      return invite.success
+        ? { ok: true, value: { address: invite.data.invite_link } }
+        : fail({ kind: 'unreachable' });
+    },
     async getUpdates(token, offset, waitSeconds) {
       const result = await call(
         token,
         'getUpdates',
-        { offset, timeout: waitSeconds, allowed_updates: ['my_chat_member', 'message'] },
+        { offset, timeout: waitSeconds, allowed_updates: ['my_chat_member', 'message', 'chat_member'] },
         CALL_TIMEOUT_MS + waitSeconds * 1000,
       );
       if (!result.ok) return fail(result.failure);

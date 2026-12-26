@@ -1,22 +1,29 @@
 import type { CreatorId } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
+import { creatorsSearch } from '../search';
+
+import { PICTURE_STARTS, RedoDialog } from './RedoDialog';
 import { confirmOut, dropArchiveHref, redoDrop } from './api';
 import {
   OUT_LABELS,
   OUT_PLACES,
+  dropAnchor,
   duplicatesLine,
   herDrops,
   holdsLine,
+  redoingLine,
   summaryLine,
   type HerDropRow,
 } from './model';
 
+import { ArchiveLink } from '@/creators/content/ArchiveLink';
+import { Part } from '@/creators/content/Part';
 import { ScriptReview } from '@/creators/scripts/ScriptReview';
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
 import { dayLabel } from '@/creators/scripts/model';
-import { useGrowingArea } from '@/lib/growing-area';
 import '@/creators/scripts/scripts.css';
 import { Dialog } from '@/shell/Dialog';
 import '@/creators/agenda/agency-agenda.css';
@@ -55,44 +62,43 @@ export function DropsSection({
         </Empty>
       );
     const first = rows.find((row) => row.standing === 'to_publish');
+    const out = rows.filter((row) => row.standing === 'out');
+    const cards = (shown: readonly HerDropRow[]): JSX.Element => (
+      <ul className="sx-list">
+        {shown.map((row, index) => (
+          <DropCard
+            key={row.dropId}
+            row={row}
+            index={index}
+            creatorId={creatorId}
+            timezone={timezone}
+            // One neon per screen: the next drop to put out carries it.
+            leading={row.dropId === first?.dropId}
+            onConfirm={() => {
+              setConfirming(row);
+            }}
+            onRedo={() => {
+              setRedoing(row);
+            }}
+          />
+        ))}
+      </ul>
+    );
     return (
       <>
-        <p className="aa-summary nv-num">{summaryLine(rows)}</p>
-        <ul className="sx-list">
-          {rows.map((row, index) => (
-            <DropCard
-              key={row.dropId}
-              row={row}
-              index={index}
-              creatorId={creatorId}
-              timezone={timezone}
-              // One neon per screen: the next drop to put out carries it.
-              leading={row.dropId === first?.dropId}
-              onConfirm={() => {
-                setConfirming(row);
-              }}
-              onRedo={() => {
-                setRedoing(row);
-              }}
-            />
-          ))}
-        </ul>
+        <h2 className="nv-h2 sx-answer nv-num">{summaryLine(rows)}</h2>
+        {out.length === rows.length ? null : cards(rows.filter((row) => row.standing !== 'out'))}
+        {out.length === 0 ? null : (
+          <Part title="Déjà publiés" state={{ text: String(out.length), warn: false }}>
+            {cards(out)}
+          </Part>
+        )}
       </>
     );
   };
 
   return (
     <section className="ps-page aa-page sx-page" aria-label={`Contenu de ${creatorName}`}>
-      <div className="nv-plate ps-head">
-        <div className="ps-head__top">
-          <div className="ps-head__who">
-            <p className="ps-title">Son contenu</p>
-            <p className="ps-muted">
-              Relis les descriptions, télécharge l’archive, publie-la à la main, puis confirme.
-            </p>
-          </div>
-        </div>
-      </div>
       {list()}
       {confirming === null ? null : (
         <ConfirmOut
@@ -106,10 +112,17 @@ export function DropsSection({
       )}
       {redoing === null ? null : (
         <RedoDialog
-          row={redoing}
+          title="Tout refaire ?"
+          starts={PICTURE_STARTS}
+          lead={`${redoing.label} · déposé le ${dayLabel(redoing.sentAt, timezone)}`}
+          text={
+            redoing.category === 'custom_order'
+              ? `${creatorName} lit ta phrase et la commande repasse «\u00a0À faire\u00a0» chez elle.`
+              : `${creatorName} voit ta phrase sur sa carte, et ce qu’on lui avait demandé revient dans «\u00a0À tourner\u00a0».`
+          }
+          warning="Tous ses fichiers de ce dépôt partent dans l’heure. Télécharge l’archive avant si tu veux les garder."
           creatorId={creatorId}
-          creatorName={creatorName}
-          timezone={timezone}
+          onSend={(sentence) => redoDrop(creatorId, redoing.dropId, sentence)}
           onClose={() => {
             setRedoing(null);
           }}
@@ -132,6 +145,10 @@ function stateOf(row: HerDropRow): {
       return { label: 'Bloqué', tone: 'warn' };
     case 'too_large':
       return { label: 'Archive impossible', tone: 'warn' };
+    case 'redoing':
+      return { label: 'À refaire', tone: 'warn' };
+    case 'for_order':
+      return { label: 'Pour une commande', tone: 'todo' };
     case 'to_publish':
       return { label: 'À publier', tone: 'todo' };
   }
@@ -157,10 +174,12 @@ function DropCard({
   const id = useId();
   const state = stateOf(row);
   const [reviewing, setReviewing] = useState(false);
-  const settled = row.standing === 'to_publish' || row.standing === 'out';
+  const forOrder = row.category === 'custom_order';
+  const settled = row.standing === 'to_publish' || row.standing === 'for_order' || row.standing === 'out';
   const holds = row.photos + row.videos + row.vocals > 0;
   return (
     <li
+      id={dropAnchor(row.dropId)}
       className="nv-plate sx-card nv-enter"
       style={{ '--nv-i': index + 1 }}
       data-exported={row.exportedAt !== null}
@@ -202,13 +221,25 @@ function DropCard({
         <p className="sx-note" data-tone="warn">
           Ses médias pèsent plus de 4{' '}Go : ils ne tiennent pas dans une seule archive.
         </p>
+      ) : row.standing === 'redoing' ? (
+        <p className="sx-note" data-tone="warn">
+          {redoingLine(row.redoing)}
+        </p>
+      ) : row.standing === 'for_order' ? (
+        <p className="sx-note">
+          Envoie-la au fan dans Reveal, puis « Marquer envoyée » sur{' '}
+          <Link to="/creatrices" search={creatorsSearch('custom', creatorId)}>
+            sa commande
+          </Link>
+          .
+        </p>
       ) : null}
       <div className="sx-actions">
         {/* Out, it is in Reveal already: nothing to ask again of her from here (trou 7 du 21/11). First, the
             final gesture last on the right (avis Design 21/11). */}
         {row.standing === 'out' ? null : (
           <button type="button" className="nv-btn nv-btn--sm nv-btn--plain sx-redo" onClick={onRedo}>
-            À refaire
+            Tout refaire
           </button>
         )}
         {/* Nothing kept, nothing to read: a blocked drop says why above, and holds no description. */}
@@ -222,19 +253,19 @@ function DropCard({
               setReviewing((open) => !open);
             }}
           >
-            {reviewing ? 'Fermer les descriptions' : 'Relire les descriptions'}
+            {forOrder
+              ? reviewing
+                ? 'Fermer les médias'
+                : 'Voir les médias'
+              : reviewing
+                ? 'Fermer les descriptions'
+                : 'Relire les descriptions'}
           </button>
         ) : null}
         {settled ? (
           <>
-            <a
-              className={`nv-btn nv-btn--sm ${row.exportedAt === null ? 'nv-btn--soft' : 'nv-btn--plain'}`}
-              href={dropArchiveHref(creatorId, row.dropId)}
-              download
-            >
-              {row.exportedAt === null ? 'Télécharger l’archive' : 'Télécharger à nouveau'}
-            </a>
-            {row.exportedAt === null ? (
+            <ArchiveLink href={dropArchiveHref(creatorId, row.dropId)} isAgain={row.exportedAt !== null} />
+            {row.exportedAt === null && !forOrder ? (
               <button
                 type="button"
                 className={`nv-btn nv-btn--sm ${leading ? 'nv-btn--neon' : 'nv-btn--soft'}`}
@@ -248,7 +279,7 @@ function DropCard({
       </div>
       {reviewing && holds ? (
         <div id={`${id}-review`}>
-          <ScriptReview creatorId={creatorId} dropId={row.dropId} code={row.label} />
+          <ScriptReview creatorId={creatorId} dropId={row.dropId} code={row.label} forOneFan={forOrder} />
         </div>
       ) : null}
     </li>
@@ -323,126 +354,6 @@ function ConfirmOut({
           </button>
         </div>
       </div>
-    </Dialog>
-  );
-}
-
-/** A start for the sentence, one tap: the team then says it in its words (trou 7 du 21/11). */
-export const REDO_STARTS: readonly string[] = [
-  'Trop sombre, refais-la avec plus de lumière',
-  'C’est flou, refais-la plus nette',
-  'Ce n’est pas ce qui était demandé',
-];
-
-/**
- * « À refaire » (trou 7 du 21/11): the drop withdrawn with a sentence she reads on her card; the request it answered
- * opens again on her screen. Her originals of it go within the hour: the archive first, if the team wants them.
- */
-function RedoDialog({
-  row,
-  creatorId,
-  creatorName,
-  timezone,
-  onClose,
-}: {
-  row: HerDropRow;
-  creatorId: CreatorId;
-  creatorName: string;
-  timezone: string;
-  onClose: () => void;
-}): JSX.Element {
-  const id = useId();
-  const client = useQueryClient();
-  const [sentence, setSentence] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const area = useGrowingArea(sentence);
-  const said = sentence.trim();
-
-  const send = async (): Promise<void> => {
-    if (said === '') return;
-    setBusy(true);
-    setError(null);
-    const outcome = await redoDrop(creatorId, row.dropId, said);
-    if (outcome.kind === 'ok') {
-      await client.invalidateQueries({ queryKey: contentKey(creatorId) });
-      setBusy(false);
-      onClose();
-      return;
-    }
-    setBusy(false);
-    setError(outcome.message);
-  };
-
-  return (
-    <Dialog
-      title="À refaire ?"
-      lead={`${row.label} · déposé le ${dayLabel(row.sentAt, timezone)}`}
-      busy={busy}
-      onClose={onClose}
-    >
-      <form
-        className="tm-dialog__body"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send();
-        }}
-      >
-        <p className="sx-dialog__text">
-          {creatorName} voit ta phrase sur sa carte, et ce qu’on lui avait demandé revient dans «{'\u00a0'}À
-          tourner{'\u00a0'}».
-        </p>
-        <div className="nv-field">
-          <label className="nv-field__label" htmlFor={`${id}-sentence`}>
-            Ce qu’elle doit refaire
-          </label>
-          <textarea
-            id={`${id}-sentence`}
-            ref={area}
-            className="nv-field__control sx-correct__area"
-            value={sentence}
-            maxLength={200}
-            rows={2}
-            disabled={busy}
-            data-autofocus
-            onChange={(event) => {
-              setSentence(event.target.value);
-            }}
-          />
-        </div>
-        <div className="sx-redo__starts">
-          {REDO_STARTS.map((start) => (
-            <button
-              key={start}
-              type="button"
-              className="nv-chip"
-              aria-pressed={said === start}
-              disabled={busy}
-              onClick={() => {
-                setSentence(start);
-              }}
-            >
-              {start}
-            </button>
-          ))}
-        </div>
-        <p className="sx-note" data-tone="warn">
-          Ses fichiers de ce dépôt partent dans l’heure. Télécharge l’archive avant si tu veux les garder.
-        </p>
-        {error === null ? null : (
-          <p className="sx-error nv-swap" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="tm-dialog__foot">
-          <button type="button" className="nv-btn nv-btn--plain" disabled={busy} onClick={onClose}>
-            Annuler
-          </button>
-          <button type="submit" className="nv-btn nv-btn--neon" disabled={busy || said === ''}>
-            {busy ? 'Envoi…' : 'Lui demander de refaire'}
-          </button>
-        </div>
-      </form>
     </Dialog>
   );
 }

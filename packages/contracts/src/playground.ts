@@ -20,6 +20,7 @@ import { ScriptRunStatusSchema, ScriptStepKindSchema, ScriptStepOutcomeSchema } 
 /** Why an answer was rejected; each one has a French label, served in the state so the screen has one source. */
 export const REJECT_REASONS = [
   'sounds_ai',
+  'too_cold',
   'out_of_character',
   'too_long',
   'too_early_sexual',
@@ -30,7 +31,10 @@ export const REJECT_REASONS = [
 export const RejectReasonSchema = z.enum(REJECT_REASONS);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
-/** Where a rating goes: a voice example, a rule for Charles to approve then code, a test replayed on change. */
+/**
+ * Where a rating went. Only `voice_example` is written now: nothing ever read `rule` or `test`, so the choice left the
+ * screen (Charles, 25/12/2026). Both stay readable for the ratings kept before.
+ */
 export const DestinationSchema = z.enum(['voice_example', 'rule', 'test']);
 export type Destination = z.infer<typeof DestinationSchema>;
 
@@ -291,6 +295,8 @@ export const PlaygroundStateSchema = z.object({
    * shows it while the voice writes (a turn takes about 20 s). Absent otherwise.
    */
   reading: PlaygroundBriefSchema.exactOptional(),
+  /** True while an answer is being written: a screen whose request was cut asks again until it is there. */
+  isWriting: z.boolean().exactOptional(),
   /**
    * The persona the playground plays: its first name, and `played`, the creator's version chosen at the head of the
    * screen (recette PRO-21), active or not; `null` for the invented persona (`PLAYGROUND_PERSONA_PATH`, the demo's by
@@ -358,6 +364,68 @@ export const PlaygroundRatingResultSchema = z.object({
 });
 export type PlaygroundRatingResult = z.infer<typeof PlaygroundRatingResultSchema>;
 
+/**
+ * « Rejouer tes refus » (ADR 0103 § 4, avenant du 25/12/2026): where one refusal stands.
+ * - `ready`: she changed since it was judged, it can be replayed; `unchanged`: she did not, a replay would pay twice for
+ *   the same answer;
+ * - `writing`, `failed`: the replay under way, or that no model answered;
+ * - `to_judge`: her answer of today waits for a verdict; `settled` or `refused`: it got one.
+ */
+export const REFUSAL_STATES = [
+  'ready',
+  'unchanged',
+  'writing',
+  'failed',
+  'to_judge',
+  'settled',
+  'refused',
+] as const;
+export const RefusalStateSchema = z.enum(REFUSAL_STATES);
+export type RefusalState = z.infer<typeof RefusalStateSchema>;
+
+export const PlaygroundRefusalSchema = z.object({
+  /** The id of the rating that refused it. */
+  id: z.string().min(1),
+  refusedAt: IsoDateSchema,
+  /** The latest reason given: a replay refused again may name another. */
+  reason: RejectReasonSchema,
+  note: z.string().nullable(),
+  /** The last messages before her answer, his last one included. */
+  moment: z.array(
+    z.object({ from: z.enum(['fan', 'creator']), text: z.string(), media: z.number().int().nonnegative() }),
+  ),
+  /** What was refused; empty when she had written nothing. */
+  refused: z.array(z.string()),
+  state: RefusalStateSchema,
+  /** What she answers today, once replayed; empty when nothing would leave. */
+  answer: z.array(z.string()).nullable(),
+  /** The trainer's own version, once written. */
+  correction: z.string().nullable(),
+  /** The settled answer is in her bank of voice examples (ADR 0102). */
+  isExample: z.boolean(),
+  /** Why a hard guard kept it out of her bank, in French. */
+  exampleBlockedBy: z.array(z.string()),
+});
+export type PlaygroundRefusal = z.infer<typeof PlaygroundRefusalSchema>;
+
+/** `GET /v1/playground/refusals`: those of who is played, newest first; empty with the invented persona. */
+export const PlaygroundRefusalsSchema = z.object({
+  refusals: z.array(PlaygroundRefusalSchema),
+  /** What one replay costs, about: the mean of her last ones, or a first guess. */
+  replayCostEur: z.number().nonnegative(),
+});
+export type PlaygroundRefusals = z.infer<typeof PlaygroundRefusalsSchema>;
+
+/** `POST /v1/playground/refusals/replay`: those not `ready` nor `failed` are left alone, never paid twice. */
+export const PlaygroundReplayBodySchema = z.strictObject({ ids: z.array(z.string().min(1)).min(1).max(50) });
+/** `POST /v1/playground/refusals/judge`: the same three verdicts; a replay never moves the rate. */
+export const PlaygroundRefusalJudgeBodySchema = z.strictObject({
+  id: z.string().min(1),
+  verdict: VerdictSchema,
+});
+/** `POST /v1/playground/refusals/undo`: back to `to_judge`, and out of her bank if it had entered it. */
+export const PlaygroundRefusalUndoBodySchema = z.strictObject({ id: z.string().min(1) });
+
 // Request bodies.
 /**
  * `POST /v1/playground/persona` (recette PRO-21): the persona the trainer talks to, a version of a creator, active or
@@ -384,15 +452,8 @@ export const PlaygroundMessageBodySchema = z
     path: ['text'],
   });
 export const PlaygroundRatingBodySchema = z
-  .object({
-    verdict: VerdictSchema,
-    /** Overrides the suggested destination; none for a validated answer. */
-    destination: DestinationSchema.exactOptional(),
-  })
-  .refine((body) => body.verdict.kind !== 'validated' || body.destination === undefined, {
-    message: 'Une réponse validée n’a pas de destination',
-    path: ['destination'],
-  });
+  /** The owner's correction enters her bank by itself (ADR 0102 § 1); nothing else is filed anywhere. */
+  .object({ verdict: VerdictSchema });
 export const PlaygroundBranchBodySchema = z.object({ fanMessageNumber: z.number().int().min(1) });
 export const PlaygroundCompareBodySchema = z.object({ voiceModel: z.string().min(1) });
 export const PlaygroundSituationBodySchema = z.object({

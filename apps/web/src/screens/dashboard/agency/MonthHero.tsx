@@ -1,113 +1,149 @@
 import type { AgencyInsights } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import { CountUp } from '../parts';
 
-import { wholeEuros } from './Objectives';
-import { goalWord, todayWord } from './hero';
-import type { Pace, todayAndYesterday } from './owner';
-import { againstWords, quayMoney } from './quay-money';
+import { Change } from './Change';
+import {
+  beforeTitle,
+  factsOf,
+  goalWordsOf,
+  measuresOf,
+  periodNames,
+  standingOf,
+  stepTitle,
+  ticksOf,
+  type MeasureKey,
+} from './trend';
 import type { Unread } from './unread';
+import { useNarrow } from './useNarrow';
 
-import { Meter } from '@/shell/figures/figures';
-import { Quay } from '@/shell/figures/quay/Quay';
+import { Segment } from '@/creators/persona/fields';
+import { Icon } from '@/shell/Icon';
+import { PeriodChart } from '@/shell/figures/period/PeriodChart';
 
 /**
- * The one lit place of the Dashboard (« Le canal », Charles 22/12): the period's revenue in ink, what it is against the
- * days compared and the objective beside it, over its running total in neon. The figure keeps its own ground: the curve
- * never crosses it.
+ * The large chart of the Dashboard (maquette « façon Reveal », Charles 24/12): the period's figure in ink and how it
+ * stands against the one before, over its running total in neon, its projection and the whole of the period before. The
+ * same frame reads step by step, and draws, flat and in ink, the figure of the card the hand picked.
  */
 export function MonthHero({
   insights,
-  pace,
-  today,
+  shown,
+  onShow,
+  daySaid,
   unread,
 }: {
   insights: AgencyInsights;
-  pace: Pace | null;
-  today: ReturnType<typeof todayAndYesterday>;
+  /** The figure drawn: the revenue, or a card's. */
+  shown: MeasureKey;
+  onShow: (key: MeasureKey) => void;
+  /** The morning's point says today and yesterday under the chart: not twice. */
+  daySaid: boolean;
   /** Sales the revenue does not count yet, the owner's to mend; null when all is counted or for anyone else. */
   unread: Unread | null;
 }): JSX.Element {
-  const money = quayMoney(insights, new Date());
-  const against = againstWords(insights);
-  const now = todayWord(insights, today);
+  const [picked, setPicked] = useState<'total' | 'step'>('total');
+  const narrow = useNarrow();
+  const { trend, span } = insights;
+  const measures = measuresOf(insights);
+  const measure = measures.find((one) => one.key === shown && one.read !== null) ?? measures[0];
+  const read = measure.read ?? trend.revenue;
+  const revenue = measure.key === 'revenue';
+  const mode = measure.mean ? 'step' : picked;
+  const names = periodNames(insights);
+  const standing = standingOf(insights, measure);
+  const total = read.total ?? 0;
+  // Half a period before is not one to compare with: its curve stays out as its change does.
+  const before = read.previousSteps.every((one) => one === null) ? null : read.previousSteps;
+  const compared = mode === 'total' && before?.includes(null) === true ? null : before;
   return (
-    <section className="cnl-hero" aria-label="Le chiffre d’affaires de la période">
-      <Quay
-        {...money}
-        format={wholeEuros}
-        phone="bleed"
-        more={(index) => [
-          [
-            insights.from === insights.to ? 'Cette heure-là' : 'Ce jour-là',
-            wholeEuros((money.steps[index]?.total ?? 0) - (money.steps[index - 1]?.total ?? 0)),
-          ],
-        ]}
-      >
-        <div className="cnl-hero__head">
-          <div className="cnl-hero__figure">
-            <span className="cnl-hero__label">Chiffre d’affaires, {money.names.now}</span>
-            <CountUp
-              className="cnl-hero__value"
-              value={insights.totals.current.revenueMinor}
-              format={wholeEuros}
-            />
-            {unread === null ? null : (
-              <Link to="/reglages/ventes" className="cnl-hero__unread" data-tone={unread.tone}>
-                <span className={`nv-dot nv-tone--${unread.tone}`} aria-hidden="true" />
-                <span>{unread.text}</span>
-              </Link>
+    <section className="cnl-chart nv-plate" aria-label="Le chiffre d’affaires de la période">
+      <div className="cnl-chart__head">
+        <div className="cnl-chart__figure">
+          <span className="cnl-chart__label">
+            {measure.label}, {names.now}
+            {revenue ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft nv-btn--sm"
+                onClick={() => {
+                  onShow('revenue');
+                }}
+              >
+                <Icon name="back" />
+                Chiffre d’affaires
+              </button>
             )}
-          </div>
-          <div className="cnl-hero__facts">
-            {against === null ? null : <p>{against}</p>}
-            {pace === null ? null : (
-              <p className="cnl-hero__goal">
-                <Meter
-                  percent={pace.fill}
-                  {...(pace.mark === null ? {} : { mark: pace.mark })}
-                  label={pace.word}
-                />
-                <span className="nv-num">{goalWord(pace)}</span>
-              </p>
-            )}
-            {now === null ? null : (
-              <p className="cnl-hero__today">
-                {now.today} aujourd’hui{now.yesterday === null ? '' : `, ${now.yesterday} hier`}
-              </p>
-            )}
-          </div>
+          </span>
+          <CountUp className="cnl-chart__value" value={total} format={measure.format} />
+          <span className="cnl-chart__versus">
+            {standing.kind === 'moved' ? <Change change={standing.change} /> : null}
+            {standing.text}
+          </span>
+          {unread === null ? null : (
+            <Link to="/reglages/ventes" className="cnl-chart__unread" data-tone={unread.tone}>
+              <span className={`nv-dot nv-tone--${unread.tone}`} aria-hidden="true" />
+              <span>{unread.text}</span>
+            </Link>
+          )}
         </div>
-      </Quay>
+        {measure.mean ? null : (
+          <div className="cnl-chart__mode">
+            <Segment<'total' | 'step'>
+              label="Lecture du graphique"
+              value={picked}
+              options={[
+                { value: 'total', label: 'Cumulé' },
+                { value: 'step', label: trend.unit === 'hour' ? 'Par heure' : 'Par jour' },
+              ]}
+              onChange={setPicked}
+            />
+          </div>
+        )}
+        <p className="cnl-chart__facts nv-num">
+          {factsOf(insights, measure, mode === 'step', daySaid).map((fact) => (
+            <span key={fact.after}>
+              {fact.before} <b>{fact.value}</b> {fact.after}
+            </span>
+          ))}
+        </p>
+      </div>
+      <PeriodChart
+        // A new period or figure draws in; the same one read again does not.
+        key={`${insights.from}-${insights.to}-${measure.key}-${mode}`}
+        label={`${measure.label}${mode === 'total' ? ' cumulé' : trend.unit === 'hour' ? ' par heure' : ' par jour'}, ${names.now} : ${measure.format(total)}${
+          read.projected === null ? '' : `, projection ${measure.about(read.projected)}`
+        }${read.previousWhole === null ? '' : `. ${names.before} : ${measure.format(read.previousWhole)}`}`}
+        mode={mode}
+        slots={trend.slots}
+        now={read.steps}
+        total={total}
+        before={compared}
+        projected={read.projected}
+        goal={revenue ? trend.aim.goalMinor : null}
+        goalWords={revenue ? goalWordsOf(insights) : null}
+        average={trend.unit === 'hour' ? null : read.average}
+        unit={measure.unit}
+        names={names}
+        format={measure.format}
+        brief={measure.brief}
+        about={measure.about}
+        title={(index) => stepTitle(insights, index)}
+        beforeTitle={(index) => beforeTitle(insights, index)}
+        within={trend.unit === 'hour' ? 'dont cette heure' : 'dont ce jour'}
+        ticks={ticksOf(insights, narrow)}
+        tickRoom={trend.unit === 'hour' ? 62 : span.unit === 'month' || trend.slots <= 7 ? 38 : 64}
+        nowWord={insights.to !== span.today ? null : trend.unit === 'hour' ? 'maintenant' : 'auj.'}
+        tone={revenue ? 'neon' : 'ink'}
+      />
       {insights.dollarsLeftOut ? (
-        <p className="cnl-hero__note" role="note">
+        <p className="cnl-chart__note" role="note">
           Des ventes en dollars sont laissées de côté : aucun taux de change n’est encore connu (Équipe ›
           Paie).
         </p>
       ) : null}
     </section>
-  );
-}
-
-/** A phone gives today its own row, under the hero, where the thumb already is. */
-export function TodayRow({
-  insights,
-  today,
-}: {
-  insights: AgencyInsights;
-  today: ReturnType<typeof todayAndYesterday>;
-}): JSX.Element | null {
-  const now = todayWord(insights, today);
-  if (now === null) return null;
-  return (
-    <p className="nv-plate cnl-today">
-      <span className="cnl-today__name">Aujourd’hui</span>
-      <span className="nv-num">
-        <b>{now.today}</b>
-        {now.yesterday === null ? '' : `, hier ${now.yesterday}`}
-      </span>
-    </p>
   );
 }

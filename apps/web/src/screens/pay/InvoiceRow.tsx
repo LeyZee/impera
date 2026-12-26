@@ -44,6 +44,7 @@ import { dayMonthText } from '@/payroll/model';
 import { amountText, parseAmount } from '@/reports/model';
 import { MONEY_LEAD } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
+import { StateWord } from '@/shell/StateWord';
 import { Failure } from '@/shell/states';
 
 /**
@@ -51,11 +52,12 @@ import { Failure } from '@/shell/states';
  * a contest, its detail. Shared by Commissions › Factures and Paie › Factures; each says only what the server read.
  */
 
-function StateChip({ chip }: { chip: InvoiceChip }): JSX.Element {
+/** Where a document stands, in words: amber for what is to settle, red once late, grey for the rest. */
+function ChipWord({ chip }: { chip: InvoiceChip }): JSX.Element {
   return (
-    <span className={chip.tone === 'danger' ? 'rp-chip iv-chip--danger' : `rp-chip rp-chip--${chip.tone}`}>
+    <StateWord tone={chip.tone === 'warn' || chip.tone === 'danger' ? chip.tone : 'quiet'}>
       {chip.label}
-    </span>
+    </StateWord>
   );
 }
 
@@ -105,15 +107,16 @@ export function InvoiceRow({
     <article className="iv-doc">
       <div className="iv-doc__main">
         <p className="iv-doc__name">
-          <span className="nv-num">{item.number}</span>
+          {/* The agency looks for a person, one's own list for a number: that one leads. */}
+          {who ?? <span className="nv-num">{item.number}</span>}
           <span className="iv-doc__kind">{kindLabel(item)}</span>
         </p>
         {/* Each fact whole on its line (« émise le lun. 2 nov. » never cut after « lun. »), the dot kept with the
-            one before it. The member's name goes on a line of its own on a phone, never left alone with its dot. */}
+            one before it. The number goes on a line of its own on a phone, never left alone with its dot. */}
         <p className="iv-doc__sub nv-num">
           {who === null ? null : (
             <span className="iv-doc__fact iv-doc__who">
-              {who}
+              {item.number}
               <span className="iv-doc__dot">{'\u00a0·'}</span>
             </span>
           )}
@@ -131,9 +134,9 @@ export function InvoiceRow({
           </p>
         )}
       </div>
-      <div className="iv-doc__chips">
-        <StateChip chip={acceptanceChip(item, reader.contractor)} />
-        {due === null ? null : <StateChip chip={due} />}
+      <div className="iv-doc__states">
+        <ChipWord chip={acceptanceChip(item, reader.contractor)} />
+        {due === null ? null : <ChipWord chip={due} />}
       </div>
       <p className="iv-doc__amount nv-num">
         {amountText(item.inclVatMinor, 'EUR')}

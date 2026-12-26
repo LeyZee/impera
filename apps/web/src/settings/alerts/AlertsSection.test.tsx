@@ -90,6 +90,7 @@ const BASE = {
   'GET /v1/scheduling/agent-resume-delay': ok({ minutes: null }),
   'GET /v1/scheduling/session-reminder': ok({ minute: 1080 }),
   'GET /v1/scheduling/vat-sample': ok({ minSales: null }),
+  'GET /v1/scheduling/chatter-work-sample': ok({ minCount: null }),
 };
 
 function renderSection(): void {
@@ -109,7 +110,7 @@ function renderSection(): void {
 
 /** An alert's line, opened: one line by alert, the rest shown on a tap (REG-16). */
 const line = async (name: string): Promise<HTMLElement> => {
-  const title = await screen.findByText(name, { selector: '.al-line__name' });
+  const title = await screen.findByText(name, { selector: '.al-line__name, .set-line__name' });
   const item = title.closest('li');
   if (item === null) throw new Error(`no line for ${name}`);
   const open = item.querySelector('.al-line__open');
@@ -189,7 +190,7 @@ describe('her own alerts', () => {
   it('invites her to write one when she has none', async () => {
     serve({ ...BASE, 'GET /v1/alerts': ok({ custom: [], system: SYSTEM }) });
     renderSection();
-    expect(await screen.findByText('Aucune alerte à toi pour l’instant')).toBeTruthy();
+    expect(await screen.findByText('Écris ce que tu veux repérer, comme à un chatteur.')).toBeTruthy();
   });
 
   it('creates one under an id made once, so that a retry writes it once', async () => {
@@ -256,6 +257,27 @@ describe('her own alerts', () => {
       notify: true,
       creators: [{ creatorId: LEA, enabled: true }],
     });
+  });
+
+  it('reads a list pasted, or typed on a phone, as one keyword per comma', async () => {
+    const calls = serve({ ...BASE, 'POST /v1/alerts': () => ({ status: 500, body: {} }) });
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle alerte' }));
+    const form = screen.getByRole('form', { name: 'Nouvelle alerte' });
+    fireEvent.change(within(form).getByLabelText('Nom'), { target: { value: 'Appel' } });
+    const words = within(form).getByLabelText('Mots-clés');
+    fireEvent.change(words, { target: { value: 'appel, facetime,, visio , Appel' } });
+    fireEvent.blur(words);
+    expect(within(form).getByText('Déjà dans la liste.')).toBeTruthy();
+    expect(words).toHaveProperty('value', 'Appel');
+    fireEvent.change(words, { target: { value: '' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Créer l’alerte' }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === 'POST')).toBe(true);
+    });
+    expect(
+      CreateCustomAlertBodySchema.parse(calls.find((call) => call.method === 'POST')?.body),
+    ).toMatchObject({ keywords: ['appel', 'facetime', 'visio'] });
   });
 
   it('says another active alert already has the name, and keeps the form open to rename it', async () => {
@@ -340,6 +362,22 @@ describe('her own alerts', () => {
     expect(within(form).queryByText('!!!', { selector: '.ps-entry__text' })).toBeNull();
   });
 
+  it('names what each reason refuses when a pasted list is refused for several', async () => {
+    serve({ ...BASE, 'GET /v1/alerts': ok({ custom: [], system: SYSTEM }) });
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouvelle alerte' }));
+    const form = screen.getByRole('form', { name: 'Nouvelle alerte' });
+    const words = within(form).getByLabelText<HTMLInputElement>('Mots-clés');
+    const long = 'x'.repeat(200);
+    fireEvent.change(words, { target: { value: `prix, ${long}, Prix, PRIX, cadeau` } });
+    fireEvent.keyDown(words, { key: 'Enter' });
+    expect(within(form).getByText(/^Trop long/u, { selector: '[role=status]' }).textContent).toMatch(
+      /^Trop long : \d+ caractères au plus \(« x{24}… »\)\. Déjà dans la liste \(« Prix », « PRIX »\)\.$/u,
+    );
+    expect(words.value).toBe(`${long}, Prix, PRIX`);
+    expect(within(form).getByText('cadeau', { selector: '.ps-entry__text' })).toBeTruthy();
+  });
+
   it('keeps one editor open at a time, so that no change is dropped without a word', async () => {
     serve(BASE);
     renderSection();
@@ -391,14 +429,10 @@ describe('the system’s alerts', () => {
   it('leads to each creator’s persona for her words, and names the bot question plainly', async () => {
     serve(BASE);
     renderSection();
-    const lede = await screen.findByText(
-      'Le code les lève lui-même. Sauf les mots-clés, chacune se coupe créatrice par créatrice.',
-    );
-    expect(lede).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Mots surveillés de Léa' }).getAttribute('href')).toBe(
+    expect((await screen.findByRole('link', { name: 'Mots surveillés de Léa' })).getAttribute('href')).toBe(
       `/creatrices?onglet=persona&creatrice=${LEA}`,
     );
-    expect(screen.getByText('Le fan demande si c’est un bot', { selector: '.al-line__name' })).toBeTruthy();
+    expect(screen.getByText('Le fan demande si c’est un bot', { selector: '.set-line__name' })).toBeTruthy();
   });
 
   it('says a creator without a persona has no words yet (recette navigation 27/11, G20)', async () => {
@@ -421,7 +455,6 @@ describe('the system’s alerts', () => {
     renderSection();
     const item = await line('Mots-clés de la persona');
     expect(within(item).getByText('Toujours active')).toBeTruthy();
-    expect(within(item).getByText('Ne se coupe pas ici : un mot se retire dans sa persona.')).toBeTruthy();
     expect(within(item).queryByRole('switch')).toBeNull();
   });
 
@@ -440,6 +473,7 @@ describe('the system’s alerts', () => {
     renderSection();
     const item = await line('Demande de service');
     expect(within(item).getByText('Active pour Nora Vidal')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Demande de service, par créatrice' }));
     fireEvent.click(within(item).getByRole('switch', { name: 'Nora Vidal' }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'PUT')).toBe(true);
@@ -556,12 +590,7 @@ describe('the system’s alerts', () => {
 });
 
 describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
-  const delayLine = async (): Promise<HTMLElement> => {
-    const title = await screen.findByText('Chatteur pas là', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for Chatteur pas là');
-    return item;
-  };
+  const delayLine = (): Promise<HTMLElement> => line('Un chatteur ne prend pas son poste');
 
   it('says in amber that nothing is sent until the agency sets a delay, then saves the one typed', async () => {
     let stored: unknown = { minutes: null };
@@ -575,10 +604,8 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     });
     renderSection();
     const item = await delayLine();
-    expect(
-      await within(item).findByText('À régler : tant qu’aucun délai n’est choisi, rien ne part.'),
-    ).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    expect(await within(item).findByText('Pas de délai choisi : rien ne part')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /: régler$/u }));
     // Refused here, never sent: below the contract's bounds.
     fireEvent.change(within(item).getByLabelText('Délai après le début du shift'), {
       target: { value: '2' },
@@ -590,9 +617,9 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       target: { value: '90' },
     });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
-    expect(await within(item).findByText('1 h 30 après le début du shift, pour toute l’agence')).toBeTruthy();
+    expect(await within(item).findByText('1 h 30 après le début du shift')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 90 }]);
-    expect(within(item).queryByText('À régler : tant qu’aucun délai n’est choisi, rien ne part.')).toBeNull();
+    expect(within(item).queryByText('Pas de délai choisi : rien ne part')).toBeNull();
   });
 
   it('says Lyah resumes nothing alone until the agency sets a delay, then saves the one typed (ADR 0195 § 2)', async () => {
@@ -606,13 +633,10 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       },
     });
     renderSection();
-    const title = await screen.findByText('Lyah reprend seule', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for Lyah reprend seule');
-    const todo =
-      'À régler : tant qu’aucun délai n’est choisi, seule l’alerte part et Lyah ne reprend rien seule.';
+    const item = await line('Lyah reprend seule');
+    const todo = 'Pas de délai choisi : seule l’alerte part';
     expect(await within(item).findByText(todo)).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    fireEvent.click(within(item).getByRole('button', { name: /: régler$/u }));
     // Refused here, never sent: above the contract's bounds.
     fireEvent.change(within(item).getByLabelText('Délai après son arrêt'), { target: { value: '800' } });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
@@ -621,7 +645,7 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     // An invented delay.
     fireEvent.change(within(item).getByLabelText('Délai après son arrêt'), { target: { value: '25' } });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
-    expect(await within(item).findByText('25 min après son arrêt, pour toute l’agence')).toBeTruthy();
+    expect(await within(item).findByText('25 min après son arrêt')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 25 }]);
     expect(within(item).queryByText(todo)).toBeNull();
   });
@@ -637,13 +661,9 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       },
     });
     renderSection();
-    const title = await screen.findByText('TVA sur peu de ventes', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for TVA sur peu de ventes');
-    expect(
-      await within(item).findByText('À régler : tant qu’aucun nombre n’est choisi, rien n’est dit.'),
-    ).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    const item = await line('TVA lue sur peu de ventes');
+    expect(await within(item).findByText('Pas de nombre choisi : rien n’est dit')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /: régler$/u }));
     // Refused here, never sent: 0 is no sample.
     fireEvent.change(within(item).getByLabelText('Ventes lues sous lesquelles prévenir'), {
       target: { value: '0' },
@@ -656,10 +676,31 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
       target: { value: '7' },
     });
     fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
-    expect(
-      await within(item).findByText('Moins de 7 ventes lues sur la quinzaine, pour toute l’agence'),
-    ).toBeTruthy();
+    expect(await within(item).findByText('Moins de 7 ventes sur la quinzaine')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minSales: 7 }]);
+  });
+
+  it('compares no chatter’s work until the owner sets a minimum, then saves the one typed (ADR 0092)', async () => {
+    let stored: unknown = { minCount: null };
+    const calls = serve({
+      ...BASE,
+      'GET /v1/scheduling/chatter-work-sample': () => ({ status: 200, body: stored }),
+      'PUT /v1/scheduling/chatter-work-sample': (body) => {
+        stored = body;
+        return { status: 200, body };
+      },
+    });
+    renderSection();
+    const item = await line('Comparer le travail d’un chatteur');
+    expect(await within(item).findByText('Pas de minimum choisi : rien n’est comparé')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Comparer le travail d’un chatteur : régler' }));
+    // The keyboard follows the form that takes the button's place (recette 24/12).
+    expect(document.activeElement).toBe(within(item).getByLabelText('Minimum pour comparer'));
+    // An invented minimum.
+    fireEvent.change(within(item).getByLabelText('Minimum pour comparer'), { target: { value: '9' } });
+    fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(item).findByText('À partir de 9 fans, PPV ou réponses')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minCount: 9 }]);
   });
 
   it('stops the signal on «\u00a0Ne plus prévenir\u00a0», and says when the server does not answer', async () => {
@@ -671,8 +712,8 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
     });
     renderSection();
     const item = await delayLine();
-    expect(await within(item).findByText('15 min après le début du shift, pour toute l’agence')).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Changer' }));
+    expect(await within(item).findByText('15 min après le début du shift')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /: changer$/u }));
     fireEvent.click(within(item).getByRole('button', { name: 'Ne plus prévenir' }));
     expect((await within(item).findByRole('alert')).textContent).toBe(
       'Le serveur ne répond pas. Réessaie dans un instant.',
@@ -689,12 +730,7 @@ describe('«\u00a0Chatteur pas là\u00a0» (ADR 0094, lot b)', () => {
 });
 
 describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
-  const reminderLine = async (): Promise<HTMLElement> => {
-    const title = await screen.findByText('Reconnexion Reveal', { selector: '.al-line__name' });
-    const item = title.closest('li');
-    if (item === null) throw new Error('no line for Reconnexion Reveal');
-    return item;
-  };
+  const reminderLine = (): Promise<HTMLElement> => line('Reconnecter Reveal');
 
   it('says the hour of the agency, 18 h by default, and saves the one typed', async () => {
     let stored: unknown = { minute: 1080 };
@@ -709,7 +745,7 @@ describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
     renderSection();
     const item = await reminderLine();
     expect(await within(item).findByText('Chaque jour à 18 h, heure de l’agence')).toBeTruthy();
-    fireEvent.click(within(item).getByRole('button', { name: 'Changer' }));
+    fireEvent.click(within(item).getByRole('button', { name: /: changer$/u }));
     expect(within(item).getByLabelText<HTMLInputElement>('Heure du rappel').value).toBe('18 h');
     // Never off: no button to stop it, and nothing to go back to at 18 h.
     expect(within(item).queryByRole('button', { name: 'Revenir à 18 h' })).toBeNull();
@@ -734,7 +770,7 @@ describe('«\u00a0Reconnexion Reveal\u00a0» (décision du 27/11/2026)', () => {
     });
     renderSection();
     const item = await reminderLine();
-    fireEvent.click(await within(item).findByRole('button', { name: 'Changer' }));
+    fireEvent.click(await within(item).findByRole('button', { name: /: changer$/u }));
     fireEvent.click(within(item).getByRole('button', { name: 'Revenir à 18 h' }));
     expect((await within(item).findByRole('alert')).textContent).toBe(
       'Le serveur ne répond pas. Réessaie dans un instant.',

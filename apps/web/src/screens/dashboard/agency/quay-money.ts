@@ -13,7 +13,7 @@ import type { QuayStep } from '@/shell/figures/quay/Quay';
  */
 
 /** « décembre », « 14–20 déc. », « 21 déc. »: a period inside a sentence or under the water. */
-function named(unit: AgencyInsights['span']['unit'], from: string, to: string, today: string): string {
+export function named(unit: AgencyInsights['span']['unit'], from: string, to: string, today: string): string {
   if (unit !== 'month') return spanText(from, to, today);
   const label = monthLabel(from).toLocaleLowerCase('fr');
   return from.slice(0, 4) === today.slice(0, 4) ? label.replace(/ \d{4}$/u, '') : label;
@@ -77,6 +77,14 @@ export function againstWords(insights: AgencyInsights): string | null {
   // A gap is read at a glance, to the euro; the two amounts stay exact, in the figure and in the tip.
   if (Math.abs(gap) < 50) return `autant ${whom}`;
   return `${wholeEuros(Math.abs(gap))} de ${gap > 0 ? 'plus' : 'moins'} ${whom}`;
+}
+
+/** « novembre à la même date », « le 22 déc., journée entière »: what the period is read against, after « sur ». */
+export function versusName({ span, from, previousFrom, previousTo }: AgencyInsights): string {
+  const name = named(span.unit, previousFrom, previousTo, span.today);
+  if (span.unit === 'month') return `${name}${span.partial ? ' à la même date' : ''}`;
+  if (previousFrom === previousTo) return `le ${name}${from === span.today ? ', journée entière' : ''}`;
+  return `la période du ${spanText(previousFrom, previousFrom, span.today)} au ${spanText(previousTo, previousTo, span.today)}`;
 }
 
 /** Today's own sales when the period runs to today over several days; null otherwise, the figure already says it. */

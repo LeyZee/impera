@@ -25,3 +25,9 @@ export function dayStart(day: string, timeZone: string): Date {
 /** The last day of the month holding `day`. */
 export const monthEnd = (day: string): string =>
   new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/** The instant `hour` strikes on `day` in `timeZone`, a change of time that day included. */
+export function hourOn(day: string, hour: number, timeZone: string): Date {
+  const at = new Date(dayStart(day, timeZone).getTime() + hour * HOUR_MS);
+  return new Date(at.getTime() + (hour - hourAt(at, timeZone)) * HOUR_MS);
+}

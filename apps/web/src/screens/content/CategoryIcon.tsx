@@ -1,17 +1,15 @@
 import type { DropCategory } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import { CATEGORY_EMOJIS } from './model';
+import './content.css';
 
 import { colorVars, useWeekColors, type ColorKind } from '@/screens/agenda/week-colors';
-import { Icon } from '@/screens/agenda/week-parts';
 import '@/screens/agenda/week-card.css';
+import { Icon } from '@/shell/Icon';
+import { dropIcon } from '@/stock/model';
 
-/**
- * The Agenda's kind of each category: Instagram and Telegram take their network's colour and mark. A category the
- * Agenda has no colour for (a whale gift, a vocal, a sale video) keeps its emoji, on the same plate in neutral.
- */
-export const CATEGORY_KINDS: Readonly<Partial<Record<DropCategory, ColorKind>>> = {
+/** The Agenda's colour of each category; one it has none for (a gift, a vocal, a sale video) stays in grey ink. */
+const KINDS: Readonly<Partial<Record<DropCategory, ColorKind>>> = {
   feed_shoot: 'feed_shoot',
   feed_video: 'feed_video',
   script: 'script',
@@ -24,33 +22,28 @@ export const CATEGORY_KINDS: Readonly<Partial<Record<DropCategory, ColorKind>>> 
 };
 
 /**
- * A category's mark in Contenu: the Agenda's drawn icon on her colour for that kind (choice of 21/11), so a story or a
- * session reads the same on both screens. Decoration: the category's name says it.
+ * A category's mark, the same in Contenu and in her coffre: the one drawn icon of its kind, in her Agenda's colour for
+ * it (choice of 21/11) on a quiet plate; the colour stays on the icon alone. `bare`: the icon without its plate, beside
+ * a name. Decoration: the category's name says it.
  */
 export function CategoryIcon({
   category,
   size = 'md',
 }: {
   category: DropCategory;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'bare';
 }): JSX.Element {
   const { colors } = useWeekColors();
-  const kind = CATEGORY_KINDS[category];
-  if (kind === undefined)
-    return (
-      <span className="wk-kind ct-kind ct-kind--emoji" data-size={size} aria-hidden="true">
-        {CATEGORY_EMOJIS[category]}
-      </span>
-    );
+  const kind = KINDS[category];
   return (
     <span
-      className="wk-kind wk-swatched ct-kind"
+      className={kind === undefined ? 'ct-kind' : 'wk-swatched ct-kind'}
       data-need={kind}
       data-size={size}
-      style={colorVars([kind], colors)}
+      style={kind === undefined ? undefined : colorVars([kind], colors)}
       aria-hidden="true"
     >
-      <Icon name={kind} />
+      <Icon name={dropIcon(category)} />
     </span>
   );
 }

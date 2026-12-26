@@ -27,6 +27,7 @@ import type {
   KeywordWatch,
   MemoryWriter,
 } from '../modules/conversations';
+import { scriptStepsRunWith } from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { FansModule } from '../modules/fans';
 import type { PersonaModule } from '../modules/persona';
@@ -92,6 +93,8 @@ export function wireAgent(
     scripts: deps.scripts.forJobs,
     reads: deps.connectors.platformReads,
     fans: deps.fans,
+    // What her runs sent him, for a script of ours deleted at Reveal since (ADR 0161 § 13).
+    stepsRun: (creatorId: string, fanId: string) => scriptStepsRunWith(shared.db, creatorId, fanId),
     // Her switch of the agency's texts (ADR 0112 § 9 bis), the owner's: off, her scripts play as before them.
     scriptTextsOn: async (creatorId: string) =>
       (await persona.creators.scriptTexts(CreatorIdSchema.parse(creatorId)))?.enabled === true,
@@ -137,6 +140,8 @@ export function wireAgent(
       },
       // Her natural form, off by default (Charles 10/12/2026): compared in the playground before her real fans.
       naturalForm: shared.config.NATURAL_FORM === 'on',
+      // She answers an ordinary turn by herself, off by default (essai du 23/12/2026): compared blind before her fans.
+      voiceLeads: shared.config.VOICE_LEADS === 'on',
       // The guards in two stages, off by default (Charles 10/12/2026): measured before her real fans.
       guardConfirm: shared.config.GUARD_CONFIRM === 'on',
       // His photos and videos seen before she answers (ADR 0199), behind her switch, off by default: off, his media

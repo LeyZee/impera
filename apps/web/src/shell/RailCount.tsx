@@ -1,15 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import type { JSX } from 'react';
 
 import type { RailKind, Section } from './nav';
 import { unseenLabel, useUnseenNotifications } from './unseen-notifications';
 
+import { useCreators } from '@/creators/api';
 import { useReports } from '@/reports/api';
 import { awaitsDecision } from '@/reports/model';
 import { useNow } from '@/scheduling/useNow';
 import { waitingQuery } from '@/screens/fans/api';
 import { useValidateCount } from '@/screens/pay/data';
-import { todosAcrossQuery } from '@/screens/tracking/api';
+import { fetchConversations, todosAcrossQuery } from '@/screens/tracking/api';
+import { groupByTask, isTodo } from '@/screens/tracking/view';
 import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
 
 /**
@@ -33,6 +35,20 @@ function Count({ count, label }: { count: number; label: string }): JSX.Element 
   );
 }
 
+/**
+ * Something new to look at, without its number (« ok maquette », 23/12): the menu keeps one figure, the fans who wait;
+ * the screen itself says how many. The words stay for a screen reader and under the mouse.
+ */
+function News({ count, label }: { count: number; label: string }): JSX.Element | null {
+  if (count <= 0) return null;
+  return (
+    <>
+      <span className="nv-rail__alarm nv-dot" aria-hidden="true" title={label} />
+      <span className="sr-only">{`, ${label}`}</span>
+    </>
+  );
+}
+
 /** « À répondre » for the agency (écran des fans): its fans « Sans réponse », as its verdict and her tabs count them. */
 function AnswerCount(): JSX.Element | null {
   const waiting = useQuery(waitingQuery);
@@ -46,6 +62,28 @@ function SuiviCount(): JSX.Element | null {
   return <Count count={count} label={plural(count, 'conversation à traiter', 'conversations à traiter')} />;
 }
 
+/** How often the menu reads a chatter's fans again; his screen, once open, reads them more often under the same key. */
+const CHATTER_REFRESH_MS = 60_000;
+
+/** A chatter's own fans who wait for him, counted as the title of his list counts them (Design, 24/12). */
+function ChatterCount(): JSX.Element | null {
+  const creators = useCreators().data ?? [];
+  const lists = useQueries({
+    queries: creators.map((creator) => ({
+      queryKey: ['conversations', creator.id],
+      queryFn: () => fetchConversations(creator.id),
+      refetchInterval: CHATTER_REFRESH_MS,
+    })),
+  });
+  const outage = useQuery(todosAcrossQuery).data?.aiOutage != null;
+  if (lists.some((list) => list.data === undefined)) return null;
+  const lines = lists.flatMap((list) => (list.data?.items ?? []).map((conversation) => ({ conversation })));
+  const count = groupByTask(lines, outage)
+    .filter((group) => isTodo(group.task))
+    .reduce((sum, group) => sum + group.lines.length, 0);
+  return <Count count={count} label={plural(count, 'fan attend', 'fans attendent')} />;
+}
+
 /** The reports the reader decides now; `enabled` false for a menu without Équipe. */
 export function useTeamCount(enabled = true): number {
   const open = useReports(null, enabled);
@@ -55,12 +93,12 @@ export function useTeamCount(enabled = true): number {
 
 function TeamCount(): JSX.Element | null {
   const count = useTeamCount();
-  return <Count count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
+  return <News count={count} label={plural(count, 'rapport à décider', 'rapports à décider')} />;
 }
 
 function PayCount(): JSX.Element | null {
   const count = useValidateCount();
-  return <Count count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
+  return <News count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
 }
 
 /**
@@ -114,6 +152,7 @@ export function RailCount({
   kind?: RailKind;
 }): JSX.Element | null {
   if (section === '/suivi' && (kind === 'owner' || kind === 'manager')) return <AnswerCount />;
+  if (section === '/suivi' && kind === 'chatter') return <ChatterCount />;
   const Read = COUNTS[section];
   return Read === undefined ? null : <Read />;
 }

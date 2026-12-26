@@ -5,9 +5,12 @@ import {
   type AiSession,
   type CreatorAgencyRateList,
   type CreatorId,
+  type CustomOrderView,
+  type LeaveRequestList,
   type MemberDeparture,
   type OnDuty,
   type PreparedScriptView,
+  type ReleaseId,
   type SalesFeedStatus,
   type ShiftReport,
 } from '@impera/contracts';
@@ -16,18 +19,21 @@ import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
+import { awaitsCamTime, isArrived, leftToAskMinor, pieceOf } from '@/creators/custom-orders/model';
+import { euros } from '@/creators/custom-prices/model';
 import { sharesOffRate } from '@/creators/rate/model';
-import { COPY_WAIT_HOURS, copyVerdictShort, waitingCopies } from '@/creators/scripts/prepared/model';
+import { lateForReveal, REVEAL_WAIT_HOURS, revealState } from '@/creators/scripts/prepared/creation';
 import type { CreatorSheet } from '@/creators/search';
-import { awaitsDecision, gapWaits, hasGap } from '@/reports/model';
-import { lateCheckIn, lateWords } from '@/scheduling/model';
+import { awaitsDecision, gapWaits, hasGap, vatText } from '@/reports/model';
+import { lateCheckIn, lateWords, leaveDaysLine } from '@/scheduling/model';
 import { platformName } from '@/scheduling/model';
+import { dayOf } from '@/scheduling/time';
 import { vatGapOf } from '@/settings/pay/PayRulesSection';
 import { firstPayoutSummary, gapCount, type FirstPayoutGaps } from '@/setup/first-payout';
 
 /**
  * « À faire » on the Dashboard of the owner and of an active manager (pilotage 12/11, W3): what waits on the reader,
- * one line each, the most pressing first. Red is the one urgency (an invoice past due), amber a warning (a copy
+ * one line each, the most pressing first. Red is the one urgency (an invoice past due, a paid cam without its hour), amber a warning (a copy
  * missing, a due date close, a contest or a gap to decide), the rest is plain. Counted from what the server computed,
  * never from a clock of the screen. No line, no card.
  */
@@ -44,7 +50,8 @@ export type TodoTarget =
   | '/reglages/ventes'
   | '/reglages/regles-de-paie'
   | '/aide/reveal'
-  | '/creatrices';
+  | '/creatrices'
+  | '/sorties/$releaseId';
 
 export interface TodoItem {
   readonly key: string;
@@ -62,6 +69,10 @@ export interface TodoItem {
   readonly creatorId?: CreatorId;
   /** With `creatorId`: the view of her sheet it opens; her percentage (`rate`) when absent. */
   readonly sheet?: CreatorSheet;
+  /** With `sheet`: the day it opens on, for a sheet that has one. */
+  readonly day?: string;
+  /** With `/sorties/$releaseId`: which one. */
+  readonly releaseId?: ReleaseId;
 }
 
 const plural = (count: number, one: string, many: string): string =>
@@ -180,7 +191,7 @@ export function salesFeedItems(
 
 /**
  * Lyah's platform sessions (audit métier, robustesse, 06/12): one line per account whose token is dead, in red (Lyah
- * neither reads nor answers there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
+ * answers nobody there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
  * in amber with the hours left. Each leads to « Reconnecter Reveal », whose steps end on the extension's
  * « Synchroniser ». An account whose expiry cannot be read says nothing until it dies.
  */
@@ -203,7 +214,7 @@ export function aiSessionItems(
           : `Session ${nameOf(session.platform)} de Lyah pour ${session.creatorName} : expire dans ${plural(hours, 'h', 'h')}`,
         detail: [
           dead
-            ? 'Lyah ne lit ni ne répond plus sur ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
+            ? 'Lyah ne répond plus aux fans de ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
             : 'Reconnecte-toi au compte de Lyah, puis « Synchroniser » dans l’extension avant qu’il expire.',
         ],
         to: '/aide/reveal',
@@ -284,7 +295,7 @@ export function vatGapItems(list: AccountPayRulesList | undefined): TodoItem[] {
     {
       ...common,
       key: `vat-${only.entry.account.id}`,
-      title: `TVA de ${only.entry.account.creatorName} : ${only.platform} lit ${percent(only.gap.read)}, tes règles ${percent(only.gap.rules)}`,
+      title: `TVA de ${only.entry.account.creatorName} : ${only.platform} lit ${vatText(only.gap.read)}, tes règles ${percent(only.gap.rules)}`,
       detail: [
         `La paie prend celle de ${only.platform}. Corrige tes règles pour qu’elles disent la même chose.`,
       ],
@@ -367,12 +378,106 @@ export function agencyShareItems(
       ];
 }
 
-/** Scripts named under a line of scripts to copy, at most: the rest is on her « À copier dans Reveal ». */
+/** « sans heure depuis 3 jours », in her days: since he paid, or since a cam he missed freed its hour. */
+function untimedSince(since: string, zone: string, now: Date): string {
+  const days = Math.round((Date.parse(dayOf(now, zone)) - Date.parse(dayOf(since, zone))) / 86_400_000);
+  if (days <= 0) return 'sans heure depuis aujourd’hui';
+  return days === 1 ? 'sans heure depuis hier' : `sans heure depuis ${String(days)} jours`;
+}
+
+/**
+ * Her paid cams with no hour yet (Charles, 23/12): the fan has paid and nobody knows when it happens. One line per creator,
+ * red so that « À toi » never folds nor puts it aside, to her Commandes where the owner notes the hour agreed; nothing while none waits or while a list is unread.
+ */
+export function camTimeItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly zone: string;
+    readonly orders: readonly CustomOrderView[] | undefined;
+  }[],
+  now: Date,
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, zone, orders }) => {
+    // The longest without an hour first: nothing moves such an order but its payment, or its hour freed.
+    const waiting = (orders ?? [])
+      .filter(awaitsCamTime)
+      .sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
+    const [first] = waiting;
+    if (first === undefined) return [];
+    return [
+      {
+        key: `cam-time-${creatorId}`,
+        tone: 'danger',
+        title:
+          waiting.length === 1
+            ? `Cam payée de ${first.fanName} avec ${name} : heure à convenir`
+            : `${String(waiting.length)} cams payées avec ${name} : heures à convenir`,
+        detail: [
+          waiting.length === 1
+            ? untimedSince(first.updatedAt, zone, now)
+            : `la plus ancienne ${untimedSince(first.updatedAt, zone, now)}`,
+        ],
+        to: '/creatrices',
+        where: 'Commandes',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'custom',
+      },
+    ];
+  });
+}
+
+/**
+ * What she dropped for a paid order and that its fan has not had yet (audit des workflows, 24/12): one line per creator,
+ * to her Commandes where « Marquer envoyée » closes it.
+ */
+export function orderDropItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly orders: readonly CustomOrderView[] | undefined;
+  }[],
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, orders }) => {
+    const arrived = (orders ?? []).filter(isArrived);
+    const [first] = arrived;
+    if (first === undefined) return [];
+    const left = leftToAskMinor(first);
+    return [
+      {
+        key: `order-drop-${creatorId}`,
+        // He has paid and waits: before the agency's own accounts.
+        tone: 'warn',
+        title:
+          arrived.length === 1
+            ? `La ${pieceOf(first).toLowerCase()} de ${first.fanName} est prête à envoyer`
+            : `${String(arrived.length)} commandes de ${name} à envoyer`,
+        detail: [
+          arrived.length === 1
+            ? left === null
+              ? 'Tout est payé'
+              : `Reste ${euros(left)} à demander`
+            : arrived.map((order) => order.fanName).join(', '),
+        ],
+        to: '/creatrices',
+        where: 'Commandes',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'custom',
+      },
+    ];
+  });
+}
+
+/** Scripts named under a line of scripts that wait for Reveal, at most: the rest is on her « Vers Reveal ». */
 const COPY_NAMED = 3;
 
 /**
- * Her scripts « prêt à copier » for more than a day (audit métier 06/12): one amber line per creator, to her « À copier
- * dans Reveal », each script named with a few words of what the last import said; the detail is on « À copier ».
+ * Her scripts that wait for a person for more than a day on their way to Reveal (audit métier 06/12, ADR 0161 § 13): one
+ * amber line per creator, to her « Vers Reveal », each script named with where it stands.
  */
 export function copyWaitItems(
   lists: readonly {
@@ -383,20 +488,20 @@ export function copyWaitItems(
   now: Date,
 ): TodoItem[] {
   return lists.flatMap(({ creatorId, name, scripts }) => {
-    const waiting = waitingCopies(scripts ?? [], now);
+    const waiting = lateForReveal(scripts ?? [], now);
     if (waiting.length === 0) return [];
     const named = waiting
       .slice(0, COPY_NAMED)
-      .map((view) => `${view.content.name} : ${copyVerdictShort(view) ?? ''}`);
+      .map((view) => `${view.content.name} : ${revealState(view, now)?.text.toLowerCase() ?? ''}`);
     const rest = waiting.length - named.length;
     return [
       {
         key: `copy-${creatorId}`,
         tone: 'warn',
-        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} à copier dans Reveal depuis plus de ${String(COPY_WAIT_HOURS)} h`,
+        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} en attente pour Reveal depuis plus de ${String(REVEAL_WAIT_HOURS)} h`,
         detail: rest === 0 ? named : [...named, `Et ${plural(rest, 'autre', 'autres')}`],
         to: '/creatrices',
-        where: 'À copier',
+        where: 'Vers Reveal',
         members: [],
         more: false,
         creatorId,
@@ -429,12 +534,33 @@ export function departureRevealItem(
     key: 'departure-reveal',
     tone: old ? 'danger' : 'warn',
     title: `Accès Reveal à retirer : ${plural(open.length, 'membre parti', 'membres partis')}`,
-    detail: ['Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'],
+    detail: [
+      open.length === 1
+        ? 'Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'
+        : 'Retire leurs comptes membres dans Reveal, puis coche « Accès Reveal retiré » sur la fiche de chacun.',
+    ],
     to: null,
     where: 'Équipe',
     members: open.slice(0, 3).map((one) => ({ memberId: one.memberId, name: nameOf(one.memberId) })),
     more: open.length > 3,
   };
+}
+
+/** The leaves asked for and not answered, one line each: the owner's; a manager's list has its own (`waitsOf`). */
+export function leaveItems(list: LeaveRequestList | undefined): TodoItem[] {
+  const names = new Map((list?.members ?? []).map((member) => [member.id, member.displayName]));
+  return (list?.leaveRequests ?? [])
+    .filter((leave) => leave.status === 'pending')
+    .map((leave) => ({
+      key: `leave-${leave.id}`,
+      tone: 'warn',
+      title: `Congé demandé par ${names.get(leave.memberId) ?? 'un membre'}`,
+      detail: [leaveDaysLine(leave)],
+      to: '/equipe/planning',
+      where: 'Planning',
+      members: [],
+      more: false,
+    }));
 }
 
 /** How many lines the card shows before « Et N autres »: the figures stay close under it on a busy day. */
@@ -450,11 +576,20 @@ export function todoItems(
   money: readonly TodoItem[] = [],
   salesFeeds: readonly TodoItem[] = [],
   copies: readonly TodoItem[] = [],
+  cams: readonly TodoItem[] = [],
+  releases: readonly TodoItem[] = [],
+  told: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
     ...salesFeeds,
     // Someone missing on a shift under way comes first among the warnings: it costs now.
     ...late,
+    // A fan who has paid and waits for his hour: before the agency's own accounts.
+    ...cams,
+    // What goes out under her name has an hour, and may have to be stopped before it.
+    ...releases,
+    // What the team or a creator said and that waits for an answer.
+    ...told,
     ...money,
     // A script that waits in Impera sells nothing at Reveal: after the money, before the paperwork.
     ...copies,

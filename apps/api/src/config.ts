@@ -161,11 +161,23 @@ const configSchema = z
      */
     NATURAL_FORM: z.enum(['on', 'off']).default('off'),
     /**
+     * She answers an ordinary turn by herself (essai du 23/12/2026): `on`, the sentence the brain prepared is not given
+     * to the voice on plain small talk, nor her prompt's passages for a sale or a sexual turn; every other turn, and
+     * every guard, as before. `off` (default) until Charles chose blind between the two.
+     */
+    VOICE_LEADS: z.enum(['on', 'off']).default('off'),
+    /**
      * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
      * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
      * nothing is written nor read, so nothing is spent before Charles turns it on.
      */
     FAN_MEMORY: z.enum(['on', 'off']).default('off'),
+    /**
+     * The team's note about a fan on the platform (ADR 0018, avenant du 25/12/2026): `on`, Lyah reads our copy before
+     * she writes. `off` (default), the copy is kept up to date and she reads nothing of it, except an age under 18,
+     * which raises the doubt either way. Turned on after an evaluation pass.
+     */
+    FAN_PLATFORM_NOTE: z.enum(['on', 'off']).default('off'),
     /**
      * The age doubt in two levels (Charles 10/12/2026): `on`, a weak signal (a number alone, a class word alone) keeps
      * Lyah writing neutral and the chatters free, and tells the owner once. `off` (default), every sign of a minor cuts
@@ -192,6 +204,18 @@ const configSchema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(100).optional(),
     ),
+    /**
+     * The gestures of a connected agent (ADR 0026 § 5, ADR 0105): `on`, an access may hold the brakes, the refusal of a
+     * draft and the tasks. `off` (default), none is served nor given, whatever an access holds. Turned on in production
+     * on Charles's written word only.
+     */
+    MCP_GESTURES: z.enum(['on', 'off']).default('off'),
+    /**
+     * « Vers Reveal » (ADR 0161 § 13): `on`, a person's click creates, activates and takes away our scripts at the real
+     * Reveal with the agency's key. `off` (default), no route nor job writes there, and the screen offers the copy by
+     * hand alone. Turned on in production on Charles's written word only.
+     */
+    REVEAL_SCRIPT_CREATION: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

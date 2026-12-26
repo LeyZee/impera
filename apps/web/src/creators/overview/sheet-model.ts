@@ -1,12 +1,12 @@
 import type {
   ContentIdeaList,
   CreatorOverview,
-  CreatorRhythm,
   CreatorTodoCount,
   FanWaitingPage,
   Planning,
 } from '@impera/contracts';
 
+import type { PartState } from '../content/Part';
 import type { CreatorSheet } from '../search';
 
 import { requestOf } from './model';
@@ -18,19 +18,21 @@ import { since, waitOf } from '@/screens/fans/model';
  * lays it out and the tests read it without a browser. « Urgent » is kept for what leaves her fans without an answer.
  */
 
-/** Where a line of « À traiter » leads: a sheet of hers, a line of « Pour creuser », or nowhere from here. */
+/** Where a line of « À toi » leads: a sheet of hers, a tile of « Pour creuser », or nowhere from here. */
 export type ApercuPlace =
   | { readonly kind: 'sheet'; readonly sheet: CreatorSheet }
   | { readonly kind: 'dig'; readonly key: string }
   | null;
 
-/** A line of « À traiter »: what waits, why it matters, and « Urgent » when her fans have nobody. */
+/** A line of « À toi »: what waits, why it matters, « Urgent » when her fans have nobody, and what settles it. */
 export interface ApercuTodo {
   readonly key: string;
   readonly urgent: boolean;
   readonly title: string;
   readonly detail: string | null;
   readonly place: ApercuPlace;
+  /** The words of its button, said when it is the first. */
+  readonly gesture: string;
 }
 
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
@@ -91,8 +93,9 @@ export function apercuTodos({
       key: 'session',
       urgent: true,
       title: 'Session Reveal expirée',
-      detail: 'rien n’est lu ni envoyé : reconnecte-la depuis l’extension',
+      detail: 'Lyah n’envoie rien : reconnecte-la depuis l’extension',
       place: null,
+      gesture: 'Reconnecter',
     });
   const grave = count?.grave ?? 0;
   if (fans !== null && fans.unanswered > 0)
@@ -100,8 +103,9 @@ export function apercuTodos({
       key: 'fans',
       urgent: nobodyAnswers || fans.forgotten || grave > 0,
       title: plural(fans.unanswered, 'fan sans réponse', 'fans sans réponse'),
-      detail: fans.oldest === null ? null : `le plus ancien depuis ${fans.oldest}`,
+      detail: fans.oldest === null ? null : `Le premier attend depuis ${fans.oldest}`,
       place: to('fans'),
+      gesture: 'Ouvrir ses fans',
     });
   else if (count !== undefined && count.todos > 0)
     // Nobody waits for an answer, and yet a draft or a hand-over does.
@@ -109,8 +113,9 @@ export function apercuTodos({
       key: 'queue',
       urgent: grave > 0,
       title: plural(count.todos, 'conversation à traiter', 'conversations à traiter'),
-      detail: 'un brouillon à relire, ou un fan passé à un humain',
+      detail: 'Un brouillon à relire, ou un fan passé à un humain',
       place: to('fans'),
+      gesture: 'Ouvrir ses fans',
     });
   const request = card?.requests == null ? null : requestOf(card.requests, today);
   if (request?.late === true)
@@ -120,14 +125,16 @@ export function apercuTodos({
       title: `${request.value} en retard`,
       detail: request.note,
       place: to('requests'),
+      gesture: 'Voir la demande',
     });
   if (scripts !== null && scripts.toCopy > 0)
     lines.push({
       key: 'copy',
       urgent: false,
-      title: `${plural(scripts.toCopy, 'script à copier', 'scripts à copier')} dans Reveal`,
-      detail: 'Lyah ne le propose qu’une fois copié',
+      title: `${plural(scripts.toCopy, 'script attend', 'scripts attendent')} pour Reveal`,
+      detail: 'Lyah ne le propose qu’une fois dedans et activé',
       place: to('copy'),
+      gesture: 'Voir',
     });
   else if (lyahWithoutScripts)
     lines.push({
@@ -136,6 +143,7 @@ export function apercuTodos({
       title: 'Aucun script prêt',
       detail: 'Lyah n’a rien à proposer',
       place: to('scripts'),
+      gesture: 'Donner un script',
     });
   else if (scripts?.ready === 1)
     lines.push({
@@ -144,14 +152,16 @@ export function apercuTodos({
       title: 'Un seul script prêt',
       detail: 'Lyah n’aura bientôt rien d’autre à proposer',
       place: to('scripts'),
+      gesture: 'Donner un script',
     });
   if (noObjective)
     lines.push({
       key: 'objective',
       urgent: false,
       title: 'Pas d’objectif ce mois-ci',
-      detail: 'la courbe n’a pas de repère',
+      detail: 'La courbe n’a pas de repère',
       place: { kind: 'dig', key: 'objective' },
+      gesture: 'Fixer',
     });
   return lines.toSorted((a, b) => Number(b.urgent) - Number(a.urgent));
 }
@@ -187,23 +197,28 @@ export interface ApercuShift {
   readonly checkedInAt: string | null;
 }
 
-/** The summary of « Ce qu'on lui demande », folded in Semaine: how many are open, and late. */
-export function requestsSum(requests: CreatorOverview['requests'] | undefined, today: string): string | null {
+/**
+ * « Tout ce qu'on lui a demandé »: how many wait for her, amber once the first is late. The server counts those with
+ * nothing dropped yet, so not « ouverte »: one she is shooting is open too, and listed under « En cours » (recette 24/12).
+ */
+export function requestsState(
+  requests: CreatorOverview['requests'] | undefined,
+  today: string,
+): PartState | null {
   if (requests == null) return null;
-  if (requests.open === 0) return 'Rien d’ouvert';
+  if (requests.open === 0) return { text: 'Rien en attente', warn: false };
   const late = requestOf(requests, today)?.late === true;
-  return `${plural(requests.open, 'ouverte', 'ouvertes')}${late ? ', la première en retard' : ''}`;
+  return {
+    text: `${String(requests.open)} en attente${late ? ', la première en retard' : ''}`,
+    warn: late,
+  };
 }
 
-/** The summary of « Les idées du jour »: how many wait to be validated today. */
-export function ideasSum(list: ContentIdeaList | undefined): string | null {
+/** « Ses idées du jour »: how many wait to be validated today. */
+export function ideasSum(list: ContentIdeaList | undefined): PartState | null {
   if (list === undefined) return null;
   const proposed = list.items.filter((idea) => idea.state === 'proposed').length;
-  return proposed === 0 ? 'Aucune à valider' : plural(proposed, 'à valider', 'à valider');
-}
-
-/** The summary of « Tournage »: whether her rhythm is set. */
-export function shootSum(rhythm: CreatorRhythm | null | undefined): string | null {
-  if (rhythm === undefined) return null;
-  return rhythm === null ? 'Rythme pas encore réglé' : 'Rythme réglé';
+  return proposed === 0
+    ? { text: 'Aucune à valider', warn: false }
+    : { text: `${String(proposed)} à valider`, warn: true };
 }

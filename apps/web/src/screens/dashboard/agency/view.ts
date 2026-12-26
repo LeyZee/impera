@@ -9,8 +9,8 @@ import { clockOf } from '@/scheduling/time';
 
 /**
  * One palette per axis, none shared between blocks (relecture 06/11): the kinds of sale take one true hue each
- * (`--nv-kind-1..4`: PPV copper, subscriptions sky, tips pink, mass DMs indigo, ADR 0106 avenant du 11/12), then
- * « Autres ventes » the grey fold; who sold takes the team's ink, the agent's violet and the team's grey; a total,
+ * (`--nv-kind-1..5`: PPV magenta, subscriptions cyan, tips indigo, mass DMs gold, payment links pale grey, ADR 0106
+ * avenant du 23/12), then « Autres ventes » the grey fold; who sold takes the team's ink, the agent's violet and the team's grey; a total,
  * the creators' bars and the hours' ramp take the data ink alone.
  */
 export const KINDS = [
@@ -18,6 +18,7 @@ export const KINDS = [
   'var(--nv-kind-2)',
   'var(--nv-kind-3)',
   'var(--nv-kind-4)',
+  'var(--nv-kind-5)',
 ] as const;
 /** The four categorical series, for what is not money (the AI's providers and uses, Lyah › Coût). */
 export const SERIES = [
@@ -256,22 +257,25 @@ const KIND_SLICES: readonly {
   { key: 'ppv', label: 'PPV en privé', kinds: ['ppv'] },
   { key: 'mass_dm', label: 'Mass DM', kinds: ['mass_dm'] },
   { key: 'tips', label: 'Tips', kinds: ['tips'] },
-  {
-    key: 'other',
-    label: 'Autres ventes',
-    kinds: ['payment_links', 'boudoir', 'paid_messages', 'other'],
-  },
+  { key: 'links', label: 'Liens de paiement', kinds: ['payment_links'] },
+  { key: 'other', label: 'Autres ventes', kinds: ['boudoir', 'paid_messages', 'other'] },
 ];
 
 /** What « Autres ventes » holds, for its tip. */
-export const OTHER_KINDS_NOTE = 'Liens de paiement, boudoir, messages payants et le reste.';
+export const OTHER_KINDS_NOTE = 'Boudoir, messages payants et le reste.';
 
 /**
  * Each kind's step of the ramp, by its usual weight (relecture Design 19/11): the PPV, the biggest, the strongest tone,
  * then the subscriptions, the tips, the Mass DM; « Autres ventes » the neutral fold. Fixed per kind, never by the
  * period's rank: a filter or another month never repaints a kind (dataviz: colour follows the entity).
  */
-const KIND_STEP: Readonly<Record<string, number>> = { ppv: 0, subscriptions: 1, tips: 2, mass_dm: 3 };
+const KIND_STEP: Readonly<Record<string, number>> = {
+  ppv: 0,
+  subscriptions: 1,
+  tips: 2,
+  mass_dm: 3,
+  links: 4,
+};
 
 function kindColour(key: string): string {
   const step = KIND_STEP[key];
@@ -332,7 +336,7 @@ export const SELLER_NOTES: Readonly<Record<DashboardSalesSeller['kind'], string>
   agent: 'Ce que Lyah a vendu seule, sur la clé de l’agence.',
   unlinked:
     'Un compte de chatteur Reveal que personne n’a encore relié à un membre (Équipe › Comptes Reveal).',
-  none: 'Une vente sans chatteur : un abonnement, un renouvellement, un tip spontané.',
+  none: 'Une vente sans chatteur : un abonnement, un renouvellement, un Mass DM, un tip spontané.',
 };
 
 /** The lines of « Qui a vendu » that are no one's sale: under the sellers, in this order, never ranked. */

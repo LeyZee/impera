@@ -13,8 +13,6 @@ import {
   flagError,
   flagsSummary,
   attentionTone,
-  isBlocking,
-  sheetSummary,
   switchDetail,
   switchTone,
 } from './flags-model';
@@ -36,12 +34,6 @@ describe('the fan’s limits', () => {
     expect(euros(4990)).toBe('49,90\u00a0€');
     expect(euros(1250)).toBe('12,50\u00a0€');
     expect(euros(5000)).toBe('50\u00a0€');
-  });
-
-  it('stops the agent only when it forbids writing or selling', () => {
-    expect(isBlocking({ fragile: true, noExplicit: true, spendingLimitMinor: 0 })).toBe(false);
-    expect(isBlocking({ doNotContact: true })).toBe(true);
-    expect(isBlocking({ salesFrozen: { reason: 'distress', since: '2026-10-23T10:00:00.000Z' } })).toBe(true);
   });
 
   it('colours a fan’s states by one rule: red to stop writing or a strong suspicion, amber for a doubt or frozen sales (IA-06, ADR 0178)', () => {
@@ -130,54 +122,6 @@ describe('the fan’s limits', () => {
     expect(attentionTone({ fragile: true })).toBeNull();
     expect(ageQuestion(byAgent)).toContain('Ça lève la contestation');
     expect(ageQuestion({})).not.toContain('contestation');
-  });
-
-  it('folds the fan’s sheet to one quiet line, his limits being above it, and never « Rien à signaler » blind (CHAT-03)', () => {
-    const flags = {
-      ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'policy' as const },
-      doNotContact: true as const,
-      noExplicit: true as const,
-    };
-    expect(sheetSummary({ flags, toLearn: 7, band: 'neutre' })).toEqual({
-      urgent: null,
-      rest: '7 à apprendre · désir neutre',
-    });
-    expect(sheetSummary({ flags, toLearn: 0, band: null }).rest).toBe('Ses limites sont en tête');
-    expect(sheetSummary({ flags: {}, toLearn: null, band: null })).toEqual({
-      urgent: null,
-      rest: 'Rien à signaler',
-    });
-    // His care mode is said first, never « Rien à signaler » (Design 21/11).
-    expect(sheetSummary({ flags: {}, toLearn: null, band: null, care: true })).toEqual({
-      urgent: null,
-      rest: 'Mode soin',
-    });
-    expect(sheetSummary({ flags, toLearn: 7, band: 'neutre', care: true }).rest).toBe(
-      'Mode soin · 7 à apprendre · désir neutre',
-    );
-    // Unread or refused limits are said in amber; while they are read, nothing is claimed.
-    expect(sheetSummary({ flags: 'refused', toLearn: null, band: null })).toEqual({
-      urgent: 'Limites non lisibles',
-      rest: '',
-    });
-    expect(sheetSummary({ flags: 'down', toLearn: 2, band: null })).toEqual({
-      urgent: 'Limites non lues',
-      rest: '2 à apprendre',
-    });
-    expect(sheetSummary({ flags: 'loading', toLearn: null, band: null })).toEqual({
-      urgent: null,
-      rest: '…',
-    });
-    // What his card waits for is said in amber folded, and never under « Rien à signaler » (ADR 0085 § 6).
-    expect(sheetSummary({ flags: {}, toLearn: null, band: null, toCheck: 1 })).toEqual({
-      urgent: '1 à vérifier',
-      rest: '',
-    });
-    expect(sheetSummary({ flags: 'refused', toLearn: 2, band: null, toCheck: 3 })).toEqual({
-      urgent: 'Limites non lisibles · 3 à vérifier',
-      rest: '2 à apprendre',
-    });
-    expect(sheetSummary({ flags: {}, toLearn: null, band: null, toCheck: 0 }).rest).toBe('Rien à signaler');
   });
 
   it('puts what forbids first, in red, then what changes how one writes, in amber (CHAT-23)', () => {

@@ -24,6 +24,7 @@ import {
   FROZEN_MEDIA_BRIEF,
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
+  NAMED_MEDIA_HINT,
   NO_OPENING_HINT,
   refusedOfferBrief,
   STEER_BACK_BRIEF,
@@ -309,6 +310,16 @@ export function cameBackIfWaited<B extends ShapedBrief>(within: B, waited: boole
 }
 
 /**
+ * He asks for her content and she answers with words only: a media he names is never said to exist nor to come. His
+ * sales frozen, `FROZEN_MEDIA_BRIEF` already keeps her from speaking of any.
+ */
+function withNamedMedia<B extends ShapedBrief>(brief: B, salesHeld: boolean): B {
+  return brief.intent === 'asks_for_media' && brief.action === 'reply' && !salesHeld
+    ? { ...brief, toneHints: [...brief.toneHints, NAMED_MEDIA_HINT] }
+    : brief;
+}
+
+/**
  * The brief once the offer is decided: the step code decided sets the action (a paid one offers, any other answers);
  * an offer refused is written as an answer, nothing to buy. A brief code already set on this turn (`byCode`: slowing
  * him down, a trap, his coming back) is kept as it is: its rule outranks the sale's (Sécurité, réserve sur #1307).
@@ -327,7 +338,10 @@ export function offeredBrief<B extends ShapedBrief>(
   if (refused) {
     return byCode
       ? { ...cursored, action: 'reply' }
-      : { ...cursored, action: 'reply', replyBrief: refusedOfferBrief(cursored, salesHeld) };
+      : withNamedMedia(
+          { ...cursored, action: 'reply', replyBrief: refusedOfferBrief(cursored, salesHeld) },
+          salesHeld,
+        );
   }
   // His sales frozen, he asks for her content and nothing is offered: the same brief, whether the brain proposed an
   // offer or not (eval pass of #1300, « on va y aller à mon rythme »).
@@ -337,7 +351,9 @@ export function offeredBrief<B extends ShapedBrief>(
     decidedBrief.action === 'reply' &&
     cursored.intent === 'asks_for_media'
     ? { ...decidedBrief, replyBrief: FROZEN_MEDIA_BRIEF }
-    : decidedBrief;
+    : byCode || scriptStepKind !== undefined
+      ? decidedBrief
+      : withNamedMedia(decidedBrief, salesHeld);
 }
 
 /** What the voice writes in the care mode: the code's brief, whatever the brain or a trap suggested (ADR 0088 § 3). */

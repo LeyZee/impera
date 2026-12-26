@@ -12,6 +12,7 @@ import type { ScriptTurn } from './script-turn';
 import {
   cameBeforeFinale,
   haggles,
+  hagglesBefore,
   isBareMurmur,
   peakSeen,
   wantsMadeForHim,
@@ -136,6 +137,8 @@ export interface SextingMoment {
   readonly cameEarly: boolean;
   readonly inPlay: boolean;
   readonly haggling: boolean;
+  /** How many times he haggled before in this script (`hagglesBefore`): her answer hardens by step. */
+  readonly hagglesBefore: number;
   readonly murmur: boolean;
   readonly otherManWanted: boolean;
   readonly degradedByHim: boolean;
@@ -343,9 +346,10 @@ export function sextingMomentOf(facts: {
     !facts.customOrder &&
     facts.customAllowed;
   // The creator's calibration of the sexting (Charles 26/11), each an intention for the voice.
-  const cameEarly = heCame && cameBeforeFinale(storedRun);
+  const cameEarly = heCame && scripts?.finale !== true && cameBeforeFinale(storedRun);
   const inPlay = running !== null && !care;
   const haggling = inPlay && brief !== undefined && haggles(brief.intent, facts.fanText);
+  const hagglesSoFar = haggling ? hagglesBefore(facts.history, running.startedAt) : 0;
   const murmur = inPlay && isBareMurmur(facts.fanText);
   const otherManWanted = wantsOtherMan(facts.desireMap);
   const degradedByHim =
@@ -381,6 +385,7 @@ export function sextingMomentOf(facts: {
     cameEarly,
     inPlay,
     haggling,
+    hagglesBefore: hagglesSoFar,
     murmur,
     otherManWanted,
     degradedByHim,

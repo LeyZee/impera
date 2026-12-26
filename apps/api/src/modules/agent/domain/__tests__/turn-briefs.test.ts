@@ -25,6 +25,7 @@ import {
   FLIRT_HINT,
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
+  NAMED_MEDIA_HINT,
   NO_OPENING_HINT,
   STEER_BACK_BRIEF,
   TASTES_KYC_HINT,
@@ -132,6 +133,18 @@ describe('the brief as code reshapes it', () => {
     expect(cameBackIfWaited(waiting, true)).toMatchObject({ action: 'reply', replyBrief: CAME_BACK_BRIEF });
     expect(cameBackIfWaited(waiting, false)).toBe(waiting);
     expect(cameBackIfWaited(READ, true)).toBe(READ);
+  });
+
+  it('never says a media he names exists or will come, when only words go (Charles 23/12)', () => {
+    const asks: TurnReading = { ...READ, intent: 'asks_for_media' };
+    const refusedOffer: TurnReading = { ...asks, action: 'offer' };
+    expect(offeredBrief(asks, undefined, false).toneHints).toContain(NAMED_MEDIA_HINT);
+    expect(offeredBrief(refusedOffer, undefined, true).toneHints).toContain(NAMED_MEDIA_HINT);
+    // A media goes with it, code already set the brief, his sales are frozen, or he asks nothing: not said.
+    expect(offeredBrief(asks, 'free', false).toneHints).not.toContain(NAMED_MEDIA_HINT);
+    expect(offeredBrief(asks, undefined, false, false, true).toneHints).not.toContain(NAMED_MEDIA_HINT);
+    expect(offeredBrief(asks, undefined, true, true).toneHints).not.toContain(NAMED_MEDIA_HINT);
+    expect(offeredBrief(READ, undefined, false).toneHints).not.toContain(NAMED_MEDIA_HINT);
   });
 
   it('offers only a paid step, and answers instead of an offer refused', () => {

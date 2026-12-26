@@ -1,68 +1,110 @@
 /* « Ta part » (CR-04, ADR 0157): her part in large, where her fans' money went, and each sale with its own path. Tokens only. */
 
-/* The title keeps its one line: the period's choice goes under it when the card is narrow. */
-.vt-earn > .nv-panel__head {
-  flex-wrap: wrap;
-}
-.vt-earn > .nv-panel__head > :first-child {
-  flex: 1 0 auto;
-}
-.vt-earn > .nv-panel__sec {
-  gap: 0;
-  padding-bottom: var(--nv-plate-pad);
-}
-
-.vt-earn .sc-week {
-  flex-wrap: wrap;
-}
-.vt-earn .sc-week__label {
-  white-space: nowrap;
-}
-.vt-earn__head {
+.vt-earn__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--nv-space-2);
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  width: 100%;
 }
-.vt-earn__hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--nv-space-2) var(--nv-space-3);
-  margin-top: var(--nv-space-3);
+.vt-earn__bar .nv-seg {
+  margin-left: auto;
 }
-.vt-earn__share {
-  padding: 2px 10px;
-  border-radius: var(--nv-radius-full);
-  background: color-mix(in oklab, var(--nv-money-creator) 16%, transparent);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.vt-earn__bar .sc-week__label {
+  white-space: nowrap;
+}
+.vt-earn {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.vt-earn__against {
+  display: block;
   color: var(--nv-ink);
 }
-.vt-earn__part {
-  margin: 0;
-  font-family: var(--nv-font-display);
-  font-size: var(--nv-text-large-title);
-  font-weight: 700;
-  line-height: var(--nv-text-large-title-leading);
-  letter-spacing: var(--nv-text-large-title-tracking);
+.vt-earn__days {
+  --nv-cols-height: 112px;
+  --nv-cols-axis: 0px;
 }
-.vt-earn__meta {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
+/* No scale beside: the plot takes the whole width. */
+.vt-earn__days .nv-cols {
+  padding-left: 0;
+}
+.vt-earn__all {
+  margin-top: var(--nv-space-2);
+}
+/* The last day's word ends under its column, never past the card. */
+.vt-earn__days .nv-col:last-child .nv-col__label {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+/* Two rings side by side: where her fans' money went, what earned hers. */
+.vt-earn__rings {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.vt-ring {
+  container-type: inline-size;
+  --nv-donut-size: 148px;
+}
+.vt-ring__title {
+  margin: 0 0 var(--nv-space-4);
+}
+.vt-ring__body {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-5);
+}
+.vt-ring__legend {
+  --nv-breakdown-cols: auto minmax(0, 1fr) auto;
+}
+.vt-ring__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--nv-space-2);
+  min-width: 0;
+}
+.vt-ring__name small {
+  color: var(--nv-ink-faint);
+  font-size: inherit;
+}
+@container (max-width: 400px) {
+  .vt-ring__body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .vt-ring__body > .nv-donut {
+    align-self: center;
+  }
+}
+@media (min-width: 900px) {
+  .vt-earn__rings {
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  }
+}
+.vt-path {
+  display: grid;
+  gap: var(--nv-space-2);
+  margin: 0;
+}
+.vt-path > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.vt-path dt {
   color: var(--nv-ink-muted);
 }
-/* « Tes ventes »: the design system's eyebrow, a breath above it after the path. */
-.vt-earn .vt-earn__label {
-  margin: var(--nv-space-6) 0 0;
+.vt-path dd {
+  margin: 0;
 }
 .vt-earn__lines {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: var(--nv-space-2) calc(var(--nv-space-2) * -1) 0;
+  margin: 0 calc(var(--nv-space-2) * -1);
   padding: 0;
   list-style: none;
 }
@@ -133,105 +175,6 @@
   color: var(--nv-ink);
 }
 
-/* ── Où va l'argent (ADR 0157 § 1): the Dashboard's colours of the money (ADR 0106 § 10), the VAT and Reveal two flat
-   greys of the neutral fold (no hatching: it would say « estimated »), each labelled; 2px between blocks, 4px corners. */
-.vt-path {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  margin-top: var(--nv-space-4);
-}
-.vt-path [data-part='vat'],
-.vt-earn__detail [data-part='vat'] {
-  --_c: var(--nv-series-other);
-}
-.vt-path [data-part='platform'],
-.vt-earn__detail [data-part='platform'] {
-  --_c: color-mix(in oklab, var(--nv-series-other) 50%, transparent);
-}
-.vt-path [data-part='agency'],
-.vt-earn__detail [data-part='agency'] {
-  --_c: var(--nv-money-agency);
-}
-.vt-path [data-part='creator'],
-.vt-earn__detail [data-part='creator'] {
-  --_c: var(--nv-money-creator);
-}
-.vt-path__lead {
-  margin: 0;
-  font-size: var(--nv-text-callout);
-  line-height: var(--nv-text-callout-leading);
-  color: var(--nv-ink-muted);
-}
-.vt-path__bar {
-  display: flex;
-  gap: 2px;
-  height: 20px;
-}
-.vt-path__seg {
-  flex: 1 1 0;
-  min-width: 3px;
-  border-radius: 4px;
-  background: var(--_c);
-  transform-origin: left center;
-  animation: vt-path-grow var(--nv-dur-data) var(--nv-ease-out) both;
-}
-@keyframes vt-path-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-.vt-path__steps {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-}
-.vt-path__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-  padding: 2px 0;
-}
-.vt-path__row dt {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 7px;
-  color: var(--nv-ink-muted);
-}
-.vt-path__row dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.vt-path__row.is-paid,
-.vt-path__row[data-part='creator'] {
-  font-weight: 600;
-}
-.vt-path__row.is-paid dt,
-.vt-path__row[data-part='creator'] dt {
-  color: var(--nv-ink);
-}
-/* Her line closes the path: a hairline above it, as a total under a sum. */
-.vt-path__row[data-part='creator'] {
-  margin-top: var(--nv-space-1);
-  padding-top: var(--nv-space-2);
-  border-top: 1px solid var(--nv-hairline);
-}
-.vt-path__key {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: var(--nv-radius-full);
-  background: var(--_c);
-}
-.vt-path__pct {
-  font-size: var(--nv-text-footnote);
-  font-weight: 400;
-  color: var(--nv-ink-faint);
-}
 .vt-earn__when {
   font-variant-numeric: tabular-nums;
   font-size: var(--nv-text-footnote);
@@ -282,12 +225,8 @@
     grid-column: 1;
     grid-row: 3;
   }
-  /* « Revenir à aujourd’hui » on its own line under the arrows. */
-  .vt-earn .sc-week__back {
-    flex-basis: 100%;
-    justify-content: flex-start;
-    /* Its padding pulled back, as a way back in an eyebrow: its text starts under the arrows. */
-    margin-left: calc(-1 * var(--nv-space-4));
+  .vt-earn__bar .nv-seg {
+    width: 100%;
   }
   .vt-earn__when {
     grid-column: 1 / -1;

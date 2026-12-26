@@ -43,6 +43,7 @@ import type {
   ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
+import { withTeamNote } from './domain/team-note';
 import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
 import { createDrizzleAgentStopHolds } from './infra/db/agent-stop-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
@@ -64,9 +65,15 @@ import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
 export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
-export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
+export {
+  scriptBuyersForJob,
+  scriptRunGoingOn,
+  scriptRunsForTeam,
+  scriptStepsRunWith,
+} from './infra/db/script-runs';
 export { wishFansForTeam } from './infra/db/wish-fans';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
+export { offersForReview, reviewExcerpts } from './infra/db/review-reads';
 export { ppvSendsForPay } from './infra/db/pay-reads';
 export { unpaidPpvsForRelaunch } from './infra/db/relaunch-reads';
 export type {
@@ -195,6 +202,11 @@ export interface ConversationsDeps {
    */
   readonly fanMemory?: boolean;
   /**
+   * The team's note about a fan on the platform, read before she writes (`FAN_PLATFORM_NOTE`, ADR 0018 § 7). Absent or
+   * false, only an age under 18 written there is read.
+   */
+  readonly fanPlatformNote?: boolean;
+  /**
    * Her alert words read while the agent does not answer him (agent module's adapter); without it, they are read only
    * in the agent's own turn.
    */
@@ -209,6 +221,8 @@ export interface ConversationsDeps {
   readonly typing?: TypingRhythm;
   /** Her hours (P3-14, `persona`); without them she is always open and quiet from 23:00 to 9:00, as before. */
   readonly replyHours?: ReplyHours;
+  /** How her answer job waits: she writes during the usual wait; without it, the engine's answer is written at once. */
+  readonly answerAhead?: (ms: number) => Promise<void>;
   /**
    * Her switch of the agency's texts and the delays of the messages after a step's media (ADR 0112 § 9 bis,
    * `persona`); without it, none is queued.
@@ -247,6 +261,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
     ...(deps.customOrders !== undefined && { customOrders: deps.customOrders }),
   });
   const clock = deps.clock ?? systemClock;
+  const notedFans = withTeamNote(deps.fans, deps.fanPlatformNote === true);
   const cardRead = cardReadPlan(deps.fanCardFullRead === true);
   const commands = createConversationCommands({
     uow,
@@ -308,10 +323,11 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         voice: deps.voice,
-        fans: deps.fans,
+        fans: notedFans,
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+        ...(deps.answerAhead === undefined ? {} : { wait: deps.answerAhead }),
       }),
       send: createSendJob({
         uow,
@@ -389,7 +405,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       followUp: createFollowUpJob({
         uow,
         clock,
-        fans: deps.fans,
+        fans: notedFans,
         fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
@@ -398,14 +414,14 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       afterSale: createAfterSaleJob({
         uow,
         clock,
-        fans: deps.fans,
+        fans: notedFans,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),
       scriptAfterMedia: createScriptAfterMediaJob({
         uow,
         clock,
-        fans: deps.fans,
+        fans: notedFans,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),

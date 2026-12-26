@@ -38,10 +38,6 @@ export const FREEZE_REASON_LABELS: Readonly<Record<SalesFreezeReason, string>> =
 
 export const isOn = (flags: FanFlags, flag: SwitchFlag): boolean => flags[flag] !== undefined;
 
-/** A limit that stops the agent from writing or selling. */
-export const isBlocking = (flags: FanFlags): boolean =>
-  flags.doNotContact !== undefined || flags.salesFrozen !== undefined;
-
 const dayOf = (iso: string): string =>
   withFirstOfMonth(
     new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).formatToParts(new Date(iso)),
@@ -181,56 +177,6 @@ export function flagError(status: number, body: unknown): string {
   return 'Le serveur ne répond pas : rien n’a changé. Réessaie dans un instant.';
 }
 
-/** What the fan's sheet holds, as its folded line reads it. */
-export interface SheetFacts {
-  /** His limits, or why they could not be read; `loading` says nothing yet. */
-  readonly flags: FanFlags | 'refused' | 'down' | 'loading';
-  /** How many canvas lines are left to learn; null when not read (a creator, the server down). */
-  readonly toLearn: number | null;
-  /** The band of his desire score in a word, null before a first score. */
-  readonly band: string | null;
-  /** How many fields of his card wait for a chatter (ADR 0085 § 6); none when not read (a creator). */
-  readonly toCheck?: number;
-  /** He is in the care mode (ADR 0088): said first, never « Rien à signaler » (Design, recette du 21/11). */
-  readonly care?: boolean;
-}
-
-/**
- * The fan's sheet folded to one line: what is left to learn and his desire, quiet. His limits are no longer in it: they
- * stand above the sheet, unfolded (`alertsOf`, CHAT-23). Limits that could not be read are said in amber, never as
- * « Rien à signaler », and nothing is said while they are read (recette 05/11, CHAT-03).
- */
-export function sheetSummary(facts: SheetFacts): { readonly urgent: string | null; readonly rest: string } {
-  const read = foldedSummary(facts);
-  if (facts.care !== true) return read;
-  const rest = read.rest === 'Rien à signaler' || read.rest === '' ? [] : [read.rest];
-  return { urgent: read.urgent, rest: ['Mode soin', ...rest].join(' · ') };
-}
-
-function foldedSummary(facts: SheetFacts): { readonly urgent: string | null; readonly rest: string } {
-  const rest: string[] = [];
-  const { flags } = facts;
-  if (facts.toLearn !== null && facts.toLearn > 0) rest.push(`${String(facts.toLearn)} à apprendre`);
-  if (facts.band !== null) rest.push(`désir ${facts.band}`);
-  // What his card waits for is said in amber even folded: a chatter who never opens the sheet still sees it.
-  const check =
-    facts.toCheck !== undefined && facts.toCheck > 0 ? `${String(facts.toCheck)} à vérifier` : null;
-  const urgent = (limits: string | null): string | null => {
-    const parts = [limits, check].filter((part): part is string => part !== null);
-    return parts.length === 0 ? null : parts.join(' · ');
-  };
-  if (flags === 'refused') return { urgent: urgent('Limites non lisibles'), rest: rest.join(' · ') };
-  if (flags === 'down') return { urgent: urgent('Limites non lues'), rest: rest.join(' · ') };
-  if (flags === 'loading')
-    return { urgent: urgent(null), rest: rest.length === 0 && check === null ? '…' : rest.join(' · ') };
-  if (rest.length > 0) return { urgent: urgent(null), rest: rest.join(' · ') };
-  if (hasAnyLimit(flags)) return { urgent: urgent(null), rest: 'Ses limites sont en tête' };
-  return { urgent: urgent(null), rest: check === null ? 'Rien à signaler' : '' };
-}
-
-const hasAnyLimit = (flags: FanFlags): boolean =>
-  isAgeDisputed(flags) || flags.spendingLimitMinor !== undefined || SWITCHES.some((s) => isOn(flags, s.flag));
-
 /** One limit said above the fan's sheet: `stop` forbids (red), `care` changes how one writes (amber). */
 export interface FanAlert {
   /** `stop` in red, `doubt` (a doubt on his age, ADR 0178) and `care` in amber. */
@@ -268,7 +214,10 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
       level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
       label: AGE_BADGES[ageTone(flags) === 'bad' ? 'disputed' : 'doubt'].label,
       age: true,
-      text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
+      text:
+        flags.ageDisputed?.weak === true
+          ? 'Un simple indice : Lyah reste neutre tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.'
+          : 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });
   if (flags.salesFrozen !== undefined)
     alerts.push({

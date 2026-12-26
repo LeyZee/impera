@@ -12,6 +12,8 @@ import {
 } from 'react';
 
 import { useGuidesBeside } from '@/help/beside';
+import { HerPageHead } from '@/her-phone/HerPageHead';
+import { useHerApp } from '@/her-phone/app-context';
 import { cn } from '@/lib/utils';
 import { isScreenName } from '@/shell/nav';
 import { Empty } from '@/shell/states';
@@ -72,6 +74,7 @@ export function PageHeader({
   actions,
   controls,
   tabs,
+  onBack,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -86,6 +89,8 @@ export function PageHeader({
   controls?: ReactNode;
   /** The section's tabs: a `SubNav`. */
   tabs?: ReactNode;
+  /** On her phone alone: where the arrow leads while something is open over the page's own list. */
+  onBack?: (() => void) | undefined;
 }): JSX.Element {
   const section = useContext(SectionTitle);
   // A screen of a section with tabs that titles itself by its tab (« Planning » under « Équipe ») takes the section's
@@ -95,6 +100,8 @@ export function PageHeader({
   const heading = bySection ? section : title;
   const guides = useGuidesBeside();
   const above = bySection ? eyebrowBeside(eyebrow, section) : eyebrow;
+  if (useHerApp())
+    return <HerPageHead title={title} lead={lead} actions={actions} controls={controls} onBack={onBack} />;
   return (
     <header className="nv-page__head" data-tabs={tabs === undefined ? undefined : ''}>
       <div className="nv-page__title">
@@ -178,6 +185,8 @@ export interface SubNavItem {
   readonly count?: number;
   /** What the count is, for a screen reader and on hover (« 3 nouvelles créatrices sur Reveal »); the number alone otherwise. */
   readonly countLabel?: string;
+  /** What is wrong behind the tab, for a screen reader and on hover: an amber dot beside its name. */
+  readonly warning?: string;
 }
 
 /** The thumb put under the active tab at once, with no slide. */
@@ -240,9 +249,22 @@ function centeredStart(nav: HTMLElement, active: HTMLElement): number {
   );
   if (centered <= 0 || cut === undefined) return centered;
   const whole = cut.offsetLeft - CHEVRON_ROOM;
-  if (whole <= 0) return 0;
-  const fits = active.offsetLeft + active.offsetWidth <= whole + nav.clientWidth - CHEVRON_ROOM;
-  return Math.min(end, fits ? whole : cut.offsetLeft + cut.offsetWidth - CHEVRON_ROOM);
+  // The end chevron only shows while tabs hide behind it: at the very start, the lit one still needs its room.
+  const start = Math.max(0, whole);
+  const fits = active.offsetLeft + active.offsetWidth <= start + nav.clientWidth - CHEVRON_ROOM;
+  return Math.min(end, fits ? start : cut.offsetLeft + cut.offsetWidth - CHEVRON_ROOM);
+}
+
+/**
+ * How wide the tabs are, the glass left out: while it slides it can stand past the last tab, and would pass for hidden
+ * ones on a bar where all of them fit (Contenu › Mon coffre, 24/12). Without tabs measured (no layout), the bar's own.
+ */
+function tabsWidth(nav: HTMLElement): number {
+  const ends = [...nav.querySelectorAll<HTMLElement>('.nv-subnav__item')].map((tab) =>
+    tab.offsetWidth > 0 ? tab.offsetLeft + tab.offsetWidth : 0,
+  );
+  const end = Math.max(0, ...ends);
+  return end === 0 ? nav.scrollWidth : Math.min(nav.scrollWidth, end);
 }
 
 const reducedMotion = (): boolean =>
@@ -259,7 +281,9 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
   const navRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
-  const counts = items.map((item) => item.count ?? 0).join(',');
+  const counts = items
+    .map((item) => `${String(item.count ?? 0)}${item.warning === undefined ? '' : '!'}`)
+    .join(',');
   const lit = items.findIndex((item) => item.current === true);
   const tabs = items.map((item) => `${item.to}${item.label}`).join('|');
   const [more, setMore] = useState<SubNavMore>('none');
@@ -316,7 +340,7 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
   useLayoutEffect(() => {
     const nav = navRef.current;
     const active = nav?.querySelector('[aria-current="page"]');
-    if (nav === null || !(active instanceof HTMLElement) || nav.scrollWidth <= nav.clientWidth) return;
+    if (nav === null || !(active instanceof HTMLElement) || tabsWidth(nav) <= nav.clientWidth + 1) return;
     // The bar scrolls only once marked as wider than its place (shell.css): mark it before the first paint, so the
     // lit tab is brought into view at once; `mark` below then says which edges hide tabs.
     if ((nav.dataset['more'] ?? 'none') === 'none') nav.dataset['more'] = 'end';
@@ -330,7 +354,7 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
     if (nav === null) return;
     const mark = (): void => {
       const start = nav.scrollLeft > 1;
-      const end = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
+      const end = nav.scrollLeft + nav.clientWidth < tabsWidth(nav) - 1;
       const next: SubNavMore = start && end ? 'both' : start ? 'start' : end ? 'end' : 'none';
       const before = nav.dataset['more'] ?? 'none';
       nav.dataset['more'] = next;
@@ -350,7 +374,6 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
     // leaves a slide in progress alone.
     const widths = new Map<Element, number>();
     const observer = new ResizeObserver((entries) => {
-      mark();
       let moved = false;
       for (const { target, contentRect } of entries) {
         const before = widths.get(target);
@@ -361,6 +384,9 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
       if (moved && placed.current && active instanceof HTMLElement) {
         placeStill(nav, active, thumbRef.current ?? undefined);
       }
+      // Once the underline is in place: still as wide as its tab was, it stands past the last one and would pass for
+      // hidden tabs (Messages › Alertes, 23/12).
+      mark();
     });
     observer.observe(nav);
     for (const tab of nav.querySelectorAll('a')) observer.observe(tab);
@@ -424,6 +450,12 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
                 })}
           >
             {item.label}
+            {item.warning === undefined ? null : (
+              <>
+                <span className="nv-subnav__dot" aria-hidden="true" title={item.warning} />
+                <span className="sr-only">{`, ${item.warning}`}</span>
+              </>
+            )}
             {item.count === undefined || item.count === 0 ? null : item.countLabel === undefined ? (
               <span className="nv-count nv-subnav__count">{item.count}</span>
             ) : (

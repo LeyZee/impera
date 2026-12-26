@@ -11,11 +11,6 @@
   gap: var(--nv-card-gap);
 }
 /* The one line under the tab, in the style of every Réglages sub-page (tg-lede, bk-lede). */
-.sv-lede {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--nv-ink-muted);
-}
 .sv-muted {
   margin: 0;
   font-size: var(--nv-text-footnote);
@@ -98,6 +93,11 @@
 }
 
 /* Services */
+.sv-list__head {
+  display: grid;
+  gap: var(--nv-space-1);
+  padding: var(--nv-plate-pad) var(--nv-plate-pad) var(--nv-space-3);
+}
 .sv-list {
   padding: var(--nv-space-1) 0;
 }
@@ -454,6 +454,15 @@
   font-family: inherit;
   color: var(--nv-ink-faint);
 }
+/* On a phone the key has the line to itself, its buttons under it: together they are wider than the card. */
+@media (max-width: 480px) {
+  .sv-key {
+    flex-wrap: wrap;
+  }
+  .sv-key input {
+    flex: 1 0 100%;
+  }
+}
 /*
  * The key field is `type=text` so that password managers leave it alone; it is masked here instead. Chrome and
  * Safari mask it; some Firefox versions show it in clear. The exposure is short: a paste is verified and the field
@@ -598,80 +607,27 @@ input.sv-key__secret[data-shown='true'] {
   min-width: 0;
 }
 .sv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-5);
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--nv-space-2);
 }
 .sv-stat {
-  margin: 0;
-  padding: var(--nv-space-3) var(--nv-space-3);
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-glass-fill);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
   display: flex;
-  flex-direction: column;
   gap: var(--nv-space-1);
-  min-width: 0;
-  animation: sv-rise var(--nv-dur-base) var(--nv-ease-out) both;
-  animation-delay: calc(var(--nv-i, 0) * var(--nv-stagger) + var(--nv-dur-fast));
-  transition:
-    transform var(--nv-dur-fast) var(--nv-ease-out),
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    box-shadow var(--nv-dur-fast) var(--nv-ease-out);
-}
-.sv-stat:hover {
-  transform: translateY(-2px);
-  background: var(--nv-glass-fill-strong);
-  box-shadow:
-    inset 0 0 0 1px var(--nv-glass-edge),
-    var(--nv-shadow-lift);
+  font-size: var(--nv-text-footnote);
 }
 .sv-stat dt {
-  font-size: var(--nv-text-caption);
-  letter-spacing: var(--nv-text-caption-tracking);
   color: var(--nv-ink-faint);
 }
 .sv-stat dd {
   margin: 0;
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink);
-  font-variant-numeric: tabular-nums;
+  color: var(--nv-ink-muted);
 }
 .sv-stat[data-tone='warn'] dd {
   color: var(--nv-warning);
 }
 /* On a phone the figures share one box, a line each: three boxes stacked would fill the screen for one service. */
-@media (max-width: 599px) {
-  .sv-stats {
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding: var(--nv-space-1) var(--nv-space-3);
-    border-radius: var(--nv-radius-control);
-    background: var(--nv-glass-fill);
-    box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  }
-  .sv-stat,
-  .sv-stat:hover {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--nv-space-3);
-    padding: var(--nv-space-2) 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    transform: none;
-  }
-  .sv-stat + .sv-stat {
-    box-shadow: inset 0 1px 0 var(--nv-hairline);
-  }
-  .sv-stat dd {
-    text-align: right;
-  }
-}
-
 .sv-trouble {
   margin: 0;
   display: flex;

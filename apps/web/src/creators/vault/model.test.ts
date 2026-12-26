@@ -11,7 +11,6 @@ import {
   SYNC_PATIENCE_MS,
   durationLine,
   findFolder,
-  folderLine,
   folderName,
   momentTag,
   mediaKindLine,
@@ -22,7 +21,6 @@ import {
   suggestedLine,
   syncedLine,
   uploadedLine,
-  vaultFigures,
   waveOf,
 } from './model';
 
@@ -86,8 +84,8 @@ describe('« Son coffre Reveal »: the rules of the card', () => {
     expect(folderName({ folderRef: null, folderName: null })).toBe('Hors dossier');
     expect(folderName({ folderRef: 'f3', folderName: null })).toBe('Dossier sans nom');
     expect(folderName({ folderRef: 'f2', folderName: 'Nuit 🌙' })).toBe('Nuit 🌙');
-    expect(momentTag({ folderRef: 'f1', moment: 'day' })).toEqual({ label: '☀️ Jour', tone: 'declared' });
-    expect(momentTag({ folderRef: 'f2', moment: 'night' })).toEqual({ label: '🌙 Nuit', tone: 'declared' });
+    expect(momentTag({ folderRef: 'f1', moment: 'day' })).toEqual({ label: 'Jour', tone: 'declared' });
+    expect(momentTag({ folderRef: 'f2', moment: 'night' })).toEqual({ label: 'Nuit', tone: 'declared' });
     expect(momentTag({ folderRef: 'f3', moment: null })).toEqual({ label: 'À classer', tone: 'inferred' });
     // The root has no name to change: it is never à classer.
     expect(momentTag({ folderRef: null, moment: null })).toBeNull();
@@ -113,18 +111,6 @@ describe('« Son coffre Reveal »: the rules of the card', () => {
     const plain = (text: string): string => text.replace(/\s/gu, ' ');
     expect(plain(suggestedLine({ min: 1_000, max: 2_550 }))).toBe('10 € – 25,50 €');
     expect(plain(suggestedLine({ min: 900, max: 900 }))).toBe('9 €');
-  });
-
-  it('gives the three figures: media still listed, folders, folders without ☀️ or 🌙', () => {
-    expect(
-      vaultFigures(
-        viewOf([
-          folderOf({ media: [mediaOf(), mediaOf({ removed: true })] }),
-          folderOf({ folderRef: 'f2', moment: null, media: [mediaOf({ kind: 'video' })] }),
-          folderOf({ folderRef: null, folderName: null, moment: null, media: [] }),
-        ]),
-      ),
-    ).toEqual({ media: 2, folders: 3, unmarked: 1 });
   });
 
   it('waits for the sync until its date moves, then says it is done', () => {
@@ -157,14 +143,6 @@ describe('« Son coffre Reveal »: the rules of the card', () => {
     expect(phaseLine({ kind: 'none' })?.text).toContain('extension');
     expect(phaseLine({ kind: 'failed' })?.tone).toBe('warn');
     expect(phaseLine({ kind: 'waiting', since: null, askedAt: 0 })?.tone).toBe('muted');
-  });
-
-  it('says what a folder holds, then what Reveal removed from it', () => {
-    expect(folderLine([mediaOf({ kind: 'image' }), mediaOf({ kind: 'image', removed: true })])).toBe(
-      '1 photo · 1 retiré de Reveal',
-    );
-    expect(folderLine([mediaOf({ removed: true }), mediaOf({ removed: true })])).toBe('2 retirés de Reveal');
-    expect(folderLine([mediaOf({ kind: 'audio' })])).toBe('1 vocal');
   });
 
   it('draws the same wave for the same voice note, each bar between 0.2 and 1', () => {

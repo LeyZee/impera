@@ -39,7 +39,7 @@ import {
 } from '@impera/llm';
 import { z } from 'zod';
 
-import { guardSettingsOf, languagesOf } from '../modules/agent/index';
+import { composerFields, languagesOf } from '../modules/agent/index';
 import {
   createPlaygroundSession,
   debriefOf,
@@ -180,6 +180,8 @@ if (first === undefined) fail('la fiche n’a aucune session.');
 const agencyStyle = values['agency-style-from-crm']
   ? await crmAgencyStyle(`${COMMAND} --agency-style-from-crm`)
   : undefined;
+// Read as her real drafts read her, without her bank nor her bio.
+const her = composerFields(persona, []);
 const readline = human ? createInterface({ input: process.stdin, output: process.stdout }) : null;
 const humanSession =
   readline === null
@@ -194,6 +196,8 @@ const humanSession =
 const session =
   humanSession ??
   createPlaygroundSession({
+    ...her.persona,
+    alertKeywords: her.alertKeywords,
     gateway: createLlmGateway({
       config: DEFAULT_LLM_CONFIG,
       credentials,
@@ -201,12 +205,6 @@ const session =
       log,
       dailyCapEur: () => capEur.data,
     }),
-    creatorName: persona.creatorName,
-    personaSheet: persona.personaSheet,
-    guardSettings: guardSettingsOf(persona),
-    splitMessages: persona.splitMessages,
-    playsJealous: persona.playsJealous,
-    voiceExamples: [],
     languages: languagesOf(persona),
     timeZone: 'Europe/Paris',
     now: () => sessionTime(first),

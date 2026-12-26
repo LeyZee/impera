@@ -349,3 +349,13 @@
 .smp-calc__inputs .smp-unit {
   width: 9rem;
 }
+
+/* « Demande-lui »: a sentence per box, two by two where there is room. */
+.smp-asks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, 40%)), 1fr));
+  gap: var(--nv-space-4);
+}
+.smp-asks .nv-field__control.smp-ask {
+  min-height: 44px;
+}

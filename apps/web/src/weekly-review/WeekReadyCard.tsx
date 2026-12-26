@@ -6,7 +6,6 @@ import { addDays, againstObjective, readyDay, weekLine } from './view';
 
 import { euros } from '@/screens/dashboard/agency/view';
 import { Chevron } from '@/screens/dashboard/parts';
-import { Icon } from '@/shell/Icon';
 import { Meter } from '@/shell/figures/figures';
 import { WEEKLY_REVIEW_PATH } from '@/shell/nav';
 
@@ -71,7 +70,6 @@ export function WeekDoor({ line }: { line: string }): JSX.Element {
         <span className="cnl-now__name">Ta semaine</span>
         <span className="cnl-now__state">{line}</span>
       </span>
-      <Icon name="next" />
     </Link>
   );
 }

@@ -1,14 +1,12 @@
-/* Her fans in her sheet: never wider than the screen, the chips' row scrolling inside it. */
+/* Her fans in her sheet: never wider than the screen. */
 .fa-sheet {
   min-width: 0;
   max-width: 100%;
 }
-.fa-sheet .fa-panel,
-.fa-chips {
+.fa-sheet .fa-panel {
   min-width: 0;
 }
 
-/* Chatting › Fans (ADR 0124): lines in aligned columns on a computer, two lines a fan on a phone (avis Design 16/11). */
 .fa-panel {
   max-width: none;
   display: flex;
@@ -32,34 +30,15 @@
 .fa-search input::-webkit-search-cancel-button {
   appearance: none;
 }
-.fa-select {
+.fa-bar .fa-select {
+  flex: 1 1 180px;
   min-width: 0;
-}
-/* Single choice chips on one row that scrolls, faded at its edge. */
-.fa-chips {
-  display: flex;
-  gap: var(--nv-space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* The next chip shows past the edge, faded: the row says it scrolls. */
-  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
-}
-.fa-chips::-webkit-scrollbar {
-  display: none;
-}
-.fa-chips .nv-chip {
-  flex: none;
 }
 .fa-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--nv-space-2);
-}
-.fa-count {
-  margin: 0 auto 0 0;
-  white-space: nowrap;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
 }
 .fa-empty {
   display: flex;
@@ -73,255 +52,49 @@
 .fa-empty p {
   margin: 0;
 }
-.fa-note {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-faint);
-  text-wrap: pretty;
-}
-
-/* Écran des fans (maquette du 27/11): the verdict, one sentence above the list. Red: someone waits and nobody will
- * answer him; amber: someone waits; green: nobody waits. */
-.fa-verdict {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-3);
-}
-.fa-verdict__text {
-  margin: 0;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 600;
-  letter-spacing: var(--nv-text-title-2-tracking);
-  text-wrap: balance;
-}
-.fa-verdict__sub {
-  margin: 4px 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}
-.fa-chip-count {
-  font-variant-numeric: tabular-nums;
-  color: var(--nv-ink-muted);
-}
 .fa-failure {
   margin: 0;
   font-size: var(--nv-text-footnote);
   color: var(--nv-warning);
 }
 
-/* Columns: the fan and who answers him, his wait, what he spent, his last purchase, the scripts he bought; then the
- * capsule in its own 44 px zone, set apart by a hairline from the line that opens the conversation. */
-.fa-head,
-.fa-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px 96px 128px 92px;
-  align-items: center;
-  column-gap: var(--nv-space-3);
-}
-.fa-head {
-  position: relative;
-  padding: 0 calc(var(--nv-space-2) + 64px) 0 var(--nv-space-2);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 600;
-  color: var(--nv-ink-faint);
-}
-/* « IA » above the capsules' zone, centred on it. */
-.fa-cap-head {
-  position: absolute;
-  right: 0;
-  width: 64px;
-  text-align: center;
-}
-.fa-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .fa-list[aria-busy='true'] {
   opacity: 0.6;
 }
-.fa-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px;
-  align-items: stretch;
-  border-radius: var(--nv-radius-card);
+/* No avatar in her list: two columns, or the brick gives his name the avatar's and the wait is written over it. */
+.fa-list > li > * {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
-.fa-list > li + li {
-  border-top: 1px solid var(--nv-hairline);
-}
-.fa-line:hover,
-.fa-line:focus-within {
-  background: var(--nv-glass-fill);
-}
-.fa-line.is-open {
-  background: var(--nv-select-strong);
-}
-.fa-row {
-  min-height: 52px;
-  padding: var(--nv-space-2);
-  color: var(--nv-ink);
-  font: inherit;
-  font-size: var(--nv-text-callout);
-  text-align: left;
-  background: none;
-  border: 0;
-  border-radius: var(--nv-radius-card);
-}
-.fa-row--open {
-  cursor: pointer;
-}
-.fa-row--open:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: -2px;
-}
-.fa-fan {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.fa-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-width: 0;
-  font-weight: 600;
-}
-/* A tag is never cut: past the pseudo's room, it goes under it. */
-.fa-name__text {
-  min-width: 0;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fa-name .nv-tag {
-  flex: none;
-}
-.fa-who {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fa-who--warn {
-  color: var(--nv-warning);
-}
-.fa-who--bad {
-  color: var(--nv-danger);
-  font-weight: 600;
-}
-.fa-tag--bad {
-  --_c: var(--nv-danger);
-}
-.fa-tag--warn {
-  --_c: var(--nv-warning);
-}
-.fa-tag--info {
-  --_c: var(--nv-info);
-}
-.fa-num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fa-wait {
-  font-weight: 600;
-}
-.fa-wait--bad {
-  color: var(--nv-danger);
-}
-.fa-wait--warn {
-  color: var(--nv-warning);
-}
-.fa-wait--calm {
-  font-weight: 500;
-  color: var(--nv-ink-faint);
+/* Who answers him, whole: in the narrow list beside a conversation it takes a second line rather than being cut. */
+.fa-list .fa-who {
+  white-space: normal;
 }
 .fa-spent {
   font-weight: 600;
 }
-.fa-last,
-.fa-scripts {
+.fa-wait {
+  font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
+  white-space: nowrap;
 }
-.fa-zero {
-  font-weight: 400;
-  color: var(--nv-ink-faint);
+.fa-wait[data-tone='warn'],
+.fa-who[data-tone='warn'] {
+  color: var(--nv-warning);
 }
-
-/* The urgent reason is the line's most useful words: on a narrow line (phone, a conversation open) it wraps rather
- * than being cut. */
-@media (max-width: 720px) {
-  .fa-who--warn,
-  .fa-who--bad {
-    white-space: normal;
-  }
+.fa-wait[data-tone='bad'],
+.fa-who[data-tone='bad'] {
+  color: var(--nv-danger);
 }
-.fa-sheet--reading :is(.fa-who--warn, .fa-who--bad) {
-  white-space: normal;
+.fa-who[data-tone='info'] {
+  color: var(--nv-info);
 }
 
-/* The capsule: its own zone, a hairline from the line. Switched on, it is green at full strength (« allumé = vert »). */
-.fa-cap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border-left: 1px solid var(--nv-hairline);
-}
-.fa-lock {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 26px;
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-select-strong);
-  cursor: help;
-}
-.fa-lock svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--nv-warning);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-.fa-lock:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 3px;
-}
-/* The app's floating tip, held next to the lock instead of following the pointer. */
-.fa-lock .nv-tip {
-  position: absolute;
-  right: calc(100% + 12px);
-  top: 50%;
-  width: 250px;
-  translate: 0 -50%;
-  color: var(--nv-ink);
-  text-align: left;
-}
-.fa-lock:hover .nv-tip,
-.fa-lock:focus .nv-tip {
-  opacity: 1;
-  transform: none;
-}
 .fa-more {
   display: flex;
   justify-content: center;
 }
-/* « Annuler » after a cut, at the foot of the screen. */
-/* The cuts that can still be undone, stacked: each keeps its own « Annuler » (recette L08-C04). */
+/* The cuts that can still be undone, stacked: each keeps its own « Annuler » (recette L08-C04). Over the list, at the
+ * foot of the screen. */
 .fa-islands {
   position: fixed;
   left: 50%;
@@ -333,7 +106,7 @@
   align-items: center;
   gap: var(--nv-space-2);
 }
-.fa-island {
+.fa-islands > .fa-island {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
@@ -344,28 +117,6 @@
 .fa-island .nv-island__title,
 .fa-island .nv-island__text {
   margin: 0;
-}
-
-/* A conversation open: the list narrows to the fan, his wait and the capsule; the conversation takes the room. */
-.fa-sheet--reading .fa-head {
-  display: none;
-}
-/* The list is narrow: the count on its own line, then each select on a full line, its words never cut. */
-.fa-sheet--reading .fa-bar {
-  flex-wrap: wrap;
-}
-.fa-sheet--reading .fa-count,
-.fa-sheet--reading .fa-bar .fa-select {
-  flex: 1 0 100%;
-  min-width: 0;
-}
-.fa-sheet--reading .fa-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.fa-sheet--reading .fa-spent,
-.fa-sheet--reading .fa-last,
-.fa-sheet--reading .fa-scripts {
-  display: none;
 }
 
 /* The list on its way: three rows of the app's skeleton, as tall as a fan's line. */
@@ -380,52 +131,15 @@
   border-radius: var(--nv-radius-card);
 }
 
-/* Phone: the line keeps the fan, his wait and what he spent; the capsule at the end. */
 @media (max-width: 720px) {
-  .fa-bar {
-    flex-wrap: wrap;
-  }
-  .fa-count {
-    flex: 1 0 100%;
-  }
-  .fa-bar .fa-select {
-    flex: 1 1 0;
-    min-width: 128px;
-  }
-  .fa-chips {
-    margin-right: calc(-1 * var(--nv-space-3));
-  }
-  .fa-head {
-    display: none;
-  }
-  .fa-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-  .fa-last,
-  .fa-scripts,
-  .fa-name .fa-tag {
-    display: none;
-  }
-
   /* Above the phone's tab bar, never behind it. */
   .fa-islands {
     bottom: calc(var(--nv-above-tabbar) + 10px);
     width: calc(100% - 32px);
   }
-  .fa-lock .nv-tip {
-    right: 0;
-    top: auto;
-    bottom: calc(100% + 10px);
-    translate: none;
-  }
 }
 
-/* « À répondre »: her name before who answers him, the lines mixing her creators; in the reader, under his name,
- * the creator he writes to and the way to all her fans. */
-.fa-creator {
-  font-weight: 600;
-  color: var(--nv-ink);
-}
+/* In the reader, under his name: the creator he writes to and the way to all her fans, or what he bought. */
 .tr-reader__creator {
   display: block;
   font-size: var(--nv-text-footnote);
@@ -439,4 +153,15 @@
 .fa-all:focus-visible {
   color: var(--nv-ink);
   text-decoration: underline;
+}
+
+/* In the open conversation they take their own room, by the switch just touched: never on a button. */
+.tr-layout .fa-islands {
+  position: static;
+  transform: none;
+  width: auto;
+  padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-3);
+}
+.tr-layout .fa-island {
+  width: 100%;
 }

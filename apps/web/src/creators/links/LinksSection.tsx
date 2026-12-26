@@ -1,5 +1,4 @@
 import {
-  AgencyRedirectLinkWriteSchema,
   LINK_DESTINATION_MAX,
   LINK_PLACEMENTS,
   LINK_USAGE_NOTE_MAX,
@@ -10,24 +9,27 @@ import {
 } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type JSX, type SyntheticEvent } from 'react';
+import { useId, useMemo, useState, type JSX, type SyntheticEvent } from 'react';
 
-import { Chain } from './Chain';
+import { LinkHours } from './LinkHours';
 import {
   attachLink,
   detectLinks,
   linksQueryKey,
   saveRedirectLink,
+  useLinkHours,
   useRedirectLinks,
   type DetectOutcome,
 } from './api';
-import { linkProblems, middleCut, PLACEMENT_LABELS } from './model';
+import { clicksText, hoursView, ranked } from './hours';
+import { linkProblems, middleCut, PLACEMENT_LABELS, sameWords } from './model';
 
 import { fetchLinkService } from '@/settings/link-service/api';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
-import { Failure } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 
 import './links.css';
 
@@ -54,21 +56,24 @@ const writeOf = (draft: Draft) => ({
 });
 
 /**
- * Créatrices › Liens (INS-03, ADR 0121 § 1): her redirect links, where each is placed and the sentence she reads in
- * « Mes liens ». A link is never removed: it is switched off. One that has no place yet is « à renseigner »: she does
+ * Diffusion › Sources (INS-03, ADR 0121 § 1): her clicks first, then her redirect links, the most clicked on top; a row
+ * opens the link. A link is never removed: it is switched off. One that has no place yet is « à renseigner »: she does
  * not see it and nothing is counted on it.
  */
 export function LinksSection({
   creatorId,
   creatorName,
   canEdit,
+  now,
 }: {
   creatorId: string;
   creatorName: string;
   /** The owner alone sets a link: an address decides where her readers land (ADR 0080 § 6). A manager reads. */
   canEdit: boolean;
+  now?: Date;
 }): JSX.Element {
   const read = useRedirectLinks(creatorId);
+  const hours = useLinkHours(creatorId);
   const client = useQueryClient();
   // Read as Réglages reads it: an installation without the service offers no « Détecter ses liens » (PRO1-14).
   const service = useQuery({
@@ -83,9 +88,14 @@ export function LinksSection({
   const [detected, setDetected] = useState<DetectOutcome | 'busy' | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  /** The switch waiting for the password and the code: it keeps its state until then, and « Annuler » leaves it. */
-  const [pending, setPending] = useState<{ link: AgencyRedirectLink; enabled: boolean } | null>(null);
   const links = read.data;
+  // The hour of the last reading, so that the columns move with the data and not with each render.
+  const atMs = now?.getTime() ?? hours.dataUpdatedAt;
+  const view = useMemo(
+    () =>
+      hours.data === undefined || links === undefined ? null : hoursView(hours.data, links, new Date(atMs)),
+    [hours.data, links, atMs],
+  );
   const refresh = (): Promise<void> => client.invalidateQueries({ queryKey: linksQueryKey(creatorId) });
 
   async function attach(link: AgencyRedirectLink): Promise<void> {
@@ -97,169 +107,130 @@ export function LinksSection({
     setBusyId(null);
   }
 
-  async function toggle(link: AgencyRedirectLink, enabled: boolean): Promise<void> {
-    setBusyId(link.id);
-    setFailed(null);
-    // What the agency writes of a link, and nothing it only reads (`attached`).
-    const write = AgencyRedirectLinkWriteSchema.parse(link);
-    const outcome = await saveRedirectLink(creatorId, link.id, { ...write, enabled });
-    if (outcome.kind === 'refused') setFailed(outcome.message);
-    if (outcome.kind === 'reauth') setPending({ link, enabled });
-    await refresh();
-    setBusyId(null);
-  }
-
   if (links === undefined) {
     return read.isError ? (
       <Failure onRetry={() => void read.refetch()} />
     ) : (
-      <div className="nv-plate ps-panel cl-loading" aria-busy="true" aria-label="Lecture de ses liens" />
+      <div className="nv-plate lk-loading" aria-busy="true" aria-label="Lecture de ses liens" />
     );
   }
 
+  const isFull = links.length >= REDIRECT_LINKS_MAX;
+  const isRead = links.some((link) => link.attached);
+  const byLink = view?.byLink ?? new Map<string, number>();
+  const most = Math.max(1, ...byLink.values());
+  const add = (
+    <button
+      type="button"
+      // The page's one plain button stands above, on what is to settle: this one is it only where she has no link.
+      className={`nv-btn ${links.length === 0 ? 'nv-btn--neon' : 'nv-btn--soft'}`}
+      onClick={() => {
+        setEditing('new');
+      }}
+    >
+      Ajouter un lien
+    </button>
+  );
+  const detect = serviceOff ? null : (
+    <button
+      type="button"
+      className="nv-btn nv-btn--soft"
+      disabled={detected === 'busy'}
+      aria-busy={detected === 'busy'}
+      onClick={() => {
+        setDetected('busy');
+        void detectLinks(creatorId).then(setDetected);
+      }}
+    >
+      {detected === 'busy' ? 'Lecture du service…' : 'Détecter ses liens'}
+    </button>
+  );
   return (
-    <div className="nv-plate ps-panel">
-      <section className="ps-block" aria-labelledby="cl-title">
-        <h3 className="nv-h3 ps-block__title" id="cl-title">
-          Ses liens
-        </h3>
-        <p className="ps-lead">
-          {creatorName} les lit dans {'«\u00a0Mes liens\u00a0»'}. Un lien éteint ou sans endroit ne lui est
-          pas montré.
-        </p>
+    <>
+      {!isRead ? null : view !== null ? (
+        <LinkHours view={view} />
+      ) : hours.isError ? (
+        <Failure title="Ses clics ne se lisent pas." onRetry={() => void hours.refetch()} />
+      ) : (
+        <div className="nv-plate lk-loading" aria-busy="true" aria-label="Lecture de ses clics" />
+      )}
+      <section className="nv-plate lk-card" aria-label="Ses liens">
         {links.length === 0 ? (
-          <p className="ps-hint">
-            {canEdit ? 'Aucun lien pour l’instant. Ajoute le premier.' : 'Aucun lien pour l’instant.'}
-          </p>
+          <Empty
+            icon={<Icon name="link" size={20} />}
+            title="Aucun lien pour l’instant."
+            {...(canEdit
+              ? {
+                  action: (
+                    <div className="lk-actions">
+                      {add}
+                      {detect}
+                    </div>
+                  ),
+                }
+              : { children: 'Seul le propriétaire ajoute un lien.' })}
+          />
         ) : (
-          <ul className="cl-list" aria-label="Liens de redirection">
-            {links.map((link) => (
-              <li key={link.id} className="cl-row" data-off={link.enabled ? undefined : 'true'}>
-                <div className="cl-row__main">
-                  <p className="cl-row__name">{link.name}</p>
-                  <p className="cl-row__address">{middleCut(link.url, 48)}</p>
-                  {link.usageNote === '' ? null : <p className="cl-row__note">{link.usageNote}</p>}
+          <>
+            <div className="lk-head">
+              <h2 className="nv-h3 lk-title">Ses liens</h2>
+              {!canEdit ? null : isFull ? (
+                <p className="lk-hint">{String(REDIRECT_LINKS_MAX)} liens au plus.</p>
+              ) : (
+                <div className="lk-actions">
+                  {detect}
+                  {add}
                 </div>
-                {link.placement === null ? (
-                  <span className="cl-row__todo">
-                    <span className="cl-row__dot" aria-hidden="true" />
-                    Endroit à renseigner
-                  </span>
-                ) : (
-                  <span className="nv-tag nv-tag--declared">{PLACEMENT_LABELS[link.placement]}</span>
-                )}
-                {link.attached ? (
-                  <span className="cl-row__linked">
-                    <Chain />
-                    Relié
-                  </span>
-                ) : null}
-                {canEdit ? (
-                  <>
-                    <label className="cl-row__switch">
-                      <span>{link.enabled ? 'Allumé' : 'Éteint'}</span>
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        className="nv-switch"
-                        checked={link.enabled}
-                        disabled={busyId === link.id}
-                        aria-label={`Lien « ${link.name} » : ${link.enabled ? 'allumé' : 'éteint'}`}
-                        onChange={(event) => {
-                          void toggle(link, event.target.checked);
-                        }}
-                      />
-                    </label>
-                    {link.attached ? null : (
-                      <button
-                        type="button"
-                        className="nv-btn nv-btn--soft nv-btn--sm"
-                        disabled={busyId === link.id}
-                        aria-busy={busyId === link.id}
-                        aria-label={`Relier le lien « ${link.name} » pour lire ses clics chaque heure`}
-                        onClick={() => {
-                          void attach(link);
-                        }}
-                      >
-                        <Chain />
-                        Relier
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="nv-btn nv-btn--soft nv-btn--sm"
-                      aria-label={`Modifier le lien « ${link.name} »`}
-                      onClick={() => {
-                        setEditing(link);
-                      }}
-                    >
-                      Modifier
-                    </button>
-                  </>
-                ) : (
-                  <span className="cl-row__state">{link.enabled ? 'Allumé' : 'Éteint'}</span>
-                )}
-                {pending?.link.id === link.id ? (
-                  <div className="cl-row__confirm">
-                    <PasswordPrompt
-                      lead={`Pour ${pending.enabled ? 'allumer' : 'éteindre'} « ${link.name} », confirme ton mot de passe et ton code.`}
-                      onConfirmed={() => {
-                        const { enabled } = pending;
-                        setPending(null);
-                        void toggle(link, enabled);
-                      }}
-                      onCancel={() => {
-                        setPending(null);
-                      }}
-                    />
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+              )}
+            </div>
+            <ul className="lk-rows" aria-label="Liens de redirection">
+              {ranked(links, byLink).map((link) => (
+                <li key={link.id} className="lk-line">
+                  <LinkRow
+                    link={link}
+                    clicks={link.attached && view !== null ? (byLink.get(link.id) ?? 0) : null}
+                    aside={
+                      link.attached || !canEdit ? null : (
+                        <button
+                          type="button"
+                          className="nv-btn nv-btn--soft nv-btn--sm"
+                          disabled={busyId === link.id}
+                          aria-busy={busyId === link.id}
+                          aria-label={`Compter les clics du lien « ${link.name} »`}
+                          onClick={() => {
+                            void attach(link);
+                          }}
+                        >
+                          Compter ses clics
+                        </button>
+                      )
+                    }
+                    most={most}
+                    onOpen={
+                      canEdit
+                        ? () => {
+                            setEditing(link);
+                          }
+                        : null
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+            {canEdit ? null : <p className="lk-hint">Seul le propriétaire ajoute ou modifie un lien.</p>}
+          </>
         )}
         {failed === null ? null : (
           <p className="ps-error" role="alert">
             {failed}
           </p>
         )}
-        {!canEdit ? (
-          <p className="ps-hint">Seul le propriétaire ajoute ou modifie un lien.</p>
-        ) : links.length >= REDIRECT_LINKS_MAX ? (
-          <p className="ps-hint">{String(REDIRECT_LINKS_MAX)} liens au plus.</p>
-        ) : (
-          <div className="cl-actions">
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              onClick={() => {
-                setEditing('new');
-              }}
-            >
-              <span aria-hidden="true">+</span> Ajouter un lien
-            </button>
-            {serviceOff ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                disabled={detected === 'busy'}
-                aria-busy={detected === 'busy'}
-                onClick={() => {
-                  setDetected('busy');
-                  void detectLinks(creatorId).then(setDetected);
-                }}
-              >
-                {detected === 'busy' ? 'Lecture du service…' : 'Détecter ses liens'}
-              </button>
-            )}
-          </div>
-        )}
         {canEdit && detected !== null && detected !== 'busy' ? (
           <Detected
             outcome={detected}
             creatorName={creatorName}
             links={links}
-            isFull={links.length >= REDIRECT_LINKS_MAX}
+            isFull={isFull}
             onAdd={setEditing}
             onClose={() => {
               setDetected(null);
@@ -270,6 +241,7 @@ export function LinksSection({
       {editing === null ? null : (
         <LinkDialog
           creatorId={creatorId}
+          creatorName={creatorName}
           link={editing === 'new' || 'ref' in editing ? null : editing}
           proposal={editing !== 'new' && 'ref' in editing ? editing : null}
           onClose={() => {
@@ -281,6 +253,67 @@ export function LinksSection({
           }}
         />
       )}
+    </>
+  );
+}
+
+/** One of her links: its name, where it is placed, and its share of the clicks. The owner's row opens it. */
+function LinkRow({
+  link,
+  clicks,
+  most,
+  aside,
+  onOpen,
+}: {
+  link: AgencyRedirectLink;
+  /** Its clicks over 24 hours; null when they are not counted. */
+  clicks: number | null;
+  most: number;
+  /** The gesture of a line not counted yet, before the chevron. */
+  aside: JSX.Element | null;
+  onOpen: (() => void) | null;
+}): JSX.Element {
+  const place = link.placement === null ? null : PLACEMENT_LABELS[link.placement];
+  const sub = [
+    link.enabled ? null : 'Éteint, elle ne le voit pas',
+    place === null || sameWords(link.name, place) ? null : place,
+  ].filter((words) => words !== null);
+  const body = (
+    <>
+      <span className="lk-row__words">
+        <span className="lk-row__name">{link.name}</span>
+        {place === null ? <span className="lk-row__todo">Endroit à renseigner</span> : null}
+        {sub.length === 0 ? null : <span className="lk-row__sub">{sub.join(' · ')}</span>}
+      </span>
+      {clicks === null ? null : (
+        <>
+          <span className="lk-row__meter" aria-hidden="true">
+            <span style={{ inlineSize: `${String((clicks / most) * 100)}%` }} />
+          </span>
+          <span className="lk-row__clicks nv-num">{clicksText(clicks)}</span>
+        </>
+      )}
+    </>
+  );
+  const off = link.enabled ? undefined : 'true';
+  if (onOpen === null)
+    return (
+      <div className="lk-row" data-off={off}>
+        {body}
+      </div>
+    );
+  // The whole line opens the link; its other gesture stands over it, a button never holds another.
+  return (
+    <div className="lk-row" data-off={off} data-opens="">
+      <button
+        type="button"
+        className="lk-row__open"
+        aria-label={`Ouvrir « ${link.name} »`}
+        onClick={onOpen}
+      />
+      {body}
+      {aside}
+      <Icon name="next" size={16} />
     </div>
   );
 }
@@ -306,11 +339,8 @@ function Detected({
 }): JSX.Element {
   if (outcome.kind === 'refused') {
     return (
-      <div className="cl-detected" role="alert">
-        <p className="cl-detected__refusal">
-          <span className="cl-row__dot" aria-hidden="true" />
-          {outcome.message}
-        </p>
+      <div className="lk-found" role="alert">
+        <p className="lk-found__refusal">{outcome.message}</p>
         {outcome.needsKey ? (
           <Link to="/reglages/ventes" className="nv-btn nv-btn--soft nv-btn--sm ps-self-start">
             Ouvrir Réglages › Plateformes
@@ -324,18 +354,18 @@ function Detected({
   const fresh = outcome.proposals.filter((one) => one.knownAs === null && !kept.has(one.url));
   const known = outcome.proposals.length - fresh.length;
   return (
-    <div className="cl-detected" aria-live="polite">
-      <div className="cl-detected__head">
-        <h4 className="nv-h3 cl-detected__title">
+    <div className="lk-found" aria-live="polite">
+      <div className="lk-found__head">
+        <h3 className="nv-h3 lk-title">
           {fresh.length === 0
             ? 'Rien de nouveau'
             : `${String(fresh.length)} ${fresh.length === 1 ? 'lien trouvé' : 'liens trouvés'}`}
-        </h4>
+        </h3>
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onClose}>
           Fermer
         </button>
       </div>
-      <p className="ps-hint">
+      <p className="lk-hint">
         {fresh.length === 0
           ? outcome.proposals.length === 0
             ? 'Le compte de l’agence n’a aucun lien pour l’instant.'
@@ -343,12 +373,12 @@ function Detected({
           : `Le compte entier de l’agence est lu : n’ajoute que ceux de ${creatorName}, puis enregistre.`}
       </p>
       {fresh.length === 0 ? null : (
-        <ul className="cl-list" aria-label="Liens trouvés dans le service">
+        <ul className="lk-rows" aria-label="Liens trouvés dans le service">
           {fresh.map((proposal) => (
-            <li key={proposal.ref} className="cl-row cl-row--found">
-              <div className="cl-row__main">
-                <p className="cl-row__name">{proposal.name}</p>
-                <p className="cl-row__address">{middleCut(proposal.url, 48)}</p>
+            <li key={proposal.ref} className="lk-line lk-line--found">
+              <div className="lk-row__words">
+                <p className="lk-row__name">{proposal.name}</p>
+                <p className="lk-row__address">{middleCut(proposal.url, 48)}</p>
               </div>
               {proposal.placement === null ? null : (
                 <span className="nv-tag nv-tag--declared">{PLACEMENT_LABELS[proposal.placement]}</span>
@@ -369,7 +399,7 @@ function Detected({
         </ul>
       )}
       {fresh.length > 0 && known > 0 ? (
-        <p className="ps-hint">
+        <p className="lk-hint">
           {known === 1
             ? '1 autre est déjà dans ses liens.'
             : `${String(known)} autres sont déjà dans ses liens.`}
@@ -381,12 +411,14 @@ function Detected({
 
 function LinkDialog({
   creatorId,
+  creatorName,
   link,
   proposal = null,
   onClose,
   onSaved,
 }: {
   creatorId: string;
+  creatorName: string;
   link: AgencyRedirectLink | null;
   /** A link found at the service: its name, address and place prefilled, to be corrected then saved as any new link. */
   proposal?: LinkProposal | null;
@@ -439,7 +471,7 @@ function LinkDialog({
       </label>
       <input
         id={`${id}-${key}`}
-        className={props.mono === true ? 'nv-field__control nv-glass cl-mono' : 'nv-field__control nv-glass'}
+        className={props.mono === true ? 'nv-field__control nv-glass lk-mono' : 'nv-field__control nv-glass'}
         value={draft[key]}
         maxLength={props.maxLength}
         placeholder={props.placeholder}
@@ -464,8 +496,8 @@ function LinkDialog({
 
   return (
     <Dialog
-      title={link === null ? 'Nouveau lien' : `Modifier « ${link.name} »`}
-      lead="Ce qu’elle lira dans « Mes liens »."
+      title={link === null ? 'Nouveau lien' : link.name}
+      lead={`Ce que ${creatorName} lira dans «\u00a0Mes liens\u00a0».`}
       busy={busy}
       onClose={onClose}
     >
@@ -506,6 +538,23 @@ function LinkDialog({
           maxLength: LINK_USAGE_NOTE_MAX,
           placeholder: 'À coller dans ta story du jour',
         })}
+        <label className="lk-shown" htmlFor={`${id}-enabled`}>
+          <span>
+            Allumé
+            <span className="lk-hint">Éteint, elle ne le voit plus.</span>
+          </span>
+          <input
+            id={`${id}-enabled`}
+            type="checkbox"
+            role="switch"
+            className="nv-switch"
+            checked={draft.enabled}
+            aria-label="Allumé"
+            onChange={(event) => {
+              set('enabled', event.target.checked);
+            }}
+          />
+        </label>
         {refusal === null ? null : (
           <p className="tm-hint tm-hint--error" role="alert">
             {refusal}

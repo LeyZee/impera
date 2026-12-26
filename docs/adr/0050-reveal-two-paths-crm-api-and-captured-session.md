@@ -94,3 +94,29 @@ Négatives, à surveiller :
 - **Tout passer par l'API** : impossible, elle ne lit pas les conversations et n'envoie rien.
 - **Ignorer l'API et tout capturer** : un risque inutile pour des données officielles.
 - **Greffer l'API sur `PlatformConnector`** : des méthodes obligatoires impossibles à fournir, et une lecture par date qui perd des ventes.
+
+## Avenant du 24/12/2026 : ce que la clé sait faire maintenant (constat, et la règle de paie du Mass DM)
+
+Demandé par Charles le 24/12/2026 à 0 h 13 (« mets à jour le CRM avec tout ce que […] l'API permet de faire aujourd'hui »). La documentation de la clé a été relue en entier avec son accord. La phrase du contexte « la clé ne peut ni lire les conversations ni rien modifier d'autre que ses webhooks » ne vaut plus :
+
+- **Conversations** : un accès à part les donne avec leurs messages datés, leur auteur et l'état d'achat d'un contenu payant, « à jour en direct ». Ni fichier de média, ni envoi.
+- **Scripts et séquences** : un accès les lit ; un autre crée et supprime des scripts avec les médias du coffre. Aucune route ne crée une séquence.
+- **Chatteurs** : fans contactés et acheteurs, PPV débloqués, délai de réponse, sur une période.
+- **Ventes** : une vente de Mass DM porte maintenant le membre qui a créé la campagne ; elle ne portait personne. Le § 6 (« Mass DM […] n'appartiennent à aucun shift ») a été écrit sur l'ancien comportement. **Règle de paie décidée par Charles le 24/12/2026** (« Non, à personne ») : une vente de Mass DM ne compte pour aucun chatteur, relié ou non, en poste ou non, et ne part pas « à décider ». Le valideur peut encore la compter ou la donner à la main, depuis « Donner une vente » (ADR 0101). Les quinzaines clôturées ne bougent pas.
+- **Liens de suivi** : leur revenu net est lu et gardé (ADR 0177 § 6, avenant du même jour).
+
+Le § 1 reste en vigueur : conversations et envois passent par la session. Lire les conversations ou créer un script par la clé demande une nouvelle décision ; pour les scripts, l'ADR 0161 § 1 le prévoit déjà.
+
+## Avenant du 24/12/2026 au soir : les conversations lues par la clé quand la session est expirée
+
+Charles a retenu ce chantier le 24/12/2026 (« il faut appliquer tout ce que tu as vu […] dans ton avis »), puis autorisé une lecture d'essai, qui a montré la forme de l'export sans aucune valeur. Le § 1 est amendé pour la lecture seule ; aucun envoi ne passe par la clé.
+
+1. **La session reste la première voie.** Elle dit plus : la sorte d'un média, une réponse à une story, le nom de qui a écrit, le rappel de fin d'abonnement. La clé ne lit qu'un compte dont la session est `expired`, dont le modèle est relié dans Réglages et dont ce modèle est celui de la session (`session_owner`), jamais celui d'une créatrice archivée.
+2. **Une preuve avant le premier message.** L'ingestion reconnaît un message à son identifiant chez Reveal. Rien n'est enregistré tant que des messages gardés par la session ne sont pas retrouvés dans l'export sous le même identifiant, avec le même texte et le même fan. Un même message sous un autre identifiant, ou un autre fan, et la clé ne lit pas ce compte ; l'essai est refait une heure plus tard. La preuve est gardée (`key_read_proved_at`).
+3. **Une date à part.** `key_read_at` n'avance que quand toutes les conversations ont été lues. `last_poll_at` ne bouge pas : la session revenue relit depuis son propre arrêt et complète ce que la clé ne disait pas (la sorte d'un média passe de `unknown` à la vraie, une fois).
+4. **Personne n'est oublié au retour.** Un message lu par la clé est déjà connu à la relève suivante et ne déclencherait aucune réponse. Une session enregistrée sur un compte `expired` lu par la clé pose donc un `conversation.reopen` : les fans qui attendent et ont écrit depuis peu ont leur réponse.
+5. **En Copilote, le brouillon s'écrit encore** tant que la clé lit : une personne le pose à la main dans Reveal. En Automatique, rien n'est écrit. Aucun envoi ne part sans session, dans les deux cas.
+6. **Un auteur que l'export ne sait pas nommer, ou un message effacé, est laissé de côté** : la session le dira. Rien n'est deviné.
+7. **La note du fan chez Reveal n'est pas lue** : l'ADR 0018 interdit de la garder. Son changement serait une autre décision. *(Avenant du 25/12/2026 : Charles l'a prise, la note est lue et copiée, ADR 0018, avenant du 25/12/2026.)*
+
+Ne sont pas couverts : les fichiers des médias, les photos, la fiche et les listes du fan, qui demandent la session ; l'historique d'avant Impera ; une panne de la session qui n'est pas une expiration.

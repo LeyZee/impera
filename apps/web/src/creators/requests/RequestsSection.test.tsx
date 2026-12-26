@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RequestsSection } from './RequestsSection';
+import { AskDialog, RequestsSection } from './RequestsSection';
 
 // The one router link of the section (to Structures) as a plain anchor: the section is rendered without a router.
 vi.mock('@tanstack/react-router', () => ({
@@ -89,6 +89,23 @@ function show(isOwner = true): void {
   );
 }
 
+/** « Demander un contenu » as her week opens it, closed once sent. */
+function ask(): { asked: ReturnType<typeof vi.fn<(notice: string) => void>>; dialog: HTMLElement } {
+  const asked = vi.fn<(notice: string) => void>();
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AskDialog
+        creatorId={CREATOR}
+        creatorName="Lina"
+        today="2026-11-06"
+        onClose={() => undefined}
+        onAsked={asked}
+      />
+    </QueryClientProvider>,
+  );
+  return { asked, dialog: screen.getByRole('dialog', { name: 'Demander un contenu' }) };
+}
+
 beforeEach(() => {
   // 06/11/2026, a Friday, in Paris: the days the screen says are counted from it.
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -155,9 +172,7 @@ describe('Créatrices › Demandes (MED-09)', () => {
       ...base(),
       [ASK]: (body) => ({ status: 200, body: requestOf(CreateContentRequestBodySchema.parse(body)) }),
     });
-    show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
-    const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
+    const { asked, dialog } = ask();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Demander' }));
     expect(within(dialog).getByText('Choisis ce que tu lui demandes.')).toBeDefined();
     expect(within(dialog).getByText('Dis-lui en une phrase ce que tu attends.')).toBeDefined();
@@ -169,7 +184,9 @@ describe('Créatrices › Demandes (MED-09)', () => {
     });
     fireEvent.change(within(dialog).getByLabelText('Pour le'), { target: { value: '12/11/2026' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Demander' }));
-    expect(await screen.findByText('Demandé : Lina le voit dans son Contenu.')).toBeDefined();
+    await waitFor(() => {
+      expect(asked).toHaveBeenCalledWith('Demandé : Lina le voit dans son Contenu.');
+    });
     const posted = calls.find((call) => call.method === 'POST');
     expect(posted?.body).toMatchObject({
       category: 'feed_video',
@@ -177,14 +194,36 @@ describe('Créatrices › Demandes (MED-09)', () => {
       reason: 'Un clip pour vendredi',
       structureId: null,
     });
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('counts her sentence, and never cuts a long one in silence (recette CRE-32)', async () => {
+  it('says a script for day and night plays in both, never « de jour » (recette du 23/12)', async () => {
+    serve({
+      ...base(),
+      [ASK]: (body) => ({
+        status: 200,
+        body: requestOf({
+          ...CreateContentRequestBodySchema.parse(body),
+          category: 'script',
+          structureId: NIGHT.id,
+          moment: 'both',
+        }),
+      }),
+    });
+    const { asked, dialog } = ask();
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Vidéo short/u }));
+    fireEvent.change(within(dialog).getByLabelText('Pourquoi'), { target: { value: 'Le script du soir' } });
+    fireEvent.change(within(dialog).getByLabelText('Pour le'), { target: { value: '12/11/2026' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Demander' }));
+    await waitFor(() => {
+      expect(asked).toHaveBeenCalledWith(
+        'Demandé : Lina le voit dans son Contenu. Il se joue de jour comme de nuit.',
+      );
+    });
+  });
+
+  it('counts her sentence, and never cuts a long one in silence (recette CRE-32)', () => {
     const calls = serve(base());
-    show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
-    const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
+    const { dialog } = ask();
     expect(within(dialog).getByText('0 / 160')).toBeDefined();
     const long = 'Une séance en lingerie noire, '.repeat(6);
     fireEvent.change(within(dialog).getByLabelText('Pourquoi'), { target: { value: long } });
@@ -196,15 +235,11 @@ describe('Créatrices › Demandes (MED-09)', () => {
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
-  it('asks a script’s structure, and says the moment is fixed for her', async () => {
+  it('asks a script’s structure, and says the moment is fixed for her', () => {
     serve(base());
-    show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
-    const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
+    const { dialog } = ask();
     fireEvent.click(within(dialog).getByRole('radio', { name: /Script/u }));
-    expect(
-      within(dialog).getByText('Jour ou Nuit se fixe tout seul : l’autre moment que son dernier script.'),
-    ).toBeDefined();
+    expect(within(dialog).getByText('Jour, Nuit ou les deux : c’est la structure qui le dit.')).toBeDefined();
     fireEvent.change(within(dialog).getByLabelText('Pourquoi'), {
       target: { value: 'Le script de la semaine' },
     });
@@ -214,9 +249,7 @@ describe('Créatrices › Demandes (MED-09)', () => {
 
   it('greys « Script » without a structure and leads to Structures, never a dead end (PRO1-13)', async () => {
     serve({ ...base(), [STRUCTURES]: () => ({ status: 200, body: { structures: [] } }) });
-    show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
-    const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
+    const { dialog } = ask();
     await waitFor(() => {
       expect(
         within(dialog)
@@ -244,9 +277,7 @@ describe('Créatrices › Demandes (MED-09)', () => {
         },
       }),
     });
-    show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Demander un contenu' }));
-    const dialog = screen.getByRole('dialog', { name: 'Demander un contenu' });
+    const { dialog } = ask();
     fireEvent.click(within(dialog).getByRole('radio', { name: /Séance boudoir/u }));
     fireEvent.change(within(dialog).getByLabelText('Pourquoi'), { target: { value: 'Une séance' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Demander' }));

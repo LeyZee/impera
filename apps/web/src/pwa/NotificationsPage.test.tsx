@@ -24,7 +24,6 @@ vi.mock('./push', () => ({
 
 const SERVER_KEY = new Uint8Array(new ArrayBuffer(65)).fill(4);
 
-const ALL_ON = { agency_request: true, week_to_validate: true, earnings: true, lives: true };
 const DEFAULTS = { quietHours: { startMinute: 1320, endMinute: 480 }, dailyCap: 6 };
 
 interface Call {
@@ -36,10 +35,9 @@ interface Call {
 const EMPTY_INBOX = { items: [] };
 
 /** The server: preferences kept as written, the test send answered with `testStatus`, the inbox as given. */
-function serve(testStatus = 200, inbox: unknown = EMPTY_INBOX, kindsPutStatus = 200): Call[] {
+function serve(testStatus = 200, inbox: unknown = EMPTY_INBOX, sent = 1): Call[] {
   const calls: Call[] = [];
   let saved: unknown = DEFAULTS;
-  let kinds: unknown = ALL_ON;
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -50,19 +48,12 @@ function serve(testStatus = 200, inbox: unknown = EMPTY_INBOX, kindsPutStatus = 
         if (method === 'PUT') saved = body;
         return Promise.resolve(new Response(JSON.stringify(saved), { status: 200 }));
       }
-      if (url === '/v1/notifications/kinds') {
-        if (method === 'PUT') {
-          if (kindsPutStatus !== 200) return Promise.resolve(new Response(null, { status: kindsPutStatus }));
-          kinds = body;
-        }
-        return Promise.resolve(new Response(JSON.stringify(kinds), { status: 200 }));
-      }
       if (url === '/v1/notifications/inbox') {
         return Promise.resolve(new Response(JSON.stringify(inbox), { status: 200 }));
       }
       if (url === '/v1/notifications/test') {
         return Promise.resolve(
-          new Response(testStatus === 200 ? JSON.stringify({ devices: 1, sent: 1 }) : null, {
+          new Response(testStatus === 200 ? JSON.stringify({ devices: 1, sent }) : null, {
             status: testStatus,
           }),
         );
@@ -73,13 +64,13 @@ function serve(testStatus = 200, inbox: unknown = EMPTY_INBOX, kindsPutStatus = 
   return calls;
 }
 
-function renderPage(creator = false): void {
+function renderPage(): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const rootRoute = createRootRoute();
   const page = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    component: () => <NotificationsPage creator={creator} />,
+    component: () => <NotificationsPage />,
   });
   const install = createRoute({
     getParentRoute: () => rootRoute,
@@ -174,6 +165,14 @@ describe('Notifications, this device', () => {
     expect(calls).toContainEqual({ method: 'POST', url: '/v1/notifications/test', body: undefined });
   });
 
+  it('never says « Envoyée » when no push service took it', async () => {
+    serve(200, EMPTY_INBOX, 0);
+    deviceIs('on');
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un test' }));
+    expect(await screen.findByText('L’envoi n’a pas abouti.')).toBeTruthy();
+  });
+
   it('turns this device off', async () => {
     serve();
     deviceIs('on', 'off');
@@ -181,6 +180,19 @@ describe('Notifications, this device', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Couper sur cet appareil' }));
     await screen.findByRole('button', { name: 'Activer les notifications' });
     expect(turnOffPush).toHaveBeenCalledOnce();
+  });
+
+  it('steps back once « Enregistrer » is there: one neon button at a time', async () => {
+    serve();
+    deviceIs('off');
+    renderPage();
+    const turnOn = await screen.findByRole('button', { name: 'Activer les notifications' });
+    expect(turnOn.className).toContain('nv-btn--neon');
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications au plus par jour : moins' }));
+    expect(screen.getByRole('button', { name: 'Enregistrer' }).className).toContain('nv-btn--neon');
+    expect(turnOn.className).toContain('nv-btn--soft');
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications au plus par jour : plus' }));
+    expect(turnOn.className).toContain('nv-btn--neon');
   });
 
   it('sends an iPhone in Safari to the install guide first', async () => {
@@ -194,6 +206,10 @@ describe('Notifications, this device', () => {
 
 describe('Notifications, when it rings', () => {
   const save = () => screen.getByRole('button', { name: 'Enregistrer' });
+  /** Nothing to save: no button at all, rather than a dead one. */
+  const noSave = () => {
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  };
 
   it('shows the defaults, saves new quiet hours and cap, and keeps them', async () => {
     const calls = serve();
@@ -203,10 +219,10 @@ describe('Notifications, when it rings', () => {
     // Written as the line under them writes them, « 22 h », not « 22:00 » (CHA-26).
     expect(start).toHaveProperty('value', '22\u00a0h');
     expect(screen.getByLabelText('Fin des heures calmes')).toHaveProperty('value', '8\u00a0h');
-    expect(save()).toHaveProperty('disabled', true);
+    noSave();
 
     fireEvent.change(start, { target: { value: '23:30' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Une de moins' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications au plus par jour : moins' }));
     fireEvent.click(save());
     await screen.findByText('Enregistré.');
     const sent = calls.find((call) => call.method === 'PUT');
@@ -214,53 +230,8 @@ describe('Notifications, when it rings', () => {
       quietHours: { startMinute: 1410, endMinute: 480 },
       dailyCap: 5,
     });
-    await waitFor(() => {
-      expect(save()).toHaveProperty('disabled', true);
-    });
-  });
-
-  it('lets the creator turn a sort off for herself, saved at once (ADR 0150 § 16 ter)', async () => {
-    const calls = serve();
-    deviceIs('unsupported');
-    renderPage(true);
-    const gains = await screen.findByRole('switch', { name: /^Tes gains/u });
-    expect(gains).toHaveProperty('checked', true);
-    expect(screen.getByText('Toi seule vois ces choix ; l’agence ne les voit pas.')).toBeTruthy();
-    fireEvent.click(gains);
-    expect(await screen.findByText('Tes gains : coupés.')).toBeTruthy();
-    expect(
-      calls.find((call) => call.method === 'PUT' && call.url === '/v1/notifications/kinds')?.body,
-    ).toEqual({
-      ...ALL_ON,
-      earnings: false,
-    });
-    expect(screen.getByRole('switch', { name: /^Tes gains/u })).toHaveProperty('checked', false);
-  });
-
-  it.each([
-    [/^Demandes et rappels/u, 'Demandes et rappels : coupés.', 'Demandes et rappels : activés.'],
-    [/^Ta semaine à valider/u, 'Ta semaine à valider : coupée.', 'Ta semaine à valider : activée.'],
-    [/^Tes gains/u, 'Tes gains : coupés.', 'Tes gains : activés.'],
-    [/^Tes lives/u, 'Tes lives : coupés.', 'Tes lives : activés.'],
-  ])('says each sort off and back on in its own agreement (%s)', async (name, off, on) => {
-    serve();
-    deviceIs('unsupported');
-    renderPage(true);
-    fireEvent.click(await screen.findByRole('switch', { name }));
-    expect(await screen.findByText(off)).toBeTruthy();
-    fireEvent.click(screen.getByRole('switch', { name }));
-    expect(await screen.findByText(on)).toBeTruthy();
-  });
-
-  it('puts a sort back and says so when the save is refused', async () => {
-    serve(200, EMPTY_INBOX, 503);
-    deviceIs('unsupported');
-    renderPage(true);
-    fireEvent.click(await screen.findByRole('switch', { name: /^Tes lives/u }));
-    expect((await screen.findByText('Pas enregistré. Réessaie dans un instant.')).getAttribute('role')).toBe(
-      'alert',
-    );
-    expect(screen.getByRole('switch', { name: /^Tes lives/u })).toHaveProperty('checked', true);
+    await waitFor(noSave);
+    expect(screen.getByText('Enregistré.')).toBeTruthy();
   });
 
   it('shows no sorts to the team, whose alerts are set by the owner', async () => {
@@ -269,15 +240,6 @@ describe('Notifications, when it rings', () => {
     renderPage();
     expect(await screen.findByLabelText('Début des heures calmes')).toBeTruthy();
     expect(screen.queryByText('Ce que tu reçois')).toBeNull();
-  });
-
-  it('never speaks of a shift to the creator, who has none (CREA-12)', async () => {
-    serve();
-    deviceIs('unsupported');
-    renderPage(true);
-    expect(await screen.findByText('Rien ne sonne. Un récapitulatif t’attend à la fin.')).toBeTruthy();
-    expect(screen.getByText('Rappels et routine. Tes ventes ne comptent pas.')).toBeTruthy();
-    expect(screen.queryByText(/shift/u)).toBeNull();
   });
 
   it('switches quiet hours off as start equal to end', async () => {
@@ -317,7 +279,7 @@ describe('Notifications, when it rings', () => {
     deviceIs('off');
     renderPage();
     fireEvent.change(await screen.findByLabelText('Fin des heures calmes'), { target: { value: '7h7h' } });
-    expect(save()).toHaveProperty('disabled', true);
+    noSave();
     // Said, never only a grey « Enregistrer » (MOD-07).
     expect(screen.getByRole('alert').textContent).toBe('Écris une heure, comme 23 h ou 23:30.');
   });
@@ -363,12 +325,14 @@ describe('Notifications, the ones of the last days', () => {
     id: `00000000-0000-4000-8000-00000000000${String(id)}`,
     reason,
     title,
+    body: null,
     url: '/agenda',
     quiet,
+    grouped: false,
     at: at(when),
   });
 
-  it('says first how many never rang, then each line under its family’s colour, a touch from its page', async () => {
+  it('says each line, what never rang, and in red what is about safety', async () => {
     serve(200, {
       items: [
         line(1, 'sale', 'Nouvelle vente', false, '2026-11-21T09:00:00Z'),
@@ -378,16 +342,10 @@ describe('Notifications, the ones of the last days', () => {
     });
     deviceIs('on');
     renderPage();
-    expect(await screen.findByText('2 arrivées sans sonner')).toBeTruthy();
-    expect(screen.getByText('sur 3 cette semaine')).toBeTruthy();
-    expect(screen.getByText('Story du jour').closest('a')?.getAttribute('data-family')).toBe('day');
-    expect(screen.getByText('Un fan à regarder').closest('a')?.getAttribute('data-family')).toBe('safety');
+    const urgent = await screen.findByText('Un fan à regarder');
+    expect(urgent.closest('a')?.getAttribute('data-urgent')).toBe('');
+    expect(screen.getByText('Story du jour').closest('a')?.getAttribute('data-urgent')).toBeNull();
     expect(screen.getAllByText('Sans sonner')).toHaveLength(2);
-    // A family of the legend lit by the keyboard: the others step back (the lines follow, in CSS).
-    const safety = screen.getByRole('button', { name: /Sécurité/u });
-    fireEvent.focus(safety);
-    expect(safety.getAttribute('aria-pressed')).toBe('true');
-    expect(safety.closest('.nv-inbox__body')?.getAttribute('data-lit')).toBe('safety');
   });
 
   it('says so when the week was quiet', async () => {

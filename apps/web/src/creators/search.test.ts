@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { CreatorIdSchema, PreparedScriptIdSchema, type Me } from '@impera/contracts';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,11 +8,11 @@ import {
   legacyCreatorsSearch,
   parseCreatorsSearch,
   rememberCreatorTab,
-  rememberedSheet,
   scriptSearch,
   sheetOf,
   sheetsFor,
   tabOf,
+  useRememberedSheet,
 } from './search';
 
 const member = (over: Pick<Me, 'role' | 'teamScope'>): Pick<Me, 'role' | 'teamScope'> => over;
@@ -25,6 +26,8 @@ describe('the sheets of a creator a member opens', () => {
     // Aperçu first: where her sheet opens (« ok maquette fiche », 12/12). Her links are Diffusion's.
     expect(sheetsFor(member({ role: 'operator', teamScope: 'agency' }))).toEqual([
       'overview',
+      // « L'arrivée d'un fan », a page of her Aperçu.
+      'arrival',
       // Her fans (ADR 0124).
       'fans',
       'content',
@@ -32,6 +35,7 @@ describe('the sheets of a creator a member opens', () => {
       'stock',
       'scripts',
       'copy',
+      'results',
       'custom',
       'wishes',
       'agenda',
@@ -53,6 +57,8 @@ const creatrice = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000c1');
 describe('the seven tabs of her sheet in the address (navigation du 06/12)', () => {
   it('writes a tab, and a view only when it is not the tab’s first', () => {
     expect(creatorsSearch('overview', creatrice)).toEqual({ creatrice });
+    expect(creatorsSearch('arrival', creatrice)).toEqual({ onglet: 'apercu', vue: 'arrivee', creatrice });
+    expect(sheetOf(parseCreatorsSearch({ onglet: 'apercu', vue: 'arrivee', creatrice }))).toBe('arrival');
     expect(creatorsSearch('persona', creatrice)).toEqual({ onglet: 'persona', creatrice });
     expect(creatorsSearch('hours', creatrice)).toEqual({ onglet: 'lyah', creatrice });
     expect(creatorsSearch('content', creatrice)).toEqual({ onglet: 'contenu', creatrice });
@@ -103,6 +109,13 @@ describe('the seven tabs of her sheet in the address (navigation du 06/12)', () 
   it('reads a view of another tab, or an unknown one, as the tab’s first view; an unknown tab as Aperçu', () => {
     expect(parseCreatorsSearch({ onglet: 'contenu', vue: 'idees' })).toEqual({ onglet: 'contenu' });
     expect(parseCreatorsSearch({ onglet: 'semaine', vue: 'nimporte' })).toEqual({ onglet: 'semaine' });
+    // Semaine opens on the week of a day named; one of its other views has no week.
+    const jour = '2026-12-28';
+    expect(parseCreatorsSearch({ onglet: 'semaine', jour })).toEqual({ onglet: 'semaine', jour });
+    expect(parseCreatorsSearch({ onglet: 'semaine', vue: 'idees', jour })).toEqual({
+      onglet: 'semaine',
+      vue: 'idees',
+    });
     expect(parseCreatorsSearch({ onglet: 'nimporte', vue: 'coffre' })).toEqual({});
     expect(sheetOf({})).toBe('overview');
   });
@@ -203,10 +216,15 @@ describe('her sheet opens on Aperçu (« ok maquette fiche », 12/12)', () => {
   it('opens on Aperçu for whoever has it, whatever tab was left open, and the tab left for the others', () => {
     localStorage.clear();
     rememberCreatorTab('requests');
-    expect(rememberedSheet(owner)).toBe('overview');
-    expect(rememberedSheet(chatter)).toBeUndefined();
-    rememberCreatorTab('persona');
-    expect(rememberedSheet(chatter)).toBe('persona');
+    const { result: owners } = renderHook(() => useRememberedSheet(owner));
+    const { result: chatters } = renderHook(() => useRememberedSheet(chatter));
+    expect(owners.current).toBe('overview');
+    expect(chatters.current).toBeUndefined();
+    act(() => {
+      rememberCreatorTab('persona');
+    });
+    expect(owners.current).toBe('overview');
+    expect(chatters.current).toBe('persona');
   });
 });
 

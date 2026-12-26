@@ -161,6 +161,7 @@ export class CopilotCreatorConflict extends DomainError {
 const BLOCKED_MESSAGES: Readonly<Record<BlockedReason, string>> = {
   creator_archived: 'Cette créatrice est archivée : rien ne part en son nom',
   kill_switch: 'Arrêt d’urgence actif : rien ne part tant qu’il n’est pas levé',
+  fan_blocked: 'Ce fan est bloqué sur la plateforme : plus rien ne lui arrive',
   session_expired: 'La session de la plateforme a expiré : rien ne part tant qu’elle n’est pas reconnectée',
 };
 
@@ -175,6 +176,7 @@ export class SendBlocked extends DomainError {
 export const BLOCKED_EXPIRY_REASONS: Readonly<Record<BlockedReason, string>> = {
   creator_archived: 'Créatrice archivée à l’envoi',
   kill_switch: 'Arrêt d’urgence à l’envoi',
+  fan_blocked: 'Fan bloqué sur la plateforme à l’envoi',
   session_expired: 'Session de la plateforme expirée à l’envoi',
 };
 
@@ -226,5 +228,15 @@ export class ScriptStepCut extends DomainError {
       `Ce message porte une étape payante qui ne peut plus partir : ${STEP_CUT_WORDS[cut]}`,
       { details: { cut } },
     );
+  }
+}
+
+/**
+ * A brake asked where it would speed her agent up (ADR 0026 § 5): Copilote while she is stopped is a resume, which a
+ * person decides on the Dashboard.
+ */
+export class AgentBrakeOnlyConflict extends DomainError {
+  constructor() {
+    super('agent_brake_only_conflict', 'Lyah est arrêtée : seule une personne la relance, depuis le CRM');
   }
 }

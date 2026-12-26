@@ -77,7 +77,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     expect(within(card).getByRole('link', { name: 'Télécharger l’archive' }).getAttribute('href')).toBe(
       `/v1/creators/${CREATOR}/drops/${SEANCE.id}/export`,
     );
-    expect(screen.getByText('1 dépôt · 1 à publier')).toBeDefined();
+    expect(screen.getByText('Un dépôt à publier')).toBeDefined();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
@@ -100,7 +100,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    const after = await screen.findByText('1 dépôt · tous publiés');
+    const after = await screen.findByText('Tout est publié');
     expect(after).toBeDefined();
     expect(
       screen.getByText(/Confirmé le 11 novembre\. Ses originaux partent au plus tard le 11 décembre/u),
@@ -143,10 +143,10 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     });
     show();
     const card = await screen.findByRole('listitem', { name: 'Feed · Séance boudoir' });
-    fireEvent.click(within(card).getByRole('button', { name: 'À refaire' }));
-    const dialog = await screen.findByRole('dialog', { name: 'À refaire ?' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Tout refaire' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tout refaire ?' });
     expect(within(dialog).getByText(/Lina voit ta phrase sur sa carte/u)).toBeDefined();
-    expect(within(dialog).getByText(/Ses fichiers de ce dépôt partent dans l’heure/u)).toBeDefined();
+    expect(within(dialog).getByText(/Tous ses fichiers de ce dépôt partent dans l’heure/u)).toBeDefined();
     const send = within(dialog).getByRole('button', { name: 'Lui demander de refaire' });
     expect(send.hasAttribute('disabled')).toBe(true);
     fireEvent.click(within(dialog).getByRole('button', { name: 'C’est flou, refais-la plus nette' }));
@@ -178,8 +178,8 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     });
     show();
     const card = await screen.findByRole('listitem', { name: 'Feed · Séance boudoir' });
-    fireEvent.click(within(card).getByRole('button', { name: 'À refaire' }));
-    const dialog = await screen.findByRole('dialog', { name: 'À refaire ?' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Tout refaire' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tout refaire ?' });
     fireEvent.change(within(dialog).getByLabelText('Ce qu’elle doit refaire'), {
       target: { value: 'Trop sombre' },
     });
@@ -194,7 +194,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     serve({ [CONTENT]: () => ({ status: 200, body: { requests: [], drops: [PUBLISHED], redone: [] } }) });
     show();
     const card = await screen.findByRole('listitem', { name: 'Feed · Séance boudoir' });
-    expect(within(card).queryByRole('button', { name: 'À refaire' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Tout refaire' })).toBeNull();
   });
 
   it('holds no switch of the descriptions, for the owner nor a manager (ADR 0145 § 5, 17/11)', async () => {

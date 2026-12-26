@@ -4,11 +4,14 @@ import { useState, type JSX } from 'react';
 import { AppearanceChoice } from './AppearanceChoice';
 import { Avatar } from './Avatar';
 import { EditorBar, type EditorState } from './EditorBar';
+import { Fold } from './Fold';
 import { Icon } from './Icon';
 import { NetLogo } from './NetLogo';
 import { NotFoundPage } from './NotFoundPage';
 import { Switch } from './Switch';
+import { Answer, Shares } from './answer/Answer';
 import { Quay } from './figures/quay/Quay';
+import { River, type RiverLane } from './figures/river/River';
 import { ICONS, type IconName } from './icons';
 import { Empty } from './states';
 
@@ -20,6 +23,51 @@ const isIconName = (name: string): name is IconName => name in ICONS;
 const TINTS: readonly { readonly tint: CreatorTint | null; readonly name: string }[] = [
   ...CREATOR_TINT_NAMES.map((name, index) => ({ tint: index + 1, name })),
   { tint: null, name: 'Sans teinte' },
+];
+
+/** Two invented places people come from: one followed to the end, one nobody can follow past the start. */
+const RIVER_LANES: readonly RiverLane[] = [
+  {
+    key: 'one',
+    kind: 'through',
+    start: 1200,
+    onward: null,
+    middle: 640,
+    end: 210,
+    colour: 'var(--nv-series-1)',
+    name: 'Première page',
+    from: { glyph: <Icon name="link" />, label: 'Première page', note: '1 200 visites' },
+    to: { count: '210', value: '300 €', note: null },
+    figures: [
+      { value: '1 200', note: null },
+      { value: '640', note: null },
+      { value: '210', note: null },
+      { value: '300 €', note: null },
+    ],
+    tips: { before: { title: 'Première page' }, after: { title: 'Première page' } },
+    onOpen: null,
+  },
+  {
+    key: 'two',
+    kind: 'lost',
+    start: 300,
+    onward: 60,
+    middle: 0,
+    end: 0,
+    leak: '1 sur 5 clique',
+    colour: 'var(--nv-series-3)',
+    name: 'Seconde page',
+    from: { glyph: <Icon name="link" />, label: 'Seconde page', note: '300 visites' },
+    to: null,
+    figures: [
+      { value: '300', note: null },
+      { value: null, note: null },
+      { value: null, note: null },
+      { value: null, note: null },
+    ],
+    tips: { before: { title: 'Seconde page' }, after: { title: 'Seconde page' } },
+    onOpen: null,
+  },
 ];
 
 /** An invented month, and the one before it, day by day. */
@@ -204,9 +252,42 @@ export function Vitrine(): JSX.Element {
         </div>
       </section>
 
+      <section className="dsv-band" aria-labelledby="dsv-answer">
+        <h2 id="dsv-answer" className="nv-h2">
+          La réponse d’abord : un chiffre, un geste, de quoi il est fait
+        </h2>
+        <Answer
+          label="Attendent une réponse"
+          value="12 fans"
+          action={
+            <button type="button" className="nv-btn nv-btn--neon">
+              Ouvrir le premier
+            </button>
+          }
+          beside={
+            <Shares
+              label="Qui s’en occupe"
+              parts={[
+                { key: 'nobody', label: 'Personne', value: 2, colour: 'var(--nv-danger)' },
+                { key: 'agent', label: 'Lyah', value: 7, colour: 'var(--nv-mean-lyah)' },
+                { key: 'team', label: 'Équipe', value: 3, colour: 'var(--nv-mean-team)' },
+              ]}
+            />
+          }
+        />
+        <section className="nv-plate nv-plate--pad">
+          <Fold title="Ses documents" sum="2 sur 3">
+            <p>Le reste, une fois la ligne ouverte.</p>
+          </Fold>
+          <Fold title="Ses absences" sum="aucune">
+            <p>Rien à montrer.</p>
+          </Fold>
+        </section>
+      </section>
+
       <section className="dsv-band" aria-labelledby="dsv-quay">
         <h2 id="dsv-quay" className="nv-h2">
-          Le canal : l’endroit éclairé d’un écran
+          La courbe en néon : le seul endroit éclairé d’un écran
         </h2>
         {(['neon', 'agent'] as const).map((tone) => (
           <Quay
@@ -236,6 +317,24 @@ export function Vitrine(): JSX.Element {
             0
           </p>
         </Quay>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-river">
+        <h2 id="dsv-river" className="nv-h2">
+          Le fleuve : d’où ils partent, combien arrivent, ce qu’ils rapportent
+        </h2>
+        <River
+          label="Exemple de chemin"
+          narrow={false}
+          hub={null}
+          heads={[
+            { label: 'Visitent', value: '1 500', note: null },
+            { label: 'Arrivent', value: '640', note: null },
+            { label: 'Deviennent fans', value: '210', note: null },
+            { label: 'Net', value: '300 €', note: null },
+          ]}
+          lanes={RIVER_LANES}
+        />
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-icons">

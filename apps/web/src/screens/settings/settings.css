@@ -1,16 +1,13 @@
 /*
- * Réglages: on a computer, its groups are the header's tabs and the group's sections a list beside the open one, drawn
- * as the sections of a creator's sheet (sections/); on a phone, the list of all of them is Réglages' screen and a
- * section opens on its own, the way back in the eyebrow (GES-04).
+ * Réglages: one list of all its sections beside the one open, each line with where it stands, drawn as the sections of a
+ * creator's sheet (sections/); on a phone the list is Réglages' screen and a section opens on its own, the way back in
+ * the eyebrow (GES-04).
  */
 .rgl-body {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: var(--nv-space-6);
   align-items: start;
-}
-.rgl-body[data-alone] {
-  grid-template-columns: minmax(0, 1fr);
 }
 .rgl-list {
   position: sticky;
@@ -20,7 +17,7 @@
 }
 .rgl-list > .rgl-list__group {
   padding-inline: var(--nv-space-3);
-  margin-bottom: var(--nv-space-3);
+  margin-bottom: var(--nv-space-1);
 }
 .rgl-list > .rgl-list__items + .rgl-list__group {
   margin-top: var(--nv-space-4);
@@ -36,8 +33,8 @@
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
-  min-height: 36px;
-  padding: 0 var(--nv-space-3);
+  min-height: 52px;
+  padding: var(--nv-space-1) var(--nv-space-3);
   border-radius: var(--nv-radius-control);
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-body);
@@ -45,9 +42,11 @@
   font-weight: 400;
   text-decoration: none;
 }
-.rgl-list__item:hover {
-  color: var(--nv-ink);
-  background-color: var(--nv-plate-hover);
+@media (hover: hover) {
+  .rgl-list__item:hover {
+    color: var(--nv-ink);
+    background-color: var(--nv-plate-hover);
+  }
 }
 .rgl-list__item:focus-visible {
   outline: 2px solid var(--nv-focus);
@@ -59,21 +58,24 @@
   font-weight: 500;
   background-color: var(--nv-plate-hover);
 }
-.rgl-list__label {
+.rgl-list__words {
   flex: 1 1 auto;
+  display: grid;
   min-width: 0;
 }
+.rgl-list__label {
+  color: var(--nv-ink);
+}
+.rgl-list__words > :last-child:not(:first-child) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* The chevron says « opens a screen »: a phone's list only, where a line leads away from it. */
-.rgl-list__chevron {
+.rgl-list__item > svg {
   display: none;
   flex: none;
-  width: 8px;
-  height: 8px;
-  margin-inline-end: var(--nv-space-1);
-  border-right: 1.75px solid currentColor;
-  border-bottom: 1.75px solid currentColor;
   color: var(--nv-ink-faint);
-  transform: rotate(-45deg);
 }
 .rgl-section {
   display: grid;
@@ -94,13 +96,6 @@
   line-height: var(--nv-text-headline-leading);
   letter-spacing: var(--nv-text-headline-tracking);
 }
-/* A finger on a wide screen keeps its 44 px. */
-@media (pointer: coarse) {
-  .rgl-list__item {
-    min-height: 44px;
-  }
-}
-
 @media (max-width: 820px) {
   .rgl-body {
     grid-template-columns: minmax(0, 1fr);
@@ -127,7 +122,7 @@
     border-top: 1px solid var(--nv-hairline);
   }
   .rgl-list__item {
-    min-height: 52px;
+    min-height: 60px;
     color: var(--nv-ink);
     transition: transform var(--nv-dur-slow) var(--nv-ease-spring);
     border-radius: var(--nv-radius-control);
@@ -140,7 +135,7 @@
     transform: scale(0.985);
     transition-duration: var(--nv-dur-instant);
   }
-  .rgl-list__chevron {
+  .rgl-list__item > svg {
     display: block;
   }
 }

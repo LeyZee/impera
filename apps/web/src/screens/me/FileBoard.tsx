@@ -4,7 +4,7 @@ import type {
   ContractorFileDocument,
   ContractText,
 } from '@impera/contracts';
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import {
   DocumentsPanel,
@@ -15,16 +15,18 @@ import {
   UploadDialog,
   type FileReader,
 } from './FileParts';
+import { FileState } from './FileState';
 import { OwnerIdentityTools, RegimePanel } from './OwnerTools';
 import { ProfileDialog } from './ProfileDialog';
 
 import { useBillingRegimes, useContractorFile, useContractTexts } from '@/contractors/api';
-import { regimeInForce, type TextStanding } from '@/contractors/model';
+import { fileNeeds, regimeInForce, type FileNeed, type TextStanding } from '@/contractors/model';
+import { cn } from '@/lib/utils';
 import '@/payroll/pay.css';
 import { useSchedulingSettings } from '@/reports/api';
 import '@/reports/reports.css';
 import '@/scheduling/scheduling.css';
-import { Empty, Loading, Unreachable } from '@/screens/pay/parts';
+import { Loading, Unreachable } from '@/screens/pay/parts';
 import '@/screens/team/team.css';
 import { Panel } from '@/shell/layout';
 
@@ -35,6 +37,14 @@ type Opened =
   | { readonly kind: 'upload'; readonly document: ContractorDocumentKind }
   | { readonly kind: 'review'; readonly document: ContractorFileDocument };
 
+/** Without it his commission waits, whatever the rest of the file. */
+const PAYOUT_NEED: FileNeed = {
+  key: 'payout',
+  title: 'Où te verser',
+  waitsOn: 'contractor',
+  part: 'payout',
+};
+
 /**
  * A contractor's file, whole (EQ-06 lot 8b): his identity, his regime for the owner, his contract and mandate, his
  * documents. Moi › Dossier reads it as his own; Équipe › Membres › Dossier as the owner's, who checks it.
@@ -43,11 +53,14 @@ export function FileBoard({
   memberId,
   name,
   reader,
+  payout,
 }: {
   memberId: string;
   /** The member's name, for the owner's sentences. */
   name: string;
   reader: FileReader;
+  /** On his own file, where he is paid: first of what is asked, and counted with the rest once it is read. */
+  payout?: { readonly missing: boolean | null; readonly card: ReactNode };
 }): JSX.Element {
   const file = useContractorFile(memberId);
   const texts = useContractTexts();
@@ -83,44 +96,54 @@ export function FileBoard({
 
   return (
     <>
-      <Panel
-        className="nv-enter"
-        eyebrow="Identité"
-        title={reader.self ? 'Ton dossier' : 'Son dossier'}
-        actions={
-          reader.self && data.profile !== null ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              onClick={() => {
+      {texts.data === undefined ||
+      (inForce !== null && regimes.data === undefined) ||
+      payout?.missing === null ? null : (
+        <FileState
+          needs={[
+            ...(payout?.missing === true ? [PAYOUT_NEED] : []),
+            ...fileNeeds(data, regime, texts.data.texts),
+          ]}
+          self={reader.self}
+          name={name}
+        />
+      )}
+      {payout === undefined ? null : <div id="dossier-payout">{payout.card}</div>}
+      {data.profile === null && !reader.self ? null : (
+        <Panel
+          id="dossier-identity"
+          className="nv-enter"
+          title="Identité"
+          actions={
+            reader.self && data.profile !== null ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft nv-btn--sm"
+                onClick={() => {
+                  setOpened({ kind: 'profile' });
+                }}
+              >
+                Modifier
+              </button>
+            ) : undefined
+          }
+        >
+          {data.profile === null ? (
+            <ProfileMissing
+              first={payout?.missing !== true}
+              onFill={() => {
                 setOpened({ kind: 'profile' });
               }}
-            >
-              Modifier
-            </button>
-          ) : undefined
-        }
-      >
-        {data.profile === null ? (
-          <ProfileMissing
-            self={reader.self}
-            name={name}
-            onFill={() => {
-              setOpened({ kind: 'profile' });
-            }}
-          />
-        ) : (
-          <IdentityFacts file={data} reader={reader} timeZone={timeZone} />
-        )}
-        {reader.self ? null : <OwnerIdentityTools file={data} name={name} checks={reader.checks} />}
-      </Panel>
+            />
+          ) : (
+            <IdentityFacts file={data} reader={reader} timeZone={timeZone} />
+          )}
+          {reader.self ? null : <OwnerIdentityTools file={data} name={name} checks={reader.checks} />}
+        </Panel>
+      )}
       {reader.self ? null : <RegimePanel file={data} regimes={regimes} name={name} checks={reader.checks} />}
       {texts.data === undefined ? (
-        <Panel
-          className="nv-enter"
-          eyebrow="Contrat et mandat"
-          title={reader.self ? 'Tes textes' : 'Ses textes'}
-        >
+        <Panel className="nv-enter" title="Contrat et mandat">
           {texts.isError ? (
             <Unreachable
               what="la liste des textes"
@@ -144,7 +167,7 @@ export function FileBoard({
         />
       )}
       {inForce !== null && regimes.data === undefined ? (
-        <Panel className="nv-enter" eyebrow="Pièces" title={reader.self ? 'Tes pièces' : 'Ses pièces'}>
+        <Panel className="nv-enter" title="Pièces">
           {regimes.isError ? (
             <Unreachable
               what="la liste des régimes"
@@ -156,7 +179,7 @@ export function FileBoard({
             <Loading rows={2} />
           )}
         </Panel>
-      ) : (
+      ) : inForce === null && !reader.self ? null : (
         <DocumentsPanel
           file={data}
           regime={regime}
@@ -182,29 +205,25 @@ export function FileBoard({
   );
 }
 
+/** His own file, still empty: one sentence, and the way to fill it. */
 function ProfileMissing({
-  self,
-  name,
+  first,
   onFill,
 }: {
-  self: boolean;
-  name: string;
+  /** The next thing to do: the screen's one neon, unless where he is paid comes before it. */
+  first: boolean;
   onFill: () => void;
 }): JSX.Element {
   return (
     <div className="rp-sec">
-      <Empty
-        icon="document"
-        whisper={self ? 'Ton dossier est vide.' : `${name} n’a pas encore rempli son dossier.`}
-        text={
-          self ? 'Sans lui, aucune facture ne part en ton nom.' : 'Il le remplit depuis son espace, dans Moi.'
-        }
-      />
-      {self ? (
-        <button type="button" className="nv-btn nv-btn--soft cf-fill" onClick={onFill}>
-          Remplir mon dossier
-        </button>
-      ) : null}
+      <p className="py-quiet">Ton nom, ton adresse et tes numéros, tels que tes factures les imprimeront.</p>
+      <button
+        type="button"
+        className={cn('nv-btn cf-fill', first ? 'nv-btn--neon' : 'nv-btn--soft')}
+        onClick={onFill}
+      >
+        Remplir mon dossier
+      </button>
     </div>
   );
 }

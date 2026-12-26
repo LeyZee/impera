@@ -175,7 +175,7 @@ Les noms en **gras** sont ceux des écrans.
 | Publier sur Reveal | stories et feed planifiés, jamais d'explicite en public | agence |
 | Écrire la légende d'un Reel | trois légendes proposées à partir de la vidéo déposée ; elle choisit d'un geste | créatrice |
 | Savoir ce que rapporte chaque lien | **Trafic** | propriétaire, manager |
-| Brancher un assistant IA externe | **Réglages › Agents connectés** : un serveur MCP en lecture seule (chiffres, conversations, équipe, paie, selon les droits du jeton), révocable | propriétaire |
+| Brancher un assistant IA externe | **Réglages › Agents connectés** : un serveur MCP qui lit (chiffres, conversations, équipe, paie, selon les droits du jeton) et, si l'interrupteur est allumé, freine l'agent ou propose une tâche ; révocable | propriétaire |
 
 ### 👥 L'équipe et la paie
 
@@ -232,7 +232,7 @@ Chaque écran a son guide, replié à côté du geste, et une page **Aide** par 
 | **Mode soin** | quand un fan va mal : plus rien à vendre, un humain relit chaque réponse |
 | **Test à l'aveugle** | des juges comparent les réponses de Lyah et d'un humain sans savoir qui a écrit quoi |
 | **ADR** | une décision d'architecture écrite, numérotée, dans [`docs/adr/`](docs/adr/README.md) |
-| **MCP** | un protocole qui laisse un assistant IA externe lire des données, ici en lecture seule |
+| **MCP** | un protocole qui laisse un assistant IA externe lire des données, et freiner l'agent quand on l'y autorise |
 
 </details>
 
@@ -241,7 +241,7 @@ Chaque écran a son guide, replié à côté du geste, et une page **Aide** par 
 **Nuit pro : plat, net, un seul néon rouge** : des cartes sobres sur PC, le verre gardé pour la barre du téléphone et ce qui flotte, le rouge pour l'action principale et les urgences, l'ambre pour les avertissements. Thèmes Nuit et Jour, contraste AA vérifié par un test. **Toutes les captures sont faites dans le bac à sable, avec des données inventées** : créatrices, fans et ventes de démonstration.
 
 <p align="center">
-  <img src="docs/readme/ecrans/dashboard-argent-nuit.jpg" alt="Dashboard du propriétaire : le chiffre du mois et sa courbe, ce qui l'attend, l'état de Lyah et les créatrices" width="100%"><br>
+  <img src="docs/readme/ecrans/dashboard-argent-nuit.jpg" alt="Dashboard du propriétaire : le chiffre du mois et sa courbe en néon, ce qui l'attend et l'état de Lyah" width="100%"><br>
   <sub><b>Dashboard</b> · le propriétaire voit l'argent d'abord, puis ce qui l'attend.</sub>
 </p>
 

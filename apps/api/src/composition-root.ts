@@ -5,6 +5,7 @@ import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import {
   cardRereadHasRoom,
   CreatorIdSchema,
+  CustomOrderIdSchema,
   JOB_PAYLOADS,
   type CreatorId,
   type FanId,
@@ -57,9 +58,11 @@ import type { ContentDropsModule, DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
+import type { CreatorQuestionsModule } from './modules/creator-questions';
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
 import type { CustomOrdersModule } from './modules/custom-orders';
+import type { FanSourcesModule } from './modules/fan-sources';
 import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
@@ -70,6 +73,7 @@ import { payReadsForContractors, type PayrollModule } from './modules/payroll';
 import type { PersonaModule } from './modules/persona';
 import type { PlaygroundModule } from './modules/playground';
 import type { ProvidersModule } from './modules/providers';
+import type { ReleasesModule } from './modules/releases';
 import type { RewardsModule } from './modules/rewards';
 import { createShiftAccessReader, type SchedulingModule } from './modules/scheduling';
 import type { ScriptsModule } from './modules/scripts';
@@ -83,7 +87,12 @@ import { INERT_ERROR_REPORTER, type ErrorReporter } from './observability/error-
 import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscoped } from './owners';
 import { createPwnedPasswordsCheck, type PasswordBreachCheck } from './password-breaches';
 import { createPasswordResetRoutes } from './password-reset';
-import { postgresRateLimitStore, purgeRateLimitCounters, RATE_LIMIT_POOL_OPTIONS } from './rate-limit-store';
+import {
+  postgresRateLimitStore,
+  purgeRateLimitCounters,
+  rateLimitPoolOptions,
+  warmRateLimitPool,
+} from './rate-limit-store';
 import { checkReadiness, sharedReadiness, type Readiness } from './readiness';
 import { installSandboxGuard, sandboxOf, sdkBaseUrlsOf } from './sandbox';
 import { createSecuritySettingsRoutes } from './security-settings';
@@ -102,9 +111,12 @@ import { wireConversations } from './wiring/conversations';
 import { wireCreatorArchive } from './wiring/creator-archive';
 import { wireCreatorLimits } from './wiring/creator-limits';
 import { wireCreatorMessages } from './wiring/creator-messages';
+import { wireCreatorQuestions } from './wiring/creator-questions';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
+import { wireFanArrival } from './wiring/fan-arrival';
+import { wireFanSources } from './wiring/fan-sources';
 import { wireFans } from './wiring/fans';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
@@ -119,6 +131,7 @@ import { wirePlayground } from './wiring/playground';
 import { wireProviders } from './wiring/providers';
 import { wirePublications } from './wiring/publications';
 import { wireRedirectLinks } from './wiring/redirect-links';
+import { wireReleases } from './wiring/releases';
 import { wireRewards } from './wiring/rewards';
 import { wireScheduling } from './wiring/scheduling';
 import { wireScreenUsage } from './wiring/screen-usage';
@@ -149,6 +162,8 @@ interface Modules {
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
   readonly creatorDecisions: CreatorDecisionsModule;
+  readonly creatorQuestions: CreatorQuestionsModule;
+  readonly releases: ReleasesModule;
   /** Custom orders (ADR 0159): its cam proposal, read by the agent, called by the tests. */
   readonly customOrders: CustomOrdersModule;
   /** The captions proposed for her Reels (ADR 0164 § 9): its job, called by the tests. */
@@ -157,6 +172,7 @@ interface Modules {
   /** The owner's weekly review (ADR 0194): his settings and priorities. */
   readonly weeklyReview: WeeklyReviewModule;
   readonly morningBrief: MorningBriefModule;
+  readonly fanSources: FanSourcesModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -232,14 +248,25 @@ export const rateJobSince = (
 const POOL_OPTIONS = { connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000 };
 
 export interface AppOptions {
+  /** Only the production HTTP entry point opens connections for the request counters. */
+  readonly warmCounters?: boolean;
   /** Tests plug a `FakeConnector` or FakeReveal here; the real adapters otherwise (Reveal's private API, P2-02). */
   readonly connectorRegistry?: ConnectorRegistry;
   /** Tests plug FakeReveal's CRM API here; Reveal's own (`api.reveal.me`) otherwise. */
   readonly salesFeeds?: SalesFeedRegistry;
   /** Tests plug a redirect service in memory here; the service over HTTPS otherwise (ADR 0120 § 3). */
   readonly linkServiceReaderOf?: (key: string) => LinkServiceReader;
+  /** Tests plug Instagram's answers here; Meta's official API over HTTPS otherwise (ADR 0120 § 1). */
+  readonly instagramFetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /** Tests only: X's answers. */
+  readonly xFetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Tests plug a composer with fixed bubbles here; the agent's composer otherwise, on the app's gateway. */
   readonly composer?: DraftComposer;
+  /**
+   * Her answers are written during the usual wait, then held until its end: always, except beside a composer plugged by
+   * a test, whose answer is written at once. A test on the agent's own composer says false.
+   */
+  readonly answersAhead?: boolean;
   /** Tests plug a vision with a fixed description here, for a marked post's captures; the app's gateway otherwise. */
   readonly trendVision?: Pick<LlmGateway, 'describeTrendCaptures'>;
   /** Tests plug a vision with a fixed description here, for her dropped media (ADR 0083); the app's gateway otherwise. */
@@ -252,6 +279,8 @@ export interface AppOptions {
   readonly channelVoice?: Pick<LlmGateway, 'channelPost'>;
   /** Tests only: another voice than the gateway's for the captions of her Reels (ADR 0164 § 9). */
   readonly captionVoice?: Pick<LlmGateway, 'proposeCaptions'>;
+  /** Tests only: another voice than the gateway's for the texts of her releases (ADR 0205 § 7). */
+  readonly releaseVoice?: Pick<LlmGateway, 'writeRelease'>;
   /** The worker serves no HTTP, so it starts no playground (its sessions live in the API's memory). */
   readonly withPlayground?: boolean;
   /** Tests plug the invoices' two buckets here, to read what the jobs wrote; the configuration's otherwise. */
@@ -268,8 +297,14 @@ export interface AppOptions {
   readonly teamClock?: () => Date;
   /** Tests only: the clock of « À décider » (ADR 0164), to pass a question's end. */
   readonly decisionsClock?: () => Date;
+  /** Tests only: the clock of « Demander à la modèle » (ADR 0210). */
+  readonly questionsClock?: () => Date;
+  /** Tests only: the releases' clock. */
+  readonly releasesClock?: () => Date;
   /** Tests only: the clock « Ton point du matin » is read at. */
   readonly briefClock?: () => Date;
+  /** Tests only: the clock of the Dashboard and of Lyah's nights, so that a night's facts never straddle its start. */
+  readonly supervisionClock?: () => Date;
   /**
    * Tests set the connectors' clock here, to make an unreachable register last a quarter of an hour (Telegram P3-12);
    * the system's otherwise.
@@ -326,10 +361,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...POOL_OPTIONS,
     max: config.DATABASE_SERVICE_POOL_MAX,
   });
-  const rateLimitDb = createDbClient(config.DATABASE_URL, {
-    ...RATE_LIMIT_POOL_OPTIONS,
-    max: config.RATE_LIMIT_POOL_MAX,
-  });
+  const counterOptions = rateLimitPoolOptions(config.RATE_LIMIT_POOL_MAX, options.warmCounters === true);
+  const rateLimitDb = createDbClient(config.DATABASE_URL, counterOptions);
   // The connections this process may hold, for the budget of the pooler (ADR 0152 § 2, deploy.md).
   logger.info(
     {
@@ -367,6 +400,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     await Promise.all([db.close(), adminDb.close(), rateLimitDb.close()]);
     throw error;
   }
+  if (counterOptions.min > 0) await warmRateLimitPool(rateLimitDb.db, counterOptions.min, logger);
   const jobs = await createJobQueue(adminDb.pool);
   const auth = createAuth(config, db.db, logger);
   // A chatter's shift opens his creators for its length (ADR 0025, EQ-13), read at each of his requests.
@@ -390,12 +424,17 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
 
   // Each module is built by its own `wiring/` file (ADR 0047 § 3); this file keeps the order and what they share.
   const fans = wireFans(shared);
+  const fanArrival = wireFanArrival(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
     handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
     seniority: fans.module,
+    // The team's note about each fan on the platform, copied beside him (ADR 0018, avenant du 25/12/2026).
+    fanNotes: fans.module,
+    // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
+    welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
     onVaultSyncAsked: (input) => scripts.module.askImport(input),
     // The description of the vault's media still without a file, queued behind each sync that went through (ADR 0113).
@@ -411,6 +450,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.connectorRegistry !== undefined && { registry: options.connectorRegistry }),
     ...(options.salesFeeds !== undefined && { salesFeeds: options.salesFeeds }),
     ...(options.linkServiceReaderOf !== undefined && { linkServiceReaderOf: options.linkServiceReaderOf }),
+    ...(options.instagramFetch !== undefined && { instagramFetch: options.instagramFetch }),
+    ...(options.xFetch !== undefined && { xFetch: options.xFetch }),
     ...(options.connectorsClock !== undefined && { now: options.connectorsClock }),
     ...(options.creatorAvatars !== undefined && { avatars: options.creatorAvatars }),
   });
@@ -439,7 +480,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     logger,
     ...(sandbox !== null && { baseUrls: sdkBaseUrlsOf(sandbox) }),
   });
-  const persona = wirePersona(shared);
+  const creatorLimits = wireCreatorLimits(shared);
+  const persona = wirePersona(shared, { creatorLimits: creatorLimits.module });
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
   const team = wireTeam(shared, {
     persona: persona.module,
@@ -447,21 +489,21 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.teamClock !== undefined && { now: options.teamClock }),
   });
   // Before the planning: her calendar link's feed reads her agenda (CR-05 lot c2).
-  const notifications = wireNotifications(shared);
+  const notifications = wireNotifications(shared, {
+    agencyTimeZone: () => agencyTimeZone(),
+    creatorLimits: creatorLimits.module,
+    // Late bound: her moments are those of her team's questions, which ring through this module.
+    momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
+  });
   const creatorTasks = wireCreatorTasks(shared, {
     notifications: notifications.module,
-    persona: persona.module,
+    activePersona: persona.activePersona,
     // Late bound: the orders look for a cam's room in her agenda, and her agenda shows the cams booked.
     bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
-  const creatorLimits = wireCreatorLimits(shared);
   const inbox = wireInbox(shared);
   const screenUsage = wireScreenUsage(shared);
-  const customOrders = wireCustomOrders(shared, {
-    creatorTasks: creatorTasks.module,
-    creatorLimits: creatorLimits.module,
-  });
   // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
   // wired below: one door for every reader.
   const agencyTimeZone = (): Promise<string> =>
@@ -471,6 +513,25 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     notify: notifications.module.notify,
     agencyTimeZone,
   });
+  const customOrders = wireCustomOrders(shared, {
+    creatorTasks: creatorTasks.module,
+    creatorLimits: creatorLimits.module,
+    contentDrops: () => contentDrops.module,
+    persona: persona.module,
+    phones: creatorMessages.module.phones,
+    notify: notifications.module.notify,
+    // Late bound: a ticket waits for the moments she chose for her team's questions.
+    momentAfter: (creatorId, at) => creatorQuestions.module.momentAfter(creatorId, at),
+    ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
+  });
+  const creatorQuestions = wireCreatorQuestions(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    persona: persona.module,
+    creatorLimits: creatorLimits.module,
+    creatorMessages: creatorMessages.module,
+    notifications: notifications.module,
+    ...(options.questionsClock !== undefined && { clock: options.questionsClock }),
+  });
   const creatorDecisions = createCreatorDecisionsModule({
     db: shared.db,
     requireRole: shared.requireRole,
@@ -478,6 +539,26 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     otherIdeas: { caption: (ask) => instagramCaptions.module.otherIdeas(ask) },
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
+  });
+  const releases = wireReleases(shared, {
+    gateway: options.releaseVoice ?? llm.gateway,
+    contentDrops: () => contentDrops.module,
+    activePersona: persona.activePersona,
+    allCreatorIds: persona.allCreatorIds,
+    // The owners hear of a removal nobody did, by an Impera notification; nothing while push is off.
+    tellOwners: async (notice, at) => {
+      const notify = notifications.module.notify;
+      if (notify === null) return;
+      await createOwnersNotify({
+        adminDb: adminDb.db,
+        agencyTimeZone,
+        notify,
+        onFailure: (step, error) => {
+          logger.error({ err: error, step }, 'releases: an owner was not told');
+        },
+      })(notice, at);
+    },
+    ...(options.releasesClock !== undefined && { clock: options.releasesClock }),
   });
   // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
   // (ADR 0025), for the extension's doors of the shift (ADR 0109, amendement du 06/12). Bound late: `trends` comes after.
@@ -507,6 +588,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     // The types of the videos she sells are the owner's lines of her grid (ADR 0163 § 7), read by their module.
     readyVideos: async (creatorId) =>
       (await customOrders.module.gridOf(CreatorIdSchema.parse(creatorId)))?.readyVideos ?? [],
+    orderTakesDrop: (creatorId, orderId) =>
+      customOrders.module.takesDrop(CreatorIdSchema.parse(creatorId), CustomOrderIdSchema.parse(orderId)),
     ...(options.dropStorage !== undefined && { storage: options.dropStorage }),
     // Late bound: the captions read her described drops, and her drops tell them of each description.
     onDescribed: (creatorId, mediaAssetId, correlationId) =>
@@ -548,10 +631,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const scripts = wireScripts(shared, {
     persona: persona.module,
+    activePersona: persona.activePersona,
     contentDrops: contentDrops.module,
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
     textsVoice: options.scriptTextsVoice ?? llm.gateway,
+    creationOpen: config.REVEAL_SCRIPT_CREATION === 'on',
   });
   const contractors = wireContractors(shared, {
     scheduling: scheduling.module,
@@ -581,6 +666,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     llm,
     persona: persona.module,
     activePersona: persona.activePersona,
+    personaVersion: persona.personaVersion,
     connectors: connectors.module,
     scripts: scripts.module,
     personaPath: fromRepoRoot(config.PLAYGROUND_PERSONA_PATH ?? 'personas/demo/v0.8.0.yaml'),
@@ -606,6 +692,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     alerts: alerts.module,
     agent,
     media,
+    answersAhead: options.answersAhead ?? options.composer === undefined,
     customOrders: customOrders.module,
     copilot: {
       // The copilot panel writes with the person's extension link (ADR 0086 § 8), read as a session would read him:
@@ -626,7 +713,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const aiUsage = wireAiUsage(shared, llm, () => providers.module.voiceQuota());
   const trends = wireTrends(shared, {
     gateway: options.trendVision ?? llm.gateway,
-    persona: persona.module,
+    activePersona: persona.activePersona,
     agenda: creatorTasks.module,
     contentDrops: contentDrops.module,
   });
@@ -640,6 +727,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     pushOn: () => notifications.module.notify !== null,
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
+    ...(options.supervisionClock !== undefined && { now: options.supervisionClock }),
   });
   const weeklyReview = wireWeeklyReview(shared, {
     allCreatorIds: persona.allCreatorIds,
@@ -664,9 +752,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           });
     })(),
   });
+  const fanSources = wireFanSources(shared, telegram.module);
   const morningBrief = wireMorningBrief(shared, {
     supervision: supervision.module,
     salesFeeds: connectors.module.salesFeedStates,
+    creatorWeek: creatorWeek.module,
+    notify: notifications.module.notify,
     // ADR 0202 § 1: only the owners who turned it on; nothing while push is off.
     announce:
       notifications.module.notify === null
@@ -696,6 +787,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     payroll.module,
     supervision.module,
     playground.module?.fanSim ?? null,
+    conversations.module,
+    creatorTasks.module,
   );
 
   const modules: Modules = {
@@ -721,11 +814,14 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
+    creatorQuestions: creatorQuestions.module,
+    releases: releases.module,
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
     weeklyReview: weeklyReview.module,
     morningBrief: morningBrief.module,
+    fanSources: fanSources.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -767,10 +863,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...notifications.tasks,
     ...contentDrops.tasks,
     ...instagramCaptions.tasks,
+    ...releases.tasks,
     ...vaultDescriptions.tasks,
     ...scripts.tasks,
     ...creatorTasks.tasks,
     ...customOrders.tasks,
+    ...creatorQuestions.tasks,
     ...creatorWeek.tasks,
     ...weeklyReview.tasks,
     ...morningBrief.tasks,
@@ -976,15 +1074,20 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...trends.routes,
       ...redirectLinks.routes,
       ...creatorLimits.routes,
+      ...fanArrival.routes,
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,
+      ...creatorQuestions.routes,
+      creatorQuestions.module.extensionRoutes(extensionLinkUser),
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
       weeklyReview.module.routes,
       ...morningBrief.routes,
+      ...fanSources.routes,
       creatorDecisions.routes,
+      releases.module.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
       ...contractors.routes,
