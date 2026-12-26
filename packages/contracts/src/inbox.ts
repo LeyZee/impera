@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+import { BackupStatusSchema } from './backups';
+import { AiSessionSchema } from './connector';
+import { SalesFeedStatusSchema } from './sales-feed';
+
 /**
  * « À toi », the one inbox (ADR 0188): what waits on a person, one line per gesture, at one of three levels. The line
  * closes when its object is settled, never by a tick. Lot 1 keeps, on the server, the lines a person put aside
@@ -52,3 +56,47 @@ export function snoozeRefusal(until: Date, now: Date): 'past' | 'too_far' | null
 export const INBOX_SNOOZE_UNPROCESSABLE = 'inbox_snooze_unprocessable';
 
 export const InboxSnoozeParamsSchema = z.strictObject({ key: InboxLineKeySchema });
+
+/**
+ * Lot 2 (ADR 0188 § 7): the lines the server composes. It decides whether a line is there, its key and its level; the
+ * screen says it in words from the facts the line carries, the same facts its old read gave. Kinds move here one by
+ * one; until a kind is here, the screen keeps reading it where the Dashboard did.
+ */
+export const INBOX_SERVER_KINDS = ['backup', 'sales_feed', 'ai_session'] as const;
+export const InboxServerKindSchema = z.enum(INBOX_SERVER_KINDS);
+export type InboxServerKind = z.infer<typeof InboxServerKindSchema>;
+
+export const InboxServerLineSchema = z.discriminatedUnion('kind', [
+  /** The nightly export late or never done, or its restore test stale: the owner's. */
+  z.object({
+    kind: z.literal('backup'),
+    key: InboxLineKeySchema,
+    level: InboxLevelSchema,
+    status: BackupStatusSchema,
+  }),
+  /** A platform's sales read stopped (its key refused): the owner's. */
+  z.object({
+    kind: z.literal('sales_feed'),
+    key: InboxLineKeySchema,
+    level: InboxLevelSchema,
+    feed: SalesFeedStatusSchema,
+  }),
+  /** Lyah's session on an account dead, or dying before the next reminder: the owner's. */
+  z.object({
+    kind: z.literal('ai_session'),
+    key: InboxLineKeySchema,
+    level: InboxLevelSchema,
+    session: AiSessionSchema,
+  }),
+]);
+export type InboxServerLine = z.infer<typeof InboxServerLineSchema>;
+
+/**
+ * `GET /v1/inbox`: the reader's lines, urgent first, and the kinds whose read failed (`unread`), which the screen says
+ * instead of « nothing waits ». The lines put aside are not removed here: the screen applies « Plus tard » itself.
+ */
+export const InboxListSchema = z.object({
+  lines: z.array(InboxServerLineSchema),
+  unread: z.array(InboxServerKindSchema),
+});
+export type InboxList = z.infer<typeof InboxListSchema>;

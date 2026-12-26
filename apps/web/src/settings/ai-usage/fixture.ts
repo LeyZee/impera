@@ -1,4 +1,11 @@
-import { AiForecastSchema, AiUsageSchema, type AiForecast, type AiUsage } from '@impera/contracts';
+import {
+  AiForecastSchema,
+  AiSimulatorSchema,
+  AiUsageSchema,
+  type AiForecast,
+  type AiSimulator,
+  type AiUsage,
+} from '@impera/contracts';
 
 /**
  * An invented month of AI spend (ADR 0010: no real figure), for the tests of Lyah › Coût. Parsed with
@@ -150,6 +157,7 @@ export function usageFixture(overrides: Partial<AiUsage> = {}): AiUsage {
       readAt: '2026-11-11T13:21:00.000Z',
     },
     forecast: forecastFixture(),
+    simulator: simulatorFixture(),
     ...overrides,
   });
 }
@@ -234,6 +242,32 @@ export function forecastFixture(overrides: Partial<AiForecast> = {}): AiForecast
       nextMonthEur: 9_300,
       aiShare: 0.036,
     },
+    ...overrides,
+  });
+}
+
+/** An invented « Combien coûte une créatrice »: prices and tokens made up, none is a provider's real rate. */
+export function simulatorFixture(overrides: Partial<AiSimulator> = {}): AiSimulator {
+  return AiSimulatorSchema.parse({
+    conversationDays: 280,
+    models: [
+      { provider: 'xai', model: 'grok-4.7', label: 'Modèle A', current: true, eurPerConversationDay: 0.4 },
+      {
+        provider: 'mistral',
+        model: 'mistral-large-4',
+        label: 'Modèle B',
+        current: false,
+        eurPerConversationDay: 0.2,
+      },
+      {
+        provider: 'google',
+        model: 'gemini-3.8-flash',
+        label: 'Modèle C',
+        current: false,
+        eurPerConversationDay: 0.05,
+      },
+    ],
+    perCreatorMonthEur: { media: 3, telegram: 4.5, instagram: 6 },
     ...overrides,
   });
 }

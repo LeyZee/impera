@@ -51,6 +51,8 @@ export interface AiUsageStartOptions {
   readonly clock?: Clock;
   /** ElevenLabs' month as the providers module last read it (ADR 0091 § 7). */
   readonly voice?: () => Promise<VoiceQuotaReading | null>;
+  /** The catalog's priced models and the chatting's own (« Combien coûte une créatrice »). */
+  readonly simulator: UsageDeps['simulator'];
 }
 
 export function startAiUsageModule(options: AiUsageStartOptions): AiUsageModule {
@@ -63,5 +65,6 @@ export function startAiUsageModule(options: AiUsageStartOptions): AiUsageModule 
     timeZone: options.timeZone,
     usdPerEur: options.usdPerEur,
     ...(options.voice !== undefined && { voice: options.voice }),
+    simulator: options.simulator,
   });
 }

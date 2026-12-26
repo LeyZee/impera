@@ -4,4 +4,5 @@ Ce qui attend une personne, une ligne par geste, à un de trois niveaux (Urgent,
 
 - **Peut dépendre de** : aucun module (feuille).
 - **Tables** : `inbox_snoozes` (migration 0329), FORCE RLS : chaque compte lit et écrit les siennes seulement ; aucun job ne la lit.
-- **Routes** : `GET /v1/inbox/snoozes`, `PUT /v1/inbox/snoozes/:key` (`{ until }`), `DELETE /v1/inbox/snoozes/:key`, pour tout compte connecté.
+- **Lot 2, en cours** : `GET /v1/inbox` compose côté serveur les lignes des sortes déjà passées (`INBOX_SERVER_KINDS` : sauvegarde, ventes coupées, session de Lyah), chacune lue dans son module par la racine de composition (`InboxSources`) ; une lecture qui échoue est nommée dans `unread`, jamais prise pour « rien n'attend ». Ces trois sortes sont celles du propriétaire seul. L'écran les lira à la place de ses propres lectures dans une PR suivante.
+- **Routes** : `GET /v1/inbox` (lot 2), `GET /v1/inbox/snoozes`, `PUT /v1/inbox/snoozes/:key` (`{ until }`), `DELETE /v1/inbox/snoozes/:key`, pour tout compte connecté.
