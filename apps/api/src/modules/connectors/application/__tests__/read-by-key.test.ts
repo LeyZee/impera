@@ -67,6 +67,7 @@ function world(count: number) {
       return Promise.resolve({ ok: true, value: state.messages });
     },
     fansPage: () => Promise.resolve({ ok: true, value: { fans: [], next: null } }),
+    findSend: () => Promise.resolve({ ok: true, value: null }),
   };
   const job = createReadByKeyJob({
     store: {
