@@ -120,3 +120,7 @@ Charles a retenu ce chantier le 24/12/2026 (« il faut appliquer tout ce que tu 
 7. **La note du fan chez Reveal n'est pas lue** : l'ADR 0018 interdit de la garder. Son changement serait une autre décision. *(Avenant du 25/12/2026 : Charles l'a prise, la note est lue et copiée, ADR 0018, avenant du 25/12/2026.)*
 
 Ne sont pas couverts : les fichiers des médias, les photos, la fiche et les listes du fan, qui demandent la session ; l'historique d'avant Impera ; une panne de la session qui n'est pas une expiration.
+
+## Avenant du 26/12/2026 : la signature des annonces
+
+La documentation du bot (26/12/2026) signe les webhooks au format Standard Webhooks : l'identifiant de livraison, l'heure et le corps sont signés ensemble, avec la clé en base64 derrière `whsec_`. Impera vérifie ce format, et encore la première forme (`X-Reveal-Signature`) si une annonce l'emploie. Le refus au-delà de 5 minutes ne change pas.

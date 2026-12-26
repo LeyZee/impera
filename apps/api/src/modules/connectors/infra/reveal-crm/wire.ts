@@ -153,13 +153,17 @@ export const RevealChatterPeriodSchema = z.object({
 });
 
 /**
- * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once. The documentation does not give the rest of
- * the shape: only the two fields Impera keeps are read, at the top level or under `data`.
+ * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once: `{ endpoint: { id }, secret }` since the
+ * documentation of 26/12/2026. The one before gave no shape: the two fields are still read side by side, or under
+ * `data`. Read as one `{ id, secret }`.
  */
 const RevealWebhookSchema = z.object({ id: text, secret: text });
 export const RevealCreatedWebhookSchema = z.union([
   RevealWebhookSchema,
-  z.object({ data: RevealWebhookSchema }),
+  z.object({ data: RevealWebhookSchema }).transform(({ data }) => data),
+  z
+    .object({ endpoint: z.object({ id: text }), secret: text })
+    .transform(({ endpoint, secret }) => ({ id: endpoint.id, secret })),
 ]);
 
 /**
