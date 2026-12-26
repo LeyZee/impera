@@ -45,7 +45,9 @@ export function agencyMessage(signal: Signal, notice: Notice, creatorName: strin
     (signal.kind === 'connection_down' || signal.kind === 'connection_back') &&
     signal.service === 'reveal_read'
       ? signal.kind === 'connection_down'
-        ? 'Lecture Reveal coupée'
+        ? signal.reason === 'session_expired'
+          ? 'Session Reveal expirée'
+          : 'Lecture Reveal coupée'
         : 'Lecture Reveal rétablie'
       : SUBJECTS[signal.kind];
   const title = [notice.topic === 'urgent' ? 'Urgent' : null, creatorName, subject]
@@ -93,16 +95,21 @@ export function safetyReminderMessage(
 
 /**
  * The reminder of a relay for his age (ADR 0178 § 2): nobody took a decision, never « nobody took the conversation »,
- * since nobody writes to him. To the owners and her managers only, who decide; opens their « À toi ».
+ * since nobody writes to him. Rung only while the mark that cuts him is missing (`waitingSafety`), to the owners and
+ * her managers, who decide.
  */
-export function minorReminderMessage(creatorName: string | null, reminder: number): PushMessage {
+export function minorReminderMessage(
+  creatorName: string | null,
+  conversationId: string | null,
+  reminder: number,
+): PushMessage {
   const minutes = reminder * (SAFETY_REMINDER_EVERY_MS / 60_000);
   return {
     title: cut(
       [creatorName, 'Âge à vérifier', 'personne n’a tranché'].filter((part) => part !== null).join(' · '),
       PUSH_TITLE_MAX,
     ),
-    body: `Depuis ${String(minutes)} min. À toi de trancher\u00a0: « Bloquer et signaler » ou lever le doute.`,
-    url: '/',
+    body: `Depuis ${String(minutes)} min. À toi de trancher\u00a0: « Bloquer et signaler » ou « Réactiver ».`,
+    url: conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`,
   };
 }

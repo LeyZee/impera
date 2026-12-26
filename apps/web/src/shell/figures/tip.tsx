@@ -15,6 +15,8 @@ export interface TipContent {
   readonly rowKeys?: readonly ('solid' | 'dashed')[];
   /** A stacked chart's rows: each row's layer colour as the legend's dot before its label. */
   readonly rowColours?: readonly (string | undefined)[];
+  /** The rows whose layer is hatched, as in the legend: nobody knows where these come from. */
+  readonly rowHatched?: readonly boolean[];
   /** As narrow as its words: a phone's curve tip, which must not hide the curve it reads. */
   readonly compact?: boolean;
   readonly text?: string;
@@ -414,6 +416,7 @@ export function useFloatingTip(): FloatingTip {
                 {content.rowColours?.[i] === undefined ? null : (
                   <i
                     className="nv-key"
+                    data-hatched={content.rowHatched?.[i] === true ? '' : undefined}
                     style={{ '--_c': content.rowColours[i], marginRight: 8, verticalAlign: 'middle' }}
                     aria-hidden="true"
                   />

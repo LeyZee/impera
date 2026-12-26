@@ -1,0 +1,12 @@
+/* A state in a word (docs/design/nuit-pro.md): grey at rest, amber to do, red urgent. */
+.state-word {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.state-word[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.state-word[data-tone='danger'] {
+  color: var(--nv-danger);
+}

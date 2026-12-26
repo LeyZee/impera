@@ -4,7 +4,7 @@ import {
   parseRejection,
   parseRejectReason,
   rateReport,
-  suggestDestination,
+  destinationOf,
   playgroundRate,
   type RatedAnswer,
   type Verdict,
@@ -50,11 +50,9 @@ describe('rateReport', () => {
 
 describe('destinations and reasons', () => {
   it('sends style to the voice examples, what code must enforce to a rule, the rest to a test', () => {
-    expect(suggestDestination(OK)).toBeUndefined();
-    expect(suggestDestination({ kind: 'corrected', text: 'Miiiii' })).toBe('voice_example');
-    expect(suggestDestination({ kind: 'rejected', reason: 'too_early_sexual' })).toBe('rule');
-    expect(suggestDestination({ kind: 'rejected', reason: 'forgot_fact' })).toBe('rule');
-    expect(suggestDestination(NO)).toBe('test');
+    expect(destinationOf(OK)).toBeUndefined();
+    expect(destinationOf({ kind: 'corrected', text: 'Miiiii' })).toBe('voice_example');
+    expect(destinationOf(NO)).toBeUndefined();
   });
 
   it('understands the short words and the labels typed in the terminal', () => {

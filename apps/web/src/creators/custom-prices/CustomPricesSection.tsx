@@ -3,6 +3,8 @@ import {
   isPerMinute,
   READY_VIDEO_LABEL_MAX,
   READY_VIDEOS_MAX,
+  TICKET_ASK_MAX,
+  TICKET_BOXES,
   type CreatorId,
   type CustomFormat,
   type CustomPriceGridView,
@@ -41,6 +43,8 @@ import {
 import { Card, Offered, UnitInput } from './parts';
 import './custom-prices.css';
 
+import { BOX_LABELS } from '@/ask-her/ticket/model';
+import { useGrowingArea } from '@/lib/growing-area';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 
 /**
@@ -116,8 +120,8 @@ function GridSheet({
   view: CustomPriceGridView;
   onDirty: (dirty: boolean) => void;
 }): JSX.Element {
-  const id = useId();
   const queryClient = useQueryClient();
+  const asksId = useId();
   const saved = useMemo(() => draftOf(view.grid), [view.grid]);
   const [draft, setDraft] = useState<GridDraft>(saved);
   const [saving, setSaving] = useState(false);
@@ -197,15 +201,10 @@ function GridSheet({
         : `${String(changes)} modifications`;
 
   return (
-    <section className="ps-page smp-page" aria-labelledby={`${id}-title`}>
-      <div className="nv-plate ps-head smp-head" ref={head}>
-        <p className="nv-eyebrow">Réservé au propriétaire</p>
-        <h2 className="ps-title nv-h2" id={`${id}-title`}>
-          Prix sur mesure de {creatorName}
-        </h2>
+    <section className="ps-page smp-page" aria-label={`Prix sur mesure de ${creatorName}`}>
+      <div className="smp-head" ref={head}>
         <p className="ps-muted">
-          Le prix du format, plus chaque supplément en pourcentage. {creatorName} l’accepte ou le change, et
-          rien n’est annoncé au fan avant son oui.
+          {creatorName} accepte ou change chaque prix : rien n’est annoncé au fan avant son oui.
         </p>
         <p className="ps-muted smp-saved">{savedLine(view.updatedAt)}</p>
         {problem === null ? null : (
@@ -387,6 +386,28 @@ function GridSheet({
                 disabled={saving}
                 onChange={(value) => {
                   setDelay(field.key, value);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card
+        title="« Demande-lui »"
+        lead="Ce que le chatteur peut demander au fan quand il lui manque une info pour une photo, une vidéo ou une cam. Vide : rien ne s’affiche."
+      >
+        <ul className="smp-rows smp-asks">
+          {TICKET_BOXES.map((box) => (
+            <li key={box} className="nv-field">
+              <AskField
+                id={`${asksId}-${box}`}
+                label={BOX_LABELS[box]}
+                value={draft.askHim[box] ?? ''}
+                disabled={saving}
+                onChange={(words) => {
+                  setProblem(null);
+                  setDraft((current) => ({ ...current, askHim: { ...current.askHim, [box]: words } }));
                 }}
               />
             </li>
@@ -653,5 +674,42 @@ function ReadyVideoRow({
         Retirer
       </button>
     </li>
+  );
+}
+
+/** What a chatter may ask the fan, read whole while it is typed; one line of chat, so Enter adds none. */
+function AskField({
+  id,
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  disabled: boolean;
+  onChange: (words: string) => void;
+}): JSX.Element {
+  const area = useGrowingArea(value);
+  return (
+    <>
+      <label className="smp-row__label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        ref={area}
+        id={id}
+        className="nv-glass nv-field__control ps-input grow-area smp-ask"
+        rows={1}
+        autoComplete="off"
+        maxLength={TICKET_ASK_MAX}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.target.value.replace(/\s*\n\s*/gu, ' '));
+        }}
+      />
+    </>
   );
 }

@@ -111,15 +111,6 @@ button.cf-need {
   display: flex;
   gap: var(--nv-space-1);
 }
-/* Where a part of the file stands, in words: amber for what is still to do, grey for the rest. */
-.cf-state {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.cf-state[data-tone='warn'] {
-  color: var(--nv-warning);
-}
 .cf-item__acts {
   display: flex;
   flex-wrap: wrap;
@@ -148,7 +139,7 @@ button.cf-need {
 .tm-hint.cf-amber {
   color: var(--nv-warning);
 }
-.cf-state {
+.cf-states {
   display: flex;
   gap: var(--nv-space-2);
 }

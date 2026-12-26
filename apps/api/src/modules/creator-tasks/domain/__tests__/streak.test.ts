@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { anyPerfectDay, bestStreakOf, dayOutcome, streakOf, type DayRecord } from '../streak';
+import { anyPerfectDay, bestStreakOf, dayOutcome, streakOf, streakRunOf, type DayRecord } from '../streak';
 
 /** A day of hers: `e` essentials done out of `of`, every daily task done when `perfect`. */
 const day = (date: string, done: number, of = 2, perfect = false): DayRecord => ({
@@ -44,6 +44,16 @@ describe('her streak (ADR 0042 § 3)', () => {
       day('2026-11-09', 2),
     ];
     expect(streakOf(twice, today)).toMatchObject({ days: 2, jokerUsed: true });
+  });
+
+  it('says which missed day it was forgiven, and how many days she had won before it', () => {
+    const once = [day('2026-11-06', 2), day('2026-11-07', 2), day('2026-11-08', 0), day('2026-11-09', 2)];
+    expect(streakRunOf(once, today).pause).toEqual({ on: '2026-11-08', after: 2 });
+    // Yesterday missed: the whole run stands before it.
+    expect(streakRunOf(once.slice(0, 3), today).pause).toEqual({ on: '2026-11-08', after: 2 });
+    // Nothing before it to save, or no missed day: no rest to show.
+    expect(streakRunOf(once.slice(2), today).pause).toBeNull();
+    expect(streakRunOf(once.slice(0, 2), today).pause).toBeNull();
   });
 
   it('breaks, then starts again from the day after', () => {

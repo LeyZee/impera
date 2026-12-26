@@ -46,7 +46,8 @@ import '@/scheduling/scheduling.css';
 import { longDay } from '@/scheduling/time';
 import '@/screens/team/team.css';
 import { Icon } from '@/shell/Icon';
-import { Meter, Ring } from '@/shell/figures/figures';
+import { Meter } from '@/shell/figures/figures';
+import { NeonRing } from '@/shell/figures/neon/Neon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Empty } from '@/shell/states';
 
@@ -309,15 +310,15 @@ function GoalRing({ data, goal }: { data: PayrollPeriod; goal: CollectiveGoal })
   const share = percentText(Math.floor(reached / 100) * 100);
   return (
     <div className="py-goal">
-      <Ring
+      <NeonRing
         className="py-goal__ring"
         share={reached / 10_000}
-        colour="var(--nv-ink)"
+        // A period that ended short of it is a miss: the light stays off (nuit-pro.md, « Le néon »).
+        glow={data.ended && reached < 10_000 ? 'never' : 'always'}
         label={`${share} de l’objectif ${data.ended ? 'atteint' : 'à ce jour'}`}
-        full={reached >= 10_000}
       >
         {share}
-      </Ring>
+      </NeonRing>
       <div className="py-goal__say">
         <p className="py-goal__value nv-num">
           {left <= 0

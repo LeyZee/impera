@@ -1,24 +1,30 @@
 import type { ContentStock, DropCategory, HerDay, StockCategory } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { HerRing } from './HerRing';
 import { StockCategoryView, type StockOpened } from './StockCategoryView';
 import { useStock, type StockDoor } from './api';
-import { HER_CATEGORIES, STOCK_COLOURS, STOCK_NAMES, fillOf, herFocusOf, ringSub, unitsOf } from './model';
+import { herFocusOf, herRings, unitsOf } from './model';
 
+import { useHerApp } from '@/her-phone/app-context';
+import { HerBackHead } from '@/her-phone/parts';
 import { useNow } from '@/scheduling/useNow';
 import { useCreatorDay } from '@/screens/agenda/day-api';
+import { ContentNav } from '@/screens/content/ContentNav';
 import { useContent } from '@/screens/content/api';
-import { Ring } from '@/shell/figures/figures';
+import { Icon } from '@/shell/Icon';
+import { Answer } from '@/shell/answer/Answer';
 import { Page, PageHeader } from '@/shell/layout';
-import { Failure } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 
 import './stock.css';
 
 const DOOR: StockDoor = { kind: 'self' };
 /**
  * Mon coffre, the creator's (ADR 0163 § 5), made for her phone: the one thing to drop in large (her video of the day,
- * else the week's advance), two bonuses at most, then each of her categories as a ring of days of advance (7 fills it). Never red: a short stock is said, not
- * blamed. A ring opens her media of that category, each with what the AI understood, « C'est bien ça » and « Corriger ».
+ * else the week's advance), then a ring for each kind she has or is asked for (7 days fill it), two bonuses at most in
+ * a sentence under them. Never red nor amber: a short stock is said, not blamed. A ring opens her media of that category, each with what the AI understood, « C'est bien ça » and « Corriger ».
  */
 export function MyStockPage({
   onDrop,
@@ -31,6 +37,7 @@ export function MyStockPage({
   onOpen: (opened: StockOpened | null) => void;
 }): JSX.Element {
   const stock = useStock(DOOR);
+  const app = useHerApp();
   // Her day as Aujourd'hui reads it, and the scripts the agency asks: the coffre says the same (recette MOD-01, MOD-02).
   const day = useCreatorDay().data ?? null;
   const requests = useContent().data?.requests;
@@ -63,8 +70,12 @@ export function MyStockPage({
     body = <Mine stock={stock.data} day={day} scriptsAsked={scriptsAsked} onDrop={onDrop} onOpen={onOpen} />;
 
   return (
-    <Page className="st-mine" width="narrow">
-      {opened === null ? <PageHeader title="Mon coffre" /> : null}
+    <Page>
+      {opened === null ? (
+        <PageHeader title="Contenu" tabs={<ContentNav />} />
+      ) : app ? (
+        <HerBackHead title="Mes contenus" to="/contenu" />
+      ) : null}
       {body}
     </Page>
   );
@@ -84,111 +95,75 @@ function Mine({
   onOpen: (opened: StockOpened) => void;
 }): JSX.Element {
   const focus = herFocusOf(stock, day, scriptsAsked);
-  const hers = stock.categories.filter((one) => HER_CATEGORIES.has(one.category));
-  const colour =
-    focus.category !== null
-      ? STOCK_COLOURS[focus.category]
-      : focus.full
-        ? 'var(--nv-success)'
-        : 'var(--nv-ink-muted)';
+  const hers = herRings(stock);
+  const wanted = focus.category;
+  if (hers.length === 0 && wanted === null)
+    return (
+      <Empty
+        plate
+        icon={<Icon name="session" size={20} />}
+        title="Ton coffre est vide pour l’instant."
+        action={
+          <Link to="/contenu" className="nv-btn nv-btn--soft">
+            Déposer un contenu
+          </Link>
+        }
+      />
+    );
   return (
     <div className="st-mine__body nv-swap">
-      <section
-        className="nv-plate nv-plate--pad st-focus"
-        style={{ '--st-c': colour }}
-        aria-labelledby="st-focus"
+      <Answer
+        label={focus.when === null ? 'Ton coffre' : EYEBROWS[focus.when]}
+        value={focus.title}
+        action={
+          wanted === null ? undefined : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon"
+              onClick={() => {
+                onDrop(wanted);
+              }}
+            >
+              Déposer
+            </button>
+          )
+        }
       >
-        {focus.when === null ? null : <span className="nv-eyebrow">{EYEBROWS[focus.when]}</span>}
-        <p id="st-focus" className="st-answer">
-          {focus.title}
-        </p>
-        <p className="st-focus__lead">{focus.lead}</p>
-        {focus.category === null ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon st-focus__go"
-            onClick={() => {
-              if (focus.category !== null) onDrop(focus.category);
-            }}
-          >
-            Déposer
-          </button>
-        )}
-      </section>
-
-      {focus.bonus.length === 0 ? null : (
-        <section className="st-bonus" aria-labelledby="st-bonus">
-          <h3 id="st-bonus" className="nv-h3">
-            En bonus, si tu as le temps
-          </h3>
-          <ul className="st-bonus__list">
-            {focus.bonus.map((one) => (
-              <li
-                key={one.category}
-                className="st-bonus__item"
-                style={{ '--st-c': STOCK_COLOURS[one.category] }}
-              >
-                <span className="st-bonus__dot" aria-hidden="true" />
-                <span className="st-bonus__name">{STOCK_NAMES[one.category]}</span>
-                <span className="st-bonus__sub nv-num">{bonusLine(one)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="st-rings">
-        <h3 id="st-rings" className="nv-h3">
+        {focus.lead}
+      </Answer>
+      <section className="nv-plate nv-plate--pad st-ahead" aria-labelledby="st-rings">
+        <h2 id="st-rings" className="nv-h2">
           Ce que tu as d’avance
-        </h3>
-        <ul className="st-rings">
+        </h2>
+        <ul className="st-uses">
           {hers.map((one) => (
             <li key={one.category}>
               <button
                 type="button"
-                className="st-ring"
-                style={{ '--st-c': STOCK_COLOURS[one.category] }}
+                className="st-use"
                 onClick={() => {
                   onOpen({ kind: 'category', category: one.category });
                 }}
               >
-                <Ring
-                  share={fillOf(one) / 100}
-                  label={herRingSub(one, scriptsAsked)}
-                  colour={STOCK_COLOURS[one.category]}
-                >
-                  {ringValue(one)}
-                </Ring>
-                <span className="st-ring__name">{STOCK_NAMES[one.category]}</span>
-                <span className="st-ring__sub nv-num">{herRingSub(one, scriptsAsked)}</span>
+                <HerRing category={one} scriptsAsked={scriptsAsked} />
               </button>
             </li>
           ))}
         </ul>
+        {focus.bonus.length === 0 ? null : (
+          <p className="st-muted">
+            En bonus, si tu as le temps : {focus.bonus.map((one) => bonusLine(one)).join(', ')}.
+          </p>
+        )}
       </section>
-      <p className="st-muted st-mine__foot">Tout ce que tu déposes reste à toi, rangé ici.</p>
     </div>
   );
 }
 
 const EYEBROWS = { today: 'Aujourd’hui', week: 'Pour ta semaine', stock: 'Pour ton coffre' } as const;
 
-/** Under her ring: her scripts, none asked and none ready, wait on the agency, never on her (recette MOD-02). */
-function herRingSub(category: StockCategory, scriptsAsked: number): string {
-  if (category.category === 'script' && scriptsAsked === 0 && category.stockUnits === 0)
-    return 'L’agence t’enverra tes scripts';
-  return ringSub(category);
-}
-
-/** A ring's middle: its days of advance (« 14+ » past two weeks), or how many are ready. */
-function ringValue(category: StockCategory): string {
-  if (category.mode !== 'days') return String(category.stockUnits);
-  const days = Math.floor(category.daysAhead ?? 0);
-  return days >= 14 ? '14+' : `${String(days)} j`;
-}
-
+/** A bonus in the sentence under her rings: « 2 stories d’avance pour la semaine », « encore 1 cadeau ». */
 function bonusLine(category: StockCategory): string {
-  return category.mode === 'days'
-    ? `de l’avance pour la semaine : ${unitsOf(category.category, category.lacking)}`
-    : `encore ${unitsOf(category.category, category.lacking)}`;
+  const units = unitsOf(category.category, category.lacking);
+  return category.mode === 'days' ? `${units} d’avance pour la semaine` : `encore ${units}`;
 }

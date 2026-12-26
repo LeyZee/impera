@@ -5,6 +5,7 @@ import type {
   FanFlagName,
   FanFlags,
   FanId,
+  KycSlot,
   PlatformAccountId,
   TeamScope,
   UserId,
@@ -96,6 +97,40 @@ export interface FanStore {
     actor: LanguageActor,
     at: Date,
   ): Promise<KeptLanguage>;
+}
+
+/** A note as copied, and its canvas lines a person settled since. */
+interface CopiedNote {
+  readonly text: string;
+  readonly setAside: Readonly<Partial<Record<KycSlot, string>>>;
+}
+
+/** The team's notes about her fans on the platform, copied (ADR 0018, avenant du 25/12/2026), with `withTenant`. */
+export interface PlatformNoteStore {
+  /** Replaces what changed, among the fans she knows seen since `seenSince`; returns how many were written. */
+  keep(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    notes: readonly { readonly platformFanId: string; readonly note: string }[],
+    when: { readonly seenSince: Date; readonly at: Date },
+  ): Promise<number>;
+  /** His note, `null` when there is none or it says nothing; 404 unknown. */
+  of(creatorId: CreatorId, fanId: FanId): Promise<CopiedNote | null>;
+  /** A person settled this field of his card: the line the note holds for it now is set aside. */
+  setAside(creatorId: CreatorId, fanId: FanId, slot: KycSlot, value: string): Promise<void>;
+}
+
+/** Where a fan stands on the platform, as last read there (ADR 0018, avenant « présence » du 25/12/2026). */
+export interface FanPresenceStore {
+  /** Keeps it for the fans she knows seen since `seenSince`; a last visit is never moved back nor forgotten. */
+  keep(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    fans: readonly {
+      readonly platformFanId: string;
+      readonly blocked: boolean;
+      readonly lastOnlineAt: Date | null;
+    }[],
+    when: { readonly seenSince: Date; readonly at: Date },
+  ): Promise<void>;
 }
 
 /** Storage of her facts about a fan, implemented in `infra/` with `withTenant`; append-only (data-model.md). */

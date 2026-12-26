@@ -11,7 +11,12 @@ const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, A
  * Nuit, Jour or Appareil, in the account's menu (NAV-03): a choice of this browser, open to every role, applied at
  * once. Appareil follows the light or dark setting of the computer or the phone; without a choice, it is the night.
  */
-export function AppearanceChoice(): JSX.Element {
+export function AppearanceChoice({
+  bare = false,
+}: {
+  /** The choice alone, on a settings line that already names and explains it. */
+  readonly bare?: boolean;
+}): JSX.Element {
   const [appearance, setChoice] = useState(readAppearance);
   const group = useRef<HTMLDivElement>(null);
   // The menu and the phone's sheet may both hold one: each names its own group.
@@ -31,38 +36,43 @@ export function AppearanceChoice(): JSX.Element {
     group.current?.querySelector<HTMLButtonElement>(`[data-value="${next}"]`)?.focus();
     pick(next);
   };
+  const choice = (
+    <div
+      ref={group}
+      className="nv-seg nv-glass nv-glass--thin nv-appearance__seg"
+      role="radiogroup"
+      {...(bare
+        ? { 'aria-label': 'Apparence' }
+        : { 'aria-labelledby': labelId, 'aria-describedby': `${labelId}-hint` })}
+      style={{ '--nv-seg-count': APPEARANCES.length, '--nv-seg-index': APPEARANCES.indexOf(appearance) }}
+      onKeyDown={onKeyDown}
+    >
+      <span className="nv-seg__thumb nv-glass nv-glass--thin" aria-hidden="true" />
+      {APPEARANCES.map((value) => (
+        <button
+          key={value}
+          type="button"
+          role="radio"
+          className="nv-seg__opt"
+          data-value={value}
+          aria-checked={value === appearance}
+          tabIndex={value === appearance ? 0 : -1}
+          onClick={() => {
+            pick(value);
+          }}
+        >
+          {LABELS[value]}
+        </button>
+      ))}
+    </div>
+  );
+  if (bare) return choice;
   return (
     <div className="nv-appearance">
       <span className="nv-appearance__label" id={labelId}>
         Apparence
       </span>
-      <div
-        ref={group}
-        className="nv-seg nv-glass nv-glass--thin nv-appearance__seg"
-        role="radiogroup"
-        aria-labelledby={labelId}
-        aria-describedby={`${labelId}-hint`}
-        style={{ '--nv-seg-count': APPEARANCES.length, '--nv-seg-index': APPEARANCES.indexOf(appearance) }}
-        onKeyDown={onKeyDown}
-      >
-        <span className="nv-seg__thumb nv-glass nv-glass--thin" aria-hidden="true" />
-        {APPEARANCES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            className="nv-seg__opt"
-            data-value={value}
-            aria-checked={value === appearance}
-            tabIndex={value === appearance ? 0 : -1}
-            onClick={() => {
-              pick(value);
-            }}
-          >
-            {LABELS[value]}
-          </button>
-        ))}
-      </div>
+      {choice}
       {/* Said on screen, not in a title: the phone and the touch have no hover (NAV-03). */}
       <p className="nv-appearance__hint" id={`${labelId}-hint`}>
         Appareil suit le réglage clair ou sombre du téléphone ou de l’ordinateur. Le choix vaut pour ce

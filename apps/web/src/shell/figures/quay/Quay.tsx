@@ -53,8 +53,8 @@ export interface QuayProps {
   readonly axis: readonly string[];
   /** Red for the money; violet for what Lyah sold. */
   readonly tone?: 'neon' | 'agent';
-  /** On a phone: a card among the others, or the head of the page from edge to edge. */
-  readonly phone?: 'card' | 'bleed';
+  /** On a phone: a card among the others, the head of the page from edge to edge, or that head under the page's title. */
+  readonly phone?: 'card' | 'bleed' | 'slim';
   /** More lines for the step read, under its total. */
   readonly more?: (index: number) => readonly (readonly [string, string])[];
   /** The whole period, when it is still running: the curve stops at now, the objective hangs at its end. */
@@ -94,8 +94,10 @@ export function Quay({
   const short = useShortScreen();
   const shape =
     span === undefined
-      ? QUAY_SHAPES[narrow ? phone : 'wide']
-      : QUAY_SPANS[narrow ? (short ? 'short' : 'phone') : 'wide'];
+      ? QUAY_SHAPES[narrow ? (phone === 'slim' ? 'bleed' : phone) : 'wide']
+      : QUAY_SPANS[
+          narrow ? (phone === 'slim' ? (short ? 'low' : 'slim') : short ? 'short' : 'phone') : 'wide'
+        ];
   const drawing = quayDrawing(
     steps.map((step) => step.total),
     before,
@@ -103,7 +105,7 @@ export function Quay({
     shape,
     span ?? null,
   );
-  const { points, lit } = drawing;
+  const { points, lit, scene } = drawing;
   const hasBefore = drawing.before !== null;
   const reading = (index: number, step: QuayStep): TipContent => {
     const was = hasBefore ? before?.[index] : undefined;
@@ -158,7 +160,7 @@ export function Quay({
   const point = at === null ? undefined : points[at];
   // One curve needs no legend: the title names it.
   const compared = span === undefined && lit && hasBefore;
-  const reach = shape.scene - shape.rise - 56;
+  const reach = Math.max(0, scene - shape.rise - 56);
   return (
     <figure
       className="quay"
@@ -168,7 +170,7 @@ export function Quay({
       data-lit={lit}
       data-span={span === undefined ? undefined : ''}
     >
-      <QuayScene key={steps[0]?.key} width={width} height={shape.scene} drawing={drawing} />
+      <QuayScene key={steps[0]?.key} width={width} height={scene} drawing={drawing} />
       <div className="quay__words">{children}</div>
       <div
         className="quay__plot"
@@ -190,7 +192,7 @@ export function Quay({
               },
             }
           : {})}
-        style={{ top: reach, height: shape.scene - reach }}
+        style={{ top: reach, height: scene - reach }}
       />
       {drawing.goal === null || span === undefined || span.goalWord === null ? null : (
         <span className="quay__goal nv-num" aria-hidden="true" style={{ top: drawing.goal.y }}>
@@ -205,7 +207,7 @@ export function Quay({
             // Whole at both edges: the first step and the last stand on the picture's sides.
             left: Math.min(width - MARK_ROOM, Math.max(MARK_ROOM, point.x)),
             top: point.y,
-            height: shape.scene - point.y,
+            height: scene - point.y,
           }}
         />
       )}

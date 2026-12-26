@@ -1,5 +1,7 @@
 import {
+  CreatorIdSchema,
   PlatformAccountIdSchema,
+  PlatformSchema,
   type CreatorId,
   type ConnectionService,
   type ConnectionSignal,
@@ -13,13 +15,19 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { OutboundSender } from '../conversations';
 
+import { createReadChatterWork } from './application/chatter-work';
 import { createConnectorReads, type ConnectorReads } from './application/connector-reads';
 import { createDispatchJob } from './application/dispatch';
 import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media-files';
+import { createReadFanNotesJob } from './application/fan-notes';
+import { createInstagramConnection } from './application/instagram-connection';
+import { createReadInstagramJob } from './application/instagram-reading';
+import { createKeySendCheck } from './application/key-send-check';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
 import { createPollJob } from './application/poll';
+import { createReadByKeyJob } from './application/read-by-key';
 import {
   createAskConversationRead,
   createReadConversationJob,
@@ -41,12 +49,16 @@ import {
   type VaultSyncAsked,
 } from './application/vault';
 import { createVaultFiles, type VaultFiles } from './application/vault-files';
+import { createXConnection } from './application/x-connection';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
+import type { KeyConversationReader, KeyLinkedAccount } from './domain/key-reading';
 import type { LinkServiceReader } from './domain/link-service';
+import type { PlatformScriptsWriter } from './domain/platform-scripts-writer';
 import type {
   Clock,
   ConnectorRegistry,
+  FanNoteStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
@@ -56,10 +68,14 @@ import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
 import { createDrizzleAccountJobs, createDrizzleAccountStore } from './infra/db/account-store';
+import { createDrizzleChatterWorkStore } from './infra/db/chatter-work-store';
 import { createDrizzleConnectorReadsStore } from './infra/db/connector-reads-store';
 import { createDrizzleDailyStatsStore } from './infra/db/daily-stats-store';
+import { createInstagramAccountStore, resealInstagramSecrets } from './infra/db/instagram-accounts';
+import { createKeyReadContext, createKeyReadStore } from './infra/db/key-read-store';
 import { createDrizzleLinkHourStore } from './infra/db/link-hours-store';
 import { createLinkServiceKeyStore, resealLinkServiceKey } from './infra/db/link-service-key';
+import { createDrizzleMediaInsightStore } from './infra/db/media-insights-store';
 import { createSalesFeedKeyStore, resealSalesFeedKeys, type ResealReport } from './infra/db/sales-feed-keys';
 import {
   createSalesFeedJobs,
@@ -70,12 +86,15 @@ import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales
 import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
+import { createXAccountStore, resealXSecrets } from './infra/db/x-accounts';
 import { createAiSessionRoutes } from './infra/http/ai-session-routes';
 import { createAvatarRoutes } from './infra/http/avatar-routes';
+import { createChatterWorkRoutes } from './infra/http/chatter-work-routes';
 import {
   createCreatorEarningsReader,
   createCreatorEarningsRoutes,
 } from './infra/http/creator-earnings-routes';
+import { createInstagramRoutes, type InstagramRoutesOptions } from './infra/http/instagram-routes';
 import { createLinkServiceRoutes, type LinkServiceRoutesOptions } from './infra/http/link-service-routes';
 import { createConnectorRoutes } from './infra/http/routes';
 import { createSalesFeedDeliveryRoutes } from './infra/http/sales-feed-delivery-routes';
@@ -85,11 +104,22 @@ import {
   type SalesFeedTeamRoutesOptions,
 } from './infra/http/sales-feed-team-routes';
 import { createVaultRoutes, type VaultRoutesOptions } from './infra/http/vault-routes';
+import { createXRoutes, type XRoutesOptions } from './infra/http/x-routes';
+import {
+  createInstagramAuth,
+  createInstagramReader,
+  type InstagramFetch,
+} from './infra/instagram/instagram-api';
 import { revealSessionShape } from './infra/reveal/session';
-import { createRevealSalesFeed, isPlausibleRevealKey, type SalesFeedFetch } from './infra/reveal-crm/adapter';
+import { createRevealSalesFeed, isPlausibleRevealKey } from './infra/reveal-crm/adapter';
+import type { SalesFeedFetch } from './infra/reveal-crm/client';
+import { createRevealConversations } from './infra/reveal-crm/conversations';
 import { readRevealDelivery } from './infra/reveal-crm/delivery';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
+import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
+import type { XFetch } from './infra/x/x-api';
+import { createXAuth } from './infra/x/x-auth';
 
 export type { AvatarPorts } from './domain/avatar';
 export { confinePinnedGets, createAvatarFetch } from './infra/avatar/fetch-avatar';
@@ -99,7 +129,10 @@ export { createS3AvatarStore } from './infra/avatar/s3-avatar-store';
 export type { ConnectorRegistry } from './domain/ports';
 export type { SalesFeedRegistry } from './domain/sales-feed';
 export type { InviteFromPlatform } from './infra/http/sales-feed-team-routes';
-export type { SalesFeedFetch } from './infra/reveal-crm/adapter';
+export type { SalesFeedFetch } from './infra/reveal-crm/client';
+/** Creating our scripts at a platform with the agency key (ADR 0161 § 9), and the search after a lost answer. */
+export { findCreatedScripts } from './domain/platform-scripts-writer';
+export type { SalesFeedFailure } from './domain/sales-feed';
 /** @public A creator's own sales, read from her view inside `withCreatorAccount` (CRM-04 lot d): her Ventes screen's. */
 export { creatorSalesReads } from './infra/db/creator-sales-reads';
 /** @public What pay reads of the sales feed, in its transaction (ADR 0050 §§ 5, 7, 8; CRM-03): Équipe's recalculation. */
@@ -115,6 +148,7 @@ export type { ShiftSales, ShiftSalesQuery } from './infra/db/report-reads';
 /** @public The sales totals of CRM-04, in the caller's transaction: the Dashboard's and the evening digest's one sum. */
 export { salesFeedTotals } from './infra/db/totals-reads';
 export { salesFeedTimeZone } from './domain/sale-days';
+export { createCreatorSalesRange } from './infra/db/creator-sales-range';
 /**
  * The daily photo of a creator's statistics (ADR 0081 § 4, § 5), read in the caller's `withTenantMember`: the owner,
  * or an active manager when she is on his list. Counters only, never an amount.
@@ -125,6 +159,10 @@ export {
   type ChatterStatsDay,
   type DailyStatsDay,
 } from './infra/db/daily-stats-store';
+/** Her tracking links, read and placed by the owner alone in the caller's `withTenantMember` (ADR 0177 § 6, 0206). */
+export { trackingLinkReads } from './infra/db/tracking-link-reads';
+/** What a platform gives for the fans she brings (ADR 0206 § 5). */
+export { visibilityBonus, visibilityDays } from './domain/visibility';
 /** @public Which totals a read gives (CRM-04). */
 export type { SalesRefundsQuery, SalesTotalsQuery } from './infra/db/totals-reads';
 export { FakeConnector } from './infra/fake/FakeConnector';
@@ -153,8 +191,8 @@ function allReports(...reports: readonly ResealReport[]): ResealReport {
 }
 
 /**
- * `pnpm ops:reencrypt-credentials`: the sales feed keys, their webhooks' secrets and the key of the redirect service
- * re-sealed with the newest CREDENTIALS_ENCRYPTION_KEYS.
+ * `pnpm ops:reencrypt-credentials`: the sales feed keys, their webhooks' secrets, the key of the redirect service and
+ * the secrets of Instagram and of X re-sealed with the newest CREDENTIALS_ENCRYPTION_KEYS.
  */
 export async function resealSalesFeedCredentials(
   adminDb: Database,
@@ -164,6 +202,8 @@ export async function resealSalesFeedCredentials(
     await resealSalesFeedKeys(adminDb, keys),
     await resealSalesFeedWebhookSecrets(adminDb, keys),
     await resealLinkServiceKey(adminDb, keys),
+    await resealInstagramSecrets(adminDb, keys),
+    await resealXSecrets(adminDb, keys),
   );
 }
 
@@ -179,6 +219,8 @@ export async function checkSalesFeedKeys(
     await resealSalesFeedKeys(adminDb, keys, true),
     await resealSalesFeedWebhookSecrets(adminDb, keys, true),
     await resealLinkServiceKey(adminDb, keys, true),
+    await resealInstagramSecrets(adminDb, keys, true),
+    await resealXSecrets(adminDb, keys, true),
   );
   return { total: report.total, unreadable: report.unreadable };
 }
@@ -190,6 +232,15 @@ export async function checkSalesFeedKeys(
 export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesFeedFactory {
   return {
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    conversations: (key, modelId, context) =>
+      createRevealConversations({
+        key,
+        modelId,
+        context,
+        fetch,
+        ...(baseUrl === undefined ? {} : { baseUrl }),
+      }),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -213,6 +264,11 @@ export async function readRevealExportShape(
   return looks;
 }
 
+type AccountScriptsWriter =
+  | { readonly kind: 'ready'; readonly writer: PlatformScriptsWriter; readonly platformModelId: string }
+  | { readonly kind: 'no_key' }
+  | { readonly kind: 'not_linked' };
+
 /** Public entry point of the `connectors` module (ADR 0002). Other modules import this file only. */
 export interface ConnectorsModule {
   readonly name: 'connectors';
@@ -224,6 +280,11 @@ export interface ConnectorsModule {
    */
   readonly writes: ConnectorWrites;
   readonly sessions: ConnectorSessions;
+  /**
+   * Our scripts at the platform of one account, with the agency's key (ADR 0161 § 9): the writer and the model her
+   * account is there. `no_key`: none saved, or none that opens; `not_linked`: the key knows no model for this account.
+   */
+  scriptsWriterOf(platformAccountId: string): Promise<AccountScriptsWriter>;
   /** Mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** Handlers of the module's jobs; the composition root registers them with Graphile Worker. */
@@ -231,6 +292,8 @@ export interface ConnectorsModule {
     dispatch(logger: JobLogger): Promise<void>;
     poll(payload: JobPayload<'connector.poll'>, logger: JobLogger): Promise<void>;
     reconcile(payload: JobPayload<'connector.reconcile'>, logger: JobLogger): Promise<void>;
+    /** Her fans' messages read with the agency key while the session is expired (ADR 0050). */
+    readByKey(payload: JobPayload<'connector.read_by_key'>, logger: JobLogger): Promise<void>;
     /** One conversation the copilot opened and no poll read (recette du 16/11). */
     readConversation(payload: JobPayload<'connector.read_conversation'>, logger: JobLogger): Promise<void>;
     /** Every connected sales feed, from its cursor (ADR 0050 § 3); `woken` by a webhook delivery: now. */
@@ -245,8 +308,12 @@ export interface ConnectorsModule {
     copyAvatar(payload: JobPayload<'connector.copy_avatar'>, logger: JobLogger): Promise<void>;
     /** The platform's daily statistics of each linked account, kept as counters (ADR 0081 § 3). */
     readDailyStats(logger: JobLogger, correlationId: string): Promise<void>;
+    /** Her Instagram numbers, each connected account in turn (ADR 0120 § 2). */
+    readInstagram(logger: JobLogger): Promise<void>;
     /** The hours of every attached redirect link, one creator at a time (ADR 0120 § 3). */
     readLinkHours(logger: JobLogger): Promise<void>;
+    /** The team's note about every fan, read with the agency key once a day (ADR 0018, avenant du 25/12/2026). */
+    readFanNotes(logger: JobLogger): Promise<void>;
     /** Her vault's folders and media mirrored in the CRM, read only (ADR 0099, fiche vault-sync). */
     vaultSync(payload: JobPayload<'connector.vault_sync'>, logger: JobLogger): Promise<void>;
   };
@@ -293,6 +360,10 @@ export interface ConnectorsModule {
    * for the owner alone, never stored here.
    */
   readonly detectedLinks: () => Promise<DetectedLinks>;
+  /** The connection of her Instagram account read only (ADR 0120 § 1), behind the guards given here. */
+  readonly instagramRoutes: (options: InstagramRoutesOptions) => FastifyPluginAsyncZod;
+  /** `/v1/settings/x`, behind the guards given here: the agency's X application and her account (ADR 0177 § 1). */
+  readonly xRoutes: (options: XRoutesOptions) => FastifyPluginAsyncZod;
   /** `/v1/settings/link-service`, behind the guards given here: the agency's key of the redirect service. */
   readonly linkServiceRoutes: (options: LinkServiceRoutesOptions) => FastifyPluginAsyncZod;
   /** `/v1/settings/sales-feeds`, behind the guards given here. */
@@ -301,6 +372,7 @@ export interface ConnectorsModule {
    * `/v1/settings/sales-feeds/:platform/team` (ADR 0076), behind the guard given here (owner, operator): the base
    * keeps it to the owner and the active managers. Its invitation (§ 3) is `team`'s, given here too.
    */
+  readonly chatterWorkRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   readonly salesFeedTeamRoutes: (options: SalesFeedTeamRoutesOptions) => FastifyPluginAsyncZod;
   /** Every platform's feed as Réglages › Ventes shows it, never the key: the Dashboard names a stopped one (AGT-11). */
   readonly salesFeedStates: () => Promise<SalesFeedStatus[]>;
@@ -332,6 +404,8 @@ export interface ConnectorsDeps {
   readonly ingest: IngestMessage;
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
   readonly seniority?: FanSeniorityStore;
+  /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
+  readonly fanNotes?: FanNoteStore;
   /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
   readonly handOffUnreadable?: HandOffUnreadable;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
@@ -355,6 +429,10 @@ export interface ConnectorsDeps {
    * gives; `null` or absent without one, and the link connector is off.
    */
   readonly linkServiceReaderOf?: ((key: string) => LinkServiceReader) | null;
+  /** Instagram's API (ADR 0120 § 1): the hosts are the adapter's own; the tests give a fake `fetch`. */
+  readonly instagram: { readonly redirectUri: string; readonly fetch: InstagramFetch };
+  /** X's API (ADR 0177 § 1), likewise. */
+  readonly x: { readonly redirectUri: string; readonly fetch: XFetch };
   /**
    * Impera's public HTTPS address (AUTH_BASE_URL), where a platform posts its deliveries; `null` (development over
    * HTTP) and no webhook can be registered: the minute's reading alone brings the sales.
@@ -397,6 +475,8 @@ export interface ConnectorsDeps {
    * description of the vault behind it, wired by the composition root). Never a write of this module's tables.
    */
   readonly onVaultSynced?: (input: VaultSyncAsked) => Promise<void>;
+  /** Her welcome's texts told to Impera (`fan-arrival`), wired by the composition root; absent, none. */
+  readonly welcomeTexts?: (creatorId: CreatorId) => Promise<readonly string[]>;
   /**
    * Told in the transaction that writes sale or refund lines to the register (recette L08-E02): pay computes its open
    * periods again (`payroll.recalculate_open`), wired by the composition root. Absent, only the hour's run does.
@@ -424,6 +504,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     vault,
     registry: deps.registry,
     sends: (account) => createSendJournal(deps.db, account),
+    ...(deps.welcomeTexts === undefined ? {} : { welcomeTexts: deps.welcomeTexts }),
   });
   const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb, deps.onSalesRecorded);
   const sessions = createConnectorSessions({
@@ -439,7 +520,13 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         ]),
       ),
   });
-  const accountJobs = { accounts, resolver, ingest: deps.ingest, clock };
+  const accountJobs = {
+    accounts,
+    resolver,
+    ingest: deps.ingest,
+    clock,
+    ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
+  };
   // Each fan's seniority read once by the poll (« fan repris »), kept by `fans`; without the port, never read.
   const polled = {
     ...accountJobs,
@@ -450,8 +537,10 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   const avatars: AvatarPorts | null =
     deps.avatars == null ? null : { ...deps.avatars, records: createAvatarRecords(deps.adminDb) };
   const teamStore = createDrizzleTeamImportStore(deps.db);
+  const salesFeedKeys =
+    deps.credentialKeys === null ? null : createSalesFeedKeyStore(deps.adminDb, deps.credentialKeys);
   const salesFeeds = createSalesFeeds({
-    keys: deps.credentialKeys === null ? null : createSalesFeedKeyStore(deps.adminDb, deps.credentialKeys),
+    keys: salesFeedKeys,
     ledger,
     team: teamStore,
     registry: deps.salesFeeds,
@@ -470,7 +559,31 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     avatars,
     dailyStats: createDrizzleDailyStatsStore(deps.db, deps.adminDb),
   });
-  const sender = createOutboundSender({ accounts, resolver, clock });
+  const keyReads = createKeyReadStore(deps.db);
+  /** Her conversations through the agency key; `null` without a key, or where the key reads none. */
+  const keyReaderOf = async (account: KeyLinkedAccount): Promise<KeyConversationReader | null> => {
+    const conversations = deps.salesFeeds[account.platform]?.conversations;
+    const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
+    if (conversations === undefined || key === null) return null;
+    return conversations(
+      key,
+      account.platformModelId,
+      createKeyReadContext(deps.db, account, {
+        sends: createSendJournal(deps.db, account),
+        welcomeTexts: () => deps.welcomeTexts?.(account.creatorId) ?? Promise.resolve([]),
+      }),
+    );
+  };
+  const sender = createOutboundSender({
+    accounts,
+    resolver,
+    clock,
+    checkByKey: createKeySendCheck({
+      store: keyReads,
+      readerOf: keyReaderOf,
+      sends: (account) => createSendJournal(deps.db, account),
+    }),
+  });
   const linkServiceReaderOf = deps.linkServiceReaderOf ?? null;
   const linkServiceKeys =
     deps.credentialKeys === null || linkServiceReaderOf === null
@@ -487,7 +600,50 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     store: createDrizzleLinkHourStore(deps.db, deps.adminDb),
     now: () => clock.now(),
   });
+  const instagramAccounts =
+    deps.credentialKeys === null ? null : createInstagramAccountStore(deps.adminDb, deps.credentialKeys);
+  const instagramAuth = createInstagramAuth(deps.instagram.fetch, () => clock.now());
+  const instagram = createInstagramConnection({
+    store: instagramAccounts,
+    auth: instagramAuth,
+    redirectUri: deps.instagram.redirectUri,
+    now: () => clock.now(),
+  });
+  const x = createXConnection({
+    store: deps.credentialKeys === null ? null : createXAccountStore(deps.adminDb, deps.credentialKeys),
+    auth: createXAuth(deps.x.fetch, () => clock.now()),
+    redirectUri: deps.x.redirectUri,
+    now: () => clock.now(),
+  });
+  const readInstagram = createReadInstagramJob({
+    accounts: instagramAccounts,
+    auth: instagramAuth,
+    readerOf: createInstagramReader(deps.instagram.fetch),
+    insights: createDrizzleMediaInsightStore(deps.db),
+    now: () => clock.now(),
+  });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
+  const { fanNotes } = deps;
+  const readFanNotes =
+    fanNotes === undefined
+      ? null
+      : createReadFanNotesJob({
+          accounts: async () => {
+            const found: KeyLinkedAccount[] = [];
+            for (const platform of PlatformSchema.options)
+              for (const link of (await ledger.modelLinks(platform)).values()) {
+                const account = await keyReads.linked({
+                  creatorId: CreatorIdSchema.parse(link.creatorId),
+                  id: PlatformAccountIdSchema.parse(link.platformAccountId),
+                });
+                if (account !== null) found.push(account);
+              }
+            return found;
+          },
+          readerOf: keyReaderOf,
+          store: fanNotes,
+          clock,
+        });
   const vaultStore = createDrizzleVaultStore(deps.db);
   const vaultReads = createVaultReads(vaultStore);
   const askVaultSync = createAskVaultSync({
@@ -501,6 +657,20 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     outboundSender: sender,
     writes: sender,
     sessions,
+    scriptsWriterOf: async (platformAccountId) => {
+      for (const platform of PlatformSchema.options) {
+        const scripts = deps.salesFeeds[platform]?.scripts;
+        if (scripts === undefined) continue;
+        const links = await ledger.modelLinks(platform);
+        const link = [...links].find(([, to]) => to.platformAccountId === platformAccountId);
+        if (link === undefined) continue;
+        const key = (await salesFeedKeys?.find(platform))?.key ?? null;
+        return key === null
+          ? { kind: 'no_key' }
+          : { kind: 'ready', writer: scripts(key), platformModelId: link[0] };
+      }
+      return { kind: 'not_linked' };
+    },
     routes: createConnectorRoutes({ sessions, accounts, linkUser: deps.linkUser }),
     jobs: {
       dispatch: createDispatchJob({
@@ -512,12 +682,25 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       }),
       poll: createPollJob(pollJobs),
       reconcile: createReconcileJob(accountJobs),
+      readByKey: createReadByKeyJob({
+        store: keyReads,
+        readerOf: keyReaderOf,
+        ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
+        ingest: deps.ingest,
+        clock,
+      }),
       readConversation: createReadConversationJob(accountJobs),
       readSales: (logger, correlationId, woken = false) => salesFeeds.read(logger, correlationId, woken),
       checkSales: (payload, logger, correlationId) => salesFeeds.autoCheck(payload, logger, correlationId),
       readDailyStats: (logger, correlationId) => salesFeeds.readDailyStats(logger, correlationId),
       readLinkHours: async (logger) => {
         await readLinkHours(logger);
+      },
+      readFanNotes: async (logger) => {
+        await readFanNotes?.(logger);
+      },
+      readInstagram: async (logger) => {
+        await readInstagram(logger);
       },
       copyAvatar: (payload, logger) => salesFeeds.copyAvatar(payload, logger),
       vaultSync: createVaultSyncJob({
@@ -549,9 +732,13 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     aiSessionRoutes: (guard) => createAiSessionRoutes(sessions, guard, () => clock.now()),
     creatorEarningsRoutes: (guard) =>
       createCreatorEarningsRoutes(createCreatorEarningsReader(deps.db), guard, () => clock.now()),
+    instagramRoutes: (options) => createInstagramRoutes(instagram, deps.db, options),
+    xRoutes: (options) => createXRoutes(x, options),
     linkServiceRoutes: (options) => createLinkServiceRoutes(linkService, options),
     detectedLinks: () => linkService.detectedLinks(),
     salesFeedRoutes: (options) => createSalesFeedRoutes(salesFeeds, options),
+    chatterWorkRoutes: (guard) =>
+      createChatterWorkRoutes(createReadChatterWork(createDrizzleChatterWorkStore(deps.db), clock), guard),
     salesFeedTeamRoutes: (options) => createSalesFeedTeamRoutes(salesFeeds.team, options),
     salesFeedStates: () => salesFeeds.list(),
     invitationChatterLinks,

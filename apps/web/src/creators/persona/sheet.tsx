@@ -6,18 +6,23 @@ import {
   SHEET_LONG_MAX,
   SHEET_SHORT_MAX,
   type SheetQuestion,
-  type SheetSection,
 } from '@impera/contracts';
 import { useContext, useId, useState, type JSX, type ReactNode } from 'react';
 
+import { Sections, type SectionItem, type SectionOnScreen } from '../sections/Sections';
+
 import { Field, FormContext, NumberInput, Picker } from './fields';
 import {
+  answeredIn,
   answerText,
+  BARELY_KNOWN,
   hasChange,
   isPlaceholder,
   issueCountByPanel,
   localDay,
   localTime,
+  panelId,
+  panelTitle,
   SHEET_ON_SCREEN,
   type Answer,
   type PanelKey,
@@ -29,206 +34,86 @@ import { DayField } from '@/scheduling/DayField';
 import { cityOf } from '@/scheduling/time';
 
 /**
- * Sa fiche (ADR 0079): Desirali's seven panels, in the order of `SHEET_ON_SCREEN`, with its labels word for word and its layout (the whole
- * row, half of it or a third; one column on a phone). Every answer is free text the model reads, but six: the date,
+ * Sa fiche (ADR 0079): Desirali's seven panels, in the order of `SHEET_ON_SCREEN`, one on screen at a time beside the list of
+ * them (« ok maquette », 23/12), with its labels word for word and its layout (the whole row, half of it or a third; one column on a phone). Every answer is free text the model reads, but six: the date,
  * the two measures, the number of partners, the time zone (hers, shown, never changed here) and the languages.
  */
 export function SheetPanels({
   sheet,
   onAnswer,
-  open,
-  onToggle,
+  section,
   timezone,
   isOwner,
 }: {
   sheet: SheetDraft;
   onAnswer: (panel: PanelKey, key: string, value: Answer) => void;
-  /** The panels unfolded; the screen opens one to show a field in it. */
-  open: ReadonlySet<PanelKey>;
-  onToggle: (panel: PanelKey) => void;
+  /** The one on screen; the page picks another to show a field in it. */
+  section: SectionOnScreen;
   /** The creator's own zone (`creators.timezone`), the one the code goes by (ADR 0079 § 3). */
   timezone: string | null;
   isOwner: boolean;
 }): JSX.Element {
   const form = useContext(FormContext);
-  const counts = issueCountByPanel(form.issues);
-  return (
-    <div className="ps-panels">
-      {SHEET_ON_SCREEN.map((section) => {
-        const questions = section.questions.map((question) => (
-          <Question
-            key={question.key}
-            panel={section.key}
-            question={question}
-            value={sheet[section.key][question.key]}
-            onAnswer={(value) => {
-              onAnswer(section.key, question.key, value);
-            }}
-            timezone={timezone}
-            isOwner={isOwner}
-          />
-        ));
-        return section.title === null ? (
-          // Desirali's last panel has no title: its one question, « Zones interdites », names it.
-          <section key={section.key} className="nv-plate ps-sheet-panel" data-panel={section.key}>
-            <div className="ps-sheet-panel__body ps-sheet-panel__body--bare">{questions}</div>
-          </section>
-        ) : (
-          <Panel
-            key={section.key}
-            section={section}
-            title={section.title}
-            answered={answeredIn(section, sheet)}
-            toFix={counts[section.key] ?? 0}
-            edited={hasChange(form.changed, `sheet.${section.key}`)}
-            open={open.has(section.key)}
-            onToggle={() => {
-              onToggle(section.key);
-            }}
-          >
-            {questions}
-          </Panel>
-        );
-      })}
-    </div>
-  );
-}
-
-/** How many questions of a panel hold an answer: the time zone always does, it is hers. */
-function answeredIn(section: SheetSection, sheet: SheetDraft): number {
-  const answers = sheet[section.key];
-  return section.questions.filter((q) => {
-    if (q.key === 'timezone') return true;
-    const value = answers[q.key];
-    if (value === null || value === undefined) return false;
-    if (typeof value === 'number') return Number.isFinite(value);
-    if (typeof value === 'string') return value.trim() !== '' && !isPlaceholder(value);
-    return value.length > 0;
-  }).length;
-}
-
-/** A panel that folds, as at Desirali: its icon left of the title, the chevron right. */
-function Panel({
-  section,
-  title,
-  answered,
-  toFix,
-  edited,
-  open,
-  onToggle,
-  children,
-}: {
-  section: SheetSection;
-  title: string;
-  answered: number;
-  toFix: number;
-  edited: boolean;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}): JSX.Element {
   const id = useId();
-  const total = section.questions.length;
+  const counts = issueCountByPanel(form.issues);
+  const items = SHEET_ON_SCREEN.map((panel): SectionItem => {
+    const toFix = counts[panel.key] ?? 0;
+    const { answered, total } = answeredIn(panel.key, sheet);
+    return {
+      id: panelId(panel.key),
+      label: panelTitle(panel.key),
+      state:
+        toFix > 0
+          ? `${String(toFix)} à corriger`
+          : total === 1
+            ? answered === 1
+              ? 'Répondu'
+              : 'Pas encore de réponse'
+            : `${String(answered)} ${answered > 1 ? 'réponses' : 'réponse'} sur ${String(total)}`,
+      warn: toFix > 0 || answered / total < BARELY_KNOWN,
+    };
+  });
+  const unsaved = SHEET_ON_SCREEN.filter((panel) => hasChange(form.changed, `sheet.${panel.key}`));
   return (
-    <section
-      className="nv-plate ps-sheet-panel"
-      data-panel={section.key}
-      data-open={open ? 'true' : undefined}
-      aria-labelledby={`${id}-title`}
+    <Sections
+      items={items}
+      label="Les rubriques de sa fiche"
+      section={section}
+      unsaved={unsaved.map((panel) => panelId(panel.key))}
     >
-      <h3 className="nv-h3 ps-sheet-panel__heading">
-        <button
-          type="button"
-          className="ps-sheet-panel__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={onToggle}
+      {SHEET_ON_SCREEN.map((panel) => (
+        // Hidden, its answers stay in the page: « Voir » finds them, and nothing typed is lost.
+        <section
+          key={panel.key}
+          id={panelId(panel.key)}
+          className="nv-plate ps-sheet-panel"
+          data-panel={panel.key}
+          aria-labelledby={`${id}-${panel.key}`}
+          hidden={section.current !== panelId(panel.key)}
         >
-          <PanelIcon icon={section.icon} />
-          <span className="ps-sheet-panel__title" id={`${id}-title`}>
-            {title}
-          </span>
-          {edited ? <span className="ps-changed ps-changed--on" aria-label="modifié" /> : null}
-          <span className="ps-sheet-panel__meta">
-            {toFix > 0 ? (
-              <span className="nv-count nv-subnav__count" aria-label={`${String(toFix)} à corriger`}>
-                {toFix}
-              </span>
-            ) : null}
-            <span
-              className="ps-sheet-panel__count"
-              aria-label={`${String(answered)} réponses sur ${String(total)}`}
-            >
-              {answered}/{total}
-            </span>
-            <span className="ps-sheet-panel__chevron" aria-hidden="true" />
-          </span>
-        </button>
-      </h3>
-      {/* Folded, the answers stay in the page: « Voir » and a search find them, and nothing typed is lost. */}
-      <div className="ps-sheet-panel__body" id={`${id}-body`} hidden={!open}>
-        {children}
-      </div>
-    </section>
+          <h3 className="nv-h3 ps-sheet-panel__title" id={`${id}-${panel.key}`}>
+            {panelTitle(panel.key)}
+          </h3>
+          <div className="ps-sheet-panel__body">
+            {panel.questions.map((question) => (
+              <Question
+                key={question.key}
+                panel={panel.key}
+                question={question}
+                value={sheet[panel.key][question.key]}
+                onAnswer={(value) => {
+                  onAnswer(panel.key, question.key, value);
+                }}
+                timezone={timezone}
+                isOwner={isOwner}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </Sections>
   );
 }
-
-/** The icons of Desirali's panels, drawn here in the design's stroke. */
-function PanelIcon({ icon }: { icon: SheetSection['icon'] }): JSX.Element {
-  return (
-    <svg
-      className="ps-sheet-panel__icon"
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {PANEL_ICONS[icon]}
-    </svg>
-  );
-}
-
-const PANEL_ICONS: Readonly<Record<SheetSection['icon'], JSX.Element>> = {
-  pin: (
-    <>
-      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
-      <circle cx="12" cy="10" r="2.4" />
-    </>
-  ),
-  house: (
-    <>
-      <path d="M4 10.5 12 4l8 6.5" />
-      <path d="M6 9v10h12V9" />
-      <path d="M10 19v-5h4v5" />
-    </>
-  ),
-  palette: (
-    <>
-      <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.8 1.9-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.9-1.7h2.1a3.6 3.6 0 0 0 3.6-3.6C20.5 6.8 16.7 3.5 12 3.5Z" />
-      <circle cx="7.8" cy="11" r="1" />
-      <circle cx="10.5" cy="7.4" r="1" />
-      <circle cx="15" cy="7.6" r="1" />
-    </>
-  ),
-  bubble: (
-    <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-7.5L7 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z" />
-  ),
-  heart: <path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z" />,
-  flame: (
-    <path d="M12 21a6 6 0 0 0 6-6c0-3.6-2.6-5.6-3.6-8.5-.5 2.2-1.6 3.4-2.9 4.1C11.6 8 10.6 5.2 9 3c-.3 4-4 6.6-4 11a7 7 0 0 0 7 7Z" />
-  ),
-  shield: (
-    <>
-      <path d="M12 3.5 5 6v5.5c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6l-7-2.5Z" />
-      <path d="m9.5 12 1.8 1.8 3.4-3.6" />
-    </>
-  ),
-};
 
 type Language = (typeof LANGUAGES)[number];
 const isLanguage = (value: string): value is Language => LANGUAGES.some((language) => language === value);

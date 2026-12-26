@@ -1,19 +1,18 @@
 import type { AiCreditProvider, AiCredits, AiUsage, AiUsageVoice } from '@impera/contracts';
 import { niceTicks, placeSegmentThumb } from '@impera/design-system';
+import { Link } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 import { CreditDialog, EntriesList } from './CreditDialog';
-import { Forecast } from './Forecast';
+import { Forecast, forecastEur, monthName, shareText, Verdict } from './Forecast';
 import { useAiUsage } from './api';
 import {
   axisEur,
   capNote,
   capShare,
   countText,
-  CREDIT_BADGE,
   CREDIT_TONE,
   CONSOLE_URL,
-  coveredText,
   creditText,
   dayColumns,
   eurText,
@@ -23,16 +22,18 @@ import {
   providerLabel,
   refusedText,
   runwayShare,
+  runwayShort,
   runwayText,
   shareOf,
   sinceText,
   USAGE_HINT,
   useSlices,
   charactersText,
-  VOICE_BADGE,
+  VOICE_WORD,
   VOICE_FREE_NOTE,
   voiceDetail,
   voiceLeft,
+  voiceNotes,
   voiceRunway,
   voiceShare,
   voiceTone,
@@ -44,8 +45,9 @@ import '@/screens/dashboard/agency/agency.css';
 import './ai-usage.css';
 
 import { OTHER } from '@/screens/dashboard/agency/view';
-import { CountUp, Section } from '@/screens/dashboard/parts';
-import { Columns, Donut } from '@/shell/figures/figures';
+import { Fold } from '@/shell/Fold';
+import { Answer } from '@/shell/answer/Answer';
+import { Columns, Donut, Ring } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip, type TipContent } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
@@ -56,104 +58,98 @@ import { Failure } from '@/shell/states';
  */
 
 const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-const formatEur = (eur: number): string => eurText(eur);
 
-/** The day's spend against the cap: the figure that stops the agent, and how much room is left. */
-function Today({ usage, now }: { usage: AiUsage; now: Date }): JSX.Element {
-  const { today, pace } = usage;
-  const share = capShare(usage);
-  const alertShare = Math.min(100, (today.alertAtEur / today.capEur) * 100);
+/** Far from the cap is in ink; near it amber, at it red: it is the figure that stops her. */
+const CAP_COLOUR: Readonly<Record<AiUsage['today']['state'], string>> = {
+  ok: 'var(--nv-ink)',
+  alert: 'var(--nv-warning)',
+  reached: 'var(--nv-danger)',
+};
+
+/** What it costs this month, in big, and its days beside: where a day went over is a column, not a paragraph. */
+function Month({ usage, tip }: { usage: AiUsage; tip: FloatingTip }): JSX.Element {
+  const { pace, forecast } = usage;
+  const month = usage.today.day.slice(0, 7);
+  const days = dayColumns(usage).filter((column) => column.key.startsWith(month));
+  const top = Math.max(0, ...days.map((day) => day.eur));
+  // One forecast on the screen: the one its fold details, the plain pace until it exists.
+  const ends = forecast?.thisMonth.realistic ?? pace.monthForecastEur;
+  const sales = forecast?.sales ?? null;
   return (
-    <div className="ins-figures">
-      <div className="nv-plate ins-lead cia-today nv-enter" style={{ '--nv-i': 1 }} data-state={today.state}>
-        <div className="nv-figure">
-          <span className="nv-figure__label cia-live">
-            <span className="cia-live__dot" aria-hidden="true" />
-            Aujourd’hui, en direct
-          </span>
-          <CountUp className="nv-figure__value ins-lead__value" value={today.eur} format={formatEur} />
-          {coveredText(today.coveredEur) === null ? null : (
-            <span className="nv-figure__note cia-covered">
-              <span className="cia-covered__key" aria-hidden="true" />
-              {coveredText(today.coveredEur)}
-            </span>
-          )}
-          <span className="nv-figure__note">
-            {`${countText(today.calls)} appel${today.calls > 1 ? 's' : ''}`}
-            {today.failed > 0 ? `, dont ${countText(today.failed)} en erreur` : ''} ·{' '}
-            {sinceText(usage.lastCallAt, now, usage.timeZone)}
-          </span>
-        </div>
-        <div className="cia-gauge">
-          <div
-            className="cia-gauge__track"
-            role="meter"
-            aria-label="Dépense du jour face au plafond"
-            aria-valuemin={0}
-            aria-valuemax={today.capEur}
-            aria-valuenow={Math.round(today.eur * 100) / 100}
-            aria-valuetext={`${eurText(today.eur)} sur ${eurText(today.capEur)}`}
-          >
-            <span className="cia-gauge__fill" style={{ '--_w': `${String(share)}%` }} />
-            <span
-              className="cia-gauge__mark"
-              style={{ '--_x': `${String(alertShare)}%` }}
-              aria-hidden="true"
+    <Answer
+      label={`Dépensé en ${monthName(month)}`}
+      value={forecastEur(pace.monthEur)}
+      beside={
+        top <= 0 ? null : (
+          <div className="cia-days">
+            <Columns
+              label={`Dépense de ${monthName(month)} jour par jour, au plus ${eurText(top)} : flèches pour passer d’un jour à l’autre`}
+              top={top}
+              ticks={[]}
+              columns={days.map((day, i) => ({
+                key: day.key,
+                label: i % 7 === 0 ? String(i + 1) : '',
+                says: `${day.title} : ${eurText(day.eur)}, ${countText(day.calls)} appels`,
+                parts: [{ key: 'spent', colour: 'var(--nv-mean-lyah)', value: day.eur }],
+                handlers: tip.bind({
+                  title: day.title,
+                  rows: [
+                    ['Dépensé', eurText(day.eur)],
+                    ['Appels', countText(day.calls)],
+                  ],
+                }),
+              }))}
             />
           </div>
-          <div className="cia-gauge__scale" aria-hidden="true">
-            <span>0 €</span>
-            <span>plafond {eurText(today.capEur)}</span>
-          </div>
-          <p className="cia-gauge__note">{capNote(usage)}</p>
-        </div>
+        )
+      }
+    >
+      {ends === null ? (
+        'La prévision arrive après une première journée complète.'
+      ) : (
+        <>
+          Autour de <b>{forecastEur(ends)}</b> à la fin du mois
+          {sales === null || sales.thisMonthEur === 0
+            ? '.'
+            : `, soit ${shareText(ends / sales.thisMonthEur)} des ventes prévues.`}
+        </>
+      )}
+      {pace.monthCoveredEur <= 0 ? null : (
+        <span className="cia-month__covered">{`${eurText(pace.monthCoveredEur)} couverts par l’abonnement.`}</span>
+      )}
+    </Answer>
+  );
+}
+
+/** Today against the cap: the figure that stops the agent, how much room is left, and where to change it. */
+function Cap({ usage, now }: { usage: AiUsage; now: Date }): JSX.Element {
+  const { today } = usage;
+  return (
+    <section className="nv-plate cia-cap" data-state={today.state} aria-labelledby="cia-cap-title">
+      <h2 className="nv-h3 cia-cap__title" id="cia-cap-title">
+        Plafond du jour
+      </h2>
+      <Ring
+        className="cia-cap__ring"
+        share={capShare(usage) / 100}
+        label={`Aujourd’hui ${eurText(today.eur)} sur un plafond de ${eurText(today.capEur)}`}
+        colour={CAP_COLOUR[today.state]}
+      >
+        {String(Math.round(capShare(usage)))}&nbsp;%
+      </Ring>
+      <div className="cia-cap__say">
+        <p className="cia-cap__value nv-num">{`${eurText(today.eur)} aujourd’hui`}</p>
+        <p className="cia-cap__note">{capNote(usage)}</p>
+        <p className="cia-cap__note cia-cap__note--quiet">
+          {`${countText(today.calls)} appel${today.calls > 1 ? 's' : ''}`}
+          {today.failed > 0 ? `, dont ${countText(today.failed)} en erreur` : ''},{' '}
+          {sinceText(usage.lastCallAt, now, usage.timeZone)}
+        </p>
       </div>
-      <dl className="ins-tiles cia-tiles">
-        {(
-          [
-            {
-              label: 'Ce mois-ci',
-              value: eurText(pace.monthEur),
-              covered: coveredText(pace.monthCoveredEur),
-              note: `depuis le 1er, aujourd’hui compris`,
-            },
-            {
-              label: 'Prévu fin du mois',
-              value: pace.monthForecastEur === null ? '—' : eurText(pace.monthForecastEur),
-              covered:
-                pace.monthForecastCoveredEur === null ? null : coveredText(pace.monthForecastCoveredEur),
-              note:
-                pace.monthForecastEur === null
-                  ? 'après une première journée complète'
-                  : 'au rythme des derniers jours',
-            },
-            {
-              label: 'Par jour en moyenne',
-              value: pace.perDayEur === null ? '—' : eurText(pace.perDayEur),
-              covered: null,
-              note:
-                pace.perDayEur === null
-                  ? 'après une première journée complète'
-                  : `sur les ${String(pace.perDayOver)} dernier${pace.perDayOver > 1 ? 's' : ''} jour${pace.perDayOver > 1 ? 's' : ''} complet${pace.perDayOver > 1 ? 's' : ''}`,
-            },
-          ] as const
-        ).map((tile, i) => (
-          <div key={tile.label} className="nv-plate ins-tile nv-enter" style={{ '--nv-i': i + 2 }}>
-            <dt>{tile.label}</dt>
-            <dd>
-              <span className="ins-tile__value">{tile.value}</span>
-            </dd>
-            {tile.covered === null ? null : (
-              <dd className="ins-tile__note cia-covered">
-                <span className="cia-covered__key" aria-hidden="true" />
-                {tile.covered}
-              </dd>
-            )}
-            <dd className="ins-tile__note">{tile.note}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+      <Link to="/reglages/modeles-ia" className="nv-btn nv-btn--soft nv-btn--sm cia-cap__act">
+        Changer le plafond
+      </Link>
+    </section>
   );
 }
 
@@ -170,90 +166,89 @@ function creditDetail(card: AiCredits, usdPerEur: number): string {
     : `${creditText(card.perDayMinor, card.currency)} par jour en moyenne · ${spent} dépensés depuis la dernière saisie`;
 }
 
-/** One provider's credits: what is left, how long it lasts, until when, and the lines it is counted from. */
-function CreditCard({
+/** What a service's line says without opening it: how long it lasts, or what is wrong, then what is left. */
+function ServiceSum({
+  tone,
+  says,
+  left,
+  share,
+}: {
+  tone: 'ok' | 'warn' | 'bad' | 'idle';
+  says: string;
+  left: string | null;
+  /** What is left, 0 to 100; null where nobody can know. */
+  share: number | null;
+}): JSX.Element {
+  return (
+    <span className="cia-line" data-tone={tone}>
+      <span className="cia-line__says">{says}</span>
+      <span className="cia-line__meter" aria-hidden="true">
+        {share === null ? null : <span style={{ inlineSize: `${String(share)}%` }} />}
+      </span>
+      {left === null ? null : <b className="nv-num">{left}</b>}
+    </span>
+  );
+}
+
+/** One provider's credits, on a line; open, how long they last, until when, and the lines they are counted from. */
+function CreditLine({
   card,
-  index,
   usdPerEur,
   onTopUp,
 }: {
   card: AiCredits;
-  index: number;
   usdPerEur: number;
   onTopUp: (provider: AiCreditProvider) => void;
 }): JSX.Element {
   const refused = card.mode === 'credits' && card.quotaRefusedAt !== null;
-  const tone = CREDIT_TONE[card.state];
-  const [open, setOpen] = useState(false);
+  const tone = refused ? 'bad' : CREDIT_TONE[card.state];
   return (
-    <article className="nv-plate cia-credit nv-enter" style={{ '--nv-i': index }} data-tone={tone}>
-      <header className="cia-credit__head">
-        <h3 className="nv-h3 cia-credit__name">{providerLabel(card.provider)}</h3>
-        <span className={`cia-badge cia-badge--${tone}`}>{CREDIT_BADGE[card.state]}</span>
-      </header>
-      {card.mode === 'subscription' ? (
-        <p className="cia-credit__balance cia-credit__balance--plan">
-          {card.state === 'quota_reached' ? 'Quota de l’abonnement épuisé' : 'Inclus dans l’abonnement'}
-        </p>
-      ) : (
-        <p className="cia-credit__balance nv-num">
-          {creditText(card.balanceMinor, card.currency)}
-          <span className="cia-credit__unit">restants</span>
-        </p>
-      )}
-      {/* No quota is known on a subscription: no gauge, it would read « 100 % » or « 0 % » for nothing. */}
-      {card.mode === 'subscription' ? null : (
-        <div className="cia-runway" aria-hidden="true">
-          <span className="cia-runway__fill" style={{ '--_w': `${String(runwayShare(card))}%` }} />
-        </div>
-      )}
-      <p
-        className={
-          card.mode === 'subscription' ? 'cia-credit__runway cia-credit__runway--plain' : 'cia-credit__runway'
-        }
-      >
-        {runwayText(card)}
-      </p>
-      {card.mode === 'credits' && card.quotaRefusedAt !== null ? (
-        <p className="cia-credit__runway cia-credit__refused">
-          Le service refuse les appels faute de crédits depuis {refusedText(card.quotaRefusedAt)} : Lyah
-          répond avec son modèle de repli.
-        </p>
-      ) : null}
-      <p className="cia-credit__detail">{creditDetail(card, usdPerEur)}</p>
-      {refused ? (
-        <button
-          type="button"
-          className="nv-btn nv-btn--soft nv-btn--sm cia-credit__act"
-          onClick={() => {
-            onTopUp(card.provider);
-          }}
-        >
-          J’ai rechargé
-        </button>
-      ) : null}
-      {card.state === 'quota_reached' ? (
-        <a
-          className="nv-btn nv-btn--soft nv-btn--sm cia-credit__act"
-          href={CONSOLE_URL[card.provider]}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Ouvrir la console
-        </a>
-      ) : null}
-      <button
-        type="button"
-        className="nv-btn nv-btn--plain nv-btn--sm cia-credit__more"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        {open ? 'Masquer les saisies' : `Voir les saisies (${String(card.entries.length)})`}
-      </button>
-      {open ? <EntriesList card={card} /> : null}
-    </article>
+    <Fold
+      title={providerLabel(card.provider)}
+      // An urgency is never folded (nuit-pro.md).
+      open={tone === 'bad'}
+      sum={
+        <ServiceSum
+          tone={tone}
+          says={runwayShort(card)}
+          left={card.mode === 'subscription' ? null : creditText(card.balanceMinor, card.currency)}
+          share={card.mode === 'subscription' || card.daysLeft === null ? null : runwayShare(card)}
+        />
+      }
+    >
+      <div className="cia-service" data-tone={tone}>
+        <p className="cia-service__says">{runwayText(card)}</p>
+        {card.mode === 'credits' && card.quotaRefusedAt !== null ? (
+          <p className="cia-service__says cia-service__refused">
+            Le service refuse les appels faute de crédits depuis {refusedText(card.quotaRefusedAt)} : Lyah
+            répond avec son modèle de repli.
+          </p>
+        ) : null}
+        <p className="cia-service__detail">{creditDetail(card, usdPerEur)}</p>
+        {refused ? (
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            onClick={() => {
+              onTopUp(card.provider);
+            }}
+          >
+            J’ai rechargé
+          </button>
+        ) : null}
+        {card.state === 'quota_reached' ? (
+          <a
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            href={CONSOLE_URL[card.provider]}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ouvrir la console
+          </a>
+        ) : null}
+        <EntriesList card={card} />
+      </div>
+    </Fold>
   );
 }
 
@@ -261,36 +256,34 @@ function CreditCard({
  * ElevenLabs counts characters, not money (ADR 0091 § 7): the month as its last check read it, a vocal being about a
  * hundred characters. Amber under 10 % left, red at nothing; the free offer is said, never blocked.
  */
-function VoiceCard({ voice, index, now }: { voice: AiUsageVoice; index: number; now: Date }): JSX.Element {
+function VoiceLine({ voice, now }: { voice: AiUsageVoice; now: Date }): JSX.Element {
   const tone = voiceTone(voice);
   return (
-    <article className="nv-plate cia-credit cia-voice nv-enter" style={{ '--nv-i': index }} data-tone={tone}>
-      <header className="cia-credit__head">
-        <h3 className="nv-h3 cia-credit__name">ElevenLabs</h3>
-        <span className={`cia-badge cia-badge--${tone}`}>{VOICE_BADGE[tone]}</span>
-      </header>
-      <p className="cia-credit__balance nv-num">
-        <CountUp value={voiceLeft(voice)} format={charactersText} />
-        <span className="cia-credit__unit">caractères restants</span>
-      </p>
-      <div
-        className="cia-runway"
-        role="meter"
-        aria-label="Caractères du mois encore disponibles"
-        aria-valuemin={0}
-        aria-valuemax={voice.limit}
-        aria-valuenow={voiceLeft(voice)}
-      >
-        <span className="cia-runway__fill" style={{ '--_w': `${String(voiceShare(voice))}%` }} />
+    <Fold
+      title="ElevenLabs"
+      open={tone === 'bad'}
+      sum={
+        <ServiceSum
+          tone={tone}
+          says={tone === 'ok' ? `${charactersText(voiceLeft(voice))} caractères` : VOICE_WORD[tone]}
+          left={voiceNotes(voice)}
+          share={voiceShare(voice)}
+        />
+      }
+    >
+      <div className="cia-service" data-tone={tone}>
+        <p className="cia-service__says">{voiceRunway(voice)}</p>
+        {voice.plan === 'free' ? (
+          <p className="cia-service__says cia-service__plan">{VOICE_FREE_NOTE}</p>
+        ) : null}
+        <p className="cia-service__detail">{voiceDetail(voice, now)}</p>
       </div>
-      <p className="cia-credit__runway">{voiceRunway(voice)}</p>
-      {voice.plan === 'free' ? <p className="cia-credit__runway cia-voice__plan">{VOICE_FREE_NOTE}</p> : null}
-      <p className="cia-credit__detail">{voiceDetail(voice, now)}</p>
-    </article>
+    </Fold>
   );
 }
 
-function Credits({
+/** What is left at each service, one line each, and the one gesture: noting a top-up. */
+function Services({
   usage,
   onAdd,
   now,
@@ -299,46 +292,33 @@ function Credits({
   onAdd: (provider?: AiCreditProvider) => void;
   now: Date;
 }): JSX.Element {
-  const voice =
-    usage.voice === null ? null : (
-      <VoiceCard voice={usage.voice} index={usage.credits.length + 1} now={now} />
-    );
-  if (usage.credits.length === 0) {
-    return (
-      <div className="cia-credits">
-        <div className="nv-plate cia-none nv-enter">
-          <p>
-            Aucun crédit noté pour l’instant. Note ta dernière recharge, ou le solde affiché dans la console
-            du service : le CRM décompte ensuite chaque appel et te dit quand recharger. Un service payé par
-            ton abonnement se note aussi ici, sans montant.
-          </p>
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft"
-            onClick={() => {
-              onAdd();
-            }}
-          >
-            Mettre à jour les crédits
-          </button>
-        </div>
-        {voice}
-      </div>
-    );
-  }
   return (
-    <div className="cia-credits">
-      {usage.credits.map((card, i) => (
-        <CreditCard
-          key={card.provider}
-          card={card}
-          index={i + 1}
-          usdPerEur={usage.usdPerEur}
-          onTopUp={onAdd}
-        />
+    <section className="nv-plate cia-services" aria-labelledby="cia-services-title">
+      <header className="cia-services__head">
+        <h2 className="nv-h3 cia-services__title" id="cia-services-title">
+          Ce qu’il reste chez chaque service
+        </h2>
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          onClick={() => {
+            onAdd();
+          }}
+        >
+          Noter une recharge
+        </button>
+      </header>
+      {usage.credits.length === 0 ? (
+        <p className="cia-services__none">
+          Aucun solde noté. Note ta dernière recharge : chaque appel est ensuite décompté, et tu sais quand
+          recharger.
+        </p>
+      ) : null}
+      {usage.credits.map((card) => (
+        <CreditLine key={card.provider} card={card} usdPerEur={usage.usdPerEur} onTopUp={onAdd} />
       ))}
-      {voice}
-    </div>
+      {usage.voice === null ? null : <VoiceLine voice={usage.voice} now={now} />}
+    </section>
   );
 }
 
@@ -424,13 +404,13 @@ function Spend({
     const called = columns.some((column) => column.calls > 0);
     const when = span === 'hours' ? 'aujourd’hui pour l’instant' : 'ces 30 derniers jours';
     return (
-      <div className="nv-plate ins-daily">
+      <div className="cia-spend">
         <p className="ins-empty">{called ? `Rien de facturé ${when}.` : `Aucun appel ${when}.`}</p>
       </div>
     );
   }
   return (
-    <div className="nv-plate ins-daily">
+    <div className="cia-spend">
       {used.length > 0 ? (
         <ul className="nv-keys" aria-label="Légende">
           {used.map((provider) => (
@@ -490,16 +470,22 @@ function Spend({
 }
 
 /** A ring and its legend: a slice lit on hover, focus or touch shows in the middle and in the legend. */
-function Ring({
+function Split({
   title,
   slices,
   tip,
   empty,
+  middle,
+  plain = false,
 }: {
   title: string;
   slices: readonly Slice[];
   tip: FloatingTip;
   empty: string;
+  /** What the hole says while no slice is lit. */
+  middle: string;
+  /** Inside a line already opened on its name: no card, no title of its own. */
+  plain?: boolean;
 }): JSX.Element {
   const [lit, setLit] = useState<number | null>(null);
   const total = slices.reduce((sum, slice) => sum + slice.eur, 0);
@@ -517,11 +503,8 @@ function Ring({
           note: slice.note,
         };
   return (
-    <article className="nv-plate ins-ring-card">
-      <h3 className="nv-h3 ins-card__title">
-        {title}
-        {total > 0 ? <span className="ins-card__total">{eurText(total)}</span> : null}
-      </h3>
+    <article className={plain ? 'cia-part' : 'nv-plate ins-ring-card'}>
+      {plain ? null : <h2 className="nv-h3 ins-card__title">{title}</h2>}
       {total <= 0 ? (
         <p className="ins-empty">{empty}</p>
       ) : (
@@ -536,8 +519,8 @@ function Ring({
           >
             {litSlice === undefined ? (
               <>
-                <b className="nv-donut__value">{slices.length}</b>
-                <span className="nv-donut__sub">{slices.length > 1 ? 'postes' : 'poste'}</span>
+                <b className="nv-donut__value">{forecastEur(total)}</b>
+                <span className="nv-donut__sub">{middle}</span>
               </>
             ) : (
               <>
@@ -597,7 +580,7 @@ export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } 
 
   if (query.data === undefined) {
     return (
-      <div className="ins-body cia-body">
+      <div className="cia-body">
         {query.isError ? (
           <Failure onRetry={() => void query.refetch()} />
         ) : (
@@ -614,72 +597,63 @@ export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } 
   const open = (provider?: AiCreditProvider): void => {
     setAdding(provider === undefined ? {} : { provider });
   };
+  const calls = usage.uses.reduce((sum, use) => sum + use.calls, 0);
   return (
-    <div className="ins-body cia-body">
-      <Section
-        title="La dépense IA"
-        sub="relevée à chaque appel, mise à jour toutes les 30 secondes"
-        index={1}
-      >
-        <Today usage={usage} now={now()} />
-      </Section>
-
-      <Section
-        title="Prévisionnel"
-        sub="ce que Lyah coûtera ce mois-ci et le suivant, au rythme réel des derniers jours, face aux ventes"
-        index={2}
-      >
-        <Forecast forecast={usage.forecast} days={usage.days} today={usage.today.day} tip={tip} />
-      </Section>
-
-      <Section
-        title="Crédits"
-        sub="ce qu’il reste chez chaque service, décompté appel par appel, ou son abonnement ; les vocaux en caractères"
-        index={3}
-        control={
-          usage.credits.length === 0 ? undefined : (
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              onClick={() => {
-                open();
-              }}
-            >
-              Mettre à jour les crédits
-            </button>
-          )
-        }
-      >
-        <Credits usage={usage} onAdd={open} now={now()} />
-      </Section>
-
-      <Section
-        title="Dépense"
-        sub={span === 'days' ? 'jour par jour, par service' : 'heure par heure, par service'}
-        index={4}
-        control={<SpanControl span={span} onChange={setSpan} />}
-      >
-        <Spend
-          key={span}
-          span={span}
-          columns={span === 'days' ? dayColumns(usage) : hourColumns(usage)}
+    <div className="cia-body">
+      <Month usage={usage} tip={tip} />
+      {/* Said only when there is something to do: « tout va bien » is what the figure already says. */}
+      <Verdict usage={usage} />
+      <div className="ins-pair">
+        <Split
+          title="Où part l’argent"
+          slices={useSlices(usage)}
           tip={tip}
+          empty={calls > 0 ? 'Rien de facturé ces 30 derniers jours.' : 'Aucun appel ces 30 derniers jours.'}
+          middle="en 30 jours"
         />
-      </Section>
-
-      <div className="ins-pair nv-enter" style={{ '--nv-i': 5 }}>
-        <Ring
-          title="Par modèle, 30 jours"
-          slices={modelSlices(usage)}
-          tip={tip}
-          empty="Aucun appel facturé."
-        />
-        <Ring title="Par usage, 30 jours" slices={useSlices(usage)} tip={tip} empty="Aucun appel facturé." />
+        <Services usage={usage} onAdd={open} now={now()} />
       </div>
+      <Cap usage={usage} now={now()} />
+      <section className="nv-plate cia-more" aria-label="Le détail">
+        <Fold
+          title="La prévision"
+          sum={
+            usage.forecast === null
+              ? 'après une journée complète'
+              : `${forecastEur(usage.forecast.nextMonth.realistic)} en ${monthName(usage.forecast.nextMonth.month)}`
+          }
+        >
+          <Forecast forecast={usage.forecast} days={usage.days} today={usage.today.day} tip={tip} />
+        </Fold>
+        <Fold
+          title="Jour par jour, par service"
+          sum={usage.pace.perDayEur === null ? undefined : `${eurText(usage.pace.perDayEur)} par jour`}
+        >
+          <div className="cia-spend__head">
+            <SpanControl span={span} onChange={setSpan} />
+          </div>
+          <Spend
+            key={span}
+            span={span}
+            columns={span === 'days' ? dayColumns(usage) : hourColumns(usage)}
+            tip={tip}
+          />
+        </Fold>
+        <Fold title="Par modèle" sum={`${countText(calls)} appel${calls > 1 ? 's' : ''} en 30 jours`}>
+          <Split
+            title="Par modèle, 30 jours"
+            slices={modelSlices(usage)}
+            tip={tip}
+            empty="Aucun appel facturé."
+            middle="en 30 jours"
+            plain
+          />
+        </Fold>
+      </section>
       <p className="cia-foot">
         Montants en euros au taux prudent du plafond ({usage.usdPerEur.toLocaleString('fr-FR')} $ pour 1 €) :
-        les services facturent en dollars. ElevenLabs compte en caractères, sur sa carte : ses vocaux ne sont
-        pas dans ces montants.
+        les services facturent en dollars. ElevenLabs compte en caractères : ses vocaux ne sont pas dans ces
+        montants.
       </p>
       {tip.element}
       {adding === null ? null : (

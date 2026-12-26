@@ -75,12 +75,7 @@ export function MyInvoicesPage({
 
   return (
     <Page width={width}>
-      <PageHeader
-        eyebrow={eyebrow}
-        title="Factures"
-        lead="Factures et avoirs émis en ton nom : accepte ou conteste chacun avant son délai."
-        tabs={tabs}
-      />
+      <PageHeader eyebrow={eyebrow} title="Factures" tabs={tabs} />
       <div className="py-board">
         <Panel className="nv-enter">
           {timeZone === null && down !== null ? (

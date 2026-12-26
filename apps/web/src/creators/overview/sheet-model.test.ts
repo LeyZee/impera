@@ -2,7 +2,7 @@ import type { CreatorOverview, FanWaitingPage } from '@impera/contracts';
 import { CreatorIdSchema, FanWaitingPageSchema, PlanningMemberSchema, ShiftSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { apercuFans, apercuShifts, apercuTodos, ideasSum, requestsSum, shootSum } from './sheet-model';
+import { apercuFans, apercuShifts, apercuTodos, ideasSum, requestsState } from './sheet-model';
 
 /* An invented creator: no real data. */
 const creatorId = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000a1');
@@ -58,10 +58,10 @@ describe('« À traiter » on her Aperçu', () => {
       ['session', true, 'Session Reveal expirée'],
       ['fans', true, '5 fans sans réponse'],
       ['requests', false, expect.stringMatching(/ en retard$/u)],
-      ['copy', false, '1 script à copier dans Reveal'],
+      ['copy', false, '1 script attend pour Reveal'],
       ['objective', false, 'Pas d’objectif ce mois-ci'],
     ]);
-    expect(lines[1]?.detail).toBe('le plus ancien depuis 4 h');
+    expect(lines[1]?.detail).toBe('Le premier attend depuis 4 h');
     expect(lines[4]?.place).toEqual({ kind: 'dig', key: 'objective' });
   });
 
@@ -87,7 +87,7 @@ describe('« À traiter » on her Aperçu', () => {
   it('says one line about her scripts: to copy, else none, else the last one', () => {
     const key = (over: Partial<Waiting>) => todos(over).map((line) => [line.key, line.title]);
     expect(key({ scripts: { toCopy: 2, ready: 0 }, lyahWithoutScripts: true })).toEqual([
-      ['copy', '2 scripts à copier dans Reveal'],
+      ['copy', '2 scripts attendent pour Reveal'],
     ]);
     expect(key({ scripts: { toCopy: 0, ready: 0 }, lyahWithoutScripts: true })).toEqual([
       ['scripts', 'Aucun script prêt'],
@@ -101,10 +101,10 @@ describe('her fans without an answer', () => {
   it('reads her count, never another creator’s, and nothing while it is not read', () => {
     const page: FanWaitingPage = FanWaitingPageSchema.parse({
       items: [],
-      counts: { unanswered: 6, noAi: 0 },
+      counts: { unanswered: 6, noAi: 0, touched: 0 },
       perCreator: [
-        { creatorId, unanswered: 4, noAi: 0 },
-        { creatorId: '0192f3a0-0000-7000-8000-0000000000a2', unanswered: 2, noAi: 0 },
+        { creatorId, unanswered: 4, noAi: 0, touched: 0 },
+        { creatorId: '0192f3a0-0000-7000-8000-0000000000a2', unanswered: 2, noAi: 0, touched: 0 },
       ],
     });
     const now = new Date('2026-12-12T12:00:00.000Z');
@@ -155,17 +155,18 @@ describe('who answers her fans', () => {
 
 describe('the summaries of Semaine’s folded parts', () => {
   it('says what waits in each, nothing while it is read', () => {
-    expect(requestsSum(undefined, '2026-12-12')).toBeNull();
-    expect(requestsSum({ open: 0, next: null }, '2026-12-12')).toBe('Rien d’ouvert');
+    expect(requestsState(undefined, '2026-12-12')).toBeNull();
+    expect(requestsState({ open: 0, next: null }, '2026-12-12')).toEqual({
+      text: 'Rien en attente',
+      warn: false,
+    });
     expect(
-      requestsSum(
+      requestsState(
         { open: 2, next: { category: 'feed_video', dueOn: '2026-12-10', late: true } },
         '2026-12-12',
       ),
-    ).toBe('2 ouvertes, la première en retard');
+    ).toEqual({ text: '2 en attente, la première en retard', warn: true });
     expect(ideasSum(undefined)).toBeNull();
-    expect(ideasSum({ day: '2026-12-12', items: [] })).toBe('Aucune à valider');
-    expect(shootSum(undefined)).toBeNull();
-    expect(shootSum(null)).toBe('Rythme pas encore réglé');
+    expect(ideasSum({ day: '2026-12-12', items: [] })).toEqual({ text: 'Aucune à valider', warn: false });
   });
 });

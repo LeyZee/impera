@@ -44,6 +44,7 @@ import { dayMonthText } from '@/payroll/model';
 import { amountText, parseAmount } from '@/reports/model';
 import { MONEY_LEAD } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
+import { StateWord } from '@/shell/StateWord';
 import { Failure } from '@/shell/states';
 
 /**
@@ -52,11 +53,11 @@ import { Failure } from '@/shell/states';
  */
 
 /** Where a document stands, in words: amber for what is to settle, red once late, grey for the rest. */
-function StateWord({ chip }: { chip: InvoiceChip }): JSX.Element {
+function ChipWord({ chip }: { chip: InvoiceChip }): JSX.Element {
   return (
-    <span className="iv-doc__state" data-tone={chip.tone}>
+    <StateWord tone={chip.tone === 'warn' || chip.tone === 'danger' ? chip.tone : 'quiet'}>
       {chip.label}
-    </span>
+    </StateWord>
   );
 }
 
@@ -134,8 +135,8 @@ export function InvoiceRow({
         )}
       </div>
       <div className="iv-doc__states">
-        <StateWord chip={acceptanceChip(item, reader.contractor)} />
-        {due === null ? null : <StateWord chip={due} />}
+        <ChipWord chip={acceptanceChip(item, reader.contractor)} />
+        {due === null ? null : <ChipWord chip={due} />}
       </div>
       <p className="iv-doc__amount nv-num">
         {amountText(item.inclVatMinor, 'EUR')}

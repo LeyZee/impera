@@ -14,6 +14,9 @@
   line-height: 1.1;
   font-weight: 600;
   color: var(--nv-ink);
+  /* An amount goes to a second line rather than being cut. */
+  white-space: normal;
+  overflow: visible;
 }
 .rv-total[data-tone='miss'] .nv-tile__value {
   color: var(--nv-warning);

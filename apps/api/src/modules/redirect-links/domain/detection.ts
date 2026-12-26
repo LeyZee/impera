@@ -21,8 +21,12 @@ const HINTS: readonly (readonly [RegExp, LinkPlacement])[] = [
     /\bstor(y|ies)\b.*\b(une|highlight|epingle(e)?)\b|\b(une|highlight)\b.*\bstor(y|ies)\b/u,
     'story_highlight',
   ],
+  [/\btiktok\b/u, 'tiktok'],
+  [/\bthreads\b/u, 'threads'],
+  [/\b(x|twitter)\b/u, 'x'],
   [/\btelegram\b/u, 'telegram_channel'],
-  [/\b(tiktok|twitter|snapchat|snap|reddit|threads|youtube|facebook|twitch)\b/u, 'other_network'],
+  [/\b(snapchat|snap|reddit|youtube|facebook|twitch)\b/u, 'other_network'],
+  [/\b(bio|insta|instagram)\b/u, 'bio'],
 ];
 
 /**

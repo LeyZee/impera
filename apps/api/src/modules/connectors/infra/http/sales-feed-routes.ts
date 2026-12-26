@@ -1,6 +1,7 @@
 import {
   ImportSalesFeedModelsBodySchema,
   LinkSalesFeedModelBodySchema,
+  NextPayoutSchema,
   PlatformSchema,
   RefusalError,
   SALES_FEED_PLATFORM_BAD_GATEWAY,
@@ -112,6 +113,13 @@ export function createSalesFeedRoutes(
       '/settings/sales-feeds/:platform',
       { schema: { params: PlatformParamsSchema, response: { 200: SalesFeedOverviewSchema } } },
       (request) => feeds.overview(request.params.platform),
+    );
+
+    // « Prochain virement » in Paie (ADR 0204): the agency's part, the owner's alone like the rest of the feed.
+    app.get(
+      '/settings/sales-feeds/:platform/next-payout',
+      { schema: { params: PlatformParamsSchema, response: { 200: NextPayoutSchema } } },
+      (request) => feeds.nextPayout(request.params.platform),
     );
 
     app.put(

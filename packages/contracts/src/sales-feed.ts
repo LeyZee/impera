@@ -182,6 +182,35 @@ export const PlatformChatterDailyStatSchema = z.object({
 export type PlatformChatterDailyStat = z.infer<typeof PlatformChatterDailyStatSchema>;
 
 /**
+ * What one member of the platform's team did over a whole period (ADR 0092, avenant du 24/12/2026), each fan counted
+ * once: no amount, no fan. A count the platform did not finish is `null`, never 0.
+ */
+const PlatformChatterPeriodCountsSchema = z.object({
+  platformChatterId: z.string().min(1),
+  fansContacted: count.nullable(),
+  fansBuyers: count.nullable(),
+  ppvSent: count.nullable(),
+  ppvPurchased: count.nullable(),
+  messagesSent: count.nullable(),
+  scriptMessagesSent: count.nullable(),
+});
+
+/** The same period, every creator together (with the reply time) then creator by creator (without it). */
+export const PlatformChatterPeriodSchema = z.object({
+  chatters: z.array(
+    PlatformChatterPeriodCountsSchema.extend({
+      /** Seconds before the first reply, the median; `null` when none was measured. */
+      replySeconds: count.nullable(),
+      /** The share of replies within the platform's own five minutes, in percent. */
+      repliesUnder5MinPct: z.number().int().min(0).max(100).nullable(),
+      repliesMeasured: count.nullable(),
+    }),
+  ),
+  byModel: z.array(PlatformChatterPeriodCountsSchema.extend({ platformModelId: z.string().min(1) })),
+});
+export type PlatformChatterPeriod = z.infer<typeof PlatformChatterPeriodSchema>;
+
+/**
  * A tracking link of a creator account as the platform lists it (ADR 0177 § 6): its name, when it was made, and its
  * totals since then. The paid subscribers are only in the total: never spread over days. Amounts in minor units.
  */
@@ -189,6 +218,8 @@ export const PlatformTrackingLinkSchema = z.object({
   platformLinkId: z.string().min(1),
   platformModelId: z.string().min(1),
   name: z.string(),
+  /** Its public address; `null` when not given. */
+  url: z.url().nullable(),
   createdAt: z.iso.datetime(),
   clicks: count,
   newSubscribers: count,
@@ -294,6 +325,48 @@ export const SalesFeedStatusSchema = z.object({
     .nullable(),
 });
 export type SalesFeedStatus = z.infer<typeof SalesFeedStatusSchema>;
+
+const payoutTotal = z.object({ count: z.number().int().min(0), amountMinor: cents.min(0) });
+
+/**
+ * The agency's next transfer from a platform, estimated by its public rule on the sales Impera read (ADR 0204): the
+ * agency's part alone, before VAT, in euro cents. The key gives no transfer, so this is never a statement. `payout` is
+ * `null` when there is nothing to estimate from: no key ever connected, no reading yet, or a platform whose rule is
+ * not known.
+ */
+export const NextPayoutSchema = z.object({
+  payout: z
+    .object({
+      /** The day the transfer leaves on. */
+      on: z.iso.date(),
+      /** The last transfer that left before it, by the same estimate; `null` when the register does not tell. */
+      previousOn: z.iso.date().nullable(),
+      minimumMinor: cents.min(0),
+      holdDays: z.number().int().min(0),
+      /** What is due; below zero when the refunds of paid sales take more than the new sales bring. */
+      amountMinor: cents,
+      /** Under the platform's minimum: nothing leaves on `on`, the amount waits for `following`. */
+      deferred: z.boolean(),
+      /** The VAT the platform adds, estimated (ADR 0106 § 6), never part of `amountMinor`. */
+      vatMinor: cents.min(0),
+      /** The sales validated for it, refunded ones included: the lines below take those off. */
+      sales: payoutTotal.extend({ from: z.iso.date().nullable(), to: z.iso.date().nullable() }),
+      /** The last day of sale it pays, and whether that day is over. */
+      salesUntil: z.iso.date(),
+      complete: z.boolean(),
+      refundedBefore: payoutTotal,
+      /** Held while the platform decides; `null` when it could not be read now. */
+      refundAsked: payoutTotal.nullable(),
+      /** Sales already paid, refunded since; `saleDay` when there is one and its day is known. */
+      refundedAfter: payoutTotal.extend({ saleDay: z.iso.date().nullable() }),
+      following: z.object({ on: z.iso.date(), from: z.iso.date(), amountMinor: cents.min(0) }),
+    })
+    .nullable(),
+  /** Whether the sales behind it are up to date: `refused`, the key is to connect again; `late`, no answer for a day. */
+  reading: z.enum(['current', 'late', 'refused']),
+  lastReadAt: z.iso.datetime().nullable(),
+});
+export type NextPayout = z.infer<typeof NextPayoutSchema>;
 
 export const SaveSalesFeedKeyBodySchema = z.object({ key: pastedSecret(512) });
 export type SaveSalesFeedKeyBody = z.infer<typeof SaveSalesFeedKeyBodySchema>;

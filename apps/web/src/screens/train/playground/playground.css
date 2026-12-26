@@ -1,13 +1,24 @@
 /*
- * Entraîner > Playground: the rate on top, the situation on the left, the conversation in the middle,
- * « Pourquoi » folded on the right. Ported from the approved prototype; tokens come from the design system.
+ * Lyah › Playground (« ok maquette », 23/12): the conversation first, wide, her last answer asked about under it; beside
+ * it why she said that, the situation, then how many answers passed. On a phone the conversation fills the screen.
  */
 .pg {
   min-height: 0;
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--nv-gap);
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--nv-card-gap);
+}
+.pg-side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-card-gap);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.pg-side > * {
+  flex: none;
 }
 /* The blocks of the screen come in one after the other. */
 .pg > * {
@@ -15,12 +26,6 @@
 }
 .pg > :nth-child(2) {
   animation-delay: var(--nv-stagger);
-}
-.pg > :nth-child(3) {
-  animation-delay: calc(2 * var(--nv-stagger));
-}
-.pg > :nth-child(4) {
-  animation-delay: calc(3 * var(--nv-stagger));
 }
 .pg-loading {
   display: grid;
@@ -45,15 +50,13 @@
   font-weight: 600;
 }
 
-/* ── Top bar ── */
+/* ── The rate: how many of her answers passed as she wrote them ── */
 .pg-bar {
-  --_radius: var(--nv-radius-lg);
-  grid-column: 1 / -1;
   display: flex;
-  align-items: center;
-  gap: 18px;
   flex-wrap: wrap;
-  padding: 10px 12px 10px 18px;
+  align-items: center;
+  gap: var(--nv-space-2) var(--nv-space-3);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
 }
 .pg-rate {
   display: flex;
@@ -68,7 +71,7 @@
 .pg-rate__v {
   min-width: 2.9em;
   font:
-    650 34px/36px var(--nv-font-sans),
+    600 var(--nv-text-title-1) / var(--nv-text-title-1-leading) var(--nv-font-sans),
     sans-serif;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -80,13 +83,13 @@
   gap: 4px;
 }
 .pg-rate__n {
-  font-size: 12px;
+  font-size: var(--nv-text-footnote);
   font-weight: 600;
-  line-height: 14px;
+  line-height: var(--nv-text-footnote-leading);
 }
 .pg-rate__d {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-muted);
 }
 /* A rise is said in bold ink, a fall in amber: red is for urgencies, success for a verified send. */
@@ -123,19 +126,16 @@
   border-radius: 2px;
   background: var(--nv-ink-muted);
 }
-.pg-bar__sp {
-  flex: 1;
-}
 /* In retreat: what wrote the answers, what it cost. */
 .pg-bar__meta {
+  flex-basis: 100%;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  font-size: 11px;
-  line-height: 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--nv-space-3);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-faint);
-  white-space: nowrap;
 }
 .pg-bar__meta .pg-mono {
   font-size: 11px;
@@ -161,10 +161,19 @@
 
 /* ── Situation: the fan stays in view, the rest folds to one line each ── */
 .pg-setup__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nv-space-4) var(--nv-plate-pad) 0;
+}
+.pg-setup__h h2 {
+  margin: 0;
+}
+/* It closes only where it is a sheet: on a phone. */
+.pg-setup__h .nv-close {
   display: none;
 }
 .pg-setup {
-  --_radius: var(--nv-radius-xl);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -175,7 +184,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 20px 4px;
+  padding: var(--nv-space-3) var(--nv-plate-pad) var(--nv-space-1);
 }
 .pg-who > .nv-eyebrow {
   margin: 0;
@@ -201,11 +210,11 @@
 .pg-fan {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 12px 10px;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
 }
 .pg-fan > .nv-eyebrow {
-  padding: 0 8px;
+  margin: 0;
 }
 .pg-fan__now {
   appearance: none;
@@ -217,8 +226,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 12px 12px 14px;
-  border-radius: 18px;
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
   /* The fan being played is a selection: neutral light, not neon. */
   background: var(--nv-select);
   box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
@@ -287,12 +296,12 @@
   opacity: 0.5;
 }
 .pg-fold {
-  margin: 0 8px;
+  margin: 0 var(--nv-plate-pad);
   border-top: 1px solid var(--nv-hairline);
 }
 .pg-fold > summary {
-  margin: 4px 0;
-  padding: 0 8px 0 10px;
+  margin: 0;
+  padding: 0;
 }
 /* The column is narrow: a summary takes two lines rather than cutting « relation de 3 j » in half. */
 .pg-fold .nv-disclosure__sum {
@@ -303,7 +312,7 @@
   line-clamp: 2;
 }
 .pg-fold .nv-disclosure__body {
-  padding: 4px 10px 16px;
+  padding: var(--nv-space-1) 0 var(--nv-space-4);
 }
 .pg-notes,
 .pg-input,
@@ -622,26 +631,15 @@
   text-align: right;
   color: var(--nv-danger);
 }
-.nv-bubble--draft.is-set-aside {
-  color: var(--nv-ink-faint);
-  background: transparent;
-  outline-color: var(--nv-hairline);
-  text-decoration: line-through;
-  text-decoration-color: var(--nv-ink-faint);
-}
-.pg-verdict {
-  font-size: 12px;
-  font-weight: 600;
+.pg-gest__q {
+  margin: 0 auto 0 0;
   color: var(--nv-ink-muted);
-}
-/* The trainer's note under the reason, which decides the destination. */
-.pg-verdict__note {
-  display: block;
-  font-weight: 400;
+  font-size: var(--nv-text-callout);
 }
 .pg-gest {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: var(--nv-space-2);
   flex-wrap: wrap;
   justify-content: flex-end;
   animation: nv-shell-rise var(--nv-dur-slow) var(--nv-ease-spring) both;
@@ -767,28 +765,6 @@
   padding: 12px 14px 14px;
   border-top: 1px solid var(--nv-hairline);
 }
-.pg-lesson {
-  --_radius: var(--nv-radius-lg);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 12px 10px 14px;
-  animation: nv-shell-rise var(--nv-dur-slow) var(--nv-ease-spring) both;
-}
-.pg-lesson__q {
-  flex: 1;
-  min-width: 180px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 17px;
-}
-.pg-lesson__q small {
-  display: block;
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--nv-ink-muted);
-}
 .pg-composer {
   display: flex;
   flex-direction: column;
@@ -810,46 +786,45 @@
   height: 18px;
 }
 
-/* ── Pourquoi ── */
+/* ── Pourquoi: a line that opens where it stands ── */
 .pg-why {
-  --_radius: var(--nv-radius-xl);
-  min-height: 0;
-  width: 58px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  transition: width var(--nv-dur-morph) var(--nv-ease-spring);
 }
-.pg-why[data-open='true'] {
-  width: 340px;
-}
-.pg-why__rail {
-  appearance: none;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  flex: 1;
+.pg-why__h {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 18px 0;
-  color: var(--nv-ink-muted);
-  font: inherit;
-}
-.pg-why__rail:hover {
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: none;
   color: var(--nv-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
 }
-.pg-why__rail:focus-visible {
-  outline: none;
-  box-shadow: var(--nv-shadow-focus);
+@media (hover: hover) {
+  .pg-why__h:hover {
+    background: var(--nv-glass-fill);
+  }
 }
-.pg-why__rail span {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+.pg-why__h:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.pg-why__h svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+.pg-why[data-open='true'] .pg-why__h svg {
+  transform: rotate(90deg);
 }
 .pg-why__dot {
   width: 9px;
@@ -863,19 +838,9 @@
 }
 .pg-why__dot.is-warn {
   background: var(--nv-warning);
-  box-shadow: 0 0 8px var(--nv-warning);
 }
 .pg-why__dot.is-bad {
   background: var(--nv-danger);
-  box-shadow: 0 0 8px var(--nv-danger);
-}
-.pg-why__h {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 340px;
-  box-sizing: border-box;
-  padding: 16px 14px 12px 20px;
 }
 .pg-why__t {
   flex: 1;
@@ -891,45 +856,10 @@
   font-size: 12px;
   color: var(--nv-ink-muted);
 }
-.pg-why__x {
-  appearance: none;
-  border: 0;
-  cursor: pointer;
-  width: 30px;
-  height: 30px;
-  border-radius: 99px;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  line-height: 1;
-  background: var(--nv-glass-fill-strong);
-  color: var(--nv-ink-muted);
-}
-.pg-why__x {
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.pg-why__x:hover {
-  color: var(--nv-ink);
-  background: var(--nv-fill-track);
-}
-.pg-why__x:active {
-  transform: scale(0.9);
-}
-.pg-why__x:focus-visible {
-  outline: none;
-  box-shadow: var(--nv-shadow-focus);
-}
-.pg-why .nv-scroll {
-  width: 340px;
-}
 .pg-why__empty {
-  width: 340px;
-  box-sizing: border-box;
   margin: 0;
-  padding: 24px 20px;
-  font-size: 13px;
+  padding: 0 var(--nv-plate-pad) var(--nv-space-4);
+  font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
 .pg-why__sec {
@@ -1317,21 +1247,77 @@
   color: var(--nv-ink);
 }
 
-/* Medium screens: « Pourquoi » opens over the conversation. */
 @media (max-width: 1180px) {
   .pg {
     position: relative;
-    grid-template-columns: 248px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 288px;
   }
-  .pg-why[data-open='true'] {
-    position: absolute;
-    z-index: 6;
-    grid-column: 2 / 4;
-    grid-row: 2;
-    top: 0;
-    right: 0;
-    bottom: 0;
-  }
+}
+/* « Voir tes refus »: the list and the refusal read beside it (corrections.css). */
+.pg-refusals__back {
+  justify-self: start;
+}
+.pg-refusals {
+  min-height: 0;
+  display: grid;
+  gap: var(--nv-card-gap);
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rj-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2) var(--nv-space-3);
+  margin-top: var(--nv-space-2);
+}
+.rj-error {
+  margin: 0;
+  color: var(--nv-danger);
+}
+.rj-state.is-open {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.rj-moment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  width: 100%;
+  margin-top: var(--nv-space-4);
+}
+.rj-moment .nv-bubble {
+  max-width: min(80%, 460px);
+  animation: none;
+}
+.rj-quiet > p {
+  color: var(--nv-ink-muted);
+}
+/* His own version is the one read, whatever stands above it. */
+.rj-quiet > .rj-mine ~ p {
+  color: var(--nv-ink);
+}
+.rj-mine {
+  margin-top: var(--nv-space-3);
+}
+.rj-act {
+  width: 100%;
+  margin-top: var(--nv-space-4);
+}
+.rj-line {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.rj-act .pg-rej {
+  align-items: flex-start;
+  max-width: none;
+}
+.rj-act .pg-rej .pg-chips {
+  justify-content: flex-start;
+}
+.pg-edit.rj-edit {
+  width: 100%;
 }
 /*
  * Phone: one column. The conversation fills the screen above the tab bar, composer at its foot, as in Messages;
@@ -1405,35 +1391,25 @@
   .pg-top__btn span {
     display: none;
   }
+  /* Its cards join the one column, each in its order. */
+  .pg-side {
+    display: contents;
+  }
   .pg-why {
     order: 2;
-    width: auto;
-  }
-  /* The medium rule lays the open panel over columns 2 to 4: on one column that would make new columns. */
-  .pg-why[data-open='true'] {
-    position: static;
-    width: auto;
-    grid-column: auto;
-    grid-row: auto;
-  }
-  .pg-why__rail {
-    flex-direction: row;
-    justify-content: flex-start;
-    padding: 14px 18px;
-  }
-  .pg-why__rail span {
-    writing-mode: horizontal-tb;
-    transform: none;
-  }
-  .pg-why__h,
-  .pg-why .nv-scroll,
-  .pg-why__empty {
-    width: auto;
   }
   /* The situation is a sheet over the conversation, opened from « Fan »; the rate sits in the header. */
   .pg-setup,
   .pg-bar {
     display: none;
+  }
+  /* What was refused stays one tap away: the button alone, over the conversation. */
+  .pg-see {
+    order: 0;
+    min-height: 44px;
+  }
+  .pg:has(.pg-see) > .pg-main {
+    height: calc(100cqh - 44px - var(--nv-card-gap));
   }
   /* Opaque: through the glass, the conversation and the composer read under the choices (PRO-21 captures). */
   .pg-setup.is-sheet {
@@ -1451,8 +1427,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 14px 0 20px;
-    font-size: 15px;
+    padding: var(--nv-space-3) var(--nv-space-3) 0 var(--nv-plate-pad);
+  }
+  .pg-setup.is-sheet .nv-close {
+    display: grid;
   }
   .pg-setup.is-sheet .nv-scroll {
     min-height: 0;
@@ -1485,9 +1463,49 @@
   }
 }
 
+/* One refusal read alone: what he can do of it stays in view, over the end of the page. */
+@media (max-width: 899px) {
+  .pg-refusals__back,
+  .nv-btn.rj-back {
+    min-height: 44px;
+  }
+  .nv-btn.rj-back {
+    margin-left: calc(-1 * var(--nv-space-3));
+  }
+  .rj-run > .nv-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+  .rj-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rj-act:has(> .pg-gest) {
+    position: sticky;
+    bottom: 0;
+    width: auto;
+    align-self: stretch;
+    margin: var(--nv-space-4) calc(-1 * var(--nv-plate-pad)) calc(-1 * var(--nv-plate-pad));
+    padding: var(--nv-space-3) var(--nv-plate-pad);
+    border-top: 1px solid var(--nv-hairline);
+    border-radius: 0 0 var(--nv-radius-card) var(--nv-radius-card);
+    background: linear-gradient(var(--nv-plate), var(--nv-plate)), var(--nv-void);
+  }
+  .rj-act .pg-gest__q {
+    width: 100%;
+  }
+  .rj-act .pg-gest > .nv-btn {
+    flex: 1;
+    min-height: 44px;
+  }
+  .rj-act .nv-chip {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pg-gest,
-  .pg-lesson,
   .pg > *,
   .pg-empty,
   .pg-fan__opt,
@@ -1496,7 +1514,6 @@
   .pg-setup.is-sheet {
     animation: none;
   }
-  .pg-why,
   .pg-meter i {
     transition: none;
   }

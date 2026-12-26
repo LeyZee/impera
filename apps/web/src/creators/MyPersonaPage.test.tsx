@@ -128,7 +128,7 @@ afterEach(() => {
 describe('Moi › Persona (recette CREA-01)', () => {
   it('reads her sheet, in her words, with nothing to change and no word of the agent', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Identité et informations de base' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Identité et informations de base' })).toBeTruthy();
     expect(screen.getByText('Elena')).toBeTruthy();
     expect(screen.getByText('Français, Espagnol, Anglais')).toBeTruthy();
     expect(screen.getByText(DEMO.sheet.boundaries.off_limits ?? '')).toBeTruthy();
@@ -145,12 +145,12 @@ describe('Moi › Persona (recette CREA-01)', () => {
   it('leaves out what is not written, and says it once for a block with nothing', async () => {
     renderPage();
     const life = await screen.findByRole('region', { name: 'Mode de vie' });
-    expect(life.textContent).toContain('Rien d’écrit pour l’instant.');
+    expect(life.closest('details')?.querySelector('summary')?.textContent).toBe('Mode de vierien d’écrit');
     const tastes = screen.getByRole('region', { name: 'Préférences' });
     expect(tastes.textContent).toContain('Passions');
     expect(tastes.textContent).not.toContain('Livres préférés');
     expect(tastes.textContent).not.toContain('Religion');
-    expect(screen.getAllByText('Rien d’écrit pour l’instant.')).toHaveLength(1);
+    expect(screen.getAllByText('rien d’écrit')).toHaveLength(1);
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Identité et informations de base',
       'Mode de vie',

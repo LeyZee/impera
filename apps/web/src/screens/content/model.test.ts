@@ -227,11 +227,11 @@ describe('Contenu: the rules of her screen (CR-06 d)', () => {
   });
 
   it('says when a script asked of her is shot, as its request fixed (recette MED-05)', () => {
-    expect(shotMomentOf(requestOf({ category: 'script', moment: 'night' }))).toBe('🌙 Nuit');
-    expect(shotMomentOf(requestOf({ category: 'script', moment: 'day' }))).toBe('☀️ Jour');
+    expect(shotMomentOf(requestOf({ category: 'script', moment: 'night' }))).toBe('Nuit');
+    expect(shotMomentOf(requestOf({ category: 'script', moment: 'day' }))).toBe('Jour');
     expect(shotMomentOf(requestOf({ category: 'script', moment: null }))).toBeNull();
     expect(shotMomentOf(requestOf({ category: 'feed_shoot', moment: null }))).toBeNull();
-    expect(shotMomentOf(requestOf({ category: 'script', moment: 'both' }))).toBe('☀️🌙 Jour et nuit');
+    expect(shotMomentOf(requestOf({ category: 'script', moment: 'both' }))).toBe('Jour et nuit');
   });
 
   it('tells her light for a « jour et nuit » script only (scripts polyvalents, 10/12)', () => {

@@ -19,7 +19,7 @@ import {
 
 import {
   createJsonlCalibrationStore,
-  guardSettingsOf,
+  composerFields,
   languagesOf,
   describeSituation,
   isTimeZone,
@@ -29,7 +29,7 @@ import {
   REJECT_REASON_LABELS,
   REJECT_REASONS,
   replayableTests,
-  suggestDestination,
+  destinationOf,
   RATE_TARGET,
   versionLabel,
   type CalibrationRecord,
@@ -104,13 +104,11 @@ const currentVersion = { voicePrompt: voicePromptVersion, voiceModel: DEFAULT_LL
 // The demo persona is invented: no correction becomes an example of a creator's voice (recette AGE-07).
 const examples: VoiceExample[] = [];
 
+const her = composerFields(persona, []);
 const session = createPlaygroundSession({
+  ...her.persona,
+  alertKeywords: her.alertKeywords,
   gateway,
-  creatorName: persona.creatorName,
-  personaSheet: persona.personaSheet,
-  guardSettings: guardSettingsOf(persona),
-  splitMessages: persona.splitMessages,
-  playsJealous: persona.playsJealous,
   voiceExamples: examples,
   languages: languagesOf(persona),
   timeZone: values.fuseau,
@@ -277,7 +275,7 @@ async function rate(verdict: Verdict): Promise<void> {
     console.log(dim('  réponse bloquée : /corrige ou /rejet'));
     return;
   }
-  const destination = suggestDestination(verdict);
+  const destination = destinationOf(verdict);
   const record = ratingRecord({
     id: `${sessionId}-${String(records.length + 1)}`,
     sessionId,
@@ -295,12 +293,13 @@ async function rate(verdict: Verdict): Promise<void> {
   records.push(record);
   isRated = true;
   if (verdict.kind === 'corrected') session.replaceLastAnswer(verdict.text);
-  const where = {
-    voice_example: 'exemple de voix (repris à la prochaine session)',
-    rule: 'règle gardée pour relecture, elle ne change rien seule',
-    test: 'test, à rejouer à la main (/tests)',
-  } as const;
-  console.log(dim(`  noté${destination === undefined ? '' : ` → ${where[destination]}`}`));
+  const where =
+    verdict.kind === 'corrected'
+      ? ' → exemple de voix (repris à la prochaine session)'
+      : verdict.kind === 'rejected'
+        ? ' → à rejouer à la main (/tests)'
+        : '';
+  console.log(dim(`  noté${where}`));
   console.log(`  ${statusLine()}`);
 }
 

@@ -46,6 +46,7 @@ function fakeGateway(
     channelPost: () => Promise.reject(new Error('not used')),
     instagramComment: () => Promise.reject(new Error('not used')),
     proposeCaptions: () => Promise.reject(new Error('not used')),
+    writeRelease: () => Promise.reject(new Error('not used')),
     writeScriptTexts: () => Promise.reject(new Error('not used')),
     summarizeScript: () => Promise.reject(new Error('not used')),
     identifyScript: () => Promise.reject(new Error('not used')),
@@ -268,7 +269,7 @@ describe('playground session, the risk policy as production runs it (AGE-01)', (
     expect(turn.hold).toEqual({ kind: 'handoff', detail: ['safety_net', 'minor_suspected'] });
   });
 
-  it('keeps her neutral on a weak signal of his age, the two levels on, as production does (Charles 10/12/2026)', async () => {
+  it('keeps her neutral on a weak signal of his age, the two levels on (Charles 10/12/2026)', async () => {
     const voiceInputs: VoiceInput[] = [];
     const session = createPlaygroundSession({
       gateway: fakeGateway({ bubbles: ['Bon courage alors'] }, voiceInputs, [], BRIEF),

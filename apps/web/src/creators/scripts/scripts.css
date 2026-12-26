@@ -12,6 +12,10 @@
   gap: var(--nv-space-3);
 }
 
+.sx-answer {
+  margin: 0;
+}
+
 .sx-card {
   display: flex;
   flex-direction: column;
@@ -496,4 +500,8 @@
   .sx-review .sx-actions > .nv-btn {
     flex: none;
   }
+}
+
+.sx-head > * {
+  margin: 0;
 }

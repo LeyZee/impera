@@ -41,6 +41,14 @@ describe('attributionOf (ADR 0170 § 7)', () => {
       reason: 'ambiguous_label',
     });
   });
+
+  it('names nobody once set aside, and lets any other link win', () => {
+    expect(attributionOf([{ kind: 'none' }])).toEqual({ kind: 'unattributed', reason: 'set_aside' });
+    expect(attributionOf([{ kind: 'none' }, { kind: 'member', memberId: alpha }])).toEqual({
+      kind: 'chatter',
+      memberId: alpha,
+    });
+  });
 });
 
 describe('senderOf: the four origins (ADR 0170 § 40)', () => {
