@@ -227,6 +227,19 @@ export function createRevealConversations(
       };
     },
 
+    async isByHand(platformConversationId, { messageId, sentAt }) {
+      const read = await pages(
+        { template: `${CONVERSATIONS}/:id/messages`, id: platformConversationId },
+        { take: MESSAGES_TAKE, since: new Date(sentAt.getTime() - CLOCK_SKEW_MS).toISOString() },
+        MessageSchema,
+      );
+      if (!read.ok) return read;
+      const message = read.value.find(({ id }) => id === messageId);
+      if (message === undefined || sideOf(message.author) !== 'hers') return { ok: true, value: null };
+      if ((message.massDMId ?? null) !== null) return { ok: true, value: false };
+      return { ok: true, value: !(await context.ownIds(platformConversationId, [messageId])).has(messageId) };
+    },
+
     async offers(platformConversationId) {
       const read = await pages(
         { template: `${CONVERSATIONS}/:id/messages`, id: platformConversationId },

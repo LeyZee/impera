@@ -9,7 +9,7 @@ import {
   type KeyReadAccount,
   type StoredConversation,
 } from '../domain/key-reading';
-import type { Clock, FanNoteStore, IngestMessage, JobLogger } from '../domain/ports';
+import type { Clock, FanNoteStore, IngestMessage, JobLogger, PlatformConversationKey } from '../domain/ports';
 import { CATCH_UP_AFTER_HOURS, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
 import type { SalesFeedFailure } from '../domain/sales-feed';
 
@@ -32,6 +32,10 @@ export interface KeyReadStore {
   ): Promise<KeyReadAccount | null>;
   /** The platform's id of his conversation on this account; `null` when Impera never saw it. */
   conversationOf(account: KeyReadAccount, platformFanId: string): Promise<string | null>;
+  /** Who he is on the platform, in a conversation of this account; `null` when Impera never saw it. */
+  fanOf(
+    conversation: PlatformConversationKey,
+  ): Promise<{ readonly platformFanId: string; readonly displayName: string } | null>;
   /** The conversations the session read last, each with its latest messages. */
   storedConversations(account: KeyReadAccount): Promise<readonly StoredConversation[]>;
   recordProof(account: KeyReadAccount, at: Date): Promise<void>;

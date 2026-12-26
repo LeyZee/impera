@@ -187,6 +187,14 @@ export class ScriptStepByHand extends ConnectorError {
   }
 }
 
+/** The platform read the request and said no (an HTTP 4xx): nothing was done, and the same request gets the same answer. */
+export class RequestRefused extends ConnectorError {
+  constructor(message: string) {
+    super('fatal', message);
+    this.name = 'RequestRefused';
+  }
+}
+
 /** The platform's moderation refuses these words (a link, another network, a payment outside): never retried as they are. */
 export class MessageTextRefused extends ConnectorError {
   constructor() {

@@ -129,6 +129,7 @@ function world(
       list: unused,
       last: unused,
       alertsSince: unused,
+      refusedTexts: () => Promise.resolve(new Set()),
       fanSignsSince: unused,
       timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,

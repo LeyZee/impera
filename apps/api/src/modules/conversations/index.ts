@@ -40,6 +40,7 @@ import type {
   MemoryWriter,
   OutboundSender,
   ReplyHours,
+  Reread,
   ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
@@ -173,6 +174,8 @@ export interface ConversationsDeps {
   readonly fans: FanDirectory;
   /** Implemented by the `connectors` module (P0-06). */
   readonly sender: OutboundSender;
+  /** Implemented by the `connectors` module too: absent, a send trusts what the last reading stored. */
+  readonly reread?: Reread;
   readonly requireRole: RequireRole;
   /** `requireRecentLogin` (ADR 0016): recording a blind test needs a sign-in under 10 minutes. */
   readonly recentLogin: preValidationAsyncHookHandler;
@@ -336,6 +339,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         sender: deps.sender,
+        ...(deps.reread === undefined ? {} : { reread: deps.reread }),
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.typing === undefined ? {} : { typing: deps.typing }),
         ...(deps.scriptTexts === undefined ? {} : { scriptTexts: deps.scriptTexts }),

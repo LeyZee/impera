@@ -9,7 +9,7 @@ import {
   type SendResult,
 } from '@impera/contracts';
 
-import { BLOCKED_EXPIRY_REASONS, SendRefused, stepCutExpiryReason } from '../../domain/errors';
+import { BLOCKED_EXPIRY_REASONS, SendRefused, stepCutExpiryReason, TEXT_REFUSED } from '../../domain/errors';
 import type {
   Clock,
   Conversation,
@@ -18,6 +18,7 @@ import type {
   FollowUpPlan,
   JobLogger,
   OutboundSender,
+  Reread,
   ScriptTextsPlan,
   Transaction,
   TypingRhythm,
@@ -42,6 +43,8 @@ export interface SendDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
   readonly sender: OutboundSender;
+  /** Read again before each part leaves; without it, a send trusts what the last reading stored. */
+  readonly reread?: Reread;
   /** Her follow-up delays (P3-10); without it, no follow-up is scheduled. */
   readonly followUps?: FollowUpPlan;
   /** Her typing rhythm: before each bubble after the first, the time to type it. Without it, none. */
@@ -68,7 +71,7 @@ const STEP_CURRENCY = 'EUR';
  * fan message or a takeover since the approval expires the draft and stops the send. A retry resumes after the
  * bubbles already recorded; an unknown outcome is checked with `verifySent` before trying again.
  */
-export function createSendJob({ uow, clock, sender, followUps, typing, scriptTexts }: SendDeps) {
+export function createSendJob({ uow, clock, sender, reread, followUps, typing, scriptTexts }: SendDeps) {
   const meta = (payload: JobPayload<'conversation.send'>): EventMeta => ({
     actor: 'system',
     correlationId: payload.correlationId,
@@ -165,6 +168,23 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     }
   }
 
+  /**
+   * What he or a chatter wrote since the draft, stored before the check that follows: a word of either stops it. A
+   * platform that does not answer must not hold an approved message back: the last reading then decides.
+   */
+  async function readAgain({ conversation, draft }: Sendable, correlationId: string, logger: JobLogger) {
+    if (reread === undefined) return;
+    try {
+      if (!(await reread(conversation, draft.createdAt, correlationId)))
+        logger.info({ draftId: draft.id }, 'send: conversation not read again');
+    } catch (error) {
+      logger.warn(
+        { draftId: draft.id, err: error instanceof Error ? error.name : 'unknown' },
+        'send: conversation not read again',
+      );
+    }
+  }
+
   /** Her switch and delays of the agency's texts; unreadable, none is queued: the step itself already left. */
   async function scriptTextsOf(payload: JobPayload<'conversation.send'>, logger: JobLogger) {
     if (scriptTexts === undefined) return null;
@@ -238,7 +258,11 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     const start = await uow.inTenant(payload.creatorId, async (tx) => {
       const sendable = await lockSendable(tx, payload, true);
       if (sendable === null) return null;
-      return { ...sendable, alreadySent: await tx.messages.countForDraft(sendable.draft.id) };
+      return {
+        ...sendable,
+        alreadySent: await tx.messages.countForDraft(sendable.draft.id),
+        refused: await tx.events.refusedTexts(sendable.conversation.id),
+      };
     });
     if (start === null) {
       logger.info({ draftId: payload.draftId }, 'send: draft no longer sendable');
@@ -260,6 +284,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       const text = isStep ? '' : (bubbles[index] ?? '');
       const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
       if (pause > 0 && typing !== undefined) await typing.wait(pause);
+      await readAgain(start, payload.correlationId, logger);
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);
         if (sendable === null) return null;
@@ -290,6 +315,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       let result: SendResult | null;
       let failure: unknown = null;
       try {
+        // Refused once in this conversation: the same words are not asked again, whoever approved them.
+        if (!isStep && start.refused.has(text))
+          throw new SendRefused(TEXT_REFUSED, 'La plateforme a déjà refusé ce texte');
         result = isStep
           ? await sender.sendStep(
               conversation,

@@ -531,6 +531,40 @@ describe('reading by the agency key', () => {
     expect(await ids()).toHaveLength(count);
   });
 
+  it('reads his conversation again before a send: a chatter’s word written meanwhile stops it', async () => {
+    await activateDemoPersona(app, creatorId);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, accountId));
+    now = new Date();
+    const asked = fan('m_5', 40, 'Tu es là ?');
+    atReveal([...known, asked]);
+    await run();
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, logger);
+    const [draft] = await test.admin.db
+      .select()
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    const [owner] = await test.admin.db.select({ id: schema.user.id }).from(schema.user);
+    const approval = {
+      ...job,
+      draftId: DraftIdSchema.parse(draft?.id),
+      userId: UserIdSchema.parse(owner?.id),
+    };
+    const before = crm.conversations.sent.length;
+    await writing.modules.conversations.approveDraft({ ...approval, bubbles: ['Coucou toi'] });
+    atReveal([
+      ...known,
+      asked,
+      { id: 'm_6', from: 'agencyMember', content: 'Oui je suis là', createdAt: new Date().toISOString() },
+    ]);
+    await writing.modules.conversations.jobs.send(approval, logger, 1);
+    expect(crm.conversations.sent).toHaveLength(before);
+    expect((await stored()).at(-1)).toMatchObject({ platformMessageId: 'm_6', author: 'human' });
+  });
+
   it('gives Lyah the team’s note the key read only once the switch is on', async () => {
     await activateDemoPersona(app, creatorId);
     now = new Date();

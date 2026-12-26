@@ -8,6 +8,7 @@ import {
   ConnectorError,
   KeySendsCeilingReached,
   MessageTextRefused,
+  RequestRefused,
   ScriptStepAlreadySent,
   ScriptStepByHand,
   ScriptStepDiscounted,
@@ -90,7 +91,9 @@ function errorOf(failure: SalesFeedFailure): ConnectorError {
     case 'refused':
       return new ConnectorError('fatal', `key send: ${failure.errorKind}`);
     case 'unexpected_answer':
-      return new ConnectorError('fatal', `key send: ${failure.detail}`);
+      return /^HTTP 4\d\d$/u.test(failure.detail)
+        ? new RequestRefused(`key send: ${failure.detail}`)
+        : new ConnectorError('fatal', `key send: ${failure.detail}`);
   }
 }
 

@@ -42,6 +42,14 @@ export interface KeyConversationReader {
   findSend(
     attempt: Pick<ConnectorSend, 'platformConversationId' | 'fingerprint' | 'scriptRef' | 'startedAt'>,
   ): Promise<SalesFeedResult<{ readonly ref: ExternalMessage['ref']; readonly sentAt: Date } | null>>;
+  /**
+   * Whether a person wrote this message of the creator's side to him alone; `false` when it went to everyone or is a
+   * send of ours, `null` when the conversation does not list it (yet), or says nobody known wrote it.
+   */
+  isByHand(
+    platformConversationId: string,
+    message: { readonly messageId: string; readonly sentAt: Date },
+  ): Promise<SalesFeedResult<boolean | null>>;
   /** Every script step and bundle he was sent since the conversation began, deleted ones too: he may have seen them. */
   offers(platformConversationId: string): Promise<SalesFeedResult<readonly KeyOffer[]>>;
 }

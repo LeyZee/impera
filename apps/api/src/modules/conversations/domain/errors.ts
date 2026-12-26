@@ -172,6 +172,9 @@ export class SendBlocked extends DomainError {
   }
 }
 
+/** The platform's moderation refused the words (a link, another network, a payment outside). */
+export const TEXT_REFUSED = 'platform_text_refused';
+
 /** Why a draft stopped before its send, in the words of its `draft_expired` event. */
 export const BLOCKED_EXPIRY_REASONS: Readonly<Record<BlockedReason, string>> = {
   creator_archived: 'Créatrice archivée à l’envoi',

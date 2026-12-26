@@ -118,6 +118,11 @@ interface IngestResult {
   readonly conversationId: ConversationId;
   /** `false` when the platform message was already known: nothing was written. */
   readonly isNew: boolean;
+  /**
+   * Someone may have written to him in place of the agent, who answers him alone (Automatique): once the platform says
+   * it was a person, never a message sent to everyone, `stepBack` holds the conversation (ADR 0213 § 17).
+   */
+  readonly mayStepBack?: true;
 }
 
 /** Who acts and in which conversation, for every dashboard command. */
@@ -130,6 +135,11 @@ interface ConversationCommand {
 
 export interface ConversationCommands {
   ingestMessage(input: IngestMessage): Promise<IngestResult>;
+  /**
+   * A person wrote to him on the platform while the agent answers him alone (Automatique): she steps back until « Rendre
+   * la main » (ADR 0213 § 17). Nothing where a human holds him already, in Copilote, or during a care episode.
+   */
+  stepBack(input: Omit<ConversationCommand, 'userId'>): Promise<{ readonly changed: boolean }>;
   /**
    * A conversation the platform no longer lets read whole (grande recette 04/12, L09-07): its open drafts dropped and
    * held for a human, so the agent never answers what it could not read. One a human already holds stays his; called
@@ -229,6 +239,7 @@ const NEW_FAN_MESSAGE = 'Nouveau message du fan';
 const LATE_READ_SETTLE_MS = 60_000;
 const TAKEN_OVER = 'Conversation reprise par un humain';
 const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
+const WRITTEN_BY_THE_TEAM = 'Quelqu’un de l’équipe lui a écrit sur la plateforme';
 /** Why a conversation the platform no longer lets read waits for a human (L09-07), as a chatter reads it. */
 const UNREADABLE_ON_PLATFORM =
   'Reveal a changé la forme de cette conversation : Impera ne peut plus la lire. Réponds-lui directement dans Reveal.';
@@ -334,6 +345,23 @@ async function answersOnPlatform(
   if (!answersHisLastMessage(history, sentAt)) return false;
   const lastReply = history.findLastIndex((message) => message.author !== 'fan');
   return !history.slice(lastReply + 1).some((message) => safetySigns(message.text).length > 0);
+}
+
+/** The agent answers him alone, and nobody holds him yet nor needs her help bubble to reach a human (ADR 0088). */
+const stepsBackFrom = ({ mode, state, careSince }: Conversation): boolean =>
+  mode === 'auto' && state !== 'human' && state !== 'paused' && careSince === null;
+
+/**
+ * A message the platform lists while a draft is leaving may be that very draft, read before its send was recorded: the
+ * same words, or the media of its step.
+ */
+function isLeavingDraft(draft: Draft, message: ExternalMessage): boolean {
+  if (draft.status === 'pending') return false;
+  const text = message.text.trim();
+  return (
+    (draft.finalBubbles ?? draft.bubbles).some((bubble) => bubble.trim() === text) ||
+    (draft.scriptStep !== null && (message.priceMinor !== null || message.media.length > 0))
+  );
 }
 
 /**
@@ -489,6 +517,19 @@ export function createConversationCommands({
           conversation.careSince === null &&
           (await tx.conversations.isHeldByRefusal(conversation.id)) &&
           (await answersOnPlatform(tx, conversation, new Date(message.createdAt)));
+        // Someone wrote to him meanwhile (ADR 0213 § 17): what is left of a draft leaving stays, and the agent who
+        // answers him alone may have to step back.
+        const sentAt = new Date(message.createdAt);
+        const writtenOver =
+          author === 'human' &&
+          message.origin === undefined &&
+          input.catchUp !== true &&
+          byHand === null &&
+          !(await tx.drafts.openFor(conversation.id)).some((draft) => isLeavingDraft(draft, message)) &&
+          answersHisLastMessage(await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES), sentAt);
+        const cutsSend = writtenOver && conversation.state === 'sending';
+        const mayStepBack =
+          writtenOver && stepsBackFrom(conversation) && (await answersOnPlatform(tx, conversation, sentAt));
         const senderLabel = senderLabelOf(message);
         const isNew = await tx.messages.insertIfNew({
           id: messageId,
@@ -515,7 +556,7 @@ export function createConversationCommands({
           correlationId: input.correlationId,
           at,
         };
-        if (answered)
+        if (answered || cutsSend)
           conversation = await expireOpenDrafts(
             tx,
             conversation,
@@ -647,7 +688,7 @@ export function createConversationCommands({
               runAt: late ? new Date(at.getTime() + LATE_READ_SETTLE_MS) : at,
             },
           );
-        return { conversationId: conversation.id, isNew: true };
+        return { conversationId: conversation.id, isNew: true, ...(mayStepBack && { mayStepBack }) };
       });
       if (decided.settled) await afterDecision(input.creatorId, input.correlationId);
       return ingested;
@@ -812,6 +853,27 @@ export function createConversationCommands({
           meta,
         );
         await setDraftStatus(tx, draft, 'expired', { decidedBy: null, at: meta.at });
+      });
+    },
+
+    stepBack(input) {
+      return uow.inTenant(input.creatorId, async (tx) => {
+        const conversation = await lockConversation(tx, input.conversationId);
+        // His age in doubt keeps the hand where it is: the last word on it must stay that one (ADR 0178 § 2).
+        if (!stepsBackFrom(conversation) || ageMuted(await tx.gate.fanFlags(conversation)))
+          return { changed: false };
+        const meta: EventMeta = { actor: 'system', correlationId: input.correlationId, at: clock.now() };
+        const held = await expireOpenDrafts(tx, conversation, ANSWERED_ON_PLATFORM, meta);
+        await appendEvent(
+          tx,
+          held,
+          {
+            type: 'takeover_started',
+            payload: { conversationId: conversation.id, reason: WRITTEN_BY_THE_TEAM },
+          },
+          meta,
+        );
+        return { changed: true };
       });
     },
 

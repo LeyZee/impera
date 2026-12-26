@@ -6,6 +6,7 @@ import {
   ConnectorError,
   KeySendsCeilingReached,
   MessageTextRefused,
+  RequestRefused,
   SendOutcomeUnknown,
   ScriptStepAlreadySent,
   ScriptStepByHand,
@@ -147,6 +148,9 @@ export function createOutboundSender(deps: {
         );
       }
       if (error instanceof SendOutcomeUnknown) throw new SendUnsure({ cause: error });
+      // Said no: the same message would be refused again. A person rewrites it (ADR 0213 § 18).
+      if (writes && error instanceof RequestRefused)
+        throw new SendRefused('connector_fatal', 'La plateforme a refusé le message');
       if (!(error instanceof ConnectorError)) throw error;
       if (error.code === 'session_expired') {
         await deps.accounts.setSessionState(account.creatorId, account.id, 'expired', {

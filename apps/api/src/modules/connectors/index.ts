@@ -37,10 +37,12 @@ import {
 } from './application/read-conversation';
 import { tellingSessionDeaths } from './application/read-health';
 import { createReconcileJob } from './application/reconcile';
+import { createReread } from './application/reread';
 import { createConnectorResolver } from './application/resolver';
 import { createSalesFeeds, type SalesFeedDeps } from './application/sales-feed';
 import { createSendByKey } from './application/send-by-key';
 import { createConnectorSessions, type ConnectorSessions } from './application/sessions';
+import { createIngestSteppingBack, type StepBack } from './application/step-back';
 import {
   createAskVaultSync,
   createPlatformReads,
@@ -300,6 +302,8 @@ export interface ConnectorsModule {
   readonly name: 'connectors';
   /** Implements the `conversations` port; the composition root hands it over. */
   readonly outboundSender: OutboundSender;
+  /** His conversation read again just before something leaves (ADR 0213 § 17). */
+  readonly reread: ReturnType<typeof createReread>;
   /**
    * The other writes of ADR 0018 (script step, client note, read mark, typing), behind the same write guard as the
    * sends (P2-03). No caller yet: the selling engine and the fan card will use them.
@@ -430,6 +434,8 @@ export interface ConnectorsDeps {
   readonly adminDb: Database;
   /** `conversations.ingestMessage`. */
   readonly ingest: IngestMessage;
+  /** `conversations.stepBack`: she leaves a conversation a person wrote in (ADR 0213 § 17); absent, she never does. */
+  readonly stepBack?: { readonly run: StepBack; readonly logger: JobLogger };
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
   readonly seniority?: FanSeniorityStore;
   /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
@@ -553,10 +559,22 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         ]),
       ),
   });
+  const keyReads = createKeyReadStore(deps.db);
+  const { stepBack } = deps;
+  const ingest =
+    stepBack === undefined
+      ? deps.ingest
+      : createIngestSteppingBack({
+          ingest: deps.ingest,
+          store: keyReads,
+          readerOf: (account) => keyReaderOf(account),
+          stepBack: stepBack.run,
+          logger: stepBack.logger,
+        });
   const accountJobs = {
     accounts,
     resolver,
-    ingest: deps.ingest,
+    ingest,
     clock,
     ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
   };
@@ -592,7 +610,6 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     avatars,
     dailyStats: createDrizzleDailyStatsStore(deps.db, deps.adminDb),
   });
-  const keyReads = createKeyReadStore(deps.db);
   /** Her conversations through the agency key; `null` without a key, or where the key reads none. */
   const keyReaderOf = async (account: KeyLinkedAccount): Promise<KeyConversationReader | null> => {
     const conversations = deps.salesFeeds[account.platform]?.conversations;
@@ -635,6 +652,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       sends: (account) => createSendJournal(deps.db, account),
     }),
   });
+  const reread = createReread({ accounts, resolver, store: keyReads, readerOf: keyReaderOf, ingest });
   const linkServiceReaderOf = deps.linkServiceReaderOf ?? null;
   const linkServiceKeys =
     deps.credentialKeys === null || linkServiceReaderOf === null
@@ -707,6 +725,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     name: 'connectors',
     outboundSender: sender,
     writes: sender,
+    reread,
     sessions,
     scriptsWriterOf: async (platformAccountId) => {
       for (const platform of PlatformSchema.options) {
@@ -737,7 +756,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         store: keyReads,
         readerOf: keyReaderOf,
         ...(deps.fanNotes === undefined ? {} : { fanNotes: deps.fanNotes }),
-        ingest: deps.ingest,
+        ingest,
         clock,
       }),
       readConversation: createReadConversationJob(accountJobs),

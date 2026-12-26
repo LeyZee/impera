@@ -69,11 +69,13 @@ function world(count: number) {
     fansPage: () => Promise.resolve({ ok: true, value: { fans: [], next: null } }),
     findSend: () => Promise.resolve({ ok: true, value: null }),
     offers: () => Promise.resolve({ ok: true, value: [] }),
+    isByHand: () => Promise.resolve({ ok: true, value: null }),
   };
   const job = createReadByKeyJob({
     store: {
       linked: () => Promise.resolve(account),
       readable: () => Promise.resolve(account),
+      fanOf: () => Promise.resolve(null),
       conversationOf: () => Promise.resolve(null),
       storedConversations: () => Promise.resolve([]),
       recordProof: () => Promise.resolve(),

@@ -1,4 +1,5 @@
 import type {
+  ConversationId,
   ConnectorConfig,
   CreatorId,
   CreatorProfile,
@@ -259,7 +260,19 @@ export type IngestMessage = (input: {
    */
   catchUp: boolean;
   correlationId: string;
-}) => Promise<{ isNew: boolean }>;
+}) => Promise<{
+  isNew: boolean;
+  conversationId?: ConversationId;
+  /** Someone may have written in the agent's place where she answers alone: who it was is asked (ADR 0213 § 17). */
+  mayStepBack?: true;
+}>;
+
+/** A conversation of one of her accounts, as the platform names it. */
+export interface PlatformConversationKey {
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformConversationId: string;
+}
 
 /** A fan of one of her accounts, as the platform names him. */
 export interface PlatformFanKey {

@@ -410,6 +410,8 @@ interface EventWriter {
    * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.
    */
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
+  /** The bubbles written in this conversation that the platform's moderation refused: never asked again as they are. */
+  refusedTexts(conversationId: ConversationId): Promise<ReadonlySet<string>>;
   /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
   fanSignsSince(
     conversationId: ConversationId,
@@ -863,6 +865,12 @@ export interface OutboundSender {
     ref: ExternalRef | null,
   ): Promise<VerifyResult>;
 }
+
+/**
+ * His conversation read again on the platform and ingested, from `since` on, just before something leaves (ADR 0213
+ * § 17), implemented by the `connectors` module. `false`: it could not be read, what is stored decides.
+ */
+export type Reread = (conversation: ConversationKey, since: Date, correlationId: string) => Promise<boolean>;
 
 /** A media of a message, as the platform listed it. */
 interface HistoryMedia {

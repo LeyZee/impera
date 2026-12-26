@@ -427,6 +427,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const fanArrival = wireFanArrival(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
+    // A person wrote in Reveal where Lyah answers alone: she steps back (ADR 0213 § 17).
+    stepBack: (input) => conversations.module.stepBack(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
     handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).

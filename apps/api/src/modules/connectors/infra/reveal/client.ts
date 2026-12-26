@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-import { ConnectorError } from '../../domain/platform-connector';
+import { ConnectorError, RequestRefused } from '../../domain/platform-connector';
 
 import { REVEAL_ENDPOINTS, type RevealEndpointName } from './wire';
 
@@ -132,7 +132,8 @@ function failureOf(
   }
   if (status >= 500 || status === 408)
     return new ConnectorError('transient', `${route}: HTTP ${String(status)}`);
-  return new ConnectorError('fatal', `${route}: HTTP ${String(status)}`);
+  const said = `${route}: HTTP ${String(status)}`;
+  return status >= 400 ? new RequestRefused(said) : new ConnectorError('fatal', said);
 }
 
 /** What a tolerant read of an answer gives: its data and the fields Reveal added, or where it no longer fits. */

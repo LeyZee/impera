@@ -40,8 +40,10 @@ import {
   cardRereadWindow,
   type CardReadRow,
 } from '../../domain/card-read-window';
+import { TEXT_REFUSED } from '../../domain/errors';
 import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
+import { bubbleIdempotencyKey } from '../../domain/rules';
 
 import { presenceOf } from './fan-presence';
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
@@ -674,6 +676,36 @@ function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transact
                 ? [body.payload.trigger]
                 : [],
           );
+      },
+      async refusedTexts(conversationId) {
+        const rows = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'send_failed'),
+              sql`${schema.conversationEvents.payload}->>'error' = ${TEXT_REFUSED}`,
+            ),
+          );
+        const keys = new Set(
+          rows.flatMap(({ payload }) => {
+            const key = z.object({ idempotencyKey: z.string() }).safeParse(payload);
+            return key.success ? [key.data.idempotencyKey] : [];
+          }),
+        );
+        if (keys.size === 0) return new Set();
+        const drafts = await tx
+          .select()
+          .from(schema.drafts)
+          .where(and(eq(schema.drafts.conversationId, conversationId), eq(schema.drafts.status, 'failed')));
+        return new Set(
+          drafts
+            .map(toDraft)
+            .flatMap(({ id, bubbles, finalBubbles }) =>
+              (finalBubbles ?? bubbles).filter((_bubble, index) => keys.has(bubbleIdempotencyKey(id, index))),
+            ),
+        );
       },
       async fanSignsSince(conversationId, since) {
         const rows = await tx

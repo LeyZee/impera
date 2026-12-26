@@ -82,6 +82,21 @@ export function createKeyReadStore(db: Database): KeyReadStore {
         return row?.id ?? null;
       }),
 
+    fanOf: ({ creatorId, platformAccountId, platformConversationId }) =>
+      withTenant(db, creatorId, async (tx) => {
+        const [row] = await tx
+          .select({ platformFanId: schema.fans.platformFanId, displayName: schema.fans.displayName })
+          .from(schema.conversations)
+          .innerJoin(schema.fans, eq(schema.fans.id, schema.conversations.fanId))
+          .where(
+            and(
+              eq(schema.conversations.platformAccountId, platformAccountId),
+              eq(schema.conversations.platformConversationId, platformConversationId),
+            ),
+          );
+        return row ?? null;
+      }),
+
     storedConversations: (account) =>
       withTenant(db, account.creatorId, async (tx) => {
         const conversations = await tx

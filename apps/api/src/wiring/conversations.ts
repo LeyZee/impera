@@ -61,6 +61,7 @@ export function wireConversations(
     adminDb,
     fans: deps.fans,
     sender: deps.connectors.outboundSender,
+    reread: deps.connectors.reread,
     requireRole,
     recentLogin,
     voice: agent.activeVoice,

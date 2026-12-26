@@ -123,6 +123,41 @@ describe('outbound sender: the write guard before every write (ADR 0018 § 3)', 
     expect(await sender.verifySent(conversation, 'k1', null)).toEqual({ status: 'not_found' });
   });
 
+  it('a message the platform says no to (HTTP 4xx) is refused for good, never asked five times (ADR 0213 § 18)', async () => {
+    let posts = 0;
+    const { sender } = senderOn(
+      true,
+      (fake) =>
+        new RevealApiConnector({
+          session: {
+            v: 1,
+            bearer: fake.authorization.slice('Bearer '.length),
+            userId: fake.userId,
+            modelId: fake.modelId,
+            userAgent: 'Mozilla/5.0 (test)',
+            capturedAt: '2026-10-01T00:00:00.000Z',
+          },
+          fetch: (url, init) => {
+            if (init.method !== 'POST') return fake.fetch(url, init);
+            posts += 1;
+            return Promise.resolve({
+              status: 400,
+              headers: { get: () => null },
+              text: () => Promise.resolve('{}'),
+            });
+          },
+          baseUrl: 'https://reveal.test',
+          now: () => fake.now(),
+          sleep: () => Promise.resolve(),
+          sends: new MemorySendJournal(),
+        }),
+    );
+    const error: unknown = await sender.sendText(conversation, 'Coucou', 'k1').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SendRefused);
+    expect(error).toMatchObject({ code: 'connector_fatal' });
+    expect(posts).toBe(1);
+  });
+
   it('`writes: true` lets each write through; a step already sent is refused for good, without a send', async () => {
     const { sender, calls, fake } = senderOn(true);
     await sender.sendText(conversation, 'Coucou', 'k1');
