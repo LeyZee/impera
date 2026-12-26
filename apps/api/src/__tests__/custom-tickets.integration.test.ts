@@ -463,8 +463,6 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
   });
 
   it('rings her at the moments she chose, once for all that waits, and at once only for a cam of tonight', async () => {
-    const waiting = await app.modules.customOrders.ticketsWaiting(nora);
-    expect(waiting).toBeGreaterThan(0);
     // 17:00 UTC is 18:00 in Paris in winter, 19:00 in summer.
     const local = Number(
       now
@@ -474,6 +472,10 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
     expect(
       (await call('PUT', 'creator-space/questions/moments', 'nora', { moments: [local * 60] })).statusCode,
     ).toBe(204);
+    // What rang at once while she had chosen no moment is not asked again: only what waited for it.
+    expect((await app.modules.creatorQuestions.tick(now)).rang).toBe(0);
+    const waits = await fan();
+    expect(await rung((await sent(waits.conversationId, PHOTO)).id)).toBe(0);
     expect((await app.modules.creatorQuestions.tick(now)).rang).toBe(1);
     await app.modules.creatorQuestions.tick(new Date(now.getTime() + 5 * MINUTE));
     expect(await rung('creator-questions:')).toBe(1);
@@ -500,7 +502,6 @@ describe('a ticket a chatter writes for her (ADR 0211)', () => {
     const tonight = await sent(hurried.conversationId, cam(at('19:00')), { payNow: true });
     expect(tonight.ticket.urgent).toBe(true);
     expect(await rung(tonight.id)).toBe(1);
-    expect(await app.modules.customOrders.ticketsWaiting(nora)).toBe(waiting);
     // What she missed of it rings like the cam did, once an answer, whatever the taps.
     for (const [answers, detail] of ['Au piano', 'Sans micro'].entries()) {
       expect((await her(tonight.id, 'info', { question: `Et le détail ${detail} ?` })).statusCode).toBe(204);

@@ -391,7 +391,12 @@ describe('push notifications (CR-01, /v1/notifications)', () => {
       expect(await sale('sale-3', '2026-11-06T16:00:00Z', true)).toBe('rang');
 
       const choose = (sales: string) =>
-        call('PUT', '/v1/notifications/choices', creator, { sales, bigSaleMinor: null, discreet: true });
+        call('PUT', '/v1/notifications/choices', creator, {
+          sales,
+          bigSaleMinor: null,
+          discreet: true,
+          camReminderMinutes: null,
+        });
       expect((await choose('none')).statusCode).toBe(200);
       expect(await sale('sale-4', '2026-11-06T17:00:00Z', true)).toBe('silent');
       expect((await choose('first')).statusCode).toBe(200);
@@ -419,6 +424,7 @@ describe('push notifications (CR-01, /v1/notifications)', () => {
         sales: 'first',
         bigSaleMinor: null,
         discreet: false,
+        camReminderMinutes: null,
         pausedUntil: inTwoHours.toISOString(),
       });
       const now = new Date().toISOString();

@@ -90,6 +90,13 @@ La lecture fonctionnelle d'Imperium du 02/11 (hors dépôt) a donné la chaîne 
 
 *(Avenant du 24/12/2026, « OK, montants affichés » de Charles sur la maquette. Par défaut, seule la première vente du jour sonne : les suivantes mettent à jour un seul bandeau, sans bruit. Elle choisit : toutes, la première, ou aucune, et peut saisir le montant à partir duquel une vente sonne quand même. Elle peut faire une pause, bornée par le code, pendant laquelle seuls ses rendez-vous et ce qui protège son compte ou sa personne sonnent. « Notifications discrètes » ôte montants et mots du métier de l'écran verrouillé. Le texte gardé est celui qui a été envoyé. L'agence ne voit aucun de ces choix.)*
 
+*(Avenant du 25/12/2026, suite de la même maquette. Ce qu'on lui demande se partage en deux :*
+
+- ***« Ton moment »*** *: tout ce qui peut attendre (à reprendre, contenus demandés, réponses à donner, propositions, semaine à relire, questions de son équipe, réponse de l'agence) tient en une notification à son heure, les heures déjà choisies à l'ADR 0210. Elle ne sonne que si quelque chose est arrivé depuis la précédente ; ce qui a déjà sonné seul ne la déclenche pas. Sans choix, elle sonne en fin d'après-midi ; éteinte, tout l'attend dans Aujourd'hui.*
+- ***« Tout de suite »*** *: ce qui arriverait trop tard à son moment (contenu dû avant lui, commande dont le délai de réponse finit avant lui), ce qu'un fan a payé, un rendez-vous déplacé ou annulé, le rappel avant un rendez-vous. Une seule bascule. Ce qui concerne le soir même passe les heures calmes. Elle peut choisir elle-même combien de temps avant son rendez-vous elle est rappelée ; sinon, le réglage de l'agence vaut.*
+
+*Pendant une absence qu'elle a dite, rien ne sonne, sauf ce qui la protège et ses rendez-vous, comme pendant une pause. L'écran verrouillé ne dit ni « fan », ni « commande », ni « cam » ; « C'est payé » porte sa part à elle, ôtée par « Notifications discrètes ».)*
+
 ### 8. Une seule application installable, et la barre de la créatrice
 
 - Une seule PWA pour tous les rôles : même adresse, même icône, l'écran dépend du rôle (ADR 0024). Manifeste et service worker dans `apps/web` ; l'enveloppe, l'agenda et la routine se consultent et se cochent hors ligne, et se synchronisent au retour ; ventes et argent en ligne seulement. Guide d'installation à part pour iPhone (les notifications exigent l'installation) et Android.
