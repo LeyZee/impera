@@ -34,6 +34,7 @@ describe('third-party notices', () => {
 
   it('writes the whole licence of a bundled font, without its version', () => {
     const text = passOf(thirdPartyNotices({ from: import.meta.url }), [join(geist, 'index.css')]);
+    expect(text.startsWith('\uFEFFImpera')).toBe(true);
     expect(text).toContain('@fontsource-variable/geist (OFL-1.1)');
     expect(text).toContain('SIL OPEN FONT LICENSE');
   });

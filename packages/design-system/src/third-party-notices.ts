@@ -55,8 +55,9 @@ function noticeOf(dir: string): Notice {
 
 export function noticesText(notices: readonly Notice[]): string {
   const rule = '-'.repeat(80);
+  // The server names no charset for a text file: the mark at the start says UTF-8, or the accents break.
   return [
-    'Impera contient les bibliothèques et les polices ci-dessous. Chacune garde sa licence.',
+    '\uFEFFImpera contient les bibliothèques et les polices ci-dessous. Chacune garde sa licence.',
     ...[...notices]
       .sort((a, b) => a.name.localeCompare(b.name, 'en'))
       .map(({ name, text }) => [rule, name, ...(text === '' ? [] : ['', text])].join('\n')),
