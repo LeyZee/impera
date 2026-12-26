@@ -9,7 +9,7 @@ Dis où tu l'as vue, comment la reproduire et ce qu'elle permet.
 
 ## Ce qui est attendu
 
-- Teste sur [ta propre installation](https://github.com/LeyZee/impera/blob/main/docs/runbooks/local-dev.md), jamais sur la version en ligne de l'agence.
+- Teste sur [ta propre installation](https://github.com/LeyZee/impera/blob/main/docs/runbooks/local-dev.md), jamais sur la version en ligne de l'agence. La [licence](https://github.com/LeyZee/impera/blob/main/LICENSE) le permet dans ce seul but.
 - N'accède à aucune donnée d'une créatrice, d'un fan ou d'un membre de l'équipe.
 - Si tu trouves un secret ou une donnée réelle dans le dépôt, signale-le de la même façon, sans le recopier.
 

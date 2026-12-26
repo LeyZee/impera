@@ -27,7 +27,7 @@ Porte d’entrée pour retrouver vite la règle qui s’applique aujourd’hui, 
 - [Mode Automatique et mesure de l’IA](mode-automatique.md) — Quand l’IA a le droit d’envoyer seule, et comment on le mesure. (4 décisions)
 - [Accès, sécurité des comptes, agents connectés](acces-et-agents.md) — Connexion, deuxième facteur, durée des sessions, clés IA, comptes de secours, serveur MCP. (9 décisions)
 - [Notifications et Telegram](notifications.md) — Qui est prévenu de quoi, et par où. (2 décisions)
-- [Hébergement, déploiement, sauvegardes, nom et design](exploitation.md) — Où tourne Impera, comment on déploie et on restaure, le nom du projet, le design system. (6 décisions)
+- [Hébergement, déploiement, sauvegardes, nom et design](exploitation.md) — Où tourne Impera, comment on déploie et on restaure, le nom du projet, le design system, la licence. (7 décisions)
 
 ## Ce qui n’est pas une règle
 

@@ -1,7 +1,7 @@
 {
   "name": "@impera/db",
   "version": "0.0.0",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
   "exports": {
