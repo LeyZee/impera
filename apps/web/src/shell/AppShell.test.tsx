@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
 import { PAST, sent } from '../test/reports';
-import { computer } from '../test/viewport';
+import { computer, phone } from '../test/viewport';
 
 import { MoreSheet, RailNav } from './AppShell';
 import type { NavItem, Rail } from './nav';
@@ -1432,5 +1432,45 @@ describe('aria-current (NAV-09)', () => {
     });
     expect(back.textContent).toBe('Réglages');
     expect(back.getAttribute('aria-current')).toBeNull();
+  });
+});
+
+describe('the menu while the next screen is on its way', () => {
+  const lit = (): string[] =>
+    [
+      ...screen
+        .getByRole('navigation', { name: 'Navigation' })
+        .querySelectorAll('.nv-rail__item[aria-current="page"]'),
+    ].map((tab) => tab.getAttribute('title') ?? '');
+
+  /** Keeps the file of the screen at `path` from arriving. */
+  function holdScreen(router: AppRouter, path: '/paie/quinzaine' | '/semaine'): void {
+    const component = router.routesByPath[path].options.component;
+    if (component === undefined) throw new Error('no screen');
+    component.preload = () => new Promise<never>(() => undefined);
+  }
+
+  it('lights the tab touched at once, and that one only, on a computer', async () => {
+    const router = renderApp(owner, '/');
+    await screen.findByRole('navigation', { name: 'Navigation' });
+    holdScreen(router, '/paie/quinzaine');
+    void router.navigate({ to: '/paie/quinzaine' });
+    await waitFor(() => {
+      expect(lit()).toEqual(['Paie']);
+    });
+  });
+
+  it('does the same on her phone, where nothing else moves', async () => {
+    vi.stubGlobal('matchMedia', phone);
+    const router = renderApp(
+      { ...base, role: 'creator', team: null, teamScope: 'self', creatorIds: ['c1'] },
+      '/aujourdhui',
+    );
+    await screen.findByRole('navigation', { name: 'Navigation' });
+    holdScreen(router, '/semaine');
+    void router.navigate({ to: '/semaine' });
+    await waitFor(() => {
+      expect(lit()).toEqual(['Semaine']);
+    });
   });
 });
