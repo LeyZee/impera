@@ -17,6 +17,9 @@ export interface ForecastRow {
   readonly creatorId: string | null;
   readonly usd: number;
   readonly conversations: number;
+  /** The tokens of the calls, for « Combien coûte une créatrice », which prices them at each model. */
+  readonly inputTokens: number;
+  readonly outputTokens: number;
 }
 
 /** The sales net of the platform of one creator's local day, in euros, refunds taken off. */
