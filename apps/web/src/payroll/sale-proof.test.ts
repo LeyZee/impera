@@ -69,6 +69,20 @@ describe('D’où vient cette vente', () => {
     ]);
   });
 
+  it('says the day a talk ended when it ran past midnight', () => {
+    const talk = {
+      by: { kind: 'member' as const, memberId: UN },
+      messages: 34,
+      from: '2026-12-12T21:00:00.000Z',
+      to: '2026-12-13T09:25:00.000Z',
+    };
+    expect(told(proof({ talks: [talk] }))[0]).toEqual([
+      '12 déc.',
+      'Théo lui parle',
+      '22 h, 34 messages jusqu’au 13 déc., 10 h 25',
+    ]);
+  });
+
   it('never names a sender nobody knows, nor the author of a Mass DM', () => {
     const send = proof().send;
     if (send === null) throw new Error('no send');
@@ -88,7 +102,7 @@ describe('D’où vient cette vente', () => {
           ],
         }),
       )[0],
-    ).toEqual(['20 h 10', 'Quelqu’un de l’équipe lui parle', '1 message']);
+    ).toEqual(['20 h 10', 'L’équipe lui parle', '1 message']);
   });
 
   it('says what is not found instead of filling the gap', () => {
@@ -98,8 +112,16 @@ describe('D’où vient cette vente', () => {
     const closed = proof({ missing: 'out_of_reach', conversation: null, talks: [], send: null, onShift: [] });
     expect(told(closed)).toEqual([
       [null, 'Conversation fermée pour toi', 'Cette créatrice n’est pas dans ta liste'],
-      ['21 h 47', 'Le fan paie', 'Personne n’est en poste'],
+      ['21 h 47', 'Le fan paie', ''],
     ]);
+    const unread = proof({
+      missing: 'no_conversation',
+      conversation: null,
+      talks: [],
+      send: null,
+      onShift: [],
+    });
+    expect(told(unread)[1]).toEqual(['21 h 47', 'Le fan paie', 'Personne n’est en poste']);
   });
 
   it('counts the media by kind', () => {

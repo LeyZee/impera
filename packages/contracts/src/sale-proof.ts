@@ -67,7 +67,7 @@ export const SaleProofSchema = z.strictObject({
       candidates: z.number().int().min(1),
     })
     .nullable(),
-  /** The members on shift on the account when he paid, access margin included. */
+  /** The members on shift on the account when he paid, access margin included; none told when `out_of_reach`. */
   onShift: z.array(TeamMemberIdSchema),
 });
 export type SaleProof = z.infer<typeof SaleProofSchema>;

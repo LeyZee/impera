@@ -15,6 +15,7 @@ export interface ProofStep {
   readonly key: string;
   readonly clock: string | null;
   readonly what: string;
+  /** Empty when there is nothing this reader may know of it. */
   readonly detail: string;
   /** The sale itself, its message and its payment, stands out from what came before. */
   readonly strong: boolean;
@@ -97,6 +98,12 @@ export function proofSteps(
       ? { clock, detail: capital(detail) }
       : { clock: monthDay(day), detail: `${clock}, ${detail}` };
   };
+  // Past midnight, the hour alone would read as the same evening.
+  const until = (from: string, to: string): string => {
+    const day = dayOf(to, timeZone);
+    const clock = clockAt(to, timeZone);
+    return day === dayOf(from, timeZone) ? `jusqu’à ${clock}` : `jusqu’au ${monthDay(day)}, ${clock}`;
+  };
   const { send } = proof;
   const told = [
     ...proof.talks.map((talk, index) => {
@@ -105,8 +112,9 @@ export function proofSteps(
         at: talk.from,
         step: {
           key: `talk-${String(index)}`,
-          what: `${writerName(talk.by, nameOf) ?? 'Quelqu’un de l’équipe'} lui parle`,
-          ...dated(talk.from, talk.messages === 1 ? count : `${count} jusqu’à ${clockAt(talk.to, timeZone)}`),
+          // The names nobody linked are told together: they may be several people.
+          what: `${writerName(talk.by, nameOf) ?? 'L’équipe'} lui parle`,
+          ...dated(talk.from, talk.messages === 1 ? count : `${count} ${until(talk.from, talk.to)}`),
           strong: false,
         },
       };
@@ -138,7 +146,7 @@ export function proofSteps(
       key: 'paid',
       clock: clockAt(proof.paidAt, timeZone),
       what: `${proof.conversation?.fanName ?? 'Le fan'} paie`,
-      detail: onShiftText(proof.onShift.map(nameOf)),
+      detail: proof.missing === 'out_of_reach' ? '' : onShiftText(proof.onShift.map(nameOf)),
       strong: true,
     },
   ];

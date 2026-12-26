@@ -71,7 +71,7 @@ export function SaleProofDialog({
                 </span>
                 <div>
                   <b>{step.what}</b>
-                  <small className="nv-num">{step.detail}</small>
+                  {step.detail !== '' && <small className="nv-num">{step.detail}</small>}
                 </div>
               </li>
             ))}

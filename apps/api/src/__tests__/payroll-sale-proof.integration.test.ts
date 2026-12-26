@@ -7,6 +7,7 @@ import {
   PayPeriodSchema,
   SaleProofSchema,
   SalesLineIdSchema,
+  SalesToGiveSchema,
   ShiftIdSchema,
   type TeamMember,
 } from '@impera/contracts';
@@ -213,6 +214,11 @@ describe('Équipe › Paie : la preuve d’une vente (ADR 0101 §§ 31 à 35)', 
     const read = await proofOf('sale_1', maxCookie);
     expect(read.conversation?.fanName).toBe('Fan inventé');
     expect(read.talks.map((talk) => talk.by)).toEqual([{ kind: 'unknown' }]);
+    // The platform's word on the sale, no more than what the lists of the period already say to them.
+    const day = await team.call('GET', `/payroll/periods/${P1}/sales-to-give?day=2025-05-05`, maxCookie);
+    const listed = SalesToGiveSchema.parse(day.json()).sales.find((sale) => sale.platformSaleId === 'sale_1');
+    expect(listed?.memberId).toBe(lea.id);
+    expect(read.send?.by).toEqual({ kind: 'member', memberId: lea.id });
   });
 
   it('tells a manager nothing of a fan of a creator who is not on his list', async () => {
@@ -228,6 +234,7 @@ describe('Équipe › Paie : la preuve d’une vente (ADR 0101 §§ 31 à 35)', 
       conversation: null,
       talks: [],
       send: null,
+      onShift: [],
     });
     expect(response.body).not.toContain('Fan inventé');
   });

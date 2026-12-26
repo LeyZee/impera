@@ -134,12 +134,16 @@ describe('la preuve d’une vente (ADR 0101 §§ 31 à 35)', () => {
     ]);
   });
 
-  it('says why nothing is told, and still who was on shift', () => {
+  it('says why nothing is told: who was on shift too, unless she is not on this reader’s list', () => {
     expect(proof(line(), 'out_of_reach')).toMatchObject({
       missing: 'out_of_reach',
       conversation: null,
       talks: [],
       send: null,
+      onShift: [],
+    });
+    expect(proof(line(), 'no_conversation')).toMatchObject({
+      missing: 'no_conversation',
       onShift: [theo.id],
     });
     expect(proof(line(), trail({ send: null, candidates: 0 }))).toMatchObject({ missing: null, send: null });

@@ -83,7 +83,8 @@ function sellerOf(line: SaleForPay): SaleProofWriter {
 /**
  * The proof of `line`'s sale, paid at `paidAt`. `writers`: whom the owner's links give each name to, empty for a reader
  * they are closed to. A message whose name says nothing takes the platform's word on the sale, when it is the only one
- * at this price: between several, that would be a guess.
+ * at this price: between several, that would be a guess. A manager reads that word too: the lists of the period already
+ * name to them the member each sale would pay.
  */
 export function saleProofOf(input: {
   readonly line: SaleForPay;
@@ -102,7 +103,15 @@ export function saleProofOf(input: {
     onShift: membersOnShiftAt(sales, line.platformAccountId, paidAt),
   };
   if (typeof trail === 'string')
-    return { ...facts, missing: trail, conversation: null, talks: [], send: null };
+    return {
+      ...facts,
+      missing: trail,
+      conversation: null,
+      talks: [],
+      send: null,
+      // A manager reads the planning of the creators on his list only: who held the shift is as closed as the rest.
+      onShift: trail === 'out_of_reach' ? [] : facts.onShift,
+    };
   const writerOf = (one: Written): SaleProofWriter => {
     if (one.author === 'ai') return { kind: 'agent' };
     return one.senderLabel === null ? UNKNOWN : (writers.get(one.senderLabel) ?? UNKNOWN);
