@@ -191,6 +191,23 @@ describe('Reveal sales feed adapter', () => {
     expect(refused).toMatchObject({ ok: false, failure: { kind: 'refused', errorKind: 'missing_access' } });
   });
 
+  it('names the model of a key limited to one, which Reveal asks for; with several, nothing is registered', async () => {
+    const url = 'https://impera.example.test/v1/webhooks/sales-feeds/reveal';
+    const { crm, feed } = setup();
+    crm.limitTo(['model_test_01']);
+    const created = await feed.createWebhook(url);
+    if (!created.ok) throw new Error('webhook refused');
+    expect(crm.webhooks.get(created.value.platformWebhookId)?.modelId).toBe('model_test_01');
+
+    const several = setup();
+    several.crm.limitTo(['model_test_01', 'model_test_02']);
+    expect(await several.feed.createWebhook(url)).toMatchObject({
+      ok: false,
+      failure: { kind: 'unexpected_answer' },
+    });
+    expect(several.crm.webhooks.size).toBe(0);
+  });
+
   it('reads a delivery only when signed with the secret, within five minutes, over its raw bytes', async () => {
     const { crm, feed } = setup();
     const created = await feed.createWebhook('https://impera.example.test/v1/webhooks/sales-feeds/reveal');
