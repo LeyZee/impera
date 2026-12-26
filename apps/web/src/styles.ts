@@ -85,6 +85,7 @@ import './help/help.css';
 import './screens/content/content.css';
 import './screens/agenda/week-card.css';
 import './screens/releases/releases.css';
+import './screens/releases/review.css';
 import './shell/state-word.css';
 import './shell/figures/neon/neon.css';
 import './screens/sales/earnings.css';
