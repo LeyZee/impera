@@ -10,6 +10,7 @@ import {
   FAKE_CRM_KEY,
   IMPORT_MODELS,
   revealSignature,
+  standardSignature,
   type FakeCrm,
 } from './crm';
 import { TRACKING_LINKS, trackingDay } from './crm-tracking';
@@ -259,19 +260,48 @@ describe('Reveal sales feed adapter', () => {
     });
     expect(read(`${signed.body} `, signed.headers)).toEqual({ ok: false, reason: 'bad_signature' });
     expect(read(signed.body, {})).toEqual({ ok: false, reason: 'unsigned' });
-    expect(read(signed.body, { 'x-reveal-signature': 'v1=abc' })).toEqual({ ok: false, reason: 'unsigned' });
-    const forged = crm.delivery(position, { secret: 'whsec_other' });
+    const forged = crm.delivery(position, { secret: `whsec_${Buffer.from('other').toString('base64')}` });
     expect(read(forged.body, forged.headers)).toEqual({ ok: false, reason: 'bad_signature' });
+    // The id is signed too: the same delivery under another one is refused.
+    expect(read(signed.body, { ...signed.headers, 'webhook-id': 'delivery_other' })).toEqual({
+      ok: false,
+      reason: 'bad_signature',
+    });
     // Signed, but not a delivery: nothing of it is read.
     const t = Math.floor(now.getTime() / 1000);
     const odd = '{"hello":"world"}';
-    expect(read(odd, { 'x-reveal-signature': revealSignature(secret, t, odd) })).toEqual({
-      ok: false,
-      reason: 'malformed',
-    });
+    expect(read(odd, standardSignature(secret, 'odd', t, odd))).toEqual({ ok: false, reason: 'malformed' });
     // A second signature, as during a rotation of Reveal's secret, is accepted when one of them holds.
-    const both = `${revealSignature('whsec_old', t, signed.body)},v1=${revealSignature(secret, t, signed.body).split('v1=')[1] ?? ''}`;
-    expect(read(signed.body, { 'x-reveal-signature': both })).toMatchObject({ ok: true });
+    const both = `v1,${Buffer.from('old').toString('base64')} ${signed.headers['webhook-signature'] ?? ''}`;
+    expect(read(signed.body, { ...signed.headers, 'webhook-signature': both })).toMatchObject({ ok: true });
+    // A secret with nothing behind its prefix would make a key anyone knows.
+    expect(
+      revealSalesFeedFactory().readDelivery({
+        rawBody: Buffer.from(odd),
+        headers: standardSignature('whsec_', 'odd', t, odd),
+        secret: 'whsec_',
+        now,
+      }),
+    ).toEqual({ ok: false, reason: 'unsigned' });
+  });
+
+  it('still reads a delivery signed as the first documentation said', () => {
+    const { crm } = setup();
+    const position = crm.sell({ id: 'sale_first' });
+    const secret = 'whsec_first';
+    const { body } = crm.delivery(position, { secret });
+    const now = new Date();
+    const t = Math.floor(now.getTime() / 1000);
+    const read = (signature: string) =>
+      revealSalesFeedFactory().readDelivery({
+        rawBody: Buffer.from(body),
+        headers: { 'x-reveal-signature': signature },
+        secret,
+        now,
+      });
+    expect(read(revealSignature(secret, t, body))).toMatchObject({ ok: true, position });
+    expect(read(revealSignature('whsec_other', t, body))).toEqual({ ok: false, reason: 'bad_signature' });
+    expect(read('v1=abc')).toEqual({ ok: false, reason: 'unsigned' });
   });
 
   it('reads each model status in the contract’s words, an unknown one as other, and keeps only an https photo', async () => {
