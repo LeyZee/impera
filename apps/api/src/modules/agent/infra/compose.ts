@@ -292,6 +292,7 @@ const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = 
   ageConfirmed: neutral,
   ageClear: neutral,
   sexualization: neutral,
+  heSexualizes: neutral,
   customOrderKept: neutral,
   moment: neutral,
   scripts: neutral,
