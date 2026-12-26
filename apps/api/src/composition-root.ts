@@ -258,6 +258,8 @@ export interface AppOptions {
   readonly linkServiceReaderOf?: (key: string) => LinkServiceReader;
   /** Tests plug Instagram's answers here; Meta's official API over HTTPS otherwise (ADR 0120 § 1). */
   readonly instagramFetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /** Tests only: X's answers. */
+  readonly xFetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Tests plug a composer with fixed bubbles here; the agent's composer otherwise, on the app's gateway. */
   readonly composer?: DraftComposer;
   /**
@@ -449,6 +451,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...(options.salesFeeds !== undefined && { salesFeeds: options.salesFeeds }),
     ...(options.linkServiceReaderOf !== undefined && { linkServiceReaderOf: options.linkServiceReaderOf }),
     ...(options.instagramFetch !== undefined && { instagramFetch: options.instagramFetch }),
+    ...(options.xFetch !== undefined && { xFetch: options.xFetch }),
     ...(options.connectorsClock !== undefined && { now: options.connectorsClock }),
     ...(options.creatorAvatars !== undefined && { avatars: options.creatorAvatars }),
   });

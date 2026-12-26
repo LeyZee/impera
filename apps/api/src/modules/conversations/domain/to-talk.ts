@@ -37,6 +37,8 @@ export interface ToTalkCandidate {
   readonly heldByOther: boolean;
   readonly ageDisputed: boolean;
   readonly doNotContact: boolean;
+  /** Blocked on the platform: nothing reaches him. */
+  readonly blocked: boolean;
   /** Sales frozen or fragile: no sales follow-up. */
   readonly noFollowUp: boolean;
   /**
@@ -65,7 +67,7 @@ export function toTalkOf(
   now: Date,
 ): ToTalk {
   const fans = candidates
-    .filter((c) => !c.doNotContact && !c.heldByOther && c.inSilence !== true)
+    .filter((c) => !c.doNotContact && !c.blocked && !c.heldByOther && c.inSilence !== true)
     .map((c) => {
       const last = latest(c);
       const fan: ToTalkFan = {

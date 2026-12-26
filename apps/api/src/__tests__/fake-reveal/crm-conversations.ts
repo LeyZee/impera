@@ -28,6 +28,10 @@ interface FakeExportConversation {
   readonly messages: readonly FakeExportMessage[];
   /** « Note client »; none when absent. */
   readonly note?: string;
+  /** `isBlockedByModel`; not blocked when absent. */
+  readonly blocked?: boolean;
+  /** `memberLastSeenAt`; the last message's time when absent. */
+  readonly lastSeenAt?: string | null;
 }
 
 export interface FakeConversations {
@@ -78,9 +82,9 @@ export function createFakeConversations(
         memberNickname: null,
         memberIsUnread: false,
         memberLastReadAt: null,
-        memberLastSeenAt: lastOf(one),
+        memberLastSeenAt: one.lastSeenAt === undefined ? lastOf(one) : one.lastSeenAt,
         modelIsUnread: true,
-        isBlockedByModel: false,
+        isBlockedByModel: one.blocked ?? false,
         assignedInbox: 0,
         note: one.note ?? null,
         createdAt: one.messages[0]?.createdAt ?? null,

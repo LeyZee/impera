@@ -51,6 +51,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   fan_threads: ['delete'],
   // The team's note about him on the platform too (ADR 0018, avenant du 25/12/2026).
   fan_platform_notes: ['delete'],
+  fan_platform_presence: ['delete'],
   invitation_links: ['insert', 'update'],
   invoice_counters: ['insert', 'update'],
   invoice_events: ['insert'],
@@ -128,6 +129,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   view_as_sessions: ['insert'],
   view_as_settings: ['insert'],
   worker_heartbeats: ['insert', 'update', 'delete'],
+  // The owner's gestures, and the renewal of the tokens by the job that posts (ADR 0177 § 1).
+  x_accounts: ['insert', 'update', 'delete'],
+  x_apps: ['insert', 'update'],
+  x_connect_states: ['insert', 'delete'],
 };
 
 /**

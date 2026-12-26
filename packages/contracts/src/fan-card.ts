@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { FactCategory } from './enums';
+import { KycSlotSchema } from './fans';
 import { FanIdSchema, MessageIdSchema, UserIdSchema } from './ids';
 
 /**
@@ -390,6 +391,20 @@ export const FAN_NOTE_MAX = 1_000;
  */
 export const AddFanNoteBodySchema = z.object({ note: z.string().trim().min(1).max(FAN_NOTE_MAX) }).strict();
 export type AddFanNoteBody = z.infer<typeof AddFanNoteBodySchema>;
+
+/**
+ * `GET /v1/fans/:id/platform-note?creatorId=` (ADR 0018, avenant du 25/12/2026): what the team wrote on him on the
+ * platform, as his sheet shows it, for the readers of his card. Its own route: the card is `strict`, an extension of
+ * before would refuse a card that says more.
+ */
+export const FanPlatformNoteViewSchema = z.strictObject({
+  fanId: FanIdSchema,
+  /** The canvas lines nobody settled yet (« Métier : infirmier »). */
+  canvas: z.array(z.strictObject({ slot: KycSlotSchema, value: z.string().min(1).max(FAN_CARD_VALUE_MAX) })),
+  /** Every other line, word for word. */
+  others: z.array(z.string().min(1)),
+});
+export type FanPlatformNoteView = z.infer<typeof FanPlatformNoteViewSchema>;
 
 /** The line to retract is not one of his active « Autres » (404). */
 export const FAN_CARD_OTHER_NOT_FOUND = 'fan_card_other_not_found';

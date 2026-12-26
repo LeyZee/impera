@@ -1,5 +1,5 @@
 {
-  "id": "2252eec1-df51-4028-8859-f5f7d9401903",
+  "id": "7af09378-c5fe-448e-b3ad-3bd1a0d666c7",
   "prevId": "292550ab-b4fe-4a35-98b2-72b4ba39e09f",
   "version": "7",
   "dialect": "postgresql",
@@ -13874,6 +13874,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "set_aside": {
+          "name": "set_aside",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {},
@@ -14796,12 +14803,6 @@
           "notNull": true,
           "default": false
         },
-        "cam_reminder_minutes": {
-          "name": "cam_reminder_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "paused_until": {
           "name": "paused_until",
           "type": "timestamp with time zone",
@@ -14854,10 +14855,6 @@
         "notification_choices_big_sale_check": {
           "name": "notification_choices_big_sale_check",
           "value": "\"notification_choices\".\"big_sale_minor\" between 1 and 1000000"
-        },
-        "notification_choices_cam_reminder_check": {
-          "name": "notification_choices_cam_reminder_check",
-          "value": "\"notification_choices\".\"cam_reminder_minutes\" between 1 and 10080"
         }
       },
       "isRLSEnabled": false
@@ -14993,7 +14990,7 @@
         },
         "notification_deliveries_reason_check": {
           "name": "notification_deliveries_reason_check",
-          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start', 'creator_morning', 'creator_moment', 'creator_now', 'creator_tonight', 'own_cam_change')"
+          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start', 'creator_morning')"
         }
       },
       "isRLSEnabled": false

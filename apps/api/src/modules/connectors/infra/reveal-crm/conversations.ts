@@ -20,6 +20,12 @@ const PAGES_MAX = 20;
 
 const PageInfoSchema = z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() });
 
+/** Where the fan stands: odd or gone, it says nothing, and never stops the reading of his words. */
+const presenceFields = {
+  isBlockedByModel: z.boolean().optional().catch(undefined),
+  memberLastSeenAt: z.iso.datetime({ offset: true }).nullish().catch(undefined),
+};
+
 const ConversationSchema = z.object({
   id: z.string().min(1),
   modelId: z.string().min(1),
@@ -31,13 +37,15 @@ const ConversationSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   /** `null` while nobody wrote: nothing to read there. */
   lastMessageAt: z.iso.datetime({ offset: true }).nullish(),
+  ...presenceFields,
 });
 
-/** What the reading of the notes needs, and no more: an old conversation without a message has no last date. */
-const NoteSchema = z.object({
+/** What the reading of the fans needs, and no more: an old conversation without a message has no last date. */
+const FanSchema = z.object({
   modelId: z.string().min(1),
   memberId: z.string().min(1),
   note: z.string().nullish(),
+  ...presenceFields,
 });
 
 const MessageSchema = z.object({
@@ -74,6 +82,19 @@ const ref = (id: string): ExternalRef => ({ platform: 'reveal', id });
 /** The export names every conversation's note, `null` for none; a field gone says nothing, and nothing is emptied. */
 const noteOf = ({ note }: { readonly note?: string | null | undefined }): { readonly note?: string } =>
   note === undefined ? {} : { note: note ?? '' };
+
+const presenceOf = (read: {
+  readonly isBlockedByModel?: boolean | undefined;
+  readonly memberLastSeenAt?: string | null | undefined;
+}): Pick<ConversationSnapshot, 'fanPresence'> =>
+  read.isBlockedByModel === undefined
+    ? {}
+    : {
+        fanPresence: {
+          blocked: read.isBlockedByModel,
+          lastOnlineAt: read.memberLastSeenAt == null ? null : new Date(read.memberLastSeenAt).toISOString(),
+        },
+      };
 
 /** Who wrote it; `null` when the export does not know: the session's copy will say it, it is never guessed. */
 function sideOf(author: WireMessage['author']): 'fan' | 'hers' | null {
@@ -143,26 +164,31 @@ export function createRevealConversations(
                     lastMessageAt: new Date(lastMessageAt).toISOString(),
                     startedAt: new Date(conversation.createdAt).toISOString(),
                     ...noteOf(conversation),
+                    ...presenceOf(conversation),
                   },
                 ],
           ),
       };
     },
 
-    async notesPage(after) {
+    async fansPage(after) {
       const read = await get(
         CONVERSATIONS,
         { modelId, take: CONVERSATIONS_TAKE, cursor: after ?? undefined },
-        z.object({ data: z.array(NoteSchema), pageInfo: PageInfoSchema }),
+        z.object({ data: z.array(FanSchema), pageInfo: PageInfoSchema }),
       );
       if (!read.ok) return read;
       const { data, pageInfo } = read.value;
       return {
         ok: true,
         value: {
-          notes: data
+          fans: data
             .filter((conversation) => conversation.modelId === modelId)
-            .map((conversation) => ({ fanRef: ref(conversation.memberId), ...noteOf(conversation) })),
+            .map((conversation) => ({
+              fanRef: ref(conversation.memberId),
+              ...noteOf(conversation),
+              ...presenceOf(conversation),
+            })),
           next: pageInfo.hasNextPage && pageInfo.endCursor !== after ? pageInfo.endCursor : null,
         },
       };
