@@ -15,7 +15,7 @@ const MAX_RETRY_AFTER_MS = 3_600_000;
 export type SalesFeedFetch = (
   url: string,
   init: {
-    readonly method?: 'GET' | 'POST' | 'DELETE';
+    readonly method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     readonly headers: Record<string, string>;
     readonly body?: string;
     /** Never followed: `x-api-key` is not a header `fetch` takes off when the answer leads to another host. */
@@ -57,7 +57,7 @@ export type RevealRoute = string | { readonly template: string; readonly id: str
 
 interface RevealCrmClient {
   readonly call: (
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     query: Record<string, string | undefined>,
     payload?: object,
@@ -78,7 +78,7 @@ export function createRevealCrmClient(options: RevealCrmOptions): RevealCrmClien
   const now = options.now ?? (() => new Date());
 
   async function call(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     query: Record<string, string | undefined>,
     payload?: object,

@@ -269,3 +269,28 @@ export const RevealPublicationsPageSchema = z.object({
 
 /** Any refusal: a stable code beside its readable message, which is never kept. */
 export const RevealRefusalCodeSchema = z.object({ code: bounded });
+
+/**
+ * `GET /v1/welcome-message`: its answer is not in the documentation (26/12/2026), so it is read as the `PUT` that writes
+ * it, its media by their ids or as objects like the other routes. A step without a delay, or a shape of another kind,
+ * is refused whole.
+ */
+export const RevealWelcomeSchema = z.object({
+  steps: z.array(
+    z
+      .object({
+        content: z.string().nullable().optional(),
+        mediaIds: z.array(bounded).nullable().optional(),
+        medias: z
+          .array(z.object({ id: bounded }))
+          .nullable()
+          .optional(),
+        delaySeconds: z.number().int().nonnegative(),
+      })
+      .transform((step) => ({
+        text: step.content ?? '',
+        mediaRefs: step.mediaIds ?? step.medias?.map((media) => media.id) ?? [],
+        delaySeconds: step.delaySeconds,
+      })),
+  ),
+});

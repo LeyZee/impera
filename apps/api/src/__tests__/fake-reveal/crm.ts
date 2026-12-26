@@ -15,6 +15,7 @@ import {
   trackingDay,
   type FakeTrackingLink,
 } from './crm-tracking';
+import { createFakeWelcome, type FakeWelcome } from './crm-welcome';
 
 /**
  * FakeReveal's CRM API (docs/reference/fake-reveal.md § API CRM, ADR 0050 § 9): the documented routes of
@@ -145,6 +146,8 @@ export interface FakeCrm {
   readonly scripts: FakeScripts;
   /** Her posts, stories and Mass DM at Reveal, and how the next creation misbehaves. */
   readonly publications: FakePublications;
+  /** Her welcome messages at Reveal, by model, and how the next writing misbehaves. */
+  readonly welcome: FakeWelcome;
   /** Her conversations as the export gives them. */
   readonly conversations: FakeConversations;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
@@ -196,7 +199,8 @@ type Access =
   | 'scripts:read'
   | 'scripts:write'
   | 'content:write'
-  | 'massdm:manage';
+  | 'massdm:manage'
+  | 'welcome:manage';
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
@@ -643,7 +647,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
               ? 'content:write'
               : path.startsWith('/v1/mass-dms')
                 ? 'massdm:manage'
-                : 'stats';
+                : path === '/v1/welcome-message'
+                  ? 'welcome:manage'
+                  : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
@@ -1229,6 +1235,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
 
   const scripts = createFakeScripts(app, { inScope, now });
   const publications = createFakePublications(app, { inScope, now });
+  const welcome = createFakeWelcome(app, { inScope });
   const conversations = createFakeConversations(app, { inScope });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
@@ -1408,6 +1415,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       register.find((line) => line.sale.id === saleId && line.event === 'sale_created')?.cursor ?? null,
     scripts,
     publications,
+    welcome,
     conversations,
     calls,
     webhooks,

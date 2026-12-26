@@ -19,6 +19,11 @@ import type { TextVersion } from '../../domain/trial';
 
 const texts = schema.arrivalTexts;
 const reads = schema.arrivalReads;
+const chains = schema.welcomeReads;
+const ChainTextsSchema = z
+  .array(z.object({ text: z.string() }).transform((step) => step.text))
+  // Words of hers beside his name: a message of `%NAME%` alone would read any short one as her welcome.
+  .transform((all) => all.filter((text) => /[\p{L}\p{N}]/u.test(text.replaceAll('%NAME%', ''))));
 
 /** A page never holds a connection of the small server longer than this. */
 const STATEMENT_TIMEOUT = '15s';
@@ -43,12 +48,13 @@ const ArrivalRowsSchema = z.array(
 );
 const OfficialSchema = z.array(z.object({ day: z.iso.date(), subscribers: count }));
 
-const versionOf = (row: typeof texts.$inferSelect): TextVersion => ({
+export const versionOf = (row: typeof texts.$inferSelect): TextVersion => ({
   id: row.id,
   slot: ArrivalSlotSchema.parse(row.slot),
   texts: row.texts,
   media: ArrivalMediaSchema.parse(row.media),
   mediaSeconds: row.mediaSeconds,
+  mediaRefs: row.mediaRefs,
   delaySeconds: row.delaySeconds,
   pasted: row.pasted,
   at: row.createdAt,
@@ -193,6 +199,7 @@ export function createDrizzleArrivalStore(db: Database): ArrivalStore {
             texts: body.texts,
             media: body.media,
             mediaSeconds: body.mediaSeconds,
+            mediaRefs: body.mediaRefs,
             delaySeconds: body.delaySeconds,
             pasted: body.pasted,
             createdBy: userId,
@@ -215,7 +222,13 @@ export function createDrizzleArrivalStore(db: Database): ArrivalStore {
           )
           .orderBy(sql`${texts.createdAt} desc`)
           .limit(WELCOME_TEXTS_MAX);
-        return [...new Set(rows.flatMap((row) => row.texts))];
+        // What the platform itself said it sends, the messages nobody told Impera about included (ADR 0214).
+        const read = await tx
+          .select({ steps: chains.steps })
+          .from(chains)
+          .where(eq(chains.creatorId, creatorId));
+        const there = read.flatMap((row) => ChainTextsSchema.parse(row.steps));
+        return [...new Set([...there, ...rows.flatMap((row) => row.texts)])];
       }),
   };
 }

@@ -6,6 +6,8 @@ import { CalendarDaySchema } from './team-members';
 /**
  * « L'arrivée d'un fan » (Charles, 24/12/2026): what a new subscriber receives, in order, and how many write back.
  * Impera sends none of it: the agency pastes each text in the platform by hand and says so here, which dates a trial.
+ * Her welcome's messages alone may be put in the platform from here, with the agency's key (ADR 0214): the platform
+ * still sends them.
  */
 
 /** Where a text sits on his way in: her profile's line, the openers he may tap, her welcome's messages in order. */
@@ -19,8 +21,14 @@ export type ArrivalMedia = z.infer<typeof ArrivalMediaSchema>;
 export const ARRIVAL_TEXT_MAX = 1000;
 export const ARRIVAL_OPENERS_MAX = 5;
 export const ARRIVAL_MEDIA_SECONDS_MAX = 600;
-/** The platform sends a welcome message within a day of the subscription. */
+/** The platform sends a welcome message within a day of the subscription, or of the message before it. */
 export const ARRIVAL_DELAY_SECONDS_MAX = 86_400;
+/** The least the platform waits between two welcome messages; the first one may leave at once. */
+export const ARRIVAL_NEXT_DELAY_SECONDS_MIN = 15;
+/** The platform's id of a media of her vault. */
+const MediaRefSchema = z.string().min(1).max(200);
+/** The platform takes several media on one message; the form gives one, a chain written there may hold more. */
+const MediaRefsSchema = z.array(MediaRefSchema).max(30);
 
 /**
  * Words of hers beside `%NAME%`, which stands for any short name: a text without them would read any short message
@@ -34,7 +42,9 @@ const content = {
   texts: z.array(z.string().trim().min(1).max(ARRIVAL_TEXT_MAX)).max(ARRIVAL_OPENERS_MAX),
   media: ArrivalMediaSchema,
   mediaSeconds: z.number().int().min(1).max(ARRIVAL_MEDIA_SECONDS_MAX).nullable(),
-  /** How long after he subscribes, for a welcome message. */
+  /** Which media of her vault; none beside a `media`, nobody chose it here (pasted by hand). */
+  mediaRefs: MediaRefsSchema,
+  /** How long after he subscribes, for a first welcome message; after the message before it, for the next ones. */
   delaySeconds: z.number().int().min(0).max(ARRIVAL_DELAY_SECONDS_MAX).nullable(),
 };
 
@@ -44,6 +54,7 @@ export const NewArrivalTextBodySchema = z
     /** Chosen by the client: a replay writes nothing twice. */
     id: z.uuid(),
     ...content,
+    mediaRefs: MediaRefsSchema.default([]),
     /** « C'est collé »: the platform sends it from now on. */
     pasted: z.boolean(),
   })
@@ -66,6 +77,10 @@ export const NewArrivalTextBodySchema = z
   .refine((b) => b.mediaSeconds === null || b.media === 'video' || b.media === 'voice', {
     message: 'Une durée va avec une vidéo ou un vocal',
     path: ['mediaSeconds'],
+  })
+  .refine((b) => b.mediaRefs.length === 0 || b.media !== 'none', {
+    message: 'Un média du coffre a une sorte',
+    path: ['mediaRefs'],
   });
 export type NewArrivalTextBody = z.infer<typeof NewArrivalTextBodySchema>;
 
@@ -174,3 +189,133 @@ export type HerArrival = z.infer<typeof HerArrivalSchema>;
 /** `POST /v1/creator-space/arrival/read` → 200 `HerArrival`: the versions she had before her eyes. */
 export const ReadArrivalBodySchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(3) });
 export type ReadArrivalBody = z.infer<typeof ReadArrivalBodySchema>;
+
+/** One message of the chain the platform sends, by the slot it stands in here. */
+export const WelcomeSlotSchema = z.enum(['welcome_1', 'welcome_2', 'welcome_3']);
+export type WelcomeSlot = z.infer<typeof WelcomeSlotSchema>;
+
+export const WelcomeStepSchema = z.strictObject({
+  slot: WelcomeSlotSchema,
+  text: z.string(),
+  delaySeconds: z.number().int().nonnegative().nullable(),
+  media: z
+    .strictObject({
+      /** Empty, told by hand: nobody said which media of her vault it is. */
+      refs: MediaRefsSchema,
+      /** `null`, a media her synchronised vault does not have. */
+      kind: ArrivalMediaSchema.exclude(['none']).nullable(),
+      seconds: z.number().int().nonnegative().nullable(),
+    })
+    .nullable(),
+});
+export type WelcomeStep = z.infer<typeof WelcomeStepSchema>;
+
+/** Why a message cannot be put in place as it is written. */
+export const WelcomeProblemSchema = z.strictObject({
+  slot: WelcomeSlotSchema,
+  reason: z.enum([
+    'delay_missing',
+    'delay_too_short',
+    /** Said to go with a media, none chosen in her vault. */
+    'media_missing',
+    /** No longer in her vault. */
+    'media_gone',
+    /** Sold, priced or in a script: it would leave for free. */
+    'media_for_sale',
+  ]),
+});
+export type WelcomeProblem = z.infer<typeof WelcomeProblemSchema>;
+
+/**
+ * `off`, the server writes nothing at the platform; `not_linked`, the key knows no account of hers; `no_access`, no key
+ * or one without « Message de bienvenue »: in the three, the texts are pasted by hand. `silent`, the platform did not
+ * answer this time.
+ */
+export const WelcomeAccessSchema = z.enum(['off', 'not_linked', 'no_access', 'silent', 'ready']);
+export type WelcomeAccess = z.infer<typeof WelcomeAccessSchema>;
+
+/** `GET /v1/creators/:creatorId/arrival/welcome`: her welcome read at the platform now, beside what is written here. */
+export const WelcomeAtPlatformSchema = z.strictObject({
+  creatorId: CreatorIdSchema,
+  access: WelcomeAccessSchema,
+  /** The owner alone puts it in place. */
+  mayPut: z.boolean(),
+  /** What the platform sends, as last read; `null`, never read. */
+  current: z.array(WelcomeStepSchema).max(3).nullable(),
+  readAt: z.iso.datetime().nullable(),
+  /** What Impera holds in place there; differs from `current` when somebody changed it at the platform. */
+  told: z.array(WelcomeStepSchema).max(3),
+  changedThere: z.boolean(),
+  /** What would be put in place now: `told` with what was written since. */
+  next: z.array(WelcomeStepSchema).max(3),
+  problems: z.array(WelcomeProblemSchema),
+  /** A chain was asked and nobody could read yet whether it is in place. */
+  checking: z.boolean(),
+  /** The last asked chain, refused by the platform, while `next` is still it: nothing changed for a subscriber. */
+  refusal: z.enum(['text', 'other']).nullable(),
+  /** Stopped from here, and still. */
+  cut: z.boolean(),
+  /** Since when the chain in place is, when it was put from here. */
+  since: z.iso.datetime().nullable(),
+  /** The chain in place before this one, to come back to; `null`, there was none. */
+  before: z
+    .strictObject({
+      steps: z.array(WelcomeStepSchema).min(1).max(3),
+      from: z.iso.datetime().nullable(),
+      to: z.iso.datetime(),
+    })
+    .nullable(),
+});
+export type WelcomeAtPlatform = z.infer<typeof WelcomeAtPlatformSchema>;
+
+/**
+ * What the owner asks: `put` what is written here, `restore` what Impera holds in place over a change made there, go
+ * back to the chain `before`, `cut` it, or `keep` the platform's own (nothing is written there).
+ */
+export const WelcomeGestureSchema = z.enum(['put', 'restore', 'before', 'cut', 'keep']);
+export type WelcomeGesture = z.infer<typeof WelcomeGestureSchema>;
+
+/** `POST /v1/creators/:creatorId/arrival/welcome` → `WelcomeAnswer`. */
+export const WelcomeGestureBodySchema = z.strictObject({
+  /** Chosen by the client: the same gesture again is not a second one. */
+  id: z.uuid(),
+  gesture: WelcomeGestureSchema,
+  /** The two chains the person had before their eyes: another one now, and nothing is written. */
+  current: z.array(WelcomeStepSchema).max(3),
+  target: z.array(WelcomeStepSchema).max(3),
+});
+export type WelcomeGestureBody = z.infer<typeof WelcomeGestureBodySchema>;
+
+export const WelcomeAnswerSchema = z.strictObject({
+  outcome: z.enum([
+    /** Read again there after the writing: it is what was asked. */
+    'done',
+    /** Something moved since the page was read, there or here: nothing written. */
+    'moved',
+    /** Another gesture is still being checked: nothing written. */
+    'busy',
+    'refused',
+    /** A message of that chain cannot leave: its media is sold now, or left her vault. Nothing written. */
+    'blocked',
+    /** Asked too much of the platform, or it does not answer: nothing written. */
+    'later',
+    /** Asked, its answer lost: read again until it is known. */
+    'checking',
+  ]),
+  welcome: WelcomeAtPlatformSchema,
+});
+export type WelcomeAnswer = z.infer<typeof WelcomeAnswerSchema>;
+
+/** `GET /v1/creators/:creatorId/arrival/media`: her vault's media that may leave for free, the newest first. */
+export const WelcomeMediaSchema = z.strictObject({
+  media: z.array(
+    z.strictObject({
+      ref: MediaRefSchema,
+      kind: ArrivalMediaSchema.exclude(['none']),
+      seconds: z.number().int().nonnegative().nullable(),
+      uploadedAt: z.iso.datetime({ offset: true }),
+      folder: z.string().nullable(),
+    }),
+  ),
+});
+export type WelcomeMedia = z.infer<typeof WelcomeMediaSchema>;

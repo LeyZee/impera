@@ -56,6 +56,7 @@ import { connectionServiceOf } from './domain/connection-outage';
 import type { KeyConversationReader, KeyLinkedAccount } from './domain/key-reading';
 import type { LinkServiceReader } from './domain/link-service';
 import type { PlatformScriptsWriter } from './domain/platform-scripts-writer';
+import type { PlatformWelcomePort } from './domain/platform-welcome';
 import type {
   Clock,
   ConnectorRegistry,
@@ -123,6 +124,7 @@ import {
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
+import { createRevealWelcome } from './infra/reveal-crm/welcome';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
 import { createXAuth } from './infra/x/x-auth';
@@ -138,6 +140,8 @@ export type { InviteFromPlatform } from './infra/http/sales-feed-team-routes';
 export type { SalesFeedFetch } from './infra/reveal-crm/client';
 /** Creating our scripts at a platform with the agency key (ADR 0161 § 9), and the search after a lost answer. */
 export { findCreatedScripts } from './domain/platform-scripts-writer';
+/** Her welcome messages at a platform with the agency key (ADR 0214). */
+export type { PlatformWelcomeFailure, PlatformWelcomeStep } from './domain/platform-welcome';
 export type { SalesFeedFailure } from './domain/sales-feed';
 /** @public A creator's own sales, read from her view inside `withCreatorAccount` (CRM-04 lot d): her Ventes screen's. */
 export { creatorSalesReads } from './infra/db/creator-sales-reads';
@@ -239,6 +243,7 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
   return {
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    welcome: (key) => createRevealWelcome({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     conversations: (key, modelId, context) =>
       createRevealConversations({
         key,
@@ -290,6 +295,11 @@ type AccountScriptsWriter =
   | { readonly kind: 'no_key' }
   | { readonly kind: 'not_linked' };
 
+type AccountWelcome =
+  | { readonly kind: 'ready'; readonly welcome: PlatformWelcomePort }
+  | { readonly kind: 'no_key' }
+  | { readonly kind: 'not_linked' };
+
 /** Public entry point of the `connectors` module (ADR 0002). Other modules import this file only. */
 export interface ConnectorsModule {
   readonly name: 'connectors';
@@ -306,6 +316,8 @@ export interface ConnectorsModule {
    * account is there. `no_key`: none saved, or none that opens; `not_linked`: the key knows no model for this account.
    */
   scriptsWriterOf(platformAccountId: string): Promise<AccountScriptsWriter>;
+  /** Her welcome messages at the platform of one account, with the agency's key (ADR 0214); found as her scripts are. */
+  welcomeOf(platformAccountId: string): Promise<AccountWelcome>;
   /** Mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** Handlers of the module's jobs; the composition root registers them with Graphile Worker. */
@@ -675,24 +687,38 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     platforms: resolver.platforms,
     onAsked: deps.onVaultSyncAsked,
   });
+  /**
+   * The agency's key for one gesture on the platform of an account, with the model her account is there: read again at
+   * each call, so that a new key is used at once.
+   */
+  async function agencyKeyFor<G extends 'scripts' | 'welcome'>(platformAccountId: string, gesture: G) {
+    for (const platform of PlatformSchema.options) {
+      const open = deps.salesFeeds[platform]?.[gesture];
+      if (open === undefined) continue;
+      const links = await ledger.modelLinks(platform);
+      const link = [...links].find(([, to]) => to.platformAccountId === platformAccountId);
+      if (link === undefined) continue;
+      const key = (await salesFeedKeys?.find(platform))?.key ?? null;
+      return key === null
+        ? { kind: 'no_key' as const }
+        : { kind: 'ready' as const, open, key, platformModelId: link[0] };
+    }
+    return { kind: 'not_linked' as const };
+  }
   return {
     name: 'connectors',
     outboundSender: sender,
     writes: sender,
     sessions,
     scriptsWriterOf: async (platformAccountId) => {
-      for (const platform of PlatformSchema.options) {
-        const scripts = deps.salesFeeds[platform]?.scripts;
-        if (scripts === undefined) continue;
-        const links = await ledger.modelLinks(platform);
-        const link = [...links].find(([, to]) => to.platformAccountId === platformAccountId);
-        if (link === undefined) continue;
-        const key = (await salesFeedKeys?.find(platform))?.key ?? null;
-        return key === null
-          ? { kind: 'no_key' }
-          : { kind: 'ready', writer: scripts(key), platformModelId: link[0] };
-      }
-      return { kind: 'not_linked' };
+      const at = await agencyKeyFor(platformAccountId, 'scripts');
+      return at.kind === 'ready'
+        ? { kind: 'ready', writer: at.open(at.key), platformModelId: at.platformModelId }
+        : at;
+    },
+    welcomeOf: async (platformAccountId) => {
+      const at = await agencyKeyFor(platformAccountId, 'welcome');
+      return at.kind === 'ready' ? { kind: 'ready', welcome: at.open(at.key)(at.platformModelId) } : at;
     },
     routes: createConnectorRoutes({ sessions, accounts, linkUser: deps.linkUser }),
     jobs: {

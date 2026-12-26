@@ -25,6 +25,7 @@ const textOf = (one: TextVersion | null): ArrivalText | null =>
         texts: [...one.texts],
         media: one.media,
         mediaSeconds: one.mediaSeconds,
+        mediaRefs: [...one.mediaRefs],
         delaySeconds: one.delaySeconds,
         at: one.at.toISOString(),
       };

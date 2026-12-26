@@ -216,6 +216,12 @@ const configSchema = z
      * hand alone. Turned on in production on Charles's written word only.
      */
     REVEAL_SCRIPT_CREATION: z.enum(['on', 'off']).default('off'),
+    /**
+     * Her welcome messages put in the real Reveal from « L'arrivée d'un fan » (ADR 0214): `on`, the owner's click
+     * replaces them with the agency's key. `off` (default), nothing is read nor written there and the texts are pasted by
+     * hand. Turned on in production on Charles's written word only.
+     */
+    REVEAL_WELCOME_WRITES: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

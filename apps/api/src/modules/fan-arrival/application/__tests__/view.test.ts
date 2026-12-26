@@ -24,6 +24,7 @@ const version = (day: string, slot: TextVersion['slot']): TextVersion => ({
   texts: ['Coucou toi'],
   media: 'none',
   mediaSeconds: null,
+  mediaRefs: [],
   delaySeconds: null,
   pasted: true,
   at: at(day),

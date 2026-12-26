@@ -424,7 +424,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
 
   // Each module is built by its own `wiring/` file (ADR 0047 § 3); this file keeps the order and what they share.
   const fans = wireFans(shared);
-  const fanArrival = wireFanArrival(shared);
+  const fanArrival = wireFanArrival(shared, {
+    welcomeOf: (accountId) => connectors.module.welcomeOf(accountId),
+  });
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).

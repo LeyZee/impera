@@ -2,6 +2,7 @@ import type { CreatorId, NewArrivalTextBody } from '@impera/contracts';
 
 import type { Arrival } from './rate';
 import type { TextVersion } from './trial';
+import type { ReadStep, VaultFacts, VaultMediaFacts, VersionToAdd, WelcomeWrite } from './welcome';
 
 interface ArrivalSeenFacts {
   readonly welcome: string;
@@ -40,6 +41,78 @@ export interface ArrivalStore {
   read(creatorId: CreatorId, userId: string, since: Date): Promise<ArrivalFacts | null>;
   /** Written once: the same id again writes nothing. False, refused as `read` is. */
   add(creatorId: CreatorId, userId: string, body: NewArrivalTextBody): Promise<boolean>;
-  /** Her welcome's texts said pasted, the latest first: how the poll tells her second and third messages apart. */
+  /** Her welcome's texts read at the platform or said pasted, the latest first: how the poll tells her second and third messages apart. */
   welcomeTexts(creatorId: CreatorId): Promise<readonly string[]>;
 }
+
+/** Her welcome beside what the platform sends, read in one go inside her tenant. */
+export interface WelcomeFacts {
+  readonly owner: boolean;
+  /** Her accounts, the oldest first. */
+  readonly accounts: readonly string[];
+  readonly versions: readonly TextVersion[];
+  /** The last reading of each account. */
+  readonly reads: ReadonlyMap<string, { readonly steps: readonly ReadStep[]; readonly at: Date }>;
+  /** The chains asked of the platform, the oldest first. */
+  readonly writes: readonly WelcomeWrite[];
+}
+
+export interface FreeMedia {
+  readonly ref: string;
+  readonly kind: VaultMediaFacts['kind'];
+  readonly seconds: number | null;
+  readonly uploadedAt: Date;
+  readonly folder: string | null;
+}
+
+export interface WelcomeStore {
+  /** `null`, a reader whose team scope is his own alone, or who does not have her on his list. */
+  facts(creatorId: CreatorId, userId: string): Promise<WelcomeFacts | null>;
+  /** What the synchronised vault knows of these media. */
+  vault(creatorId: CreatorId, userId: string, refs: readonly string[]): Promise<VaultFacts>;
+  /** Her media that may leave for free, the newest first; `null` as for `facts`. */
+  freeMedia(creatorId: CreatorId, userId: string): Promise<readonly FreeMedia[] | null>;
+  saveRead(
+    creatorId: CreatorId,
+    userId: string,
+    accountId: string,
+    steps: readonly ReadStep[],
+    at: Date,
+  ): Promise<void>;
+  /** Written before the platform is asked. False: another one is open on this account, or this one was asked already. */
+  open(
+    creatorId: CreatorId,
+    userId: string,
+    write: Pick<WelcomeWrite, 'id' | 'platformAccountId' | 'gesture' | 'before' | 'steps' | 'askedAt'>,
+  ): Promise<boolean>;
+  /** How it ended, once: with what her versions become, and the media that now leave for free. */
+  settle(
+    creatorId: CreatorId,
+    userId: string,
+    write: WelcomeWrite,
+    outcome: NonNullable<WelcomeWrite['outcome']>,
+    at: Date,
+    versions: readonly VersionToAdd[],
+  ): Promise<void>;
+  /** The platform's chain taken as it is: nothing was written there. */
+  learn(creatorId: CreatorId, userId: string, versions: readonly VersionToAdd[]): Promise<void>;
+}
+
+/** Why the platform did not answer, or refused. */
+export type WelcomeFailure = 'no_access' | 'text_refused' | 'refused' | 'rate_limited' | 'unavailable';
+
+export type WelcomeAnswerOf<T> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: WelcomeFailure };
+
+/** Her welcome messages at the platform of one account (implemented by `connectors`, wired at the root). */
+export type WelcomeAtOf = (accountId: string) => Promise<
+  | { readonly kind: 'not_linked' }
+  | { readonly kind: 'no_key' }
+  | {
+      readonly kind: 'ready';
+      readonly welcome: {
+        read(): Promise<WelcomeAnswerOf<readonly ReadStep[]>>;
+        replace(steps: readonly ReadStep[]): Promise<WelcomeAnswerOf<null>>;
+      };
+    }
+>;

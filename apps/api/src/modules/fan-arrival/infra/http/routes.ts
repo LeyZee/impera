@@ -5,6 +5,10 @@ import {
   HerArrivalSchema,
   NewArrivalTextBodySchema,
   ReadArrivalBodySchema,
+  WelcomeAnswerSchema,
+  WelcomeAtPlatformSchema,
+  WelcomeGestureBodySchema,
+  WelcomeMediaSchema,
   type CreatorId,
   type CurrentUser,
   type FanArrival,
@@ -17,6 +21,7 @@ import { z } from 'zod';
 
 import { herView } from '../../application/her-view';
 import { arrivalView, LOOK_BACK_DAYS } from '../../application/view';
+import type { Welcome } from '../../application/welcome';
 import { ArrivalForbidden, CreatorAccountForbidden } from '../../domain/errors';
 import type { ArrivalStore } from '../../domain/ports';
 import { readsArrival } from '../../domain/reader';
@@ -41,11 +46,13 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * `/v1/creators/:creatorId/arrival`: the owner and an active manager of hers, never a chatter nor herself. Hers under
+ * `/v1/creators/:creatorId/arrival`: the owner and an active manager of hers, never a chatter nor herself; her welcome
+ * put in the platform from here is the owner's alone (ADR 0214). Hers under
  * `/v1/creator-space/arrival`: the messages alone, and saying she reread them.
  */
 export function createArrivalRoutes(
   store: ArrivalStore,
+  welcome: Welcome,
   requireRole: RequireRole,
   clock: () => Date = () => new Date(),
 ): FastifyPluginAsyncZod {
@@ -87,6 +94,41 @@ export function createArrivalRoutes(
         const userId = allowed(request.user, creatorId);
         if (!(await store.add(creatorId, userId, request.body))) throw new ArrivalForbidden();
         return reply.code(201).send(await view(creatorId, userId));
+      },
+    );
+
+    app.get(
+      '/creators/:creatorId/arrival/welcome',
+      { ...agency, schema: { params: CreatorParamsSchema, response: { 200: WelcomeAtPlatformSchema } } },
+      (request) => {
+        const { creatorId } = request.params;
+        return welcome.view(creatorId, allowed(request.user, creatorId));
+      },
+    );
+
+    app.post(
+      '/creators/:creatorId/arrival/welcome',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: WelcomeGestureBodySchema,
+          response: { 200: WelcomeAnswerSchema },
+        },
+      },
+      (request) => {
+        const { creatorId } = request.params;
+        return welcome.ask(creatorId, allowed(request.user, creatorId), request.body);
+      },
+    );
+
+    app.get(
+      '/creators/:creatorId/arrival/media',
+      { ...agency, schema: { params: CreatorParamsSchema, response: { 200: WelcomeMediaSchema } } },
+      async (request) => {
+        const { creatorId } = request.params;
+        const media = await welcome.freeMedia(creatorId, allowed(request.user, creatorId));
+        return { media: media.map((one) => ({ ...one, uploadedAt: one.uploadedAt.toISOString() })) };
       },
     );
 

@@ -11,6 +11,8 @@ export interface TextVersion {
   readonly texts: readonly string[];
   readonly media: ArrivalMedia;
   readonly mediaSeconds: number | null;
+  /** The media of her vault; none beside a `media`, nobody chose it here. */
+  readonly mediaRefs: readonly string[];
   readonly delaySeconds: number | null;
   readonly pasted: boolean;
   readonly at: Date;
@@ -18,9 +20,16 @@ export interface TextVersion {
 
 const WELCOMES: readonly ArrivalSlot[] = ['welcome_1', 'welcome_2', 'welcome_3'];
 
+/** Another media of her vault is a change; learning which one it already was is none. */
+const sameMedia = (a: TextVersion, b: TextVersion): boolean => {
+  if (a.media !== b.media) return false;
+  if (a.mediaRefs.length === 0 || b.mediaRefs.length === 0) return true;
+  return a.mediaRefs.join('\n') === b.mediaRefs.join('\n');
+};
+
 const sameContent = (a: TextVersion, b: TextVersion): boolean =>
-  a.media === b.media &&
-  a.mediaSeconds === b.mediaSeconds &&
+  sameMedia(a, b) &&
+  (a.mediaSeconds === b.mediaSeconds || a.mediaRefs.length !== b.mediaRefs.length) &&
   a.delaySeconds === b.delaySeconds &&
   a.texts.length === b.texts.length &&
   a.texts.every((text, index) => text === b.texts[index]);
@@ -46,14 +55,22 @@ export function slotState(
 /**
  * Each paste that changed what a new subscriber receives, the oldest first (`versions` are in that order). The first
  * time a text is told is only learning what was there already, but for a second or third welcome message: adding one is
- * a change.
+ * a change, unless the first message is learned at the same instant, the whole chain read at the platform (ADR 0214).
  */
 export function changesOf(versions: readonly TextVersion[]): readonly TextVersion[] {
   return versions.filter((one) => {
     if (!one.pasted) return false;
     const { inPlace } = slotState(versions, one.slot, one.at);
     if (inPlace !== null) return !sameContent(inPlace, one);
-    return (one.slot === 'welcome_2' || one.slot === 'welcome_3') && one.texts.length > 0;
+    if (one.slot !== 'welcome_2' && one.slot !== 'welcome_3') return false;
+    const learned = versions.some(
+      (first) =>
+        first.slot === 'welcome_1' &&
+        first.pasted &&
+        first.at.getTime() === one.at.getTime() &&
+        slotState(versions, 'welcome_1', first.at).inPlace === null,
+    );
+    return one.texts.length > 0 && !learned;
   });
 }
 
@@ -85,6 +102,9 @@ export function trialOf(
   const changes = changesOf(versions);
   const change = changes.at(-1);
   if (change === undefined) return null;
+  // Her welcome stopped: there is nothing to try until it is put back.
+  if (WELCOMES.includes(change.slot) && change.texts.length === 0 && welcomeMedia(versions).length === 0)
+    return null;
   const day = calendarDayIn(change.at, timeZone);
   const previous = changes
     .map((one) => calendarDayIn(one.at, timeZone))

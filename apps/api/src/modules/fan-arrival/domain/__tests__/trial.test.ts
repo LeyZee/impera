@@ -13,6 +13,7 @@ const version = (day: string, more: Partial<TextVersion>): TextVersion => {
     texts: ['Coucou toi'],
     media: 'none',
     mediaSeconds: null,
+    mediaRefs: [],
     delaySeconds: null,
     pasted: true,
     at: new Date(`${day}T10:00:00Z`),
