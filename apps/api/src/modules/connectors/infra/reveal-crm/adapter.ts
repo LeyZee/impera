@@ -349,10 +349,24 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
     },
 
     async createWebhook(url) {
-      const created = await get('/v1/webhooks', {}, RevealCreatedWebhookSchema, 'POST', {
-        url,
-        events: ['sale_created', 'sale_refunded'],
-      });
+      const register = (modelId?: string) =>
+        get('/v1/webhooks', {}, RevealCreatedWebhookSchema, 'POST', {
+          url,
+          events: ['sale_created', 'sale_refunded'],
+          ...(modelId === undefined ? {} : { modelId }),
+        });
+      let created = await register();
+      if (
+        !created.ok &&
+        created.failure.kind === 'unexpected_answer' &&
+        created.failure.detail === 'HTTP 400'
+      ) {
+        // A key limited to some models must name one, and nothing says beforehand that it is limited. With several, one
+        // webhook would leave the others' sales out without a word: the refusal stands, the sales keep being polled.
+        const models = await get('/v1/models', {}, RevealModelsSchema);
+        const [only, ...others] = models.ok ? models.value.data : [];
+        if (only !== undefined && others.length === 0) created = await register(only.modelId);
+      }
       if (!created.ok) return created;
       const webhook = 'data' in created.value ? created.value.data : created.value;
       return { ok: true, value: { platformWebhookId: webhook.id, secret: webhook.secret } };

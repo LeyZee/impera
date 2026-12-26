@@ -68,6 +68,7 @@ import { dayOf, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { useHerOrders } from '@/screens/orders/api';
 import { HerReleases, useReleasedDrops } from '@/screens/releases/HerReleases';
+import { HerReview } from '@/screens/releases/ReviewSection';
 import { Dialog } from '@/shell/Dialog';
 import { StateWord } from '@/shell/StateWord';
 import { Page, PageHeader } from '@/shell/layout';
@@ -261,6 +262,7 @@ export function ContentPage({
 
             {/* What the agency makes of her session, before what she may send next (ADR 0205). */}
             <HerReleases />
+            <HerReview />
 
             {/* While a file of it is still to go up, « En route » comes before « Déposer » (recette CRE-09). */}
             {routeFirst(moving) ? onTheWay : null}

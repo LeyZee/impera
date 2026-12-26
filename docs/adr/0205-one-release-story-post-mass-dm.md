@@ -57,6 +57,17 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 - Rien ne sort : la sortie attend le oui de l'agence comme si une personne l'avait préparée.
 - Pas encore : le choix « pour tout le monde » au dépôt. Toute sortie préparée est pour ses fans.
 
+### 8. Le bilan (Charles, 24/12/2026, carte : « OK maquette »)
+
+- **Deux nombres, saisis par le propriétaire** par créatrice, avec les jours et les heures : après combien de jours le bilan arrive, et après combien de jours de silence un fan « ne parlait plus ». Sans le premier, pas de bilan ; sans le second, le bilan ne dit pas qui ne parlait plus.
+- Seules comptent les parties qu'une personne a dites en ligne. La fenêtre part de la première, story ou Mass DM, et s'arrête au nombre de jours saisi, ou au départ de la sortie suivante : un achat compte pour une seule sortie, la dernière.
+- **Ce qui est compté** : les fans qui ont répondu à la story, ceux qui ont écrit après le Mass DM, ceux qui ont fait les deux (une seule fois dans le total), leurs achats après leur premier message, en net Reveal, remboursements déduits, abonnements exclus, en euros. Les désabonnés sont dits à côté de l'habitude, sans cause.
+- **Ce qui ne l'est pas** : les vues et les j'aime, qui a reçu le Mass DM. Reveal ne les donne pas. L'écran dit que certains fans auraient acheté sans elle.
+- **Jamais un chiffre à moitié lu.** Le bilan n'est rendu qu'une fois les messages lus jusqu'à la fin de la fenêtre. Le montant attend que les ventes soient rattrapées jusque-là. Session Reveal fermée avant la fin : l'écran le dit, et propose de la rouvrir.
+- « D'habitude » est la médiane de ses sorties passées, dite seulement quand il y en a assez pour la calculer.
+- Le propriétaire, et le manager pour sa liste, lisent les montants. La créatrice lit combien de fans lui ont écrit, jamais un montant.
+- Pas encore : l'essai « pour tout le monde » et son choix continuer ou arrêter. Aucune sortie de ce genre n'est préparée ; elle n'a pas de bilan.
+
 ## Conséquences
 
 - Un module `releases` tient les sorties. `publications` les lira comme source du réseau Reveal.
@@ -67,3 +78,17 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 
 - **Un écran de plus** : la sortie prend place dans Diffusion et dans « À toi ».
 - **Marquer « en ligne » à l'heure prévue** : faux dès qu'un post est refusé ou retiré.
+
+## Avenant du 25/12/2026 : Impera programme elle-même la sortie, par la session
+
+Charles, 25/12/2026 : « Il faut que Impera publie automatiquement », puis « Par ta session Reveal, dès maintenant » sur une carte. Cet avenant remplace « Impera n'envoie rien » (§ 1) et le geste « programmer à la main » pour les sorties. Rien n'est codé à cette date.
+
+- **Le chemin est celui des envois de l'agent** : la session capturée (ADR 0050). Reveal n'a pas validé ce chemin pour les posts, les stories et les Mass DM ; Charles a choisi en connaissance de ce risque. Quand Reveal ouvre l'écriture par la clé officielle, le connecteur y passe et le reste ne change pas.
+- **Reveal programme, Impera ne fait que déposer.** Après le oui, chaque partie est créée dans Reveal avec son heure. La session n'a donc besoin d'être ouverte qu'à ce moment-là, pas à l'heure de sortie. Session expirée : la partie attend, l'écran le dit, et la main reste possible.
+- **Un interrupteur à part, éteint par défaut**, distinct de la garde d'écriture qui ouvre les messages de l'agent : publier ne fait jamais écrire à un fan, et l'inverse non plus. Le propriétaire seul l'allume.
+- **Le oui reste** : rien n'est programmé sans lui (§ 1, § 3). Le mode automatique avec droit de retrait suit l'ADR 0136 § 6, inchangé.
+- **Jamais deux fois** : « en cours » est écrit avant l'appel ; une réponse perdue fait relire ce qui est programmé dans Reveal, jamais renvoyer à l'aveugle.
+- « Programmé » et « en ligne » ne sont dits vérifiés que lus dans Reveal ; sinon ils restent déclarés (§ 2). Un retrait supprime la partie programmée dans Reveal et ne le dit fait qu'une fois relu.
+- Les médias et les destinataires passent par les mêmes règles : ADR 0136 § 5 et § 11, ADR 0137 § 2.
+- **Avant le code**, une capture anonymisée des écritures (post, story, Mass DM, suppression) : leurs formes exactes ne sont pas dans `docs/reference/reveal-api-observed.md`, et le code ne les devine pas.
+- **Le premier envoi réel** attend le mot écrit de Charles, qui nomme l'action et le compte ; le premier Mass DM part vers la liste du seul compte de test.

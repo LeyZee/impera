@@ -118,7 +118,7 @@ export function createDrizzleHerQuestionStore(db: Database, away: AwayRead): Her
             .sort((a, b) => (b.answeredAt?.getTime() ?? 0) - (a.answeredAt?.getTime() ?? 0))
             .map(herAnswerOf),
           closed: rows.filter((row) => row.state === 'refused').map(({ id, question }) => ({ id, question })),
-          moments: [...rules.her.moments],
+          moments: [...rules.rings.moments],
           served: served?.count ?? 0,
         };
       });

@@ -23,6 +23,7 @@ import { sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import { ageMutedSql } from './age-muted';
+import { blockedSql } from './presence-store';
 import { touchedOnlySql } from './touched';
 
 /**
@@ -107,6 +108,7 @@ const RowSchema = z.object({
   scripts_played: z.coerce.number().int(),
   scripts_bought: z.coerce.number().int(),
   touched_only: z.boolean(),
+  blocked: z.boolean(),
   touched: z.boolean(),
   sort_key: z.coerce.string(),
 });
@@ -129,7 +131,7 @@ const AGE_MUTED: SQL = ageMutedSql(sql`r.flags`);
 const AGE_CHECK: SQL = sql`(r.flags ? 'ageDisputed' and not coalesce(r.flags->'minorReport' ? 'reportedAt', false))`;
 
 /** Whether his last message waits for an answer from us, on a row of `r`: a fan nobody may write to waits for none. */
-const UNANSWERED: SQL = sql`(not ${AGE_MUTED} and r.last_inbound_at is not null
+const UNANSWERED: SQL = sql`(not ${AGE_MUTED} and not r.blocked and r.last_inbound_at is not null
   and (r.touched_only or r.last_outbound_at is null or r.last_outbound_at < r.last_inbound_at))`;
 
 /** Among them, he only touched a phrase and nobody is on it: no member there holds him. */
@@ -161,6 +163,7 @@ function statesOf(row: Row): FanListState[] {
   return [
     ...(age === null ? [] : [age]),
     ...(flags.doNotContact === true ? ['do_not_contact' as const] : []),
+    ...(row.blocked ? ['blocked' as const] : []),
     ...(row.care_since === null ? [] : ['care' as const]),
     ...(flags.salesFrozen === undefined ? [] : ['sales_frozen' as const]),
   ];
@@ -191,6 +194,7 @@ function itemOf(row: Row): FanListItem {
   const unanswered =
     !states.includes('age_disputed') &&
     !states.includes('age_doubt') &&
+    !row.blocked &&
     row.last_inbound_at !== null &&
     (row.touched_only || row.last_outbound_at === null || row.last_outbound_at < row.last_inbound_at);
   const holder = holderOf(row);
@@ -300,7 +304,8 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
                    coalesce(sr.played, 0) as scripts_played, coalesce(sr.bought, 0) as scripts_bought,
                    -- His last message at the platform's own time: a catch-up of the connector reads late, never anew.
                    coalesce(c.last_inbound_message_at, c.last_inbound_at) as last_message_at,
-                   ${touchedOnlySql({ conversationId: sql`c.id`, state: sql`c.state`, flags: sql`f.flags` })} as touched_only
+                   ${touchedOnlySql({ conversationId: sql`c.id`, state: sql`c.state`, flags: sql`f.flags` })} and not ${blockedSql(sql`f.id`)} as touched_only,
+                   ${blockedSql(sql`f.id`)} as blocked
               from fans f
               left join paid p on p.account = f.platform_account_id and p.fan = f.platform_fan_id
               left join lateral (

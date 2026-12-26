@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { JOB_MAX_ATTEMPTS, NOTIFICATION_REASONS, NotificationInboxItemSchema } from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withMember, type Database } from '@impera/db';
 
-import { isCapped } from '../../domain/policy';
+import { isCapped, sameNews } from '../../domain/policy';
 import type { DeliveryRegistry, InboxReader } from '../../domain/ports';
 
 const deliveries = schema.notificationDeliveries;
@@ -22,6 +22,18 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtextextended(${`notifications:${request.userId}`}, 0))`,
         );
+        const [told] = await tx
+          .select({ id: deliveries.id })
+          .from(deliveries)
+          .where(
+            and(
+              eq(deliveries.userId, request.userId),
+              eq(deliveries.objectKey, request.objectKey),
+              inArray(deliveries.reason, sameNews(request.reason)),
+            ),
+          )
+          .limit(1);
+        if (told !== undefined) return 'duplicate';
         const id = randomUUID();
         const inserted = await tx
           .insert(deliveries)
@@ -111,6 +123,39 @@ export function createDeliveryRegistry(db: Database): DeliveryRegistry {
           .returning({ reason: deliveries.reason }),
       );
       return taken.filter((one) => one.reason !== 'sale').length;
+    },
+    async lastMoment(userId) {
+      const [last] = await withMember(db, userId, (tx) =>
+        tx
+          .select({ at: deliveries.decidedAt })
+          .from(deliveries)
+          .where(
+            and(
+              eq(deliveries.userId, userId),
+              eq(deliveries.reason, 'creator_moment'),
+              eq(deliveries.decision, 'rang'),
+            ),
+          )
+          .orderBy(sql`${deliveries.decidedAt} desc`)
+          .limit(1),
+      );
+      return last?.at ?? null;
+    },
+    async rangAtOnce(userId, since) {
+      const rows = await withMember(db, userId, (tx) =>
+        tx
+          .select({ key: deliveries.objectKey, at: deliveries.decidedAt })
+          .from(deliveries)
+          .where(
+            and(
+              eq(deliveries.userId, userId),
+              inArray(deliveries.reason, ['creator_now', 'creator_tonight']),
+              sql`${deliveries.decision} <> 'silent'`,
+              sql`${deliveries.decidedAt} > ${since.toISOString()}::timestamptz`,
+            ),
+          ),
+      );
+      return new Map(rows.map((row) => [row.key, row.at]));
     },
   };
 }

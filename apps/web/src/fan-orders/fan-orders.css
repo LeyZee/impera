@@ -1,0 +1,163 @@
+/*
+ * A fan's order, the same on her screens and her team's (maquette « Suivi » validée par Charles le 25/12): one tint for
+ * each kind, on the icon alone. Full, it waits on the reader; tinted, on somebody else; dimmed, it is over.
+ */
+.fo-icon {
+  --_tint: var(--nv-ink-muted);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  /* On her phone, the corners of the other cards' marks: its buttons are round, a mark is not. */
+  border-radius: var(--hp-radius-mark, var(--nv-radius-control));
+  background: var(--_tint);
+  color: var(--nv-void);
+}
+.fo-icon[data-kind='photo'] {
+  --_tint: var(--nv-series-3);
+}
+.fo-icon[data-kind='video'] {
+  --_tint: var(--nv-series-2);
+}
+.fo-icon[data-kind='cam'] {
+  --_tint: var(--nv-content-9);
+}
+.fo-icon[data-kind='call'] {
+  --_tint: var(--nv-content-8);
+}
+.fo-icon[data-look='soft'] {
+  background: var(--nv-fill-soft);
+  color: var(--_tint);
+}
+.fo-icon[data-look='off'] {
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink-faint);
+}
+.fo-icon > svg {
+  width: 24px;
+  height: 24px;
+}
+.fo-icon[data-size='sm'] {
+  width: 36px;
+  height: 36px;
+}
+.fo-icon[data-size='sm'] > svg {
+  width: 20px;
+  height: 20px;
+}
+.fo-icon[data-size='lg'] {
+  width: 60px;
+  height: 60px;
+}
+.fo-icon[data-size='lg'] > svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* A list of them, and its title. */
+.fo-group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  margin: 0 0 var(--nv-space-2);
+}
+.fo-group > * {
+  margin: 0;
+}
+.fo-group small {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.fo-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fo-rows > li + li {
+  border-top: 1px solid var(--nv-hairline);
+}
+/* On a plate of its own, its rows run to the edge. */
+.fo-rows[data-plate] {
+  overflow: hidden;
+}
+.fo-rows[data-plate] .fo-row {
+  padding-inline: var(--nv-space-4);
+}
+.fo-row {
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--nv-space-3) 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+button.fo-row {
+  cursor: pointer;
+}
+.fo-row > .fo-icon {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+.fo-row:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  :is(a, button).fo-row:hover {
+    background: var(--nv-fill-soft);
+  }
+}
+.fo-row[aria-current='true'] {
+  background: var(--nv-fill-soft);
+}
+.fo-row__name {
+  overflow: hidden;
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fo-row__name b {
+  font-weight: 600;
+}
+.fo-row__name span {
+  margin-inline-start: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+}
+.fo-row__name[data-off] {
+  color: var(--nv-ink-muted);
+}
+.fo-row__amount {
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.fo-row__amount[data-maybe] {
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.fo-row__stand {
+  grid-column: 2 / 4;
+  align-self: start;
+  font-size: var(--nv-text-callout);
+  line-height: 21px;
+  color: var(--nv-ink-muted);
+}
+.fo-row__stand strong {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+/* Past its time, or to make again: amber, in the list as on the order opened (`.ho-stand`). */
+.fo-row__stand strong[data-warn] {
+  color: var(--nv-warning);
+}

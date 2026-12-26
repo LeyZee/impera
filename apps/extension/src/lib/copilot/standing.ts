@@ -103,6 +103,7 @@ export function standingOf(flags: FanFlags | 'unread', band: DesireBand | null):
 /** The playground's closed list (ADR 0086 § 4), in the server's words (calibration.ts). */
 export const REJECT_WORDS: Readonly<Record<RejectReason, string>> = {
   sounds_ai: 'Sonne IA',
+  too_cold: 'Trop froide',
   out_of_character: 'Hors personnage',
   too_long: 'Trop long',
   too_early_sexual: 'Trop tôt sexuel',

@@ -27,8 +27,8 @@ Un mot qui touche une de ses limites bloque l'envoi. Le chatteur l'enlève, ou d
 
 ### 4. Elle décide
 
-- Oui à son prix, non, ou oui à une autre heure. Son oui garde l'heure à ce fan le temps qu'il paie : elle n'est plus proposée à personne, et un deuxième oui à la même heure est refusé (`custom_order_cam_time_conflict`). La durée est un réglage de l'agence (`payMinutes`) ; vide, l'heure est gardée jusqu'à l'heure de la cam. Une fois payée, elle est à lui.
-- Il paie trop tard, quand l'heure est passée ou reprise : son paiement est reconnu, aucune autre heure n'est posée à sa place, et l'agence est prévenue (`custom_order_held`, `no_slot`) pour en convenir avec lui. Rien n'est remboursé ni écrit au fan tout seul.
+- Oui à son prix, non, ou oui à une autre heure. Son oui garde l'heure à ce fan le temps qu'il paie : elle n'est plus proposée à personne, et un deuxième oui à la même heure est refusé (`custom_order_cam_time_conflict`). La durée est un réglage de l'agence (`payMinutes`, « Temps pour payer ») ; vide, l'heure est gardée jusqu'à l'heure de la cam. Une fois payée, elle est à lui.
+- Il paie trop tard, quand l'heure est passée ou reprise : son paiement est reconnu, aucune autre heure n'est posée à sa place, l'agence est prévenue (`custom_order_held`, `no_slot`), et le chatteur qui a le fan trouve une autre heure avec lui (§ 7). Rien n'est remboursé ni écrit au fan tout seul.
 - « Il me manque une info » pose une question à celui qui tient le fan, sans dire ni oui ni non.
 - Aucun prix n'est annoncé au fan avant son oui, et l'écran le rappelle.
 
@@ -43,6 +43,19 @@ Une cam qu'elle ne lirait qu'à son heure ou après n'est pas envoyée (`ticket_
 - Elle lit la demande et ce que le fan a dépensé, jamais quel chatteur l'a écrite.
 - L'équipe lit les demandes du fan qu'elle tient, sous les mêmes conditions de shift que la conversation ; celui qui a demandé peut retirer tant qu'elle n'a pas répondu.
 - Du prix, l'équipe lit celui de la demande, jamais la grille.
+
+### 7. Suivie jusqu'à l'argent
+
+« OK maquette suivi, 4 couleurs » et « Un délai que je règle » (Charles, 25/12/2026).
+
+- **Une icône par type, une teinte par type** : photo, vidéo, cam, appel, les mêmes chez elle et chez le chatteur (`apps/web/src/fan-orders/`). Pleine, c'est au lecteur d'agir ; teintée, il attend quelqu'un d'autre ; éteinte, c'est terminé. Un type sans icône à lui reste neutre. Cela change la règle à deux teintes du 24/12.
+- **Quatre étapes, comme un colis** : Réponse, Paiement, puis La cam, L'appel ou Dépôt, et Terminée. « Paiement » manque quand rien n'est payé d'avance. Une commande fermée n'a plus d'étapes, elle dit pourquoi.
+- **Un seul délai pour payer**, pour la cam, la vidéo et la photo. Passé ce délai, la commande se ferme seule (`expired`), l'heure se libère, et le chatteur le lit. Vide, seule une cam se ferme, à son heure.
+- **Payée après la fermeture**, dans le délai « Paiement en retard » que l'agence saisit (`latePaymentDays`) : le paiement est encore reconnu. Vide, une personne le note à la main. Une commande à livrer reprend son cours ; une cam attend une nouvelle heure.
+- **Une cam payée sans heure** (payée trop tard, fan absent, empêchement de la créatrice) revient à celui qui a le fan : il choisit, parmi les heures libres de la créatrice, celle qu'il a convenue avec lui. L'agence est prévenue aussi. La nouvelle heure sonne sur le téléphone de la créatrice, la nuit aussi si c'est pour ce soir ; l'écran verrouillé ne dit ni quoi, ni pour qui.
+- **Une cam finie dont elle n'a rien dit** : l'agence est prévenue une fois, après son « Temps pour répondre ».
+- **Sa part** est une estimation, lue sur ses dernières ventes et dite « environ ». Aucun pourcentage n'est dans le code ; sans vente, rien ne s'affiche.
+- Toujours rien de remboursé ni d'écrit au fan par le code.
 
 ## Conséquences
 

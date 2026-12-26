@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { KeyConversationReader, KeyMessage, KeyReadContext } from '../../domain/key-reading';
 import type { SalesFeedResult } from '../../domain/sales-feed';
 import { automationPattern, originOf, type Automations } from '../reveal/mapping';
+import { CLOCK_SKEW_MS, fingerprintOf } from '../reveal/sends';
 
 import { createRevealCrmClient, type RevealCrmOptions, type RevealRoute } from './client';
 
@@ -20,6 +21,12 @@ const PAGES_MAX = 20;
 
 const PageInfoSchema = z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() });
 
+/** Where the fan stands: odd or gone, it says nothing, and never stops the reading of his words. */
+const presenceFields = {
+  isBlockedByModel: z.boolean().optional().catch(undefined),
+  memberLastSeenAt: z.iso.datetime({ offset: true }).nullish().catch(undefined),
+};
+
 const ConversationSchema = z.object({
   id: z.string().min(1),
   modelId: z.string().min(1),
@@ -31,13 +38,15 @@ const ConversationSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   /** `null` while nobody wrote: nothing to read there. */
   lastMessageAt: z.iso.datetime({ offset: true }).nullish(),
+  ...presenceFields,
 });
 
-/** What the reading of the notes needs, and no more: an old conversation without a message has no last date. */
-const NoteSchema = z.object({
+/** What the reading of the fans needs, and no more: an old conversation without a message has no last date. */
+const FanSchema = z.object({
   modelId: z.string().min(1),
   memberId: z.string().min(1),
   note: z.string().nullish(),
+  ...presenceFields,
 });
 
 const MessageSchema = z.object({
@@ -63,6 +72,9 @@ const MessageSchema = z.object({
       mediaIds: z.array(z.string().min(1)),
     })
     .nullable(),
+  /** The script step it was sent from, the campaign it belongs to; absent, the message says neither. */
+  scriptId: z.string().nullish(),
+  massDMId: z.string().nullish(),
 });
 type WireMessage = z.output<typeof MessageSchema>;
 
@@ -74,6 +86,19 @@ const ref = (id: string): ExternalRef => ({ platform: 'reveal', id });
 /** The export names every conversation's note, `null` for none; a field gone says nothing, and nothing is emptied. */
 const noteOf = ({ note }: { readonly note?: string | null | undefined }): { readonly note?: string } =>
   note === undefined ? {} : { note: note ?? '' };
+
+const presenceOf = (read: {
+  readonly isBlockedByModel?: boolean | undefined;
+  readonly memberLastSeenAt?: string | null | undefined;
+}): Pick<ConversationSnapshot, 'fanPresence'> =>
+  read.isBlockedByModel === undefined
+    ? {}
+    : {
+        fanPresence: {
+          blocked: read.isBlockedByModel,
+          lastOnlineAt: read.memberLastSeenAt == null ? null : new Date(read.memberLastSeenAt).toISOString(),
+        },
+      };
 
 /** Who wrote it; `null` when the export does not know: the session's copy will say it, it is never guessed. */
 function sideOf(author: WireMessage['author']): 'fan' | 'hers' | null {
@@ -143,28 +168,62 @@ export function createRevealConversations(
                     lastMessageAt: new Date(lastMessageAt).toISOString(),
                     startedAt: new Date(conversation.createdAt).toISOString(),
                     ...noteOf(conversation),
+                    ...presenceOf(conversation),
                   },
                 ],
           ),
       };
     },
 
-    async notesPage(after) {
+    async fansPage(after) {
       const read = await get(
         CONVERSATIONS,
         { modelId, take: CONVERSATIONS_TAKE, cursor: after ?? undefined },
-        z.object({ data: z.array(NoteSchema), pageInfo: PageInfoSchema }),
+        z.object({ data: z.array(FanSchema), pageInfo: PageInfoSchema }),
       );
       if (!read.ok) return read;
       const { data, pageInfo } = read.value;
       return {
         ok: true,
         value: {
-          notes: data
+          fans: data
             .filter((conversation) => conversation.modelId === modelId)
-            .map((conversation) => ({ fanRef: ref(conversation.memberId), ...noteOf(conversation) })),
+            .map((conversation) => ({
+              fanRef: ref(conversation.memberId),
+              ...noteOf(conversation),
+              ...presenceOf(conversation),
+            })),
           next: pageInfo.hasNextPage && pageInfo.endCursor !== after ? pageInfo.endCursor : null,
         },
+      };
+    },
+
+    async findSend({ platformConversationId, fingerprint, scriptRef, startedAt }) {
+      const read = await pages(
+        { template: `${CONVERSATIONS}/:id/messages`, id: platformConversationId },
+        { take: MESSAGES_TAKE, since: new Date(startedAt.getTime() - CLOCK_SKEW_MS).toISOString() },
+        MessageSchema,
+      );
+      if (!read.ok) return read;
+      const candidates = read.value.filter((message) => {
+        if (sideOf(message.author) !== 'hers' || (message.massDMId ?? null) !== null) return false;
+        // The export names the step a message came from: another step's, or a step where words were sent, is not it.
+        if (message.scriptId != null && message.scriptId !== scriptRef) return false;
+        if (Date.parse(message.createdAt) < startedAt.getTime() - CLOCK_SKEW_MS) return false;
+        const mediaIds = [...new Set([...message.mediaIds, ...(message.bundle?.mediaIds ?? [])])];
+        return fingerprintOf({ text: message.content, scriptRef, mediaIds }) === fingerprint;
+      });
+      const claimed = await context.ownIds(
+        platformConversationId,
+        candidates.map((message) => message.id),
+      );
+      // The oldest first: of two identical texts, the earlier is the one this attempt made.
+      const [found] = candidates
+        .filter((message) => !claimed.has(message.id))
+        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+      return {
+        ok: true,
+        value: found === undefined ? null : { ref: ref(found.id), sentAt: new Date(found.createdAt) },
       };
     },
 

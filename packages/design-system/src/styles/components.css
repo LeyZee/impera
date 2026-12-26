@@ -2569,26 +2569,36 @@
   transform: rotate(-90deg);
 }
 .nv-donut__track,
-.nv-donut__arc {
+.nv-donut__arc > * {
   fill: none;
-  stroke-width: 14;
+  stroke-width: var(--nv-donut-tube, 6px);
 }
 .nv-donut__track {
   stroke: var(--nv-fill-track);
 }
+/* A slice is one clean tube in its hue; its strokes take its length, its place and its colour from it. */
 .nv-donut__arc {
   stroke: var(--_c);
   stroke-dasharray: 0 999;
+  stroke-linecap: round;
   cursor: pointer;
   transform-box: view-box;
   transform-origin: 66px 66px;
   animation: nv-donut var(--nv-dur-data) var(--nv-ease-out) both;
   animation-delay: calc(var(--_i, 0) * 90ms + 120ms);
   transition:
-    stroke-width var(--nv-dur-base) var(--nv-ease-spring),
     transform var(--nv-dur-base) var(--nv-ease-spring),
-    opacity var(--nv-dur-fast),
-    filter var(--nv-dur-base);
+    opacity var(--nv-dur-fast);
+}
+.nv-donut__arc > .nv-donut__tube {
+  transition: stroke-width var(--nv-dur-base) var(--nv-ease-spring);
+}
+/* What the finger and the mouse meet: wider than the tube, never seen. */
+.nv-donut__arc > .nv-donut__hit {
+  stroke: transparent;
+  stroke-width: 22px;
+  stroke-linecap: butt;
+  pointer-events: stroke;
 }
 @keyframes nv-donut {
   to {
@@ -2598,16 +2608,26 @@
 .nv-donut.is-lit .nv-donut__arc {
   opacity: 0.35;
 }
+/* The slice comes out of the ring, a little bigger (Charles, 11/12) and the only one that shines (« Enlacés », 25/12):
+ * strokes laid over one another, no filter. */
 .nv-donut.is-lit .nv-donut__arc.is-on {
   opacity: 1;
-  stroke-width: 20;
-  /* The slice comes out of the ring, a little bigger and lit with its own colour (recette du 07/11). */
-  transform: scale(1.08);
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--_c) 55%, transparent));
+  transform: scale(1.05);
 }
-/* One share alone against its track: a round end, nothing to light. */
+.nv-donut__arc.is-on > .nv-donut__tube {
+  stroke-width: calc(var(--nv-donut-tube, 6px) * 1.35);
+}
+.nv-donut__arc > .nv-donut__halo {
+  stroke-width: calc(var(--nv-donut-tube, 6px) * var(--_k));
+  opacity: calc(var(--_o) * var(--nv-tube-halo));
+  pointer-events: none;
+}
+.nv-donut__arc > .nv-donut__heart {
+  stroke: var(--nv-tube-heart);
+  stroke-width: calc(var(--nv-donut-tube, 6px) * 0.4);
+  pointer-events: none;
+}
 .nv-donut--solo .nv-donut__arc {
-  stroke-linecap: round;
   cursor: default;
 }
 .nv-donut__middle {
@@ -3253,6 +3273,9 @@
   }
   .nv-donut.is-lit .nv-donut__arc.is-on {
     transform: none;
+  }
+  .nv-donut__arc > .nv-donut__tube {
+    transition: none;
   }
 }
 
@@ -4656,5 +4679,229 @@ button.nv-tile:focus-visible {
     height: 32px;
     padding: 0 var(--nv-space-3);
     font-size: var(--nv-text-footnote);
+  }
+}
+
+/* ───────────── The fan's one sheet ───────────── */
+
+/* « ok maquette » (Charles, 25/12): the same brick in « Messages » and in the copilot panel. His first name large, then
+   a table whose lines never change place: what it is in grey, what is known in ink. Amber only for what he refuses. */
+.nv-fan {
+  --_label: 104px;
+  color: var(--nv-ink);
+}
+.nv-fan :where(p, h2, h3, dl, dd, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nv-fan__who {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.nv-fan__who > :first-child {
+  min-width: 0;
+}
+.nv-fan__name {
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  letter-spacing: var(--nv-text-title-2-tracking);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.nv-fan__sub {
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+}
+.nv-fan__side {
+  flex: none;
+  text-align: end;
+}
+.nv-fan__rows {
+  margin: 0;
+}
+.nv-fan__row {
+  display: grid;
+  grid-template-columns: var(--_label) minmax(0, 1fr);
+  gap: var(--nv-space-3);
+  padding: 6px 0;
+}
+.nv-fan__label {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 22px;
+}
+.nv-fan__row[data-field='limits'] > .nv-fan__label {
+  /* Read whole on one line: it is the first thing to know. */
+  margin-inline-end: calc(-1 * var(--nv-space-2));
+  color: var(--nv-warning);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nv-fan__value {
+  min-width: 0;
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.nv-fan__value[data-quiet] {
+  color: var(--nv-ink-muted);
+  font-weight: 400;
+}
+.nv-fan__source {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  font-weight: 400;
+}
+.nv-fan__source q {
+  quotes: '«\00a0' '\00a0»';
+}
+/* Another reading of the same line: said in grey under it, a different job is no warning. */
+.nv-fan__check {
+  display: grid;
+  gap: var(--nv-space-2);
+  padding-top: 4px;
+}
+.nv-fan__done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-2);
+}
+.nv-fan__do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+.nv-fan__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  min-height: 40px;
+}
+/* Both words of the foot start and end on the table's edges, their target around them. */
+.nv-fan__open,
+.nv-fan__link {
+  min-height: 36px;
+  margin: 0;
+  padding: 0 var(--nv-space-2);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  font: inherit;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 400;
+  cursor: pointer;
+}
+.nv-fan__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+  color: var(--nv-ink-muted);
+}
+.nv-fan__open svg {
+  width: 16px;
+  height: 16px;
+  transition: rotate var(--nv-dur-base) var(--nv-ease-out);
+}
+.nv-fan__open[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+/* A gap said in one line under its value, its two buttons once opened. */
+.nv-fan__gap {
+  min-height: 28px;
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  text-align: start;
+}
+/* A long value wraps beside its chevron, never over it. */
+.nv-fan__gap > svg {
+  flex: none;
+}
+.nv-fan__check:has(> .nv-fan__gap) {
+  justify-items: start;
+  padding-top: 0;
+}
+.nv-fan__link {
+  color: var(--nv-ink);
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--nv-ink) 24%, transparent);
+  text-underline-offset: 4px;
+}
+.nv-fan__foot > .nv-fan__link:last-child:not(:first-child),
+.nv-fan__done > .nv-fan__link {
+  margin-inline-end: calc(-1 * var(--nv-space-2));
+}
+.nv-fan__foot > .nv-fan__link:first-child,
+.nv-fan__form > .nv-fan__link {
+  justify-self: start;
+  margin-inline-start: calc(-1 * var(--nv-space-2));
+}
+.nv-fan__group {
+  padding-top: var(--nv-space-3);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+}
+.nv-fan__form,
+.nv-fan__rest {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.nv-fan__field {
+  display: grid;
+  gap: var(--nv-space-1);
+}
+.nv-fan__field > .nv-field__control {
+  min-height: 40px;
+  padding-block: var(--nv-space-2);
+  padding-inline: var(--nv-space-3);
+  /* A field that grows starts its words at its top: one line fills it, so they stand in its middle as in the others. */
+  line-height: 24px;
+}
+.nv-fan__problem {
+  color: var(--nv-warning);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+}
+.nv-fan :is(.nv-fan__open, .nv-fan__link):focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .nv-fan__open:hover {
+    background: var(--nv-fill-soft);
+    color: var(--nv-ink);
+  }
+  .nv-fan__link:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+@media (max-width: 720px) and (pointer: coarse) {
+  .nv-fan__open,
+  .nv-fan__link,
+  .nv-fan__do > .nv-btn,
+  .nv-fan__field > .nv-field__control {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  /* Under 16 px a phone zooms on the field. */
+  .nv-fan__field > .nv-field__control {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-fan__open svg {
+    transition: none;
   }
 }

@@ -32,7 +32,7 @@ import {
   type AgreedCam,
   type CustomOrderStore,
 } from './infra/db/order-store';
-import { createTicketStore, ticketsWaiting, type RingHer } from './infra/db/ticket-store';
+import { createTicketStore, type RingHer } from './infra/db/ticket-store';
 import { createUnansweredCheck } from './infra/db/unanswered';
 import {
   createCreatorOrderRoutes,
@@ -42,6 +42,8 @@ import {
 } from './infra/http/routes';
 import { createTicketRoutes } from './infra/http/ticket-routes';
 
+/** @public Her share of an order's price, beside a row of `custom_orders`: her phone says it once he has paid. */
+export { shareBps as herShareBps } from './infra/db/creator-store';
 /** @public What one tip of his did to his orders, for the job's log. */
 export type { DepositOutcome } from './infra/db/deposit';
 /** @public What answers an order, for whoever keeps her drops. */
@@ -69,8 +71,6 @@ export interface CustomOrdersModule {
     fanId: FanId,
     now: Date,
   ) => Promise<{ readonly cam: AgreedCam; readonly slot: CamSlot | null } | null>;
-  /** How many tickets wait on her and did not ring at once (ADR 0211): told at the moments she chose. */
-  readonly ticketsWaiting: (creatorId: CreatorId) => Promise<number>;
   /** Her cams booked with fans that meet `[from, to)`, for her agenda: when and the fan's pseudo, under her tenant. */
   readonly bookedCamsOf: (
     creatorId: string,
@@ -122,7 +122,9 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
   };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
-    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda, deps.drops),
+    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda, deps.drops, (creatorId, orderId, hour, at) =>
+      deps.ringHer(creatorId, { orderId, about: { hour } }, at),
+    ),
     deps.requireRole,
   );
   const hers = createCreatorOrderRoutes(
@@ -151,10 +153,16 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     },
     gridOf,
     orders: createDrizzleCustomOrderStore(),
-    ticketsWaiting: (creatorId) => withTenant(deps.db, creatorId, (tx) => ticketsWaiting(tx, creatorId)),
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
-    deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
+    deposit: async (payload, now) =>
+      readDeposit(
+        deps.db,
+        camAgenda,
+        payload,
+        now,
+        (await gridOf(payload.creatorId))?.delays.latePaymentDays ?? null,
+      ),
     takesDrop: (creatorId, orderId) =>
       withTenant(deps.db, creatorId, (tx) => isMadeToDo(tx, creatorId, orderId)),
     checkUnanswered: (now, correlationId) =>

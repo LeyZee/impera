@@ -365,6 +365,10 @@ describe('snapshotOf and transactionOf (spec § 4)', () => {
       fanDisplayName: 'Prénom01',
       unreadCount: 1,
       lastMessageAt: AT,
+      fanPresence: { blocked: false, lastOnlineAt: null },
+    });
+    expect(snapshotOf({ ...item(undefined, false), memberLastSeenAt: AT })).toMatchObject({
+      fanPresence: { blocked: false, lastOnlineAt: AT },
     });
     expect(snapshotOf(item(undefined, false))).toMatchObject({
       fanDisplayName: 'fan_test_01',

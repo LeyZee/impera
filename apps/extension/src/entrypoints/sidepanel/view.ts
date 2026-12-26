@@ -1,15 +1,16 @@
 import {
   FAN_TIER_WORDS,
   REJECT_REASONS,
+  fanCardEntry,
+  fanSheetOf,
+  joinMediaWords,
   type AgeSignKind,
   type CopilotAssist,
   type CopilotCam,
   type CopilotStepMedia,
-  type FanCardEntry,
-  type FanCardFieldSpec,
-  type FanCardGroup,
-  type FanCardValue,
-  type FanCardView,
+  type FanFlags,
+  type FanSheet,
+  type FanSheetCard,
   type FanStanding,
   type RejectReason,
 } from '@impera/contracts';
@@ -23,28 +24,15 @@ import {
   eurosOf,
   momentWords,
   moveLines,
+  offerWhy,
   saleRows,
   type PanelCut,
 } from '../../lib/copilot/assist';
 import { bandLines } from '../../lib/copilot/band';
 import { camKindWord, camWhen } from '../../lib/copilot/cam';
-import {
-  entryOf,
-  ESSENTIALS,
-  groupChecks,
-  groupShare,
-  IDENTITY,
-  IDENTITY_WORDS,
-  identityText,
-  PANEL_GROUPS,
-  restOf,
-  specOf,
-  toCheckCount,
-  toDiscover,
-  valueText,
-} from '../../lib/copilot/card';
 import { HEAT_MARK, heatOf, type Heat } from '../../lib/copilot/heat';
 import { waitWords, shortWait, type NextFan, type QueuedFan } from '../../lib/copilot/next';
+import type { SheetActions, SheetState } from '../../lib/copilot/sheet-desk';
 import type { Sold } from '../../lib/copilot/sold';
 import {
   REJECT_WORDS,
@@ -59,16 +47,22 @@ import { hourOf } from '../../lib/hour';
 import { icon, type IconName } from '../../lib/icons';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
+import { answerBlock, askButton, markAnswer, type AskActions, type AskPart } from './ask-view';
+import {
+  isNew,
+  limitsPart,
+  newMark,
+  notesFold,
+  savingBar,
+  sheetForm,
+  sheetPart,
+  type SheetScreen,
+} from './sheet';
+
 /**
  * One screen of the copilot side panel (ADR 0086). Pure: the same state draws the same nodes; main.ts follows the tab
  * and reads the CRM. Text always goes in as text: a value of the card, his words, are data, never markup.
  */
-/**
- * The tabs under the draft (Charles 21/11, piste C, with Design's corrections): what is essential, him, her as he sees
- * her, what is intimate, the sale. One shows at a time; keys 1 to 5 pick them in this order.
- */
-export type PanelTab = 'essentials' | FanCardGroup | 'sale';
-
 export type PanelScreen =
   | { readonly kind: 'loading' }
   | { readonly kind: 'signed_out' }
@@ -94,16 +88,18 @@ export type PanelScreen =
       /** Whether the reader has Créatrices, where that switch is: else his manager turns it on (EXT-17). */
       readonly opensCreators: boolean;
       /** Null while it is read the first time. */
-      readonly card: FanCardView | 'forbidden' | 'down' | null;
-      /** The tab shown; one that is not there (no sale any more) falls back to « L’essentiel ». */
-      readonly tab: PanelTab;
+      readonly card: FanSheetCard | 'forbidden' | 'down' | null;
+      /** His limits as they were read; null until then, or when they could not be: nothing is then asked of him. */
+      readonly flags: FanFlags | null;
+      /** What the chatter opened or types on his sheet. */
+      readonly sheet: SheetState;
       /** A value noted after this moment is marked « nouveau » (§ 10, EXT-14); null marks nothing. */
       readonly newSince: string | null;
       readonly draft: DraftPart;
       /** What the agent computed (ADR 0141, lot a); null from a server that does not send it yet. */
       readonly assist: CopilotAssist | null;
-      /** « N à découvrir », closed by default (Design 16/11, lot 0141-3). */
-      readonly discoverOpen: boolean;
+      /** « Vente » unfolded. */
+      readonly saleOpen?: boolean;
       /** A sale paid seen in the last seconds (maquette v4, cadre 9); null otherwise or from an older caller. */
       readonly sold?: Sold | null;
       /** « Ensuite »: who of hers waits the longest past two minutes; null when nobody does or it is not read. */
@@ -118,6 +114,8 @@ export type PanelScreen =
       readonly cams?: readonly CopilotCam[];
       /** « +N autre cam » unfolded. */
       readonly camsOpen?: boolean;
+      /** « Demander »: whom he asks, and her answer for this fan; null until her name is read. */
+      readonly ask?: AskPart | null;
       readonly now: Date;
     };
 
@@ -170,8 +168,9 @@ export type DraftPart =
 export interface PanelActions {
   /** Opens a page of the CRM in a new tab: its home, or the place a notice sends to (recette du 04/12, L11-13). */
   readonly openCrm: (path?: string) => void;
-  readonly pickTab: (tab: PanelTab) => void;
-  readonly toggleDiscover: (open: boolean) => void;
+  /** Everything done on his sheet. */
+  readonly sheet: SheetActions;
+  readonly toggleSale: (open: boolean) => void;
   readonly toggleCams: (open: boolean) => void;
   /** The French of a draft in another language, unfolded or folded. */
   readonly toggleTranslation: (open: boolean) => void;
@@ -195,6 +194,8 @@ export interface PanelActions {
   readonly openFan: (platformConversationId: string) => void;
   /** « Doute sur son âge » (Charles 06/12): `ask` shows the confirmation, `confirm` cuts, `cancel` closes it. */
   readonly ageDoubt: (step: 'ask' | 'confirm' | 'cancel') => void;
+  /** « Demander » and her answer (ADR 0210). */
+  readonly ask: AskActions;
 }
 
 /** Where « Doute sur son âge » stands: closed, asked to confirm, on its way, or its answer. */
@@ -276,174 +277,14 @@ function notice(kind: keyof typeof NOTICES): HTMLElement {
 /** Lyah's name in her violet serif, as everywhere in the CRM. */
 const lyah = (): HTMLElement => h('span', { class: 'cp-lyah' }, 'Lyah');
 
-/** His words a value rests on (ADR 0085 § 5): shown as his, after « Il a écrit » (« Prénom : il a écrit »). */
-function quote(text: string | null, part?: string): HTMLElement | null {
-  return text === null
-    ? null
-    : h(
-        'span',
-        { class: 'cp-field__quote' },
-        part === undefined ? null : `${capital(part)} : il a écrit `,
-        h('q', {}, text),
-      );
-}
-
-const capital = (text: string): string => text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1);
-
-/** What the card shows of a value: when it is newer than the panel's first reading of the card, it says so (§ 10). */
-interface Marks {
-  readonly now: Date;
-  readonly newSince: string | null;
-}
-
-const isNew = (observedAt: string, marks: Marks): boolean =>
-  marks.newSince !== null && Date.parse(observedAt) > Date.parse(marks.newSince);
-
-const newMark = (): HTMLElement => h('span', { class: 'cp-field__new' }, 'nouveau');
-
-/** Short items read in a row, up to twenty characters each; longer ones take a line each. */
-const IN_A_ROW = 20;
-
-/** What is known of a field, in words: no pill, no colour, the label beside it says what it is. */
-function valuesOf(spec: FanCardFieldSpec, current: FanCardValue): HTMLElement {
-  const items = current.items.map((item) => valueText(spec.field, [item]));
-  return items.length === 1 || items.every((text) => text.length <= IN_A_ROW)
-    ? h('span', { class: 'cp-field__value' }, capital(items.join(', ')))
-    : h('ul', { class: 'cp-items' }, ...items.map((text) => h('li', {}, capital(text))));
-}
-
-/** Where a value comes from is said only when it is a guess (Design 21/11): what he said or a chatter noted is a fact. */
-const guessMark = (current: FanCardValue): HTMLElement | null =>
-  current.source === 'inferred' ? h('span', { class: 'cp-field__source' }, 'deviné') : null;
-
-/** A row of the card: what it is on the left, what is known on the right (maquette du 24/12). */
-const row = (
-  attributes: Readonly<Record<string, string>>,
-  label: string,
-  ...body: (HTMLElement | null)[]
-): HTMLElement =>
+/** A row of the sale: what it is on the left, what is known on the right. */
+const row = (label: string, ...body: HTMLElement[]): HTMLElement =>
   h(
     'li',
-    { class: 'cp-field', ...attributes },
+    { class: 'cp-field' },
     h('span', { class: 'cp-field__label' }, label),
     h('div', { class: 'cp-field__body' }, ...body),
   );
-
-/**
- * A field of the card (EXT-04): what is known, « nouveau » and « deviné » after it, his words, what waits for a check.
- * Nothing when nothing is known nor waits.
- */
-function field(spec: FanCardFieldSpec, entry: FanCardEntry, marks: Marks): HTMLElement | null {
-  const { current, toCheck } = entry;
-  if (current === null && toCheck.length === 0) return null;
-  return row(
-    { 'data-field': spec.field },
-    spec.label,
-    current === null ? null : valuesOf(spec, current),
-    current !== null && isNew(current.observedAt, marks) ? newMark() : null,
-    current === null ? null : guessMark(current),
-    current === null ? null : quote(current.sourceQuote),
-    ...checksOf(spec.field, toCheck),
-  );
-}
-
-/** What the agent read and a chatter must check (ADR 0085 § 6), with his words. */
-const checksOf = (
-  name: FanCardEntry['field'],
-  toCheck: FanCardEntry['toCheck'],
-  part?: string,
-): HTMLElement[] =>
-  toCheck.map((value) =>
-    h(
-      'span',
-      { class: 'cp-field__check' },
-      part === undefined
-        ? `À vérifier : Lyah a lu « ${valueText(name, value.items)} »`
-        : `À vérifier, ${part} : Lyah a lu « ${valueText(name, value.items)} »`,
-      quote(value.sourceQuote),
-    ),
-  );
-
-/**
- * Who he is in one line, « Alpha, 34 ans, Lyon », only what is known. While his age is contested, « contesté » sits next
- * to his age, so the line never states as a fact what is in doubt.
- */
-function identity(card: FanCardView, marks: Marks, ageDisputed: boolean): HTMLElement | null {
-  const entries = IDENTITY.map((name) => ({ name, entry: entryOf(card.fields, name) }));
-  const parts: HTMLElement[] = [];
-  for (const { name, entry } of entries) {
-    const contested = name === 'age' && ageDisputed;
-    if (entry.current === null && !contested) continue;
-    const text = entry.current === null ? null : identityText(name, entry.current.items);
-    parts.push(
-      h(
-        'span',
-        { 'data-field': name },
-        text,
-        contested
-          ? h('span', { class: 'cp-ident__contested' }, text === null ? 'âge contesté' : ' contesté')
-          : null,
-      ),
-    );
-  }
-  const checks = entries.flatMap(({ name, entry }) => checksOf(name, entry.toCheck, IDENTITY_WORDS[name]));
-  if (parts.length === 0 && checks.length === 0) return null;
-  const line = h('span', { class: 'cp-field__value' });
-  parts.forEach((part, index) => {
-    if (index > 0) line.append(', ');
-    line.append(part);
-  });
-  const fresh = entries.some(({ entry }) => entry.current !== null && isNew(entry.current.observedAt, marks));
-  return row(
-    { 'data-field': 'identity' },
-    'Qui',
-    parts.length === 0 ? null : line,
-    fresh ? newMark() : null,
-    ...entries.map(({ name, entry }) => quote(entry.current?.sourceQuote ?? null, IDENTITY_WORDS[name])),
-    ...checks,
-  );
-}
-
-/** What is masked while his age is in doubt (ADR 0141 § 9, Agent 16/11): said the same way on both rows. */
-const MASKED = 'Masqué tant que son âge n’est pas vérifié.';
-
-/** « Ses fantasmes » masked: its label, then only why. Nothing of its value, source or checks. */
-const maskedField = (spec: FanCardFieldSpec): HTMLElement =>
-  row(
-    { 'data-field': spec.field, 'data-masked': 'true' },
-    spec.label,
-    h('span', { class: 'cp-field__masked' }, MASKED),
-  );
-
-/**
- * While his age is contested, his fantasies and the intimate group are masked by the panel itself, closed by default:
- * even if a server still sent their values, none is drawn, and their checks are not counted.
- */
-const isMasked = (masked: boolean, spec: FanCardFieldSpec): boolean => masked && spec.group === 'intimate';
-
-/**
- * « Essentiel » (Design 16/11, lot 0141-3): what is known and helps to answer, first name, age and town, his fantasies,
- * what happens in his life. What he does not want is in the header, over every tab; what is not known waits behind
- * « À découvrir ».
- */
-function briefCard(card: FanCardView, marks: Marks, masked: boolean, ageDisputed: boolean): HTMLElement {
-  const rows = [
-    identity(card, marks, ageDisputed),
-    ...ESSENTIALS.filter((name) => name !== 'limits' && !IDENTITY.some((part) => part === name)).map(
-      (name) => {
-        const spec = specOf(name);
-        if (spec === undefined) return null;
-        // « Ses fantasmes » is masked; « Il ne veut pas » stays read, in the header: it protects him (Agent 16/11).
-        return spec.field === 'desires' && isMasked(masked, spec)
-          ? maskedField(spec)
-          : field(spec, entryOf(card.fields, name), marks);
-      },
-    ),
-  ].filter((node): node is HTMLElement => node !== null);
-  return rows.length === 0
-    ? h('p', { class: 'cp-pane__none' }, 'Rien de su sur lui pour l’instant.')
-    : h('ul', { class: 'cp-fields' }, ...rows);
-}
 
 /** A line that opens where it stands: its name, its answer in a word, the rest once asked for. */
 const foldHead = (
@@ -458,34 +299,6 @@ const foldHead = (
     sum === null ? null : h('span', { class: 'cp-fold__sum' }, sum),
     h('span', { class: 'cp-fold__chevron', 'aria-hidden': 'true' }, icon('chevronRight', 16)),
   );
-
-/** « À découvrir » (Design 16/11, lot 0141-3): one line that opens what is not known of him yet, by place. */
-function discoverFold(
-  card: FanCardView,
-  masked: boolean,
-  open: boolean,
-  actions: PanelActions,
-): HTMLElement | null {
-  const sections = toDiscover(card.fields, masked);
-  const count = sections.reduce((total, { labels }) => total + labels.length, 0);
-  if (count === 0) return null;
-  const details = h(
-    'details',
-    { class: 'cp-fold', 'data-group': 'discover', open },
-    foldHead('À découvrir', String(count)),
-    h(
-      'ul',
-      { class: 'cp-fields' },
-      ...sections.map(({ title, labels }) =>
-        row({}, title, h('span', { class: 'cp-field__value' }, capital(labels.join(', ')))),
-      ),
-    ),
-  );
-  details.addEventListener('toggle', () => {
-    actions.toggleDiscover(details.open);
-  });
-  return details;
-}
 
 /**
  * A line of the header on how one may write to him: red for what forbids, amber for what holds back. Read before the
@@ -504,74 +317,57 @@ const saidLine = (
   );
 
 /**
- * What he does not want, in the header over every tab (Design 21/11): it protects him, so it is read whatever the tab,
- * and even while his age is contested (Agent 16/11). Nothing when nothing is known nor waits for a check.
+ * Who he is (« ok maquette » of 25/12): his first name, large, or his name on the platform until it is known, his age
+ * and his town under it. It never scrolls away, and « Demander » stands at its end, whatever the draft and however far
+ * his sheet is scrolled (Charles 24/12).
  */
-function limitsLine(card: FanCardView, marks: Marks): HTMLElement | null {
-  const { current, toCheck } = entryOf(card.fields, 'limits');
-  if (current === null && toCheck.length === 0) return null;
-  const line = saidLine(
-    'amber',
-    'circleMinus',
-    current === null
-      ? null
-      : h(
-          'p',
-          { class: 'cp-limits__text' },
-          h('b', {}, 'Il ne veut pas'),
-          ` ${current.items.map((item) => valueText('limits', [item])).join(', ')}`,
-          isNew(current.observedAt, marks) ? newMark() : null,
-          guessMark(current),
-        ),
-    current === null ? null : quote(current.sourceQuote),
-    ...checksOf('limits', toCheck),
+function whoLine(
+  screen: Extract<PanelScreen, { kind: 'conversation' }>,
+  { card, sheet }: Reading,
+  actions: PanelActions,
+): HTMLElement | null {
+  const { newSince } = screen;
+  const ask = screen.ask ?? null;
+  const called = sheet?.name ?? screen.fanName;
+  const said = [sheet?.age ?? null, sheet?.city ?? null].filter((part) => part !== null).join(', ');
+  const sub = said !== '' ? said : sheet !== null && sheet.name === null ? 'Prénom pas encore connu' : null;
+  const fresh =
+    card !== null &&
+    (['first_name', 'age', 'location'] as const).some((field) =>
+      isNew(fanCardEntry(card.fields, field).current?.observedAt ?? null, newSince),
+    );
+  if (called === null && sub === null && ask === null) return null;
+  return h(
+    'header',
+    { class: 'cp-who nv-fan__who' },
+    h(
+      'div',
+      {},
+      called === null ? null : h('h1', { class: 'nv-fan__name' }, called),
+      sub === null ? null : h('p', { class: 'nv-fan__sub nv-num' }, sub, fresh ? newMark() : null),
+    ),
+    ask === null ? null : askButton(ask, actions.ask),
   );
-  line.dataset['field'] = 'limits';
-  return line;
-}
-
-/** A group's tab (« Lui », « Elle, vue par lui », « Intime »): what is known or waits for a check, field by field. */
-function groupPane(card: FanCardView, group: FanCardGroup, marks: Marks, masked: boolean): HTMLElement[] {
-  if (masked && group === 'intimate')
-    return [h('p', { class: 'cp-pane__none', 'data-masked': 'true' }, MASKED)];
-  // What is not known is named under « à découvrir », on the first tab.
-  const rows = restOf(group)
-    .map((spec) => field(spec, entryOf(card.fields, spec.field), marks))
-    .filter((node): node is HTMLElement => node !== null);
-  return rows.length === 0
-    ? [h('p', { class: 'cp-pane__none' }, 'Rien de su pour l’instant.')]
-    : [h('ul', { class: 'cp-fields' }, ...rows)];
 }
 
 /**
- * The header, never scrolled away (maquette du 24/12): his name on the platform, so the panel says which conversation it
- * shows (EXT-14), his tier in a word, what he spent, then what forbids in red, what holds back in amber, what he does
- * not want, and his desire. The signals not to miss close it in one quiet line (ADR 0141 § 4).
+ * Under his name: what he spent, then what forbids in red, what holds back in amber, and his desire. The signals not to
+ * miss close it in one quiet line (ADR 0141 § 4).
  */
-function header(
+function band(
   screen: Extract<PanelScreen, { kind: 'conversation' }>,
-  { assist, cut, card }: Reading,
+  { assist, cut }: Reading,
   heat: Heat | null,
 ): HTMLElement {
-  const { fanName, money, standing } = screen;
-  const tier = money?.tier ?? null;
+  const { money, standing } = screen;
   const { stops, cares, signals } =
     standing === null ? { stops: [], cares: [], signals: [] } : bandLines(standing, assist, cut);
   return h(
-    'header',
-    { class: 'cp-band', 'aria-busy': standing === null ? 'true' : undefined },
-    fanName === null && tier === null
-      ? null
-      : h(
-          'div',
-          { class: 'cp-band__who' },
-          fanName === null ? null : h('h1', { class: 'cp-band__fan' }, fanName),
-          tier === null ? null : h('span', { class: 'cp-band__tier' }, FAN_TIER_WORDS[tier]),
-        ),
+    'div',
+    { class: 'cp-band nv-fan', 'aria-busy': standing === null ? 'true' : undefined },
     money === null ? null : h('p', { class: 'cp-band__money' }, moneyWords(money, screen.now)),
     stops.length === 0 ? null : saidLine('red', 'ban', h('b', {}, stops.join(' · '))),
     cares.length === 0 ? null : saidLine('amber', 'alert', h('b', {}, cares.join(' · '))),
-    card === null ? null : limitsLine(card, { now: screen.now, newSince: screen.newSince }),
     heat === null ? null : heatRow(heat),
     signals.length === 0 ? null : h('p', { class: 'cp-band__signals' }, signals.join(' · ')),
   );
@@ -831,23 +627,21 @@ const heatRow = (heat: Heat): HTMLElement =>
     h('span', { class: 'cp-heat__word' }, heat.word),
   );
 
-/** What stands around the gesture: a sale just paid, what he told last, what forbids the copy, his gauge above. */
+/** What stands around the gesture: a sale just paid, what forbids the copy, his gauge above. */
 interface MoveAround {
   readonly sold: Sold | null;
-  readonly know: string | null;
   readonly withheld: Withheld | null;
   readonly gauge: boolean;
 }
 
 /**
  * What to do, on top of what scrolls (ADR 0141 § 1, § 2, § 12): the gesture the code decided, the largest text of the
- * panel, then why, small and muted, and the last thing he told, so that the draft under it is read in context. A cut
- * takes the gesture's place (§ 9), its name in the header: the sale gestures are gone, never greyed.
+ * panel, then why, small and muted. A cut takes the gesture's place (§ 9), its name in the header: the sale gestures are gone, never greyed.
  */
 function movePart(
   { assist, cut }: Reading,
   { standing, draft }: Extract<PanelScreen, { kind: 'conversation' }>,
-  { sold, know, withheld, gauge }: MoveAround,
+  { sold, withheld, gauge }: MoveAround,
 ): HTMLElement | null {
   const waits = draft.kind === 'ready';
   let what: string | null = null;
@@ -862,23 +656,21 @@ function movePart(
     const lines = moveLines(move, assist.reasons, {
       sale: assist.sale,
       moment: assist.saleMoment?.verdict ?? null,
+      stepSaid: waits,
     });
     what = lines.what;
     // The moment to sell takes the place of « pourquoi » when the server says it (§ 4 bis): not one line more. When it
     // is good, the title says it; beside the gauge, the header does: the line under the gesture then says only why.
     why = assist.saleMoment == null || lines.good || gauge ? lines.why : momentWords(assist.saleMoment, move);
-    if (move.kind === 'offer_step' && move.media !== undefined) attach = attachPart(move.media);
+    if (move.kind === 'offer_step' && move.media !== undefined) attach = attachLine(move.media);
   }
-  if (what === null && sold === null && know === null) return null;
+  if (what === null && sold === null) return null;
   return h(
     'section',
     { class: 'cp-move', 'data-cut': cut ?? undefined, 'data-move': move?.kind, 'aria-label': 'Quoi faire' },
     sold === null ? null : soldLine(sold),
     what === null ? null : h('h2', { class: 'cp-move__what' }, what),
     why === null ? null : h('p', { class: 'cp-move__why' }, why),
-    know === null
-      ? null
-      : h('p', { class: 'cp-move__know' }, h('span', { class: 'cp-move__label' }, 'À savoir '), know),
     attach,
   );
 }
@@ -900,49 +692,53 @@ export function lengthWords(seconds: number): string {
 }
 
 /**
- * « À joindre dans Reveal » (Charles 06/12, maquette du parcours de shift): what the chatter attaches to this step,
- * found in her vault without opening the CRM. Every word is her data, read by the server at the panel's read; the
- * panel attaches nothing (it never writes in Reveal). The reminder in grey (Design 06/12): never promise more than the
- * media shows.
+ * « À joindre » (Charles 06/12, maquette du parcours de shift): what the chatter attaches to this step, found in her
+ * vault without opening the CRM, in one line so that his sheet keeps its room; what it shows is under « Vente ». Every
+ * word is her data, read by the server at the panel's read; the panel attaches nothing (it never writes in Reveal).
  */
-function attachPart(media: CopilotStepMedia): HTMLElement {
-  const what = [
-    KIND_WORDS[media.kind],
-    ...(media.durationSeconds === null ? [] : [lengthWords(media.durationSeconds)]),
-  ].join(' · ');
-  return h(
-    'div',
-    { class: 'cp-attach', role: 'group', 'aria-label': 'À joindre dans Reveal' },
-    h('p', { class: 'cp-attach__title' }, 'À joindre dans Reveal'),
-    h('p', {}, what),
-    h('p', {}, media.folder === null ? 'Dans le coffre, hors dossier' : `Dossier « ${media.folder} »`),
-    media.description === null ? null : h('p', {}, media.description),
-    h('p', { class: 'cp-attach__title' }, 'Ne promets rien que le média ne montre pas.'),
+const attachLine = (media: CopilotStepMedia): HTMLElement =>
+  h(
+    'p',
+    { class: 'cp-attach' },
+    'À joindre : ',
+    h(
+      'span',
+      { class: 'cp-attach__what' },
+      [
+        KIND_WORDS[media.kind],
+        ...(media.durationSeconds === null ? [] : [lengthWords(media.durationSeconds)]),
+        media.folder === null ? 'dans le coffre, hors dossier' : `dossier «\u00a0${media.folder}\u00a0»`,
+      ].join(', '),
+    ),
   );
-}
 
 /** The sale to show: none under a cut, nor while « où on en est » is read the first time (§ 9). */
 const saleOf = (assist: CopilotAssist | null, cut: PanelCut | null): CopilotAssist['sale'] =>
   cut === null ? (assist?.sale ?? null) : null;
 
 /**
- * The « Vente » tab (ADR 0141 § 3, § 14): the script and its step, the next step and its price, then the detail: the
- * moment's conditions, refused steps, objections served, an open order.
+ * « Vente », folded (ADR 0141 § 3, § 14): the script and its step, the next step and its price, then the detail: what
+ * its media shows, the moment's conditions, refused steps, objections served, an open order.
  */
-function salePane(assist: CopilotAssist | null, sale: NonNullable<CopilotAssist['sale']>): HTMLElement {
+function saleRowsList(assist: CopilotAssist | null, sale: NonNullable<CopilotAssist['sale']>): HTMLElement {
   const conditions = assist?.saleMoment?.conditions ?? [];
   const rows = saleRows(sale).map(({ label, value }) =>
-    row(
-      {},
-      label,
-      h('span', { class: 'cp-field__value' }, typeof value === 'string' ? value : value.join(', ')),
-    ),
+    row(label, h('span', { class: 'cp-field__value' }, typeof value === 'string' ? value : value.join(', '))),
   );
+  const media = assist?.nextMove?.kind === 'offer_step' ? assist.nextMove.media : undefined;
+  if (media?.description != null)
+    // The reminder in grey (Design 06/12): never promise more than the media shows.
+    rows.push(
+      row(
+        'Le média',
+        h('span', { class: 'cp-field__value' }, media.description),
+        h('p', { class: 'cp-attach' }, 'Ne promets rien que le média ne montre pas.'),
+      ),
+    );
   // Each condition of the moment with its state, in the panel's words (§ 4 bis).
   if (conditions.length > 0)
     rows.push(
       row(
-        { 'data-row': 'moment' },
         'Moment de vendre',
         h(
           'ul',
@@ -964,18 +760,39 @@ function salePane(assist: CopilotAssist | null, sale: NonNullable<CopilotAssist[
       ),
     );
   return rows.length === 0
-    ? h('p', { class: 'cp-pane__none' }, 'Rien de vendu ni proposé pour l’instant.')
+    ? h('p', { class: 'cp-sale__none' }, 'Rien de vendu ni proposé pour l’instant.')
     : h('ul', { class: 'cp-fields', 'aria-label': 'Où en est la vente' }, ...rows);
 }
 
-/** « L’essentiel »: his card in brief and what is left to discover, or why the card is not there. */
-function essentialsPane(
-  screen: Extract<PanelScreen, { kind: 'conversation' }>,
-  masked: boolean,
-): HTMLElement[] {
-  if (!screen.cardOn)
-    return [
-      h(
+function saleFold(
+  assist: CopilotAssist | null,
+  sale: NonNullable<CopilotAssist['sale']>,
+  open: boolean,
+  actions: PanelActions,
+): HTMLElement {
+  const { script } = sale;
+  const fold = h(
+    'details',
+    { class: 'cp-fold', 'data-group': 'sale', open },
+    foldHead(
+      'Vente',
+      script === null
+        ? null
+        : `${script.name}, étape ${String(script.stepIndex + 1)} sur ${String(script.stepCount)}`,
+    ),
+    saleRowsList(assist, sale),
+  );
+  fold.addEventListener('toggle', () => {
+    actions.toggleSale(fold.open);
+  });
+  return fold;
+}
+
+/** Why his sheet is not there: off for her, read the first time, refused, or the CRM does not answer. */
+function sheetAway(screen: Extract<PanelScreen, { kind: 'conversation' }>): HTMLElement {
+  const about = (): HTMLElement => {
+    if (!screen.cardOn)
+      return h(
         'section',
         { class: 'cp-notice', 'data-kind': 'card_off' },
         // Off, so the eye is struck through (Design, lot -2).
@@ -988,15 +805,11 @@ function essentialsPane(
             ? 'Elle s’allume dans Créatrices › Lyah.'
             : 'Demande à ton manager de l’allumer.',
         ),
-      ),
-    ];
-  if (screen.card === null)
-    return [h('p', { class: 'cp-loading', 'aria-busy': 'true' }, 'Lecture de la fiche…')];
-  if (screen.card === 'forbidden') return [notice('forbidden')];
-  if (screen.card === 'down') return [notice('down')];
-  const marks = { now: screen.now, newSince: screen.newSince };
-  const ageDisputed = screen.standing?.ageDisputed === true;
-  return [briefCard(screen.card, marks, masked, ageDisputed)];
+      );
+    if (screen.card === 'forbidden' || screen.card === 'down') return notice(screen.card);
+    return h('p', { class: 'cp-loading', 'aria-busy': 'true' }, 'Lecture de la fiche…');
+  };
+  return h('div', { class: 'cp-sheet' }, about());
 }
 
 /** What the panel reads of a conversation screen to draw its lower part. */
@@ -1008,97 +821,30 @@ interface Reading {
   /** While his age is in doubt, what is intimate is masked, by the panel itself too (§ 9). */
   readonly masked: boolean;
   /** His card when it is on and read; null otherwise (off, read the first time, refused, down). */
-  readonly card: FanCardView | null;
+  readonly card: FanSheetCard | null;
+  readonly sheet: FanSheet | null;
 }
+
+/**
+ * While his age is in doubt, what is intimate is masked by the panel itself, closed by default (§ 9): even if a server
+ * still sent it, none of it is drawn, nor offered in the form.
+ */
+export const isMasked = (standing: Standing | null, assist: CopilotAssist | null): boolean =>
+  standing !== null && (cutOf(assist, standing) === 'age_doubt' || standing.ageCheck !== null);
 
 function readingOf(screen: Extract<PanelScreen, { kind: 'conversation' }>): Reading {
   const cut = screen.standing === null ? null : cutOf(screen.assist, screen.standing);
   const assist = screen.standing === null ? null : screen.assist;
+  const masked = isMasked(screen.standing, screen.assist);
+  const card = screen.cardOn && typeof screen.card === 'object' && screen.card !== null ? screen.card : null;
   return {
     cut,
     assist,
     sale: saleOf(assist, cut),
-    masked: cut === 'age_doubt' || screen.standing?.ageCheck != null,
-    card: screen.cardOn && typeof screen.card === 'object' && screen.card !== null ? screen.card : null,
+    masked,
+    card,
+    sheet: card === null ? null : fanSheetOf(card, { flags: screen.flags, masked, now: screen.now }),
   };
-}
-
-const TABS: readonly PanelTab[] = ['essentials', 'him', 'about_her', 'intimate', 'sale'];
-const tabOf = (value: string | undefined): PanelTab | undefined => TABS.find((tab) => tab === value);
-const isGroup = (tab: PanelTab): tab is FanCardGroup => tab !== 'essentials' && tab !== 'sale';
-
-/** A tab: its word, what waits for a check behind it, and all of it in words. */
-interface TabSpec {
-  readonly tab: PanelTab;
-  readonly word: string;
-  readonly checks: number;
-  /** What a screen reader says of the tab. */
-  readonly said: string;
-}
-
-/** The tabs a conversation shows, in order: the card's four when it is read, the sale's when one runs. */
-function tabsOf(reading: Reading): TabSpec[] {
-  const { card, sale, masked } = reading;
-  const checkWords = (checks: number): string => (checks === 0 ? '' : `, ${String(checks)} à vérifier`);
-  // Its limits are said in the header, his fantasies not while they are masked.
-  const essentialChecks =
-    card === null
-      ? 0
-      : toCheckCount(
-          card.fields.filter(
-            ({ field: name }) =>
-              ESSENTIALS.includes(name) && name !== 'limits' && !(masked && name === 'desires'),
-          ),
-        );
-  // « L’essentiel » is always first: with the card off, it holds why, and the sale keeps its tab beside it.
-  const specs: TabSpec[] = [
-    {
-      tab: 'essentials',
-      word: 'Essentiel',
-      checks: essentialChecks,
-      said: `Essentiel${checkWords(essentialChecks)}`,
-    },
-  ];
-  if (card !== null) {
-    for (const { group, title } of PANEL_GROUPS) {
-      const hidden = masked && group === 'intimate';
-      const known = hidden ? 0 : groupShare(card.fields, group).known;
-      const checks = hidden ? 0 : groupChecks(card.fields, group);
-      specs.push({
-        tab: group,
-        word: TAB_WORDS[group],
-        checks,
-        said: hidden
-          ? `${title}, masqué`
-          : `${title}, ${known === 0 ? 'rien de su' : `${String(known)} su${known > 1 ? 's' : ''}`}${checkWords(checks)}`,
-      });
-    }
-  }
-  if (sale !== null)
-    specs.push({
-      tab: 'sale',
-      word: 'Vente',
-      checks: 0,
-      said:
-        sale.script === null
-          ? 'Vente'
-          : `Vente, étape ${String(sale.script.stepIndex + 1)} sur ${String(sale.script.stepCount)}`,
-    });
-  return specs;
-}
-
-/** A group's word on its tab: short, the whole title is said to a screen reader. */
-const TAB_WORDS: Readonly<Record<FanCardGroup, string>> = {
-  him: 'Lui',
-  about_her: 'Elle',
-  intimate: 'Intime',
-};
-
-/** The tabs a screen shows, in order: main.ts maps keys 1 to 5 on them. None off a conversation. */
-export function panelTabs(screen: PanelScreen): readonly PanelTab[] {
-  if (screen.kind !== 'conversation') return [];
-  const specs = tabsOf(readingOf(screen));
-  return specs.length > 1 ? specs.map(({ tab }) => tab) : [];
 }
 
 /**
@@ -1114,38 +860,6 @@ function skeletonCard(lines: number, title: boolean): HTMLElement {
   );
 }
 
-/**
- * The tabs under the draft, underlined text as the CRM's (maquette du 24/12). A tab with something to check carries an
- * amber dot; its key, 1 to 5, is said on hover.
- */
-function tabBar(specs: readonly TabSpec[], current: PanelTab): HTMLElement {
-  return h(
-    'div',
-    { class: 'cp-tabs', role: 'tablist', 'aria-label': 'Fiche du fan' },
-    ...specs.map((spec, index) => {
-      const on = spec.tab === current;
-      const key = String(index + 1);
-      return h(
-        'button',
-        {
-          type: 'button',
-          class: 'cp-tab',
-          role: 'tab',
-          id: `cp-tab-${spec.tab}`,
-          'data-tab': spec.tab,
-          'aria-selected': on ? 'true' : 'false',
-          'aria-controls': 'cp-pane',
-          'aria-label': `${spec.said} · touche ${key}`,
-          title: `Touche ${key}`,
-          tabindex: on ? 0 : -1,
-        },
-        spec.word,
-        spec.checks === 0 ? null : h('span', { class: 'cp-tab__check' }),
-      );
-    }),
-  );
-}
-
 const DOUBT_SAID: Readonly<Record<Exclude<AgeDoubtSent, 'sent'>, string>> = {
   unlinked: 'Extension non reliée : relie-la dans la popup, ou signale le doute dans le CRM.',
   refused: 'Le CRM refuse : tu n’es plus en poste sur elle. Signale-le à ton responsable.',
@@ -1153,7 +867,7 @@ const DOUBT_SAID: Readonly<Record<Exclude<AgeDoubtSent, 'sent'>, string>> = {
 };
 
 /**
- * « Doute sur son âge » (Charles 06/12, « Oui aux trois »): a line at the foot of his card that opens on what it does and
+ * « Doute sur son âge » (Charles 06/12, « Oui aux trois »): a line at the foot of the panel that opens on what it does and
  * its one button; confirmed, everything is cut for him as from the CRM. Nothing once his age is already contested: the
  * alert on top says it.
  */
@@ -1221,45 +935,19 @@ const doubtQuestion = (step: Exclude<AgeDoubtStep, 'idle'>): HTMLElement =>
         ...doubtBody(step),
       );
 
-/**
- * Under the draft: the tabs, the open one alone, then what is left to discover and the doubt on his age, folded. A tab
- * that is not there any more (the sale ended) falls back to « Essentiel ».
- */
+/** Under the gesture, folded: where the sale stands, and the doubt on his age. */
 function lowerPart(
   screen: Extract<PanelScreen, { kind: 'conversation' }>,
-  reading: Reading,
+  { assist, sale }: Reading,
   actions: PanelActions,
 ): HTMLElement[] {
-  const specs = tabsOf(reading);
-  const tab = specs.some((spec) => spec.tab === screen.tab) ? screen.tab : 'essentials';
-  const marks = { now: screen.now, newSince: screen.newSince };
-  const { card, sale, masked } = reading;
-  const content =
-    tab === 'sale' && sale !== null
-      ? [salePane(reading.assist, sale)]
-      : isGroup(tab) && card !== null
-        ? groupPane(card, tab, marks, masked)
-        : essentialsPane(screen, masked);
-  const tabbed = specs.length > 1;
-  return [
-    tabbed ? tabBar(specs, tab) : null,
-    h(
-      'div',
-      {
-        class: 'cp-pane',
-        id: 'cp-pane',
-        'data-shown': tab,
-        role: tabbed ? 'tabpanel' : undefined,
-        'aria-labelledby': tabbed ? `cp-tab-${tab}` : undefined,
-      },
-      ...content,
-    ),
-    card === null ? null : discoverFold(card, masked, screen.discoverOpen, actions),
+  return nodes(
+    sale === null ? null : saleFold(assist, sale, screen.saleOpen === true, actions),
     // Under a weak signal the way to cut everything lives in its alert, on top (lot 8, 10/12).
     screen.standing?.ageCheck?.level === 'weak'
       ? null
       : doubtFold(screen.ageDoubt ?? 'idle', screen.standing?.ageDisputed === true),
-  ].filter((part): part is HTMLElement => part !== null);
+  );
 }
 
 const key = (letter: string): HTMLElement => h('span', { class: 'nv-kbd' }, letter);
@@ -1275,9 +963,7 @@ const warnLine = (name: IconName, ...words: string[]): HTMLElement =>
 function mediaLine(price: number, copied = false): HTMLElement {
   const line = warnLine(
     'content',
-    copied
-      ? `Envoie maintenant le média à ${eurosOf(price)} depuis Reveal.`
-      : `Envoie aussi le média à ${eurosOf(price)} depuis Reveal : le texte seul ne le vend pas.`,
+    copied ? `Envoie maintenant le média à ${eurosOf(price)} depuis Reveal.` : joinMediaWords(eurosOf(price)),
   );
   line.dataset['media'] = 'true';
   return line;
@@ -1399,13 +1085,15 @@ interface DraftStops {
   readonly withheld: Withheld | null;
   /** Notes on the draft's text recorded with it (« Réécrit une fois par une garde »), in the server's words. */
   readonly notes: readonly string[];
+  /** « Étape 3 sur 4 », when the draft proposes a step. */
+  readonly step: string | null;
   /** The price of the step the draft sells, in minor units: copied text never carries the paid media. */
   readonly salePrice: number | null;
 }
 
 function draftPart(
   draft: DraftPart,
-  { withheld, notes, salePrice }: DraftStops,
+  { withheld, notes, step, salePrice }: DraftStops,
   actions: PanelActions,
 ): HTMLElement | null {
   if (draft.kind === 'hidden')
@@ -1474,7 +1162,7 @@ function draftPart(
   const about =
     reached > 0 && reached < shown.length
       ? `${String(reached)} sur ${String(shown.length)} copiée${reached > 1 ? 's' : ''}`
-      : notes.join(' · ');
+      : [...(step === null ? [] : [step]), ...notes].join(' · ');
   // A draft he may not or no longer use is put out, so it never looks like one to place (Design, lot -1).
   const off = withheld !== null || draft.done?.outcome === 'rejected';
   section.append(
@@ -1567,7 +1255,13 @@ function draftPart(
   return section;
 }
 
-function wire(root: ParentNode, actions: PanelActions): void {
+/** The nodes of a part that match, itself included. */
+const all = (part: HTMLElement, selector: string): HTMLElement[] => [
+  ...(part.matches(selector) ? [part] : []),
+  ...part.querySelectorAll<HTMLElement>(selector),
+];
+
+function wire(root: HTMLElement, actions: PanelActions): void {
   for (const crm of root.querySelectorAll<HTMLElement>('[data-action="crm"]'))
     crm.addEventListener('click', () => {
       actions.openCrm(crm.dataset['path']);
@@ -1583,33 +1277,12 @@ function wire(root: ParentNode, actions: PanelActions): void {
   toggleNext?.addEventListener('click', () => {
     actions.toggleNext(toggleNext.getAttribute('aria-expanded') !== 'true');
   });
-  for (const node of root.querySelectorAll<HTMLElement>('[data-open-fan]')) {
+  for (const node of all(root, '[data-open-fan]')) {
     node.addEventListener('click', () => {
       const id = node.dataset['openFan'];
       if (id !== undefined) actions.openFan(id);
     });
   }
-  const tabs = [...root.querySelectorAll<HTMLElement>('.cp-tab')];
-  tabs.forEach((node, index) => {
-    const tab = tabOf(node.dataset['tab']);
-    if (tab === undefined) return;
-    node.addEventListener('click', () => {
-      actions.pickTab(tab);
-    });
-    // A tab list: the arrows, Home and End pick a tab, and the focus follows it.
-    node.addEventListener('keydown', (event) => {
-      const to = {
-        ArrowRight: index + 1,
-        ArrowLeft: index - 1,
-        Home: 0,
-        End: tabs.length - 1,
-      }[event.key];
-      if (to === undefined) return;
-      event.preventDefault();
-      const next = tabOf(tabs[(to + tabs.length) % tabs.length]?.dataset['tab']);
-      if (next !== undefined) actions.pickTab(next);
-    });
-  });
   const on = (gesture: string, run: () => void): void => {
     root.querySelector(`[data-gesture="${gesture}"]`)?.addEventListener('click', run);
   };
@@ -1647,8 +1320,8 @@ function wire(root: ParentNode, actions: PanelActions): void {
   });
 }
 
-/** What a drawn draft shows, but the text being retouched: that text lives in its field, under his fingers. */
-const drawnDrafts = new WeakMap<Element, string>();
+/** What a drawn part shows, but the text being typed: that text lives in its field, under his fingers. */
+const drawnParts = new WeakMap<Element, string>();
 const draftKey = (draft: DraftPart, stops: DraftStops): string =>
   JSON.stringify([draft.kind === 'ready' ? { ...draft, text: null } : draft, stops]);
 
@@ -1663,48 +1336,68 @@ function focusOf(root: HTMLElement): string | null {
     const group = active.closest<HTMLElement>('[data-group]')?.dataset['group'];
     return group === undefined ? null : `[data-group="${group}"] > summary`;
   }
-  // A tab picked with the arrows draws the bar again: the focus goes to the tab now open.
-  if (active.dataset['tab'] !== undefined) return '.cp-tab[aria-selected="true"]';
-  for (const name of ['gesture', 'reason', 'action'] as const) {
+  for (const name of ['gesture', 'reason', 'action', 'sheet', 'fill'] as const) {
     const value = active.dataset[name];
     if (value !== undefined) return `[data-${name}="${value}"]`;
   }
   return active.classList.contains('cp-draft__note') ? '.cp-draft__note' : null;
 }
 
-function refocus(root: HTMLElement, selector: string | null): void {
-  if (selector === null) return;
-  const target = root.querySelector<HTMLElement>(selector);
-  if (target !== null && root.ownerDocument.activeElement !== target) target.focus({ preventScroll: true });
+/** Where the caret stands in the field that has the focus, to put it back in the same field drawn again. */
+interface Caret {
+  readonly start: number;
+  readonly end: number;
 }
 
-/** « 250 € dépensés · dernier achat il y a 3 j », « rien dépensé ». */
+const isField = (node: Element | null): node is HTMLInputElement | HTMLTextAreaElement =>
+  node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement;
+
+function caretOf(root: HTMLElement): Caret | null {
+  const active = root.ownerDocument.activeElement;
+  return isField(active) && active.selectionStart !== null && active.selectionEnd !== null
+    ? { start: active.selectionStart, end: active.selectionEnd }
+    : null;
+}
+
+function refocus(root: HTMLElement, selector: string | null, caret: Caret | null): void {
+  if (selector === null) return;
+  const target = root.querySelector<HTMLElement>(selector);
+  if (target === null || root.ownerDocument.activeElement === target) return;
+  target.focus({ preventScroll: true });
+  if (caret !== null && isField(target)) target.setSelectionRange(caret.start, caret.end);
+}
+
+/** « 250 € dépensés, bon payeur, dernier achat il y a 3 jours », « Rien dépensé ». */
 export function moneyWords(money: FanStanding, now: Date): string {
-  if (money.spentMinor === 0) return 'rien dépensé';
+  if (money.spentMinor === 0) return 'Rien dépensé';
   const spent = `${new Intl.NumberFormat('fr-FR', {
     minimumFractionDigits: money.spentMinor % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(money.spentMinor / 100)}\u00a0€ dépensés`;
-  if (money.lastPurchaseAt === null) return spent;
-  const days = Math.max(
-    0,
-    Math.floor((now.getTime() - new Date(money.lastPurchaseAt).getTime()) / 86_400_000),
-  );
-  return `${spent} · ${days === 0 ? 'achat aujourd’hui' : `dernier achat il y a ${String(days)}\u00a0j`}`;
+  const parts = [
+    spent,
+    ...(money.tier === null ? [] : [FAN_TIER_WORDS[money.tier].toLocaleLowerCase('fr-FR')]),
+  ];
+  if (money.lastPurchaseAt !== null) {
+    const days = Math.max(
+      0,
+      Math.floor((now.getTime() - new Date(money.lastPurchaseAt).getTime()) / 86_400_000),
+    );
+    parts.push(
+      days === 0
+        ? 'achat aujourd’hui'
+        : days === 1
+          ? 'dernier achat hier'
+          : `dernier achat il y a ${String(days)}\u00a0jours`,
+    );
+  }
+  return parts.join(', ');
 }
 
 /** What makes a draft new to his eyes: its bubbles. Picking a reason or retouching draws it again, it stays the same. */
 const drawnBubbles = new WeakMap<Element, string>();
 const bubblesOf = (draft: DraftPart): string =>
   draft.kind === 'ready' ? JSON.stringify(draft.bubbles) : draft.kind;
-
-/** The last thing he told of his life, read with the draft; nothing while nobody may write to him. */
-function knowOf(card: FanCardView | null, withheld: Withheld | null): string | null {
-  if (card === null || withheld !== null) return null;
-  const current = entryOf(card.fields, 'life_events').current;
-  const [first] = current?.items ?? [];
-  return first === undefined ? null : capital(valueText('life_events', [first]));
-}
 
 const nodes = (...parts: (HTMLElement | null)[]): HTMLElement[] =>
   parts.filter((part): part is HTMLElement => part !== null);
@@ -1733,79 +1426,151 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     wire(root, actions);
     return;
   }
-  // The header and « Ensuite » stay in view; the gesture, the draft and his card scroll between them.
-  const scroller = root.querySelector<HTMLElement>(':scope > .cp-scroll');
+  // « Ensuite » stays in view; who he is, his sheet, the gesture and the draft scroll over it, the gesture held at the
+  // foot of a low window (« ok maquette » of 25/12).
+  const scroller = root.querySelector<HTMLElement>(':scope > .cp-scroll[data-fan]');
   const fan = screen.fanName ?? '';
   // The same fan drawn again keeps his place (§ 10); another one opens at the top.
   const kept = scroller !== null && scroller.dataset['fan'] === fan ? scroller.scrollTop : 0;
   const focused = focusOf(root);
+  const caret = caretOf(root);
   const reading = readingOf(screen);
   const { cut, assist } = reading;
+  const { form, note } = screen.sheet;
+  const typing = form !== null || note !== null;
   // A sale is never celebrated under a cut: the panel then says only the cut (§ 9).
   const sold = cut === null ? (screen.sold ?? null) : null;
   const withheld = withheldOf(screen.standing, assist?.cuts);
   const heat = heatOf({ standing: screen.standing, money: screen.money, assist, cut, now: screen.now });
+  const offers = cut === null && assist?.nextMove?.kind === 'offer_step' ? assist.nextMove : null;
   const stops: DraftStops = {
     withheld,
     notes: assist === null ? [] : draftNotes(assist.reasons),
-    salePrice: cut === null && assist?.nextMove?.kind === 'offer_step' ? assist.nextMove.priceMinor : null,
+    step: offers === null ? null : offerWhy(assist?.sale ?? null),
+    salePrice: offers?.priceMinor ?? null,
   };
   const open = screen.next != null && screen.nextOpen === true;
-  const move = movePart(reading, screen, {
-    sold,
-    know: knowOf(reading.card, withheld),
-    withheld,
-    gauge: heat !== null,
-  });
-  const top = nodes(shiftEndBand(screen.shiftEnd), header(screen, reading, heat));
-  const over = nodes(
-    ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle'),
-    camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions),
-    move,
-  );
-  const under = nodes(
-    screen.draft.kind === 'writing' ? whileLine(screen.next) : null,
-    // The queue unfolded takes the card's room, rather than cut it in two (Design 24/12).
-    ...(open ? [] : lowerPart(screen, reading, actions)),
-  );
-  const foot = screen.next == null ? [] : [nextFoot(screen.next, open)];
-  const key = draftKey(screen.draft, stops);
-  const shown = scroller?.querySelector<HTMLElement>(':scope > .cp-draft') ?? null;
-  if (scroller !== null && shown !== null && drawnDrafts.get(shown) === key) {
-    // The same draft in the same state: it stays in place, never detached, so a field he types in keeps its focus,
-    // its text and its caret while the rest is drawn again (recette du 16/11, EXT-01).
-    for (const child of [...root.children]) if (child !== scroller) child.remove();
-    for (const child of [...scroller.children]) if (child !== shown) child.remove();
-    scroller.before(...top);
-    shown.before(...over);
-    shown.after(...under);
-    scroller.after(...foot);
-    scroller.dataset['fan'] = fan;
-    scroller.scrollTop = kept;
-    for (const node of [...top, ...over, ...under, ...foot]) wire(node, actions);
-    refocus(root, focused);
-    return;
+  const fresh: HTMLElement[] = [];
+  /** The part as it stands while nothing of it changed, so a field typed in keeps its focus, text and caret (EXT-01). */
+  const steady = (selector: string, key: string, make: () => HTMLElement | null): HTMLElement | null => {
+    const shown = scroller?.querySelector<HTMLElement>(selector) ?? null;
+    if (shown !== null && drawnParts.get(shown) === key) return shown;
+    const made = make();
+    if (made === null) return null;
+    drawnParts.set(made, key);
+    fresh.push(made);
+    return made;
+  };
+  const drawn = (part: HTMLElement | null): HTMLElement | null => {
+    if (part !== null) fresh.push(part);
+    return part;
+  };
+
+  const sheetScreen: SheetScreen | null =
+    reading.sheet === null
+      ? null
+      : {
+          sheet: reading.sheet,
+          state: screen.sheet,
+          fanName: screen.fanName,
+          asks: cut === null || cut === 'sales_frozen',
+          masked: reading.masked,
+          newSince: screen.newSince,
+          now: screen.now,
+          limitsApart: screen.ask?.answer != null && withheld === null && form === null,
+        };
+  // The queue unfolded takes the sheet's room, rather than cut it in two (Design 24/12), unless he types in it.
+  const folded = open && !typing;
+  const sheet =
+    form !== null
+      ? steady('.cp-sheet', JSON.stringify({ ...form, texts: null }), () => sheetForm(form, actions.sheet))
+      : folded
+        ? null
+        : drawn(sheetScreen === null ? sheetAway(screen) : sheetPart(sheetScreen, actions.sheet));
+  const notes =
+    sheetScreen === null || folded || form !== null
+      ? null
+      : note === null
+        ? drawn(notesFold(sheetScreen, actions.sheet))
+        : steady('.cp-notes', JSON.stringify([{ ...note, text: null }, reading.sheet?.notes]), () =>
+            notesFold(sheetScreen, actions.sheet),
+          );
+
+  const act = scroller?.querySelector<HTMLElement>(':scope > .cp-act') ?? h('div', { class: 'cp-act' });
+  act.toggleAttribute('data-typing', typing);
+  if (typing) {
+    // The draft waits, folded, while he types on the sheet: what he saves stays in view.
+    const waits =
+      screen.draft.kind === 'ready' && screen.draft.done === null && withheld === null
+        ? h('p', { class: 'cp-draft__next' }, 'Le brouillon de ', lyah(), ' t’attend')
+        : null;
+    const bar = drawn(savingBar(screen.sheet, waits, actions.sheet));
+    place(act, nodes(bar));
+  } else {
+    const move = drawn(movePart(reading, screen, { sold, withheld, gauge: heat !== null }));
+    const before = act.querySelector<HTMLElement>(':scope > .cp-draft');
+    // A reason picked draws the draft again: the note he started stays.
+    const typed = before?.querySelector<HTMLInputElement>('.cp-draft__note')?.value ?? '';
+    const draft = steady('.cp-draft', draftKey(screen.draft, stops), () =>
+      draftPart(screen.draft, stops, actions),
+    );
+    if (draft !== null && draft !== before) {
+      const field = draft.querySelector<HTMLInputElement>('.cp-draft__note');
+      if (field !== null) field.value = typed;
+      drawnBubbles.set(draft, bubblesOf(screen.draft));
+      // A new draft after another (his new message): only the gesture and the draft refresh, in a short fade.
+      if (
+        before !== null &&
+        screen.draft.kind === 'ready' &&
+        drawnBubbles.get(before) !== bubblesOf(screen.draft)
+      )
+        for (const node of nodes(draft, move)) node.dataset['fresh'] = 'true';
+    }
+    place(act, nodes(move, draft));
   }
-  // A reason picked draws the draft again: the note he started stays.
-  const note = root.querySelector<HTMLInputElement>('.cp-draft__note')?.value ?? '';
-  const draft = draftPart(screen.draft, stops, actions);
-  if (draft !== null) {
-    drawnDrafts.set(draft, key);
-    drawnBubbles.set(draft, bubblesOf(screen.draft));
-    // A new draft after another (his new message): only the gesture and the draft refresh, in a short fade.
-    if (
-      shown !== null &&
-      screen.draft.kind === 'ready' &&
-      drawnBubbles.get(shown) !== bubblesOf(screen.draft)
-    )
-      for (const node of nodes(draft, move)) node.dataset['fresh'] = 'true';
-  }
-  const sheet = h('div', { class: 'cp-scroll', 'data-fan': fan }, ...over, draft, ...under);
-  root.replaceChildren(...top, sheet, ...foot);
+
+  const scroll = scroller ?? h('div', { class: 'cp-scroll' });
+  scroll.dataset['fan'] = fan;
+  place(
+    scroll,
+    nodes(
+      // Her answer comes right under his name, before what is known of him (Design, 25/12).
+      // Nothing to copy for a fan nobody writes to: it stays behind « Demander », as in Messages.
+      drawn(
+        screen.ask == null || withheld !== null ? null : answerBlock(screen.ask, screen.now, actions.ask),
+      ),
+      drawn(sheetScreen === null ? null : limitsPart(sheetScreen, actions.sheet)),
+      drawn(band(screen, reading, heat)),
+      drawn(ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle')),
+      drawn(camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions)),
+      sheet,
+      notes,
+      act.childElementCount === 0 ? null : act,
+      drawn(screen.draft.kind === 'writing' && !typing ? whileLine(screen.next) : null),
+      ...(open || typing ? [] : lowerPart(screen, reading, actions).map((part) => drawn(part))),
+    ),
+  );
+  place(
+    root,
+    nodes(
+      drawn(shiftEndBand(screen.shiftEnd)),
+      drawn(whoLine(screen, reading, actions)),
+      scroll,
+      screen.next == null ? null : drawn(nextFoot(screen.next, open)),
+    ),
+  );
   // The panel draws over itself, without scrolling back up (§ 10).
-  sheet.scrollTop = kept;
-  const typed = root.querySelector<HTMLInputElement>('.cp-draft__note');
-  if (typed !== null) typed.value = note;
-  wire(root, actions);
-  refocus(root, focused);
+  scroll.scrollTop = kept;
+  for (const node of fresh) wire(node, actions);
+  markAnswer(root);
+  refocus(root, focused, caret);
+}
+
+/** Puts the parts in order under their parent; one that is already there is never detached. */
+function place(parent: HTMLElement, parts: readonly HTMLElement[]): void {
+  for (const child of [...parent.children]) if (!parts.some((part) => part === child)) child.remove();
+  let at = parent.firstElementChild;
+  for (const part of parts)
+    if (part === at) at = at.nextElementSibling;
+    else parent.insertBefore(part, at);
 }

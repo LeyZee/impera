@@ -1,9 +1,11 @@
+// First: the order of the stylesheets is fixed there, before any screen's own import of its sheet.
+import './styles';
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
 import { watchOwnSwipe } from './her-phone/transition';
-import './index.css';
 import { UpdateNotice } from './pwa/UpdateNotice';
 import { captureInstallPrompt } from './pwa/install';
 import { registerServiceWorker } from './pwa/serviceWorker';

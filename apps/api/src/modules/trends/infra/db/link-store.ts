@@ -15,7 +15,7 @@ import { and, eq, schema, sql, withAdmin, type Database, type Transaction } from
 
 import type { ExtensionLinkStore, LinkHolder, TrendActor } from '../../domain/ports';
 
-const { auditLog, extensionLinks, teamMembers, user } = schema;
+const { auditLog, creators, extensionLinks, teamMembers, user } = schema;
 
 /** A condition on `extension_links`, as the operators build it. */
 type Condition = ReturnType<typeof eq>;
@@ -61,7 +61,7 @@ async function revokeLive(tx: Transaction, actor: TrendActor, which: Condition):
 
 /**
  * Who may hold a link, read in the base and never from the session: the owner, an active manager, a creator's account
- * linked to one creator, for the watch; an active chatter, for the copilot panel's writes only (ADR 0086 § 8), never the
+ * linked to one creator not archived, for the watch; an active chatter, for the copilot panel's writes only (ADR 0086 § 8), never the
  * watch (ADR 0060 § 2, amended 07/11). `null` for anyone else: an account gone, a member who left or is away.
  */
 async function holderOf(tx: Transaction, userId: string, lock: boolean): Promise<LinkHolder | null> {
@@ -75,8 +75,16 @@ async function holderOf(tx: Transaction, userId: string, lock: boolean): Promise
   if (!role.success) return null;
   const id = UserIdSchema.parse(userId);
   if (role.data === 'owner') return { userId: id, role: role.data, watch: true };
-  if (role.data === 'creator')
-    return account?.creatorIds.length === 1 ? { userId: id, role: role.data, watch: true } : null;
+  if (role.data === 'creator') {
+    const [creatorId, ...others] = account?.creatorIds ?? [];
+    if (creatorId === undefined || others.length > 0) return null;
+    // An archived creator's account signs in nowhere (ADR 0071 § 2), her extension included.
+    const [live] = await tx
+      .select({ id: creators.id })
+      .from(creators)
+      .where(and(eq(creators.id, creatorId), sql`${creators.archivedAt} is null`));
+    return live === undefined ? null : { userId: id, role: role.data, watch: true };
+  }
   const [member] = await tx
     .select({ teamRole: teamMembers.teamRole, status: teamMembers.status })
     .from(teamMembers)

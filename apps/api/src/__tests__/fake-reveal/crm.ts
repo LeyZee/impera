@@ -148,7 +148,15 @@ export interface FakeCrm {
   /** The webhooks registered, by id: what Reveal would post to. */
   readonly webhooks: ReadonlyMap<
     string,
-    { readonly url: string; readonly secret: string; readonly isActive: boolean }
+    {
+      readonly id: string;
+      readonly url: string;
+      readonly secret: string;
+      /** The key that made it, the only one that can remove it. */
+      readonly key: string;
+      readonly isActive: boolean;
+      readonly modelId: string | null;
+    }
   >;
   /** Every delivery made so far, oldest first. */
   readonly deliveries: readonly FakeDelivery[];

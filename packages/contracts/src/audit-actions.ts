@@ -346,6 +346,18 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     (_d, c) => `a débranché l’Instagram de ${c.creator(c.entityId)}`,
   ),
   'instagram_secrets.reencrypted': access('a rechiffré les secrets d’Instagram'),
+  'x_app.saved': access('a enregistré l’application X de l’agence'),
+  'x_account.connected': action(
+    'access',
+    none,
+    (_d, c) => `a branché le compte X de ${c.creator(c.entityId)}`,
+  ),
+  'x_account.disconnected': action(
+    'access',
+    none,
+    (_d, c) => `a débranché le compte X de ${c.creator(c.entityId)}`,
+  ),
+  'x_secrets.reencrypted': access('a rechiffré les secrets de X'),
   'sales_feed_key.connected': action(
     'access',
     platformOnly,
@@ -406,6 +418,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     (d) => creatorLink(d.creatorId),
   ),
   'media.opened': access('a ouvert un média'),
+  'content_drop.archive_opened': access('a téléchargé tous les médias d’un dépôt'),
   'audit.export': action(
     'access',
     z.object({ rows: count }),

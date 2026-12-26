@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { revealSalesFeed } from '../../modules/connectors';
@@ -177,6 +179,32 @@ describe('Reveal sales feed adapter', () => {
     ]);
   });
 
+  it('never follows a redirect: the key goes nowhere but to the address called', async () => {
+    const asked: string[] = [];
+    const server = createServer((request, response) => {
+      asked.push(request.url ?? '');
+      response.writeHead(302, { location: '/elsewhere' }).end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') throw new Error('no port');
+    const feed = revealSalesFeed(fetch, `http://127.0.0.1:${String(address.port)}`).create(FAKE_CRM_KEY);
+
+    expect(await feed.readSales(null)).toEqual({ ok: false, failure: { kind: 'unreachable' } });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('/v1/sales');
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('waits an hour at most, however long the refusal says', async () => {
+    const { crm, feed } = setup();
+    crm.rateLimit(1, 86_400);
+    expect(await feed.readSales(null)).toEqual({
+      ok: false,
+      failure: { kind: 'rate_limited', retryAfterMs: 3_600_000 },
+    });
+  });
+
   it('registers a webhook, gets its secret once, removes it; a webhook Reveal no longer knows counts as removed', async () => {
     const { crm, feed } = setup();
     const created = await feed.createWebhook('https://impera.example.test/v1/webhooks/sales-feeds/reveal');
@@ -189,6 +217,23 @@ describe('Reveal sales feed adapter', () => {
     crm.withhold('webhooks');
     const refused = await feed.createWebhook('https://impera.example.test/v1/webhooks/sales-feeds/reveal');
     expect(refused).toMatchObject({ ok: false, failure: { kind: 'refused', errorKind: 'missing_access' } });
+  });
+
+  it('names the model of a key limited to one, which Reveal asks for; with several, nothing is registered', async () => {
+    const url = 'https://impera.example.test/v1/webhooks/sales-feeds/reveal';
+    const { crm, feed } = setup();
+    crm.limitTo(['model_test_01']);
+    const created = await feed.createWebhook(url);
+    if (!created.ok) throw new Error('webhook refused');
+    expect(crm.webhooks.get(created.value.platformWebhookId)?.modelId).toBe('model_test_01');
+
+    const several = setup();
+    several.crm.limitTo(['model_test_01', 'model_test_02']);
+    expect(await several.feed.createWebhook(url)).toMatchObject({
+      ok: false,
+      failure: { kind: 'unexpected_answer' },
+    });
+    expect(several.crm.webhooks.size).toBe(0);
   });
 
   it('reads a delivery only when signed with the secret, within five minutes, over its raw bytes', async () => {

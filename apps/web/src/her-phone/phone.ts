@@ -21,6 +21,9 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** The same, asked once, outside React. */
+export const isPhoneWidth = (): boolean => query()?.matches === true;
+
 /** Whether this screen is a phone's width. Asked by a creator's screens only: every other role keeps its layout. */
 export const usePhone = (): boolean =>
   useSyncExternalStore(

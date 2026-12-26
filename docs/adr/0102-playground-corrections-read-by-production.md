@@ -49,3 +49,7 @@ Audit de personnalité du 03/12 (constat d'audit, corrigé sans nouvelle demande
 8. **Deux consignes du prompt corrigées** : « n'invente aucun fait » devient « aucun fait dur inventé » (âge, ville, métier, famille, couple, animal, études, date, lieu vérifiable, rien de contraire à sa fiche ni à ce qu'elle a déjà confié), un petit vécu du quotidien est permis ; et « un détail une seule fois » ne vise plus une passion qu'ils partagent, ni sa curiosité pour une passion à lui.
 
 Pas dans ce lot : l'écran du CRM pour saisir `voice_examples` et la longueur (le formulaire les garde tels quels) ; le choix par situation dans la banque de corrections.
+
+## Avenant du 25/12/2026 : une réponse rejouée et validée devient un exemple
+
+Une correction du propriétaire est rangée en exemple d'office, sans demander où. Quand il rejoue un refus (ADR 0103, avenant du 25/12) et répond « Oui », la réponse d'aujourd'hui entre aussi dans la banque : elle remplace, au même moment, ce qu'il avait refusé. Les règles 4 (gardes dures) et 5 (retrait) s'appliquent telles quelles, « Annuler » la retire. Un « Oui » dans la conversation, lui, ne range toujours rien : il compte pour le taux. Un manager règle un refus sans remplir la banque (ADR 0092 § 8).

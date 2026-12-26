@@ -20,6 +20,8 @@
 // 11. No real creator's name in a path or a text file, brainstorm/ included (CLAUDE.md, rule 8 bis): the names are
 //     kept hashed in scripts/real-names.mjs.
 // 12. Every workflow job that reads an AI key (`secrets.LLM_*`) runs in the environment `ai-keys`, open to `main` alone.
+// 13. Every Dockerfile names its base images in the FROM itself, by tag and digest: Dependabot follows neither an ARG nor
+//     a tag that moves, and a Node image is the .nvmrc's version.
 // No dependency: Node 22 only.
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -329,6 +331,25 @@ if (!stagedOnly) {
       errors.push(
         `${at}: a real name the public repository must not carry (CLAUDE.md, rule 8 bis, scripts/real-names.mjs): write « la créatrice », or the demo's name in code`,
       );
+    }
+  }
+}
+
+// 13. Base images Dependabot can follow
+if (!stagedOnly) {
+  const nodeVersion = readFileSync(join(root, '.nvmrc'), 'utf8').trim();
+  for (const f of files.filter((one) => /(^|\/)Dockerfile$/.test(rel(one)))) {
+    const stages = new Set();
+    for (const [, image, stage] of readFileSync(f, 'utf8').matchAll(
+      /^FROM\s+(\S+)(?:\s+AS\s+(\S+))?\s*$/gim,
+    )) {
+      if (!stages.has(image) && !/^[^$\s]+:[^$@\s]+@sha256:[0-9a-f]{64}$/.test(image))
+        errors.push(
+          `${rel(f)}: FROM ${image}: write the image with its tag and digest, never through an ARG`,
+        );
+      if (image.startsWith('node:') && !image.startsWith(`node:${nodeVersion}-`))
+        errors.push(`${rel(f)}: FROM ${image}: not the Node of .nvmrc (${nodeVersion})`);
+      if (stage !== undefined) stages.add(stage);
     }
   }
 }

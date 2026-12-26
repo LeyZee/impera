@@ -13,7 +13,7 @@ import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorMessagesModule } from '../modules/creator-messages';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
-import { fanOrderInfoNotice, fanOrderNotice, type NotificationsModule } from '../modules/notifications';
+import { creatorNoticeRequest, type NotificationsModule } from '../modules/notifications';
 import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 
 import type { Routes, Shared, TasksNamed } from './shared';
@@ -59,14 +59,17 @@ export function wireCustomOrders(
     },
     momentAfter: deps.momentAfter,
     // A ticket under the key of her usual notice of an order, each answer under its own: never twice.
-    ringHer: async (creatorId, { orderId, answers }, at) => {
+    ringHer: async (creatorId, { orderId, about }, at) => {
       const { notify } = deps;
       if (notify === null) return;
-      for (const phone of await deps.phones.hers(creatorId))
-        await notify(
-          { ...phone, ...(answers === 0 ? fanOrderNotice(orderId) : fanOrderInfoNotice(orderId, answers)) },
-          at,
-        );
+      const subject =
+        'hour' in about
+          ? ({ kind: 'cam_hour', orderId, startsAt: about.hour } as const)
+          : about.answers === 0
+            ? ({ kind: 'fan_order', orderId, answerBy: null, tonight: about.tonight } as const)
+            : ({ kind: 'fan_order_info', orderId, ...about } as const);
+      for (const { userId, timeZone } of await deps.phones.hers(creatorId))
+        await notify({ userId, ...creatorNoticeRequest(subject, at, timeZone) }, at);
     },
     ...(deps.clock !== undefined && { clock: deps.clock }),
     drops: {

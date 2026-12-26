@@ -13,6 +13,7 @@ import { morningOf } from '@/her-morning/fixtures';
 import { agendaOf } from '@/screens/agenda/fixtures';
 import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 import { phone } from '@/test/viewport';
+import '@/test/screens';
 
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
@@ -42,6 +43,7 @@ function serve(
   hers: object = {},
   orders: readonly object[] = [],
   morning: object | null = null,
+  review: object | null = null,
 ): void {
   const answers: readonly (readonly [string, unknown])[] = [
     ['/v1/creator-space/content', { redone: [], ...content }],
@@ -50,9 +52,14 @@ function serve(
     ['/v1/creator-space/stock', { asOf: '2026-11-05T11:00:00.000Z', categories: [], media: [] }],
     ['/v1/creator-space/agenda?', agendaOf({})],
     ['/v1/creator-space/morning', { morning }],
+    ['/v1/creator-space/release-review', { review }],
     [
       '/v1/creator-space/trophy-case',
-      { items: [], streaks: [{ kind: 'day', current: 5, best: 5 }], level: null },
+      {
+        items: [],
+        streaks: [{ kind: 'day', current: 5, best: 5, run: { milestone: null, next: 7, pause: null } }],
+        level: null,
+      },
     ],
   ];
   vi.stubGlobal(
@@ -177,10 +184,10 @@ describe('a fan’s paid order', () => {
     serve({ requests: [], drops: [] }, {}, [paid]);
     const router = open('/semaine');
     await act(() => router.navigate({ to: '/agenda/commandes' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Tom/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /Tom/u }));
     await screen.findByRole('button', { name: 'Déposer la vidéo' });
-    expect(screen.queryByRole('button', { name: 'Commandes de fans' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(screen.queryByRole('button', { name: 'Retour' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour aux commandes' }));
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Déposer la vidéo' })).toBeNull();
     });
@@ -196,8 +203,8 @@ describe('a fan’s paid order', () => {
     const router = open('/semaine');
     await act(() => router.navigate({ href: `/agenda/commandes?commande=${paid.id}` }));
     await screen.findByRole('button', { name: 'Déposer la vidéo' });
-    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
-    expect(await screen.findByRole('button', { name: /^Tom/u })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour aux commandes' }));
+    expect(await screen.findByRole('button', { name: /Tom/u })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/semaine');
@@ -219,7 +226,7 @@ describe('a fan’s paid order', () => {
     act(closeDrop);
     fireEvent.click(await screen.findByRole('button', { name: 'Déposer' }));
     const list = await screen.findByRole('dialog', { name: 'Déposer' });
-    const rows = await within(list).findAllByRole('button', { name: / · vidéo/u });
+    const rows = await within(list).findAllByRole('button', { name: / · Vidéo/u });
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Léo'),
       expect.stringContaining('Tom'),
@@ -235,9 +242,12 @@ describe('a fan’s paid order', () => {
 describe('Moi', () => {
   it('leads everywhere about her, and opens what she tells the agency without leaving', async () => {
     const router = open('/moi');
-    expect(await screen.findByText('5 jours de suite')).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: '5 jours, sur le chemin de la médaille des 7 jours' }),
+    ).toBeTruthy();
     const links = [...document.querySelectorAll('.hp-page a')].map((link) => link.getAttribute('href'));
     expect(links).toEqual([
+      '/moi/trophees',
       '/moi/trophees',
       '/contenu',
       '/moi/profil',
@@ -292,6 +302,23 @@ describe('Mes contenus', () => {
     });
     open('/contenu');
     expect(await screen.findByText('Trop sombre')).toBeTruthy();
+  });
+
+  it('says who wrote to her after her last release on top of « Publié », never under « En route »', async () => {
+    serve({ requests: [], drops: [] }, {}, [], null, { title: 'le pull gris', days: 2, wrote: 12, quiet: 4 });
+    open('/contenu');
+    expect(await screen.findByText('Rien en route pour l’instant.')).toBeTruthy();
+    expect(screen.queryByText('12 fans')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Publié' }));
+    expect(await screen.findByText('12 fans')).toBeTruthy();
+    expect(screen.queryByText('Rien de publié pour l’instant.')).toBeNull();
+  });
+
+  it('says that nothing went out when there is no review either', async () => {
+    serve({ requests: [], drops: [] });
+    open('/contenu');
+    fireEvent.click(await screen.findByRole('button', { name: 'Publié' }));
+    expect(await screen.findByText('Rien de publié pour l’instant.')).toBeTruthy();
   });
 
   it('opens the request a notification names, once: the address forgets it', async () => {

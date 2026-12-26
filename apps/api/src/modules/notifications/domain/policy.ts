@@ -105,7 +105,7 @@ export interface NotificationContext {
   readonly saleRing: SaleRing;
   /** This sale's part reaches the amount from which she wants to hear each one after the first. */
   readonly bigSale: boolean;
-  /** She paused her notifications, and the pause still runs. */
+  /** She paused her notifications and the pause still runs, or she is away that day. */
   readonly paused: boolean;
   /** Its sort is one she turned off (ADR 0150 § 16 ter): kept, never rung, not even at the recap. */
   readonly turnedOff?: boolean;
@@ -142,11 +142,20 @@ const PASSES_QUIET_HOURS: ReadonlySet<NotificationReason> = new Set([
   'own_cam_start',
   // « Ton matin » (ADR 0202, avenant): she chose its hour, so it rings then, whatever her quiet hours say.
   'creator_morning',
+  // « Ton moment »: her hour too.
+  'creator_moment',
+  // Useless once the evening is over.
+  'creator_tonight',
+  'own_cam_change',
 ]);
 
-/** « Faire une pause » (Charles, 24/12/2026): only her appointments ring, and what protects her account or herself. */
+/**
+ * « Faire une pause » (Charles, 24/12/2026), and the days she told she is away: only her appointments ring, and what
+ * protects her account or herself.
+ */
 const PASSES_A_PAUSE: ReadonlySet<NotificationReason> = new Set([
   'own_cam_start',
+  'own_cam_change',
   'safety_alert',
   'owner_change',
   'payout_change',
@@ -154,9 +163,30 @@ const PASSES_A_PAUSE: ReadonlySet<NotificationReason> = new Set([
 
 /**
  * The alerts of a creator's tab ring all day outside the cap, and wait for the recap at night (Charles, 19/11); the
- * agency's alerts the same (27/11).
+ * agency's alerts the same (27/11), and what cannot wait for a creator's moment.
  */
-const OUTSIDE_THE_CAP: ReadonlySet<NotificationReason> = new Set(['sale', 'creator_alert', 'agency_alert']);
+const OUTSIDE_THE_CAP: ReadonlySet<NotificationReason> = new Set([
+  'sale',
+  'creator_alert',
+  'agency_alert',
+  'creator_now',
+]);
+
+/** What a creator is told at once: the reason only says how it rings, by the hour of what it is about. */
+const TOLD_AT_ONCE: ReadonlySet<NotificationReason> = new Set([
+  'creator_now',
+  'creator_tonight',
+  'own_cam_change',
+  // How the same things were told before the amendment of 25/12/2026 (ADR 0042 § 7).
+  'decision',
+]);
+
+/**
+ * The reasons under which one thing counts as told already. An order paid last week, its cam moved to this evening,
+ * changes reason: it must not ring « C'est payé » again.
+ */
+export const sameNews = (reason: NotificationReason): readonly NotificationReason[] =>
+  TOLD_AT_ONCE.has(reason) ? [...TOLD_AT_ONCE] : [reason];
 
 export function isCapped(kind: NotificationReason): boolean {
   return !OUTSIDE_THE_CAP.has(kind) && !PASSES_QUIET_HOURS.has(kind);

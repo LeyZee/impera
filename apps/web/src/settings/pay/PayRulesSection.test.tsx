@@ -10,6 +10,7 @@ import { PayRulesSection, vatGapOf } from './PayRulesSection';
 import { createAppRouter } from '@/router';
 import { SCHEDULING_SETTINGS } from '@/test/pay';
 import { chooseValue, valuesOf } from '@/test/select';
+import '@/test/screens';
 
 const confirmIdentity = vi.fn<(password: string, code: string) => Promise<string>>();
 vi.mock('@/settings/services/api', async (importOriginal) => ({

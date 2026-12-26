@@ -9,6 +9,7 @@ import { createAppRouter } from '../router';
 
 import { audienceOf, GUIDES_BESIDE, guidesBeside } from './beside';
 import { HELP, type HelpAudience } from './guides';
+import '@/test/screens';
 
 const base: Omit<Me, 'role' | 'team' | 'teamScope'> = {
   id: 'u1',
