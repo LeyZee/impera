@@ -2,7 +2,9 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { useHerOrders } from './api';
+import { hersCount } from './model';
 
+import { readerZone } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
 import { StateWord } from '@/shell/StateWord';
 
@@ -12,8 +14,7 @@ import { StateWord } from '@/shell/StateWord';
  */
 export function HerOrdersEntry(): JSX.Element {
   const orders = useHerOrders().data;
-  const decide = orders?.filter((order) => order.step === 'decide').length ?? 0;
-  const todo = orders?.filter((order) => order.step === 'todo').length ?? 0;
+  const { decide, todo } = hersCount(orders ?? [], readerZone(), new Date());
   return (
     <Link to="/agenda/commandes" className="ag-door">
       Commandes de fans

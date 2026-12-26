@@ -43,7 +43,7 @@ import { hasWeek } from '@/screens/agenda/week-model';
 import '@/screens/agenda/agenda.css';
 import { useContent } from '@/screens/content/api';
 import { useHerOrders } from '@/screens/orders/api';
-import { withAgency } from '@/screens/orders/model';
+import { hersCount } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
@@ -204,8 +204,7 @@ export function HerWeek({ day: asked }: { day: string | null }): JSX.Element {
     setPast(false);
     void navigate({ to: '/semaine', search: to === mondayOf(hers) ? {} : { jour: to }, replace: true });
   };
-  const decide = orders?.filter((order) => order.step === 'decide').length ?? 0;
-  const todo = orders?.filter((order) => order.step === 'todo' && !withAgency(order)).length ?? 0;
+  const { decide, todo } = hersCount(orders ?? [], agenda.timeZone, new Date());
 
   return (
     <Page className="hp-page hp-week">
