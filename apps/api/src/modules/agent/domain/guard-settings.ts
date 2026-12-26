@@ -22,6 +22,11 @@ export interface GuardSettings {
   readonly bubbleCharsTarget?: number;
   /** Persona disgusts and hard limits, with their variants (persona-schema.md: also security data). */
   readonly forbiddenTerms: readonly string[];
+  /**
+   * Her disgusts among `forbiddenTerms`: she may name one to push it away (« les insultes, tu les gardes »), never take
+   * it up. Absent: every entry blocks as a word.
+   */
+  readonly disgusts?: readonly string[];
   /** The only pet names she gives (`behavior.pet_names`); undefined: not checked. */
   readonly petNames?: readonly string[];
   /** Emojis she never uses (`writing_style.emojis_forbidden`, P5-01): one in her answer is a `forbidden_term`. */
