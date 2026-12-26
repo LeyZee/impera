@@ -116,6 +116,11 @@ import { createRevealSalesFeed, isPlausibleRevealKey } from './infra/reveal-crm/
 import type { SalesFeedFetch } from './infra/reveal-crm/client';
 import { createRevealConversations } from './infra/reveal-crm/conversations';
 import { readRevealDelivery } from './infra/reveal-crm/delivery';
+import {
+  lookAtRevealExportSales,
+  type ExportSalesLook,
+  type SaleToFind,
+} from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
@@ -263,6 +268,21 @@ export async function readRevealExportShape(
   const looks: ExportLook[] = [];
   for (const modelId of modelIds) looks.push(await lookAtRevealExport({ key, modelId, fetch, now }));
   return looks;
+}
+
+/**
+ * Whether the export ties these sales of the register to their message and their Mass DM, in counts only
+ * (`ops:reveal-export-shape --sales`). `null` when no key opens.
+ */
+export async function readRevealExportSales(
+  adminDb: Database,
+  keys: readonly EncryptionKey[],
+  modelId: string,
+  sales: readonly SaleToFind[],
+  fetch: SalesFeedFetch,
+): Promise<ExportSalesLook | null> {
+  const key = (await createSalesFeedKeyStore(adminDb, keys).find('reveal'))?.key ?? null;
+  return key === null ? null : lookAtRevealExportSales({ key, modelId, sales, fetch });
 }
 
 type AccountScriptsWriter =
