@@ -229,7 +229,7 @@ describe('fromApi', () => {
     );
     // The last read as a clock time, never a second duration beside the card's (Design, 27/11/2026).
     expect(offline.agent.lead).toMatch(
-      /^La session Reveal de Lyah a expiré\. Dernière lecture à \d{1,2}\sh\s\d{2}\. /u,
+      /^Lyah ne répond plus aux fans\. Dernière lecture à \d{1,2}\sh\s\d{2}\. /u,
     );
   });
 
@@ -488,12 +488,16 @@ describe('fromApi', () => {
     });
     expect(fromApi(offline).agent).toMatchObject({
       tone: 'bad',
-      headline: 'La lecture de Reveal est **coupée**',
+      headline: 'Session Reveal **expirée**',
       action: 'Reconnecter Reveal',
       actionTo: '/aide/reveal',
       actionStrong: true,
       beat: { tone: 'bad' },
     });
+    // The key may still bring the fans' words: never said « cut » (24/12/2026).
+    expect(fromApi(offline).agent.lead).toMatch(/^Lyah ne répond plus aux fans\. Dernière lecture à /u);
+    expect(card('reveal', fromApi(offline))).toMatchObject({ tone: 'bad', value: 'Session expirée' });
+    expect(fromApi(offline).agent.foldSummary).not.toMatch(/coupée/u);
     const mute = apiDashboard({
       voice: { ok: false, keyMissing: false, medianWriteMs: null, outagesLast7d: 3 },
     });

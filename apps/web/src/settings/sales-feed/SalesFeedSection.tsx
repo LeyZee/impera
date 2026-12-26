@@ -17,12 +17,15 @@ import {
   type FeedResult,
 } from './api';
 import { platformName, shownOf, type Notice } from './shown';
-import { capabilityLabel, dotOf, lineOf, quarantineLine, webhookViewOf } from './view';
+import { capabilityLabel, dotOf, lineOf, quarantineLine, webhookViewOf, type FeedDot } from './view';
 
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { isForbidden, isSessionExpired, ReauthRequired, type ShownError } from '@/settings/services/api';
 import '@/settings/services/services.css';
-import { Failure } from '@/shell/states';
+import { Dialog } from '@/shell/Dialog';
+import type { StateTone } from '@/shell/StateWord';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
+import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 import './sales-feed.css';
 
 /** The page refreshes on its own: a key revoked at Reveal turns red without a reload. */
@@ -57,16 +60,18 @@ export function SalesFeedSection(): JSX.Element {
   if (load.kind !== 'ready') {
     return (
       <section className="sv-page" aria-busy={load.kind === 'loading'}>
-        {load.kind === 'failed' ? <Failed load={load} onRetry={() => void refresh()} /> : null}
+        {load.kind === 'failed' ? (
+          <Failed load={load} onRetry={() => void refresh()} />
+        ) : (
+          <Skeleton label="Chargement des plateformes…">
+            <SkeletonCard lines={4} />
+          </Skeleton>
+        )}
       </section>
     );
   }
   return (
     <section className="sv-page">
-      <p className="sv-lede">
-        Les clés des services reliés au CRM. Chacune est vérifiée auprès de son service puis gardée chiffrée ;
-        elle ne se relit pas, même ici.
-      </p>
       {load.value.map((feed) => (
         <FeedPanel key={feed.platform} platform={feed.platform} />
       ))}
@@ -108,11 +113,21 @@ const LEADS: Record<Pending, string> = {
   unwebhook: 'La réception instantanée n’a pas été coupée.',
 };
 
+const TONE_OF_DOT: Record<FeedDot, StateTone> = { ok: 'quiet', off: 'warn', low: 'warn', bad: 'danger' };
+
+const KEY_BUTTON: Record<SalesFeedStatus['state'], string> = {
+  not_connected: 'Connecter la clé',
+  needs_reconnect: 'Reconnecter la clé',
+  connected: 'Remplacer la clé',
+};
+
 function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
   const name = platformName(platform);
   const [load, setLoad] = useState<Load<SalesFeedOverview>>({ kind: 'loading' });
   const [now, setNow] = useState(() => new Date());
   const [isKeyOpen, setIsKeyOpen] = useState(false);
+  /** « Vérifier les comptes », a window of its own. */
+  const [isChecking, setIsChecking] = useState(false);
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
   /** « Couper » asks first, as « Retirer la clé » does (recette L08-M05). */
   const [isConfirmingCut, setIsConfirmingCut] = useState(false);
@@ -213,7 +228,13 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
   if (load.kind !== 'ready') {
     return (
       <div className="sf-feed" aria-busy={load.kind === 'loading'}>
-        {load.kind === 'failed' ? <Failed load={load} onRetry={() => void refresh()} /> : null}
+        {load.kind === 'failed' ? (
+          <Failed load={load} onRetry={() => void refresh()} />
+        ) : (
+          <Skeleton label="Chargement des plateformes…">
+            <SkeletonCard lines={4} />
+          </Skeleton>
+        )}
       </div>
     );
   }
@@ -225,60 +246,90 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
 
   return (
     <div className="sf-feed">
-      <div className="nv-plate sf-key">
-        <div className="sf-head">
-          <span className="sv-dot sv-dot--big" data-dot={dotOf(status)} />
-          <div className="sf-head__text">
-            <h2 className="nv-h2 sv-lead">
-              {name} <small className="sf-sub">API CRM</small>
-            </h2>
-            <p className="sv-muted sf-line" data-state={status.state} aria-live="polite">
-              {lineOf(status, now)}
-            </p>
-            {isConnected && status.capabilities.length > 0 ? (
-              <ul className="sf-caps" aria-label="Accès de la clé">
-                {status.capabilities.map((capability) => (
-                  <li key={capability} className="nv-tag nv-tag--declared">
-                    {capabilityLabel(capability)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+      <SettingCard title={name}>
+        <SettingLine
+          name="Lecture des ventes"
+          value={<span aria-live="polite">{lineOf(status, now)}</span>}
+          tone={TONE_OF_DOT[dotOf(status)]}
+          hint={
+            isConnected && status.capabilities.length > 0
+              ? `La clé, gardée chiffrée, lit : ${status.capabilities.map((one) => capabilityLabel(one).toLocaleLowerCase('fr')).join(', ')}.`
+              : undefined
+          }
+          below={
+            isKeyOpen || isConfirmingRemove || status.quarantined > 0 ? (
+              <div className="sf-below">
+                {status.quarantined > 0 ? (
+                  <p className="sf-warn">{quarantineLine(status.quarantined)}</p>
+                ) : null}
+                {isKeyOpen ? (
+                  <KeyForm
+                    platform={platform}
+                    isReplace={isConnected}
+                    onSaved={(saved) => {
+                      setIsKeyOpen(false);
+                      setNotice(null);
+                      setLoad((current) =>
+                        current.kind === 'ready'
+                          ? { kind: 'ready', value: { ...current.value, status: saved } }
+                          : current,
+                      );
+                      void refresh();
+                    }}
+                    onCancel={() => {
+                      setIsKeyOpen(false);
+                    }}
+                  />
+                ) : null}
+                {isConfirmingRemove ? (
+                  <div className="nv-confirm sv-confirm">
+                    <p>
+                      <b>Retirer la clé de {name} ?</b> Les ventes ne remontent plus et la réception
+                      instantanée s’arrête aussi. Les ventes déjà enregistrées restent. Chez {name}, la clé
+                      reste valide tant que tu ne la supprimes pas.
+                    </p>
+                    {/* As every confirmation of Réglages: « Garder » first, the destructive action on the right. */}
+                    <div className="nv-confirm__actions">
+                      <button
+                        type="button"
+                        className="nv-btn nv-btn--soft nv-btn--sm"
+                        onClick={() => {
+                          setIsConfirmingRemove(false);
+                        }}
+                      >
+                        Garder
+                      </button>
+                      <button
+                        type="button"
+                        className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
+                        onClick={() => {
+                          setIsConfirmingRemove(false);
+                          run('disconnect');
+                        }}
+                      >
+                        Retirer la clé
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
+          }
+        >
           {isKeyOpen ? null : (
-            <div className="sf-head__act">
-              {status.state === 'not_connected' ? (
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--neon"
-                  onClick={() => {
-                    setIsKeyOpen(true);
-                  }}
-                >
-                  Connecter la clé
-                </button>
-              ) : status.state === 'needs_reconnect' ? (
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--neon"
-                  onClick={() => {
-                    setIsKeyOpen(true);
-                  }}
-                >
-                  Reconnecter la clé
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--soft nv-btn--sm"
-                  onClick={() => {
-                    setIsConfirmingRemove(false);
-                    setIsKeyOpen(true);
-                  }}
-                >
-                  Remplacer la clé
-                </button>
-              )}
+            <>
+              <button
+                type="button"
+                className={
+                  status.state === 'connected' ? 'nv-btn nv-btn--soft nv-btn--sm' : 'nv-btn nv-btn--neon'
+                }
+                onClick={() => {
+                  setIsConfirmingRemove(false);
+                  setIsKeyOpen(true);
+                }}
+              >
+                {KEY_BUTTON[status.state]}
+              </button>
               {isConnected ? (
                 <button
                   type="button"
@@ -292,76 +343,57 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
                   Retirer
                 </button>
               ) : null}
-            </div>
+            </>
           )}
-        </div>
-
-        {isKeyOpen ? (
-          <KeyForm
-            platform={platform}
-            isReplace={isConnected}
-            onSaved={(saved) => {
-              setIsKeyOpen(false);
-              setNotice(null);
-              setLoad((current) =>
-                current.kind === 'ready'
-                  ? { kind: 'ready', value: { ...current.value, status: saved } }
-                  : current,
-              );
-              void refresh();
-            }}
-            onCancel={() => {
-              setIsKeyOpen(false);
-            }}
-          />
-        ) : null}
-
-        {status.quarantined > 0 ? <p className="sf-warn">{quarantineLine(status.quarantined)}</p> : null}
-
-        {isConfirmingRemove ? (
-          <div className="nv-confirm sv-confirm">
-            <p>
-              <b>Retirer la clé de {name} ?</b> Les ventes ne remontent plus et la réception instantanée
-              s’arrête aussi. Les ventes déjà enregistrées restent. Chez {name}, la clé reste valide tant que
-              tu ne la supprimes pas.
-            </p>
-            {/* As every confirmation of Réglages: « Garder » first, the destructive action on the right. */}
-            <div className="nv-confirm__actions">
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                onClick={() => {
-                  setIsConfirmingRemove(false);
-                }}
-              >
-                Garder
-              </button>
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
-                onClick={() => {
-                  setIsConfirmingRemove(false);
-                  run('disconnect');
-                }}
-              >
-                Retirer la clé
-              </button>
-            </div>
-          </div>
-        ) : null}
+        </SettingLine>
 
         {canWebhook ? (
-          <div className="sf-hook" data-kind={webhook.kind}>
-            <div className="sf-hook__text">
-              <h3 className="nv-h3 sf-hook__title">Réception instantanée</h3>
-              <p className="sv-muted">
-                {webhook.kind === 'none'
-                  ? `Sans webhook, une vente arrive dans la minute. Avec, ${name} la signale en quelques secondes.`
-                  : webhook.line}
-              </p>
-              {webhook.kind === 'rejected' ? <p className="sf-warn">{webhook.warning}</p> : null}
-            </div>
-            <div className="sf-hook__act">
+          <SettingLine
+            name="Réception instantanée"
+            value={
+              webhook.kind === 'none'
+                ? 'Une vente arrivera en quelques secondes au lieu d’une minute.'
+                : webhook.line
+            }
+            below={
+              webhook.kind === 'rejected' || isConfirmingCut ? (
+                <div className="sf-below">
+                  {webhook.kind === 'rejected' ? <p className="sf-warn">{webhook.warning}</p> : null}
+                  {isConfirmingCut ? (
+                    <div className="nv-confirm sv-confirm">
+                      <p>
+                        <b>Couper la réception instantanée ?</b> Les ventes arriveront dans la minute au lieu
+                        de quelques secondes. Aucune vente n’est perdue, et tu peux la réactiver ensuite ; le
+                        compte des ventes reçues par ce chemin repartira de zéro.
+                      </p>
+                      <div className="nv-confirm__actions">
+                        <button
+                          type="button"
+                          className="nv-btn nv-btn--soft nv-btn--sm"
+                          onClick={() => {
+                            setIsConfirmingCut(false);
+                          }}
+                        >
+                          Garder
+                        </button>
+                        <button
+                          type="button"
+                          className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
+                          onClick={() => {
+                            setIsConfirmingCut(false);
+                            run('unwebhook');
+                          }}
+                        >
+                          Couper
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : undefined
+            }
+          >
+            <>
               {webhook.kind === 'active' ? null : (
                 <button
                   type="button"
@@ -392,66 +424,49 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
                   {busy === 'unwebhook' ? 'Coupure…' : 'Couper'}
                 </button>
               )}
-            </div>
-          </div>
+            </>
+          </SettingLine>
         ) : null}
-
-        {isConfirmingCut ? (
-          <div className="nv-confirm sv-confirm">
-            <p>
-              <b>Couper la réception instantanée ?</b> Les ventes arriveront dans la minute au lieu de
-              quelques secondes. Aucune vente n’est perdue, et tu peux la réactiver ensuite ; le compte des
-              ventes reçues par ce chemin repartira de zéro.
-            </p>
-            <div className="nv-confirm__actions">
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                onClick={() => {
-                  setIsConfirmingCut(false);
-                }}
-              >
-                Garder
-              </button>
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
-                onClick={() => {
-                  setIsConfirmingCut(false);
-                  run('unwebhook');
-                }}
-              >
-                Couper
-              </button>
-            </div>
-          </div>
+        {isConnected ? <TeamLink platform={platform} /> : null}
+        {/* The check reads the platform's statistics: only while the key is read (CRM-02). */}
+        {status.state === 'connected' ? (
+          <SettingLine name="Vérifier les comptes" value={`Compare Impera et ${name} au centime.`}>
+            <button
+              type="button"
+              className="nv-btn nv-btn--soft nv-btn--sm"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setIsChecking(true);
+              }}
+            >
+              Vérifier
+            </button>
+          </SettingLine>
         ) : null}
-
-        {pending === null ? null : (
-          <div className="nv-confirm sv-confirm">
-            <PasswordPrompt
-              lead={PROMPT_LEADS[pending]}
-              onConfirmed={() => {
-                const action = pending;
-                setPending(null);
-                run(action);
-              }}
-              onCancel={() => {
-                setPending(null);
-              }}
-            />
-          </div>
-        )}
-
-        {notice === null ? null : (
-          <>
-            <p className="sv-notice" role="alert" data-tone={notice.tone}>
-              {notice.message}
-            </p>
-            {notice.isSessionExpired ? <SignInAgain /> : null}
-          </>
-        )}
-      </div>
+      </SettingCard>
+      {pending === null ? null : (
+        <div className="nv-confirm sv-confirm">
+          <PasswordPrompt
+            lead={PROMPT_LEADS[pending]}
+            onConfirmed={() => {
+              const action = pending;
+              setPending(null);
+              run(action);
+            }}
+            onCancel={() => {
+              setPending(null);
+            }}
+          />
+        </div>
+      )}
+      {notice === null ? null : (
+        <>
+          <p className="sv-notice" role="alert" data-tone={notice.tone}>
+            {notice.message}
+          </p>
+          {notice.isSessionExpired ? <SignInAgain /> : null}
+        </>
+      )}
 
       {isConnected ? (
         <>
@@ -464,10 +479,17 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
           {/* Her creators to add first (CRM-07): what the links below are made of. */}
           <ImportPanel platform={platform} candidates={candidates} dismissed={dismissed} onChanged={land} />
           <ModelLinks platform={platform} models={models} accounts={accounts} onChanged={land} />
-          <TeamLink platform={platform} />
-          {/* The check reads the platform's statistics: only while the key is read (CRM-02). */}
-          {status.state === 'connected' ? (
-            <CheckPanel platform={platform} models={models} chatters={chatters} />
+          {isChecking ? (
+            <Dialog
+              title="Vérifier les comptes"
+              lead={`Avant qu’un compte passe sur le net de ${name}, compare au centime le registre d’Impera avec les statistiques de ${name}. Rien n’est écrit, aucun montant ne bouge.`}
+              className="sf-dialog"
+              onClose={() => {
+                setIsChecking(false);
+              }}
+            >
+              <CheckPanel platform={platform} models={models} chatters={chatters} />
+            </Dialog>
           ) : null}
         </>
       ) : null}

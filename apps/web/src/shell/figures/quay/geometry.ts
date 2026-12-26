@@ -5,27 +5,31 @@ import { linePath, type ChartPoint } from '@impera/design-system';
  * browser; every figure is a pixel of the hero's box.
  */
 
-/** The hero's proportions: how tall the picture is, how high the curve may climb. */
+/** The hero's proportions: how tall the picture is, how high the curve may climb, how tall it is with nothing to draw. */
 export interface QuayShape {
   readonly scene: number;
   readonly rise: number;
+  readonly out: number;
 }
 
 /** On a computer; on a phone in a card; on a phone from edge to edge, the page's own head. */
 export const QUAY_SHAPES = {
-  wide: { scene: 290, rise: 112 },
-  card: { scene: 246, rise: 62 },
-  bleed: { scene: 370, rise: 104 },
+  wide: { scene: 290, rise: 112, out: 196 },
+  card: { scene: 246, rise: 62, out: 184 },
+  bleed: { scene: 370, rise: 104, out: 266 },
 } as const satisfies Record<string, QuayShape>;
 
 /**
- * A period read up to now, its objective hung at its end: on a computer, on a phone, and on a phone too short to hold
- * the whole hero above its first gesture.
+ * A period read up to now, its objective hung at its end: on a computer, on a phone, on a phone too short to hold
+ * the whole hero above its first gesture, and at the head of the creator's page, which holds on one screen of her phone,
+ * short or not.
  */
 export const QUAY_SPANS = {
-  wide: { scene: 320, rise: 150 },
-  phone: { scene: 280, rise: 68 },
-  short: { scene: 246, rise: 42 },
+  wide: { scene: 320, rise: 150, out: 228 },
+  phone: { scene: 280, rise: 68, out: 212 },
+  short: { scene: 246, rise: 42, out: 204 },
+  slim: { scene: 214, rise: 48, out: 170 },
+  low: { scene: 184, rise: 26, out: 154 },
 } as const satisfies Record<string, QuayShape>;
 /** A phone's screen under this height takes the short shape. */
 export const QUAY_SHORT_SCREEN = 790;
@@ -62,6 +66,8 @@ export interface QuaySpan {
 }
 
 export interface QuayDrawing {
+  /** The picture's height: lower when a grey line is all there is to see. */
+  readonly scene: number;
   /** Each step read by the pointer, inside the box. */
   readonly points: readonly ChartPoint[];
   readonly line: string;
@@ -101,7 +107,10 @@ export function quayDrawing(
     // A lone first step stands at the right edge, risen from nothing: one point draws no line.
     return count === 1 ? width : (i / (count - 1)) * width;
   };
-  const floor = shape.scene - FLOOR;
+  const lit = totals.some((value) => value > 0);
+  const comparable = behind.some((value) => value > 0) && (span !== null || behind.length > 1);
+  const scene = lit || comparable || aim !== null ? shape.scene : shape.out;
+  const floor = scene - FLOOR;
   let rise: number = shape.rise;
   if (span !== null && width >= QUAY_PHONE) {
     // The highest step under the words: the whole curve lies lower rather than cross them.
@@ -119,7 +128,6 @@ export function quayDrawing(
   const drawn = (points: readonly ChartPoint[]): ChartPoint[] => past(points, width, span === null);
 
   const points = place(totals);
-  const lit = totals.some((value) => value > 0);
   const line = drawn(
     lit
       ? fromEdge(points)
@@ -130,11 +138,11 @@ export function quayDrawing(
   );
   const end = points.at(-1);
   const passedAt = aim === null ? -1 : totals.findIndex((value) => value >= aim);
-  const comparable = behind.some((value) => value > 0) && (span !== null || behind.length > 1);
   return {
+    scene,
     points,
     line: linePath(line),
-    area: lit ? `${linePath(line)}V${String(shape.scene)}H${String(-PAST_EDGE)}Z` : null,
+    area: lit ? `${linePath(line)}V${String(scene)}H${String(-PAST_EDGE)}Z` : null,
     before: comparable ? linePath(drawn(span === null ? place(behind) : fromEdge(place(behind)))) : null,
     end: span === null || !lit ? null : (end ?? null),
     goal: ahead ? { x: width - GOAL_INSET[width < QUAY_PHONE ? 'phone' : 'wide'], y: yOf(aim) } : null,

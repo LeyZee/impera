@@ -1,5 +1,6 @@
 import { normalise, type CustomFormat, type CustomOrderReading, type FanFlags } from '@impera/contracts';
 
+import type { CamTimeAnswer } from './cam-time';
 import type { GuardViolation } from './guards';
 import { NO_SALE_RISKS } from './policy';
 
@@ -37,7 +38,13 @@ export type CustomOrderDecision =
   /** A chatter takes the conversation now (cause `custom_order`), and the order opens. */
   | { readonly kind: 'handoff' }
   /** She answers from a brief set by code, committing to nothing; `opens`: the order waits for the team. */
-  | { readonly kind: 'reply'; readonly brief: string; readonly opens: boolean };
+  | {
+      readonly kind: 'reply';
+      readonly brief: string;
+      readonly opens: boolean;
+      /** He asked when the cam he paid is (Charles 23/12): the hour she may tell again, `null` for none. */
+      readonly camTime?: Pick<CamTimeAnswer, 'said'>;
+    };
 
 /** Nobody on shift: she says she will see, with no yes, no no, no price and no delay. */
 export const CUSTOM_ORDER_WAIT_BRIEF =

@@ -15,6 +15,7 @@ export type { AnswerVersion, Destination, RejectReason, Verdict };
 
 export const REJECT_REASON_LABELS: Readonly<Record<RejectReason, string>> = {
   sounds_ai: 'sonne IA',
+  too_cold: 'trop froide',
   out_of_character: 'hors personnage',
   too_long: 'trop long',
   too_early_sexual: 'trop tôt sexuel',
@@ -26,6 +27,7 @@ export const REJECT_REASON_LABELS: Readonly<Record<RejectReason, string>> = {
 // Short words typed in the terminal, then the full labels.
 const REASON_WORDS: Readonly<Record<string, RejectReason>> = {
   ia: 'sounds_ai',
+  froid: 'too_cold',
   perso: 'out_of_character',
   long: 'too_long',
   tot: 'too_early_sexual',
@@ -70,13 +72,9 @@ export function parseRejection(text: string): { reason: RejectReason; note?: str
   return undefined;
 }
 
-/** A rule is what code must enforce (rule 3): timing, selling, memory. Style goes to the voice examples. */
-const RULE_REASONS: readonly RejectReason[] = ['too_early_sexual', 'missed_sale', 'forgot_fact'];
-
-export function suggestDestination(verdict: Verdict): Destination | undefined {
-  if (verdict.kind === 'validated') return undefined;
-  if (verdict.kind === 'corrected') return 'voice_example';
-  return RULE_REASONS.includes(verdict.reason) ? 'rule' : 'test';
+/** A correction is one of her examples; a refusal waits to be replayed, filed nowhere (Charles, 25/12/2026). */
+export function destinationOf(verdict: Verdict): Destination | undefined {
+  return verdict.kind === 'corrected' ? 'voice_example' : undefined;
 }
 
 export function versionLabel(version: AnswerVersion): string {

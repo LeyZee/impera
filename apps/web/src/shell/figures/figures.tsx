@@ -19,9 +19,24 @@ import { useFloatingTip, type FloatingTip, type TipContent } from './tip';
  * drawing.
  */
 
-/** The donut's box: 132 units wide, a ring of radius 52 and 14 thick, as `nv-donut` draws it. */
+/** The donut's box: 132 units wide, a tube on a circle of radius 52, as `nv-donut` draws it. */
 const BOX = 132;
 const RADIUS = 52;
+const CIRCLE = { cx: BOX / 2, cy: BOX / 2, r: RADIUS } as const;
+/** The tube's width when the screen asks for none (`--nv-donut-tube`), in the box's units. */
+const TUBE = 6;
+/** What the eye sees between two slices, once their round ends have eaten a tube's width. */
+const AIR = 3;
+/** The shortest a slice is drawn beside others, its round ends aside. */
+const LEAST = 3;
+/** The halo of the slice under the hand: how many times the tube's width, and how strong. */
+const HALO = [
+  [4.6, 0.05],
+  [3.8, 0.06],
+  [3.1, 0.08],
+  [2.4, 0.11],
+  [1.8, 0.16],
+] as const;
 
 export interface DonutSlice {
   readonly key: string;
@@ -52,6 +67,7 @@ export function Donut({
   lit: held,
   onLit: hold,
   of,
+  tube = TUBE,
   tip,
   tipOf,
   children,
@@ -62,6 +78,8 @@ export function Donut({
   lit?: number | null;
   onLit?: (index: number | null) => void;
   of?: number;
+  /** The tube's width in the box's 132 units: a small donut asks for a wider one, and its gaps follow. */
+  tube?: number;
   /** The screen's floating tip, and what each slice says in it. */
   tip?: FloatingTip;
   tipOf?: (index: number) => TipContent;
@@ -79,27 +97,25 @@ export function Donut({
   const solo = of !== undefined;
   const geometry = solo
     ? donutArcs([...values, Math.max(0, of - sum)], RADIUS, 0)
-    : donutArcs(values, RADIUS);
+    : donutArcs(values, RADIUS, tube + AIR, LEAST);
   return (
     <div
       className={`nv-donut${solo ? ' nv-donut--solo' : ''}${lit === null ? '' : ' is-lit'}`}
+      style={tube === TUBE ? undefined : { '--nv-donut-tube': `${String(tube)}px` }}
       data-readout={tipOf === undefined ? undefined : ''}
       role="img"
       aria-label={label}
     >
       <svg viewBox={`0 0 ${String(BOX)} ${String(BOX)}`} aria-hidden="true">
-        <circle className="nv-donut__track" cx={BOX / 2} cy={BOX / 2} r={RADIUS} />
+        <circle className="nv-donut__track" {...CIRCLE} />
         {slices.map((slice, i) => {
           const arc = geometry[i];
           if (arc === undefined || slice.value <= 0) return null;
           const told = said === undefined || tipOf === undefined ? null : said.bind(tipOf(i), DONUT_TIP);
           return (
-            <circle
+            <g
               key={slice.key}
               className={lit === i ? 'nv-donut__arc is-on' : 'nv-donut__arc'}
-              cx={BOX / 2}
-              cy={BOX / 2}
-              r={RADIUS}
               style={{ '--_c': slice.colour, '--_dash': arc.dash, '--_i': i }}
               strokeDashoffset={arc.offset}
               onPointerEnter={(event) => {
@@ -114,7 +130,26 @@ export function Donut({
                 told?.onPointerLeave(event);
                 if (event.pointerType === 'mouse') onLit(null);
               }}
-            />
+            >
+              {lit === i
+                ? HALO.map(([times, strength]) => (
+                    <circle
+                      key={times}
+                      className="nv-donut__halo"
+                      {...CIRCLE}
+                      style={{ '--_k': times, '--_o': strength }}
+                    />
+                  ))
+                : null}
+              <circle className="nv-donut__tube" {...CIRCLE} />
+              {lit === i ? <circle className="nv-donut__heart" {...CIRCLE} /> : null}
+              <circle
+                className="nv-donut__hit"
+                {...CIRCLE}
+                strokeDasharray={arc.hit.dash}
+                strokeDashoffset={arc.hit.offset}
+              />
+            </g>
           );
         })}
       </svg>
@@ -378,6 +413,8 @@ export interface Column {
   readonly parts: readonly ColumnPart[];
   /** The step the screen reads (a chosen week): its label in bold, its figure written above it. */
   readonly chosen?: { readonly figure: string };
+  /** What happened that day, a mark or two between the stack and its label (what went out, a boost). */
+  readonly below?: ReactNode;
   /** What the column does under the pointer: a tip's handlers most often. */
   readonly handlers?: Pick<
     ButtonHTMLAttributes<HTMLButtonElement>,
@@ -434,8 +471,10 @@ export function Columns({
     if (!(under instanceof HTMLButtonElement) || !event.currentTarget.contains(under)) return;
     if (document.activeElement !== under) under.focus({ preventScroll: true });
   };
+  // One mark is enough to give every column its line of marks: the stacks keep one floor.
+  const marked = columns.some((column) => column.below !== undefined);
   return (
-    <div className="nv-cols" data-readout="">
+    <div className="nv-cols" data-readout="" data-marked={marked ? '' : undefined}>
       <div className="nv-cols__grid" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick.value} style={{ '--_y': share(tick.value) }}>
@@ -498,6 +537,11 @@ export function Columns({
                 ),
               )}
             </span>
+            {marked ? (
+              <span className="nv-col__below" aria-hidden="true">
+                {column.below}
+              </span>
+            ) : null}
             <span className="nv-col__label" aria-hidden="true">
               {column.label}
             </span>

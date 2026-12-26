@@ -31,6 +31,8 @@ export const OUT_LABELS: Readonly<Record<OutCategory, string>> = {
   voice_beep: 'Rangé dans Reveal',
   voice_real: 'Rangé dans Reveal',
   sale_video: 'Rangé dans Reveal',
+  // Never pressed here: it goes out with its order (« Marquer envoyée »).
+  custom_order: 'Envoyée au fan',
 };
 
 /** Where it goes out, as its confirmation asks it. */
@@ -47,10 +49,15 @@ export const OUT_PLACES: Readonly<Record<OutCategory, string>> = {
   voice_beep: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
   voice_real: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
   sale_video: 'rangé dans Reveal, dans le dossier des vidéos à vendre',
+  custom_order: 'envoyé au fan',
 };
 
-/** `redoing`: a medium of it was asked again, its archive waits for hers (`redo_pending` on the server). */
-export type DropStanding = 'checking' | 'blocked' | 'redoing' | 'too_large' | 'to_publish' | 'out';
+/**
+ * `redoing`: a medium of it was asked again, its archive waits for hers (`redo_pending` on the server). `for_order`: it
+ * answers one fan's order, and goes out from there.
+ */
+export type DropStanding =
+  'checking' | 'blocked' | 'redoing' | 'too_large' | 'to_publish' | 'for_order' | 'out';
 
 export interface HerDropRow {
   readonly dropId: ContentDropId;
@@ -102,7 +109,9 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
                 ? 'checking'
                 : bytes > SCRIPT_EXPORT_MAX_BYTES
                   ? 'too_large'
-                  : 'to_publish';
+                  : category === 'custom_order'
+                    ? 'for_order'
+                    : 'to_publish';
       return [
         {
           dropId: drop.id,
@@ -129,14 +138,14 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 }
 
-/** « 2 à publier », « tous publiés », as the summary line counts them. */
+/** The answer first: what is to put out by hand, or that nothing is. */
 export function summaryLine(rows: readonly HerDropRow[]): string {
-  const head = rows.length === 1 ? '1 dépôt' : `${String(rows.length)} dépôts`;
   const waiting = rows.filter((row) => row.standing === 'to_publish').length;
-  if (waiting > 0) return `${head} · ${String(waiting)} à publier`;
-  return rows.every((row) => row.standing === 'out')
-    ? `${head} · tous publiés`
-    : `${head} · aucun à publier pour l’instant`;
+  if (waiting > 0) return waiting === 1 ? 'Un dépôt à publier' : `${String(waiting)} dépôts à publier`;
+  const toSend = rows.filter((row) => row.standing === 'for_order').length;
+  if (toSend > 0)
+    return toSend === 1 ? 'Un dépôt à envoyer à un fan' : `${String(toSend)} dépôts à envoyer à des fans`;
+  return rows.every((row) => row.standing === 'out') ? 'Tout est publié' : 'Rien à publier pour l’instant';
 }
 
 /** « 2 photos · 1 vidéo · 1 vocal · 12 Mo » */
@@ -163,13 +172,19 @@ export const redoingLine = (count: number): string =>
 
 /** « Déjà reçu » on a drop that holds files she had already sent (recette L08-B05); `null` when none. */
 export function duplicatesLine(
-  row: Pick<HerDropRow, 'duplicates' | 'photos' | 'videos' | 'vocals'>,
+  row: Pick<HerDropRow, 'category' | 'duplicates' | 'photos' | 'videos' | 'vocals'>,
 ): string | null {
   if (row.duplicates === 0) return null;
   const all = row.photos + row.videos + row.vocals;
   if (row.duplicates >= all)
-    return 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent, à ne pas publier deux fois.';
+    // For one fan, nothing is published: what matters is that he gets his own.
+    return row.category === 'custom_order'
+      ? 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent. Vérifie que c’est bien pour lui.'
+      : 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent, à ne pas publier deux fois.';
   return row.duplicates === 1
     ? 'Un de ses fichiers est déjà dans sa médiathèque, reçu dans un dépôt précédent.'
     : `${String(row.duplicates)} de ses fichiers sont déjà dans sa médiathèque, reçus dans un dépôt précédent.`;
 }
+
+/** Where a drop's card stands on the page, for a link that opens it. */
+export const dropAnchor = (dropId: string): string => `depot-${dropId}`;

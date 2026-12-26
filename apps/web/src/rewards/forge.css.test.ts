@@ -9,7 +9,7 @@ import { FORGE_LENGTH, FORGE_STRIKE } from './forge-sound';
 const css = readFileSync(new URL('./rewards.css', import.meta.url), 'utf8');
 const forge = css.slice(css.indexOf('.rw-forge__cold,'), css.indexOf('@keyframes rw-forge-cold'));
 const reduced = css.slice(
-  css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.rw-sounds')),
+  css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.rw-owed-region')),
 );
 
 /** Every `animation` of the forge, as [duration, delay] in ms (a delay given as a calc is read at its fixed part). */

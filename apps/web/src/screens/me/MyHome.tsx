@@ -5,6 +5,8 @@ import type { JSX } from 'react';
 import { meReaderOf, meScreens } from './MeNav';
 
 import { useFileToDos } from '@/contractors/useFileToDos';
+import { HerMe } from '@/her-phone/me/HerMe';
+import { usePhone } from '@/her-phone/phone';
 import { useMyPeriodReviews } from '@/review/period/api';
 import { useMembers } from '@/screens/team/api';
 import type { ScreenPath } from '@/shell/nav';
@@ -20,6 +22,8 @@ export const meHomeOf = (user: Me): ScreenPath => meScreens(meReaderOf(user))[0]
  */
 export function MyHome({ user }: { user: Me }): JSX.Element {
   const home = meHomeOf(user);
+  const phone = usePhone();
+  if (phone && user.role === 'creator') return <HerMe user={user} />;
   const files = meScreens(meReaderOf(user)).includes('/moi/dossier');
   return files ? <TeamHome user={user} home={home} /> : <Navigate to={home} replace />;
 }

@@ -7,12 +7,22 @@ import {
 } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChannelPostPage } from './ChannelPostPage';
 import { violationLabel } from './channel/model';
 
 import { choose } from '@/test/select';
+
+// The page's links as plain anchors: it is rendered without a router.
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, className, children }: { to: string; className?: string; children: ReactNode }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}));
 
 /* An invented creator, invented links: no real person, no real address. */
 const CREATOR = '0192f3a0-0000-7000-8000-0000000000c1';
@@ -102,7 +112,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Entraîner › Post du canal (ADR 0080 § 7)', () => {
+describe('Diffusion › Essayer un post (ADR 0080 § 7)', () => {
   it('writes her post with the link chosen, shows it as Telegram does and says the guard', async () => {
     const asked = serve(() => ({ status: 200, body: post }));
     renderPage();
@@ -160,7 +170,7 @@ describe('Entraîner › Post du canal (ADR 0080 § 7)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Écrire' }));
     expect(await screen.findByText('Vous préférez quoi ce soir ?')).toBeDefined();
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Un live', 'Une photo']);
-    expect(screen.getByText('Aucune garde levée. Persona v1.0.0, rien n’est publié.')).toBeDefined();
+    expect(screen.getByText('Rien à corriger. Écrit avec sa fiche v1.0.0, rien n’est publié.')).toBeDefined();
     expect(TryChannelPostBodySchema.parse(asked[0])).toEqual({
       kind: 'poll',
       media: null,

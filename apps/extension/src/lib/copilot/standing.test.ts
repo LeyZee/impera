@@ -45,6 +45,7 @@ describe('where things stand with him (ADR 0086 § 3.1)', () => {
       ageCheck: { level: 'weak', at: new Date(at), sign: 'class' },
     });
     expect(withheldOf(weak)).toBeNull();
+    expect(withheldOf(weak, ['age_doubt'])).toBeNull();
     const real = standingOf({ ageDisputed: { since: at, by: 'human' } }, null);
     expect(real).toMatchObject({ ageDisputed: true, ageCheck: { level: 'real', at: null, sign: null } });
     expect(standingOf({}, null).ageCheck).toBeNull();
@@ -57,6 +58,11 @@ describe('where things stand with him (ADR 0086 § 3.1)', () => {
     expect(withheldOf(standingOf('unread', null))).toBe('unread');
     expect(withheldOf(standingOf({ doNotContact: true }, null))).toBe('no_contact');
     expect(withheldOf(standingOf({}, null))).toBeNull();
+    // The server's cuts forbid it as well, so the buttons never contradict the gesture above them.
+    expect(withheldOf(standingOf({}, null), ['limits_unread'])).toBe('unread');
+    expect(withheldOf(standingOf({}, null), ['do_not_contact'])).toBe('no_contact');
+    expect(withheldOf(standingOf({}, null), ['age_doubt'])).toBe('age_doubt');
+    expect(withheldOf(standingOf({}, null), ['care', 'sales_frozen'])).toBeNull();
     // Recette du 04/12, L11-01: his age in doubt, nobody writes to him, a draft from before the doubt included.
     expect(
       withheldOf(standingOf({ ageDisputed: { since: '2026-11-08T18:00:00Z', by: 'policy' } }, null)),

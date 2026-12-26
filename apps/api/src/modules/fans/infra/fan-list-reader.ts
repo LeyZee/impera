@@ -6,6 +6,7 @@ import {
   FAN_FOLD_FROM,
   FAN_FOLD_TO,
   FanFlagsSchema,
+  type FanFlags,
   FanIdSchema,
   foldPseudonym,
   type CreatorId,
@@ -21,6 +22,10 @@ import {
 import { sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
+import { ageMutedSql } from './age-muted';
+import { blockedSql } from './presence-store';
+import { touchedOnlySql } from './touched';
+
 /**
  * Every fan of one creator, for the agency (ADR 0124): read inside her tenant with the team's scope, the figures
  * summed from the platform's register (`platform_sales`, ADR 0078: sales less their refunds) and his latest
@@ -29,7 +34,14 @@ import { z } from 'zod';
  */
 export interface FanListReader {
   /** `null`: the reader's scope is his own, the list is not his to read. */
-  read(creatorId: CreatorId, userId: UserId, query: FanListQuery, now: Date): Promise<FanListPage | null>;
+  read(
+    creatorId: CreatorId,
+    userId: UserId,
+    query: FanListQuery,
+    now: Date,
+    /** Only those who touched a ready-made phrase and whom nobody answers, whatever the filter. */
+    touchedOnly?: boolean,
+  ): Promise<FanListPage | null>;
 }
 
 /** Euros for one dollar in millionths, as pay keeps it (`rate_micros`); `null`: no rate known yet. */
@@ -95,6 +107,9 @@ const RowSchema = z.object({
   hold_away: z.boolean().nullable(),
   scripts_played: z.coerce.number().int(),
   scripts_bought: z.coerce.number().int(),
+  touched_only: z.boolean(),
+  blocked: z.boolean(),
+  touched: z.boolean(),
   sort_key: z.coerce.string(),
 });
 type Row = z.infer<typeof RowSchema>;
@@ -104,12 +119,24 @@ const CountsSchema = z.array(
   z.object({
     unanswered: z.coerce.number().int().nonnegative(),
     no_ai: z.coerce.number().int().nonnegative(),
+    age_check: z.coerce.number().int().nonnegative(),
+    touched: z.coerce.number().int().nonnegative(),
   }),
 );
 
-/** Whether his last message waits for an answer from us, on a row of `r`. */
-const UNANSWERED: SQL = sql`(r.last_inbound_at is not null
-  and (r.last_outbound_at is null or r.last_outbound_at < r.last_inbound_at))`;
+/** Nobody writes to him because of his age, as `ageMuted` (ADR 0178 § 2): never for a weak signal alone. */
+const AGE_MUTED: SQL = ageMutedSql(sql`r.flags`);
+
+/** His age waits on a person, a weak signal included, until « Bloquer et signaler » is done to its end. */
+const AGE_CHECK: SQL = sql`(r.flags ? 'ageDisputed' and not coalesce(r.flags->'minorReport' ? 'reportedAt', false))`;
+
+/** Whether his last message waits for an answer from us, on a row of `r`: a fan nobody may write to waits for none. */
+const UNANSWERED: SQL = sql`(not ${AGE_MUTED} and not r.blocked and r.last_inbound_at is not null
+  and (r.touched_only or r.last_outbound_at is null or r.last_outbound_at < r.last_inbound_at))`;
+
+/** Among them, he only touched a phrase and nobody is on it: no member there holds him. */
+const TOUCHED: SQL = sql`(r.touched_only
+  and (r.state <> 'human' or r.hold_type is distinct from 'takeover_started' or r.hold_away))`;
 
 /** Upper and lower case accented letters to their plain lower letter (Postgres's `lower` may leave « É » as it is). */
 const FOLD_FROM = FAN_FOLD_FROM + FAN_FOLD_FROM.toUpperCase();
@@ -121,13 +148,22 @@ function holderOf(row: Row): FanHolder {
   return row.mode === 'auto' ? 'agent' : 'copilot';
 }
 
+/** Where his age stands, in Messages' own words (ADR 0178): red for a strong suspicion or a report, amber otherwise. */
+function ageOf(flags: FanFlags): FanListState | null {
+  if (flags.minorReport !== undefined || flags.ageDisputed?.strong === true) return 'age_disputed';
+  if (flags.ageDisputed === undefined) return null;
+  return flags.ageDisputed.weak === true ? 'age_hint' : 'age_doubt';
+}
+
 /** His states with Suivi's words on the screen; a flag the contract does not read is left out, never guessed. */
 function statesOf(row: Row): FanListState[] {
   const parsed = FanFlagsSchema.safeParse(row.flags);
   const flags = parsed.success ? parsed.data : {};
+  const age = ageOf(flags);
   return [
-    ...(flags.ageDisputed === undefined ? [] : ['age_disputed' as const]),
+    ...(age === null ? [] : [age]),
     ...(flags.doNotContact === true ? ['do_not_contact' as const] : []),
+    ...(row.blocked ? ['blocked' as const] : []),
     ...(row.care_since === null ? [] : ['care' as const]),
     ...(flags.salesFrozen === undefined ? [] : ['sales_frozen' as const]),
   ];
@@ -154,9 +190,13 @@ function purchaseOf(row: Row): FanPurchase | null {
 }
 
 function itemOf(row: Row): FanListItem {
+  const states = statesOf(row);
   const unanswered =
+    !states.includes('age_disputed') &&
+    !states.includes('age_doubt') &&
+    !row.blocked &&
     row.last_inbound_at !== null &&
-    (row.last_outbound_at === null || row.last_outbound_at < row.last_inbound_at);
+    (row.touched_only || row.last_outbound_at === null || row.last_outbound_at < row.last_inbound_at);
   const holder = holderOf(row);
   return {
     fanId: row.id,
@@ -174,13 +214,14 @@ function itemOf(row: Row): FanListItem {
     lastPurchase: purchaseOf(row),
     hold: holdOf(row, holder),
     scripts: { played: row.scripts_played, bought: row.scripts_bought },
-    states: statesOf(row),
+    states,
+    touched: row.touched,
   };
 }
 
 export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicrosOf): FanListReader {
   return {
-    read: async (creatorId, userId, query, now) => {
+    read: async (creatorId, userId, query, now, touchedOnly = false) => {
       const rate = await usdRateMicrosOf(userId);
       return withTenantMember(db, creatorId, userId, async (tx, scope) => {
         if (scope === 'self') return null;
@@ -205,15 +246,19 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
               ? sql`(r.eur_${sql.raw(query.filter === 'big_payers' ? 'period' : 'ever')}::bigint
                   + ${usdInEur(sql.raw(`r.usd_${query.filter === 'big_payers' ? 'period' : 'ever'}::bigint`))})`
               : sql`coalesce((extract(epoch from ${sql.raw(sort === 'last_message' ? 'r.last_message_at' : 'r.last_paid_at')}) * 1000000)::bigint, -1)`;
-        const filter: SQL = {
-          all: sql`true`,
-          big_payers: sql`(r.eur_period > 0 or r.usd_period > 0)`,
-          lapsed: sql`(r.eur_ever > 0 or r.usd_ever > 0) and r.last_paid_at < ${lapsedBefore.toISOString()}::timestamptz`,
-          payers: sql`(r.eur_ever > 0 or r.usd_ever > 0)`,
-          never_paid: sql`r.last_paid_at is null`,
-          unanswered: UNANSWERED,
-          no_ai: sql`r.state = 'human'`,
-        }[query.filter];
+        const filter: SQL = touchedOnly
+          ? TOUCHED
+          : {
+              all: sql`true`,
+              big_payers: sql`(r.eur_period > 0 or r.usd_period > 0)`,
+              lapsed: sql`(r.eur_ever > 0 or r.usd_ever > 0) and r.last_paid_at < ${lapsedBefore.toISOString()}::timestamptz`,
+              payers: sql`(r.eur_ever > 0 or r.usd_ever > 0)`,
+              never_paid: sql`r.last_paid_at is null`,
+              unanswered: UNANSWERED,
+              no_ai: sql`r.state = 'human'`,
+              // The open cases, as `age-cases-reader` reads them.
+              age_check: AGE_CHECK,
+            }[query.filter];
         const wanted = query.q === undefined ? '' : foldPseudonym(query.q);
         const search: SQL =
           wanted === ''
@@ -258,7 +303,9 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
                          and s.ends_at > ${now.toISOString()}::timestamptz)) as hold_away,
                    coalesce(sr.played, 0) as scripts_played, coalesce(sr.bought, 0) as scripts_bought,
                    -- His last message at the platform's own time: a catch-up of the connector reads late, never anew.
-                   coalesce(c.last_inbound_message_at, c.last_inbound_at) as last_message_at
+                   coalesce(c.last_inbound_message_at, c.last_inbound_at) as last_message_at,
+                   ${touchedOnlySql({ conversationId: sql`c.id`, state: sql`c.state`, flags: sql`f.flags` })} and not ${blockedSql(sql`f.id`)} as touched_only,
+                   ${blockedSql(sql`f.id`)} as blocked
               from fans f
               left join paid p on p.account = f.platform_account_id and p.fan = f.platform_fan_id
               left join lateral (
@@ -286,7 +333,7 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
         const page = RowSchema.array().parse(
           (
             await tx.execute(sql`${rows}
-              select r.*, (${key})::text as sort_key from r
+              select r.*, ${TOUCHED} as touched, (${key})::text as sort_key from r
                where ${filter} and ${search}
                  ${after === null ? sql`` : sql`and ((${key}), r.id) < (${after.key}::bigint, ${after.id}::uuid)`}
                order by ${key} desc, r.id desc
@@ -300,7 +347,9 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
           (
             await tx.execute(sql`${rows}
               select count(*) filter (where ${UNANSWERED}) as unanswered,
-                     count(*) filter (where r.state = 'human') as no_ai
+                     count(*) filter (where r.state = 'human') as no_ai,
+                     count(*) filter (where ${AGE_CHECK}) as age_check,
+                     count(*) filter (where ${TOUCHED}) as touched
                 from r`)
           ).rows,
         );
@@ -312,7 +361,12 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
             page.length > query.limit && last !== undefined ? encodeCursor(last.sort_key, last.id) : null,
           total: count?.total ?? 0,
           sharedFansKnown: false,
-          counts: { unanswered: counts?.unanswered ?? 0, noAi: counts?.no_ai ?? 0 },
+          counts: {
+            unanswered: counts?.unanswered ?? 0,
+            noAi: counts?.no_ai ?? 0,
+            ageCheck: counts?.age_check ?? 0,
+            touched: counts?.touched ?? 0,
+          },
         };
       });
     },

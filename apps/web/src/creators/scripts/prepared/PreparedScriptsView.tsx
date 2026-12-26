@@ -15,8 +15,8 @@ import { Empty, Failure } from '@/shell/states';
 
 /**
  * « Scripts » (ADR 0112 § 20), standing alone: her scripts in preparation, « Nouveau script » and the editor. `opening`
- * is a script to open at once, given by the caller (from « À copier dans Reveal »); `onCopy` is called when the editor
- * sends the person to copy it. With `onScript`, the script open is the address's (`scriptId`, PRO1-06): opening one
+ * is a script to open at once, given by the caller (from « Vers Reveal »); `onCopy` is called when the editor
+ * sends the person there. With `onScript`, the script open is the address's (`scriptId`, PRO1-06): opening one
  * or going back to the list writes it, so a reload or the browser's step back lands where it was.
  */
 export function PreparedScriptsView({
@@ -40,6 +40,8 @@ export function PreparedScriptsView({
   const { vault, media, folders } = useEditorMedia(creatorId);
   const [held, setHeld] = useState<PreparedScriptView | null>(opening);
   const [creating, setCreating] = useState(false);
+  // The editor starts again only when asked to: its own saves move the revision under it, never what is being typed.
+  const [readings, setReadings] = useState(0);
   // The address decides which script is open when it is given; the one held is its latest copy (saved, read again).
   const editing =
     onScript === undefined
@@ -55,6 +57,7 @@ export function PreparedScriptsView({
   };
 
   const remember = (saved: PreparedScriptView): void => {
+    setHeld((before) => (before?.id === saved.id ? saved : before));
     client.setQueryData<readonly PreparedScriptView[]>(preparedKey(creatorId), (before) =>
       before === undefined
         ? [saved]
@@ -107,7 +110,8 @@ export function PreparedScriptsView({
                   setCreating(true);
                 }}
               >
-                ＋ Nouveau script
+                <Icon name="add" />
+                Nouveau script
               </button>
             )}
           </div>
@@ -115,7 +119,7 @@ export function PreparedScriptsView({
         </>
       ) : (
         <PreparedEditor
-          key={`${editing.id}:${String(editing.revision)}`}
+          key={`${editing.id}:${String(readings)}`}
           creatorId={creatorId}
           creatorName={creatorName}
           initial={editing}
@@ -126,11 +130,13 @@ export function PreparedScriptsView({
           onReload={() => {
             void scripts.refetch().then((read) => {
               const fresh = read.data?.find((one) => one.id === editing.id);
-              if (fresh !== undefined) setEditing(fresh);
+              if (fresh === undefined) return;
+              setEditing(fresh);
+              setReadings((before) => before + 1);
             });
           }}
           onCopy={() => {
-            // The page goes to « À copier » itself: no step back through the list in between.
+            // The page goes to « Vers Reveal » itself: no step back through the list in between.
             setHeld(null);
             onCopy();
           }}

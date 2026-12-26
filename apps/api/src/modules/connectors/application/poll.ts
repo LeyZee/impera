@@ -16,27 +16,23 @@ import type {
   Clock,
   ConnectorAccount,
   EventMeta,
+  FanNoteStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
   JobLogger,
 } from '../domain/ports';
 import { readCameBack, type ReadHealth } from '../domain/read-health';
-import { isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
+import { CATCH_UP_AFTER_HOURS, isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
 import { seniorityReading } from '../domain/seniority';
 
 import { recordConnectorFailure } from './failures';
+import { keepFans } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
 import type { ConnectorResolver } from './resolver';
 
 /** On the very first poll, how far back to read: recent fans get an answer, an old history is not replayed. */
 const FIRST_POLL_LOOKBACK_HOURS = 24;
-
-/**
- * A fan's message older than this when it is read is caught up, not answered (P2-02): after the PC slept, a whole
- * night of messages never sets off one model call per fan at once. A fresh message of his still starts the answer.
- */
-export const CATCH_UP_AFTER_HOURS = 6;
 
 const POLLABLE: readonly SessionState[] = ['valid', 'warning'];
 
@@ -44,6 +40,8 @@ const POLLABLE: readonly SessionState[] = ['valid', 'warning'];
 export const PROFILE_BIO_EVERY_MINUTES = 15;
 /** What is kept of a bio: a profile text, never a page (the agent reads less still). */
 const PROFILE_BIO_KEPT_MAX = 4_000;
+/** How many of her openers are kept: a bound on what is stored, well above what the platform offers. */
+const OPENERS_KEPT_MAX = 20;
 
 /**
  * Her bio, read again when the last read is older than `PROFILE_BIO_EVERY_MINUTES` (ADR 0154 § 1-2). Read only. A read
@@ -61,10 +59,16 @@ async function refreshProfileBio(
   if (last !== null && now.getTime() - last.getTime() < PROFILE_BIO_EVERY_MINUTES * 60_000) return;
   try {
     const profile = await connector.getCreatorProfile();
-    await deps.accounts.recordProfileBio(
+    const kept = (text: string): string => text.slice(0, PROFILE_BIO_KEPT_MAX);
+    const arrival = profile.arrival && {
+      ...profile.arrival,
+      welcome: kept(profile.arrival.welcome),
+      openers: profile.arrival.openers.slice(0, OPENERS_KEPT_MAX).map(kept),
+    };
+    await deps.accounts.recordProfile(
       account.creatorId,
       account.id,
-      profile.bio.trim().slice(0, PROFILE_BIO_KEPT_MAX),
+      { bio: kept(profile.bio.trim()), ...(arrival === undefined ? {} : { arrival }) },
       now,
     );
   } catch (error) {
@@ -202,6 +206,8 @@ export interface AccountJobDeps {
   readonly readHealth?: ReadHealth;
   /** Each fan's seniority, read once (« fan repris »); absent, never read. */
   readonly seniority?: FanSeniorityStore;
+  /** The team's notes about her fans, kept as the lists give them; absent, never kept. */
+  readonly fanNotes?: FanNoteStore;
   /** A conversation the platform no longer lets read, held for a human (L09-07); absent, only told. */
   readonly handOffUnreadable?: HandOffUnreadable;
 }
@@ -293,6 +299,7 @@ export function createPollJob(deps: AccountJobDeps) {
             seniorityBudget,
           );
       }
+      await keepFans(deps.fanNotes, account, snapshots);
       const issues = connector.takeReadIssues?.() ?? { unknownFields: [], unreadable: [] };
       const allUnreadable = [...issues.unreadable, ...unreadable];
       // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07), with no

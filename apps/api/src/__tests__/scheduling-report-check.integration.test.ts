@@ -117,6 +117,7 @@ describe('Rapports de fin de shift comparés à Reveal (ADR 0073)', () => {
     grossMinor: number,
     refundedMinor = 0,
     platformChatterId = THEO_ON_REVEAL,
+    saleType: 'ppv' | 'mass_dm' = 'ppv',
   ): Promise<void> => {
     sale += 1;
     const line = {
@@ -124,7 +125,7 @@ describe('Rapports de fin de shift comparés à Reveal (ADR 0073)', () => {
       platformAccountId: annaMain,
       platform: 'reveal',
       platformSaleId: `vente-inventee-${String(sale)}`,
-      saleType: 'ppv',
+      saleType,
       status: 'paid',
       platformModelId: MODEL,
       platformChatterId,
@@ -344,10 +345,11 @@ describe('Rapports de fin de shift comparés à Reveal (ADR 0073)', () => {
   it('validates by itself a report within the threshold and not above Reveal, once, in no one’s name (§ 4)', async () => {
     const shift = await shiftOf(-1);
     // 120,00 € sold, 20,00 € of it refunded since: Reveal read 100,00 €. A sale outside the window is not the shift's,
-    // nor one in it by another platform chatter (ADR 0050 § 5).
+    // nor one in it by another platform chatter (ADR 0050 § 5), nor one of the Mass DM he created (§ 6).
     await sold(-1, 630, 12_000, 2_000);
     await sold(-1, 760, 5_000);
     await sold(-1, 640, 4_000, 0, 'pseudo-d-un-collegue');
+    await sold(-1, 650, 3_000, 0, THEO_ON_REVEAL, 'mass_dm');
     const declared = await report(shift, 9_700);
     expect(declared.check).toEqual({
       state: 'complete',

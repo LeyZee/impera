@@ -10,6 +10,7 @@ import type {
   MeetingTierSettings,
   ObjectionReplies,
   OpenCustomOrder,
+  PaidCamTime,
   VoiceExamplePair,
 } from '@impera/contracts';
 import type {
@@ -36,6 +37,7 @@ import type { ResumedKycSettings } from '../domain/resumed';
 import type { SaleTroubleOutcome, SaleTroubleSeen } from '../domain/sale-trouble';
 import type { ScriptTurn } from '../domain/script-turn';
 import type { SexualizationDecision, SexualizationLimits } from '../domain/sexualization';
+import type { ShortSilenceSetting } from '../domain/short-silence';
 import type { Situation } from '../domain/situation';
 import type { SpenderRegister } from '../domain/spender-register';
 import type { FanStanding, StandingLimits } from '../domain/standing';
@@ -63,6 +65,8 @@ export interface ComposerPersona {
    * false: the voice is told she is not jealous.
    */
   readonly playsJealous?: boolean;
+  /** Her short silence (`behavior.short_silence_*`, Charles 23/12/2026): absent, it never starts. */
+  readonly shortSilence?: ShortSilenceSetting;
   /**
    * Her bio on her platform profile, as last read (ADR 0154): beside her sheet, read as data, it wins where they
    * differ. Absent or empty: no section.
@@ -143,6 +147,17 @@ export interface ComposeTurnInput {
   /** He is a time-waster at this level (ADR 0135 § 7): one short bubble, busy and kind. Absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
   /**
+   * What her short silence reads besides the brain (`shortSilenceUntil`): when her last one began, whether he is
+   * protected or just bought, and whether she comes back from one now. Absent, no silence starts and none ended.
+   */
+  readonly shortSilence?: {
+    readonly lastSince: Date | null;
+    readonly protectedFan: boolean;
+    readonly justBought: boolean;
+    /** Her silence just ran out, or he ended it: her first word since. */
+    readonly backFrom: boolean;
+  };
+  /**
    * When she may go sexual (`sexualizationDecision`): her limits, whether his age is confirmed and whether it is in
    * doubt. An age he never gave blocks nothing (Charles 23/12/2026): only a doubt does (a weak signal or a real doubt,
    * `ageDisputed`). Absent, it is as if his age were in doubt: she does not open it, and steers back a fan who does.
@@ -211,6 +226,8 @@ export interface ComposeTurnInput {
     readonly order?: OpenCustomOrder | null;
     /** Her grid in force: its supplements for the brain, its price for her card. `null`: never filled in. */
     readonly grid?: CustomPriceGrid | null;
+    /** His cams paid and still to give (Charles 23/12): their hour is told again when he asks. Absent: none read. */
+    readonly paidCams?: readonly PaidCamTime[];
   };
   /** Her replies to a price objection (ADR 0090 § B), and those he already received: never twice. */
   readonly objections?: {
@@ -315,6 +332,8 @@ export interface ComposedTurn {
   readonly saleTrouble?: SaleTroubleOutcome;
   /** She teased him about the run he left (Charles 20/11): one `script_abandon_teased`, counted against what is due. */
   readonly abandonTeased?: AbandonTease;
+  /** She said what hurt her and now keeps quiet until then (her short silence), written by the voice only. */
+  readonly shortSilenceUntil?: Date;
   /** What she answered to his asking to see her (Charles 21/11), when the voice wrote: to be journaled, never twice. */
   readonly meetingAnswer?: MeetingAnswer;
   /** What the voice was asked to write: kept for a comparison or a rating. */

@@ -1,15 +1,10 @@
-import type {
-  Destination,
-  PlaygroundBrief,
-  PlaygroundComparison,
-  PlaygroundMedia,
-  Verdict,
-} from '@impera/contracts';
+import type { PlaygroundBrief, PlaygroundComparison, PlaygroundMedia, Verdict } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import { Composer, Conversation, LessonCard, type LocalMode } from './playground/Conversation';
+import { Composer, Conversation, type LocalMode } from './playground/Conversation';
 import { RateBar } from './playground/RateBar';
+import { RefusalsView } from './playground/Refusals';
 import { SetupPanel } from './playground/SetupPanel';
 import { WhyPanel } from './playground/WhyPanel';
 import { COMPARE_MODEL, PlaygroundError, type PlaygroundErrorCode } from './playground/client';
@@ -21,10 +16,12 @@ import {
   personaShort,
   stepOf,
 } from './playground/logic';
-import { filedAck, isFiledWarning, isHandoff, isWaiting, suggestedDestination } from './playground/model';
+import { filedAck, isHandoff, isWaiting } from './playground/model';
+import { seeRefusals } from './playground/refusals-model';
 import { revealTimes } from './playground/reveal';
 import { useTrainsAsOwner } from './playground/trainer';
 import { usePlayground } from './playground/usePlayground';
+import { useRefusals } from './playground/useRefusals';
 
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
@@ -76,12 +73,10 @@ const LOADING_TITLES: Readonly<Record<PlaygroundErrorCode, string>> = {
   failed: 'Le serveur ne répond pas',
 };
 
-/** A manager's lesson: kept for the owner to read, or a test; her bank is the owner's to fill (ADR 0092 § 8). */
-const MANAGER_DESTINATIONS: readonly Destination[] = ['rule', 'test'];
-
 /**
  * Lyah › Playground (ex Entraîner, spec moteur-ia/playground-entrainement.md): the same path as production with no
- * connection, one number on top, three gestures under each answer, every correction becomes a lesson.
+ * connection, one number on top, three gestures under each answer; what was refused is answered again
+ * once she changed.
  */
 export function PlaygroundPage(): JSX.Element {
   const pg = usePlayground();
@@ -91,7 +86,6 @@ export function PlaygroundPage(): JSX.Element {
   // Her name beside the persona she speaks as (L01-34).
   const creators = useCreators();
   const [mode, setMode] = useState<LocalMode>('idle');
-  const [lesson, setLesson] = useState<{ verdict: Verdict; destination: Destination } | undefined>(undefined);
   const [comparison, setComparison] = useState<PlaygroundComparison | undefined>(undefined);
   const [writing, setWriting] = useState(false);
   /** When the last answer arrived, while its bubbles still appear one by one; null once all are shown. */
@@ -103,9 +97,11 @@ export function PlaygroundPage(): JSX.Element {
   /** His message while she answers it, shown before the server sends the conversation back. */
   const [sent, setSent] = useState<string | undefined>(undefined);
   const [whyManual, setWhyManual] = useState<boolean | undefined>(undefined);
-  /** Where the last lesson went, said until the next message. */
-  const [filed, setFiled] = useState<Destination | undefined>(undefined);
-  const [filedBlockedBy, setFiledBlockedBy] = useState<readonly string[]>([]);
+  /** The guards that kept the last correction out of her bank, said until the next message; null, nothing to say. */
+  const [keptOut, setKeptOut] = useState<readonly string[] | null>(null);
+  /** « Voir tes refus »: in place of the conversation, which waits as it was. */
+  const [onRefusals, setOnRefusals] = useState(false);
+  const refusals = useRefusals(pg);
   /** On a phone the situation is a sheet over the conversation. */
   const [sheetOpen, setSheetOpen] = useState(false);
   // The situation's sheet takes the focus when it opens and gives it back to « Fan » when it closes.
@@ -197,30 +193,23 @@ export function PlaygroundPage(): JSX.Element {
 
   const reset = (): void => {
     setMode('idle');
-    setLesson(undefined);
     setComparison(undefined);
   };
 
-  const rate = async (verdict: Verdict, destination?: Destination): Promise<void> => {
+  const rate = async (verdict: Verdict): Promise<void> => {
     let blockedBy: readonly string[] = [];
     const isRated = await pg.run(async (c) => {
-      const rated = await c.rate(verdict, destination);
+      const rated = await c.rate(verdict);
       blockedBy = (rated.exampleBlockedBy ?? []).map((v) => v.label);
       return rated;
     });
     if (!isRated) return;
     reset();
-    setFiled(destination);
-    setFiledBlockedBy(blockedBy);
+    setKeptOut(verdict.kind === 'corrected' ? blockedBy : null);
     // A rejected answer gets a new draw for the same moment, as a trainer would ask « again ».
     if (verdict.kind === 'rejected' && state !== undefined && !isHandoff(state.pending)) {
       replay(fanMessageCount(state));
     }
-  };
-
-  const startLesson = (verdict: Verdict): void => {
-    setLesson({ verdict, destination: suggestedDestination(verdict, asOwner) ?? 'test' });
-    setMode('lesson');
   };
 
   const answerTo = async (call: () => Promise<boolean>): Promise<boolean> => {
@@ -235,7 +224,7 @@ export function PlaygroundPage(): JSX.Element {
   };
 
   const send = (text: string, media: PlaygroundMedia[]): Promise<boolean> => {
-    setFiled(undefined);
+    setKeptOut(null);
     setSent(text);
     return answerTo(() => pg.run((c) => c.send(text, media)));
   };
@@ -262,6 +251,8 @@ export function PlaygroundPage(): JSX.Element {
         setSheetOpen(false);
         return;
       }
+      // The refusals have their own keys, on the answer in view.
+      if (onRefusals) return;
       const target = event.target;
       if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       // While her bubbles still appear, there is nothing to rate yet.
@@ -327,26 +318,22 @@ export function PlaygroundPage(): JSX.Element {
       ? percent(null)
       : `${percent(state.rate.rate)} sur ${String(state.rate.rated)}`;
 
-  return (
-    <div className="pg">
-      <RateBar
-        state={state}
-        isDemo={pg.client.isDemo}
-        creatorName={
-          state.persona.played === null
-            ? null
-            : (creators.data?.find((creator) => creator.id === state.persona.played?.creatorId)
-                ?.displayName ?? null)
-        }
-      />
-      <SetupPanel
-        state={state}
-        pg={pg}
-        sheetOpen={sheetOpen}
-        onCloseSheet={() => {
-          setSheetOpen(false);
+  const see = seeRefusals(refusals.view);
+  if (onRefusals)
+    return (
+      <RefusalsView
+        query={refusals}
+        reasons={state.rejectReasons}
+        errorText={refusals.error === undefined ? undefined : ERRORS[refusals.error]}
+        mayFileExamples={asOwner}
+        onBack={() => {
+          setOnRefusals(false);
         }}
       />
+    );
+
+  return (
+    <div className="pg">
       {/* A section, not a <main>: the shell already holds the page's one landmark (recette R-C5). */}
       <section className="pg-main nv-plate" aria-label="Conversation">
         <div className="pg-top">
@@ -399,7 +386,7 @@ export function PlaygroundPage(): JSX.Element {
             disabled={pg.busy}
             onClick={() => {
               reset();
-              setFiled(undefined);
+              setKeptOut(null);
               void pg.run((c) => c.reset());
             }}
           >
@@ -420,20 +407,19 @@ export function PlaygroundPage(): JSX.Element {
           sent={sent}
           error={pg.error === undefined ? undefined : ERRORS[pg.error]}
           errorTone={pg.error === 'llm_unavailable' || pg.error === 'unreachable' ? 'warn' : 'bad'}
-          lesson={lesson?.verdict}
           comparison={comparison}
           onValidate={() => void rate({ kind: 'validated' })}
           onEdit={() => {
             setMode('edit');
           }}
           onKeep={(text) => {
-            startLesson({ kind: 'corrected', text });
+            void rate({ kind: 'corrected', text });
           }}
           onReject={() => {
             setMode('reject');
           }}
           onReason={(reason) => {
-            startLesson({ kind: 'rejected', reason });
+            void rate({ kind: 'rejected', reason });
           }}
           onCancel={reset}
           onRegenerate={() => {
@@ -441,11 +427,11 @@ export function PlaygroundPage(): JSX.Element {
           }}
           onHandoff={(wasRight) => {
             if (wasRight) void rate({ kind: 'validated' });
-            else startLesson({ kind: 'rejected', reason: 'other', note: 'relais humain inutile' });
+            else void rate({ kind: 'rejected', reason: 'other', note: 'relais humain inutile' });
           }}
           onPick={(side) => {
             if (side === 'a') void rate({ kind: 'validated' });
-            else startLesson({ kind: 'corrected', text: comparison?.bubbles.join('\n') ?? '' });
+            else void rate({ kind: 'corrected', text: comparison?.bubbles.join('\n') ?? '' });
           }}
           onReplay={replay}
           // Marks are kept per creator: the invented persona has none to keep them for (ADR 0103 § 6).
@@ -462,26 +448,11 @@ export function PlaygroundPage(): JSX.Element {
           }}
         />
         <div className="pg-dock">
-          {filed === undefined || mode === 'lesson' ? null : (
-            <p
-              className={`pg-ack${isFiledWarning(filed, filedBlockedBy) ? ' pg-ack--warn' : ''}`}
-              role="status"
-            >
-              {filedAck(filed, pg.client.isDemo, filedBlockedBy)}
+          {keptOut === null ? null : (
+            <p className={`pg-ack${keptOut.length > 0 ? ' pg-ack--warn' : ''}`} role="status">
+              {filedAck(pg.client.isDemo, asOwner && state.persona.played !== null, keptOut)}
             </p>
           )}
-          {mode === 'lesson' && lesson !== undefined ? (
-            <LessonCard
-              destination={lesson.destination}
-              {...(!asOwner && { destinations: MANAGER_DESTINATIONS })}
-              busy={pg.busy}
-              onDestination={(destination) => {
-                setLesson({ ...lesson, destination });
-              }}
-              onConfirm={() => void rate(lesson.verdict, lesson.destination)}
-              onCancel={reset}
-            />
-          ) : null}
           <Composer
             disabled={pg.busy || pending !== null || !state.voice.reachable}
             placeholder={
@@ -500,14 +471,46 @@ export function PlaygroundPage(): JSX.Element {
           />
         </div>
       </section>
-      <WhyPanel
-        state={state}
-        reading={writing ? reading : undefined}
-        open={whyOpen}
-        onToggle={() => {
-          setWhyManual(!whyOpen);
-        }}
-      />
+      <div className="pg-side">
+        {see === null ? null : (
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm pg-see"
+            onClick={() => {
+              setSheetOpen(false);
+              setOnRefusals(true);
+            }}
+          >
+            {see}
+          </button>
+        )}
+        <WhyPanel
+          state={state}
+          reading={writing ? reading : undefined}
+          open={whyOpen}
+          onToggle={() => {
+            setWhyManual(!whyOpen);
+          }}
+        />
+        <SetupPanel
+          state={state}
+          pg={pg}
+          sheetOpen={sheetOpen}
+          onCloseSheet={() => {
+            setSheetOpen(false);
+          }}
+        />
+        <RateBar
+          state={state}
+          isDemo={pg.client.isDemo}
+          creatorName={
+            state.persona.played === null
+              ? null
+              : (creators.data?.find((creator) => creator.id === state.persona.played?.creatorId)
+                  ?.displayName ?? null)
+          }
+        />
+      </div>
     </div>
   );
 }

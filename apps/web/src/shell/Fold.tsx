@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
  */
 export function Fold({
   title,
+  note,
   sum,
   long = false,
   open,
@@ -17,6 +18,8 @@ export function Fold({
   children,
 }: {
   title: string;
+  /** A sentence under the title, whole at any width, read before opening it. */
+  note?: ReactNode;
   /** The answer without opening it (« 2 sur 8 », « aucune »). */
   sum?: ReactNode;
   /** The answer is a sentence: under the title on a phone, whole, rather than cut beside it. */
@@ -28,10 +31,18 @@ export function Fold({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <details className={cn('nv-disclosure nv-disclosure--flush', long && 'fold--long')} open={open}>
+    <details
+      className={cn(
+        'nv-disclosure nv-disclosure--flush',
+        long && 'fold--long',
+        note !== undefined && 'fold--noted',
+      )}
+      open={open}
+    >
       <summary>
         <span className="nv-disclosure__title">{title}</span>
         <span className="nv-disclosure__sum">{sum}</span>
+        {note === undefined ? null : <span className="fold__note">{note}</span>}
       </summary>
       <section
         className="nv-disclosure__body"

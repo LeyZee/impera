@@ -184,7 +184,6 @@ function Cell({
       <span className="tc-stand" aria-hidden="true">
         <span className="tc-spot" />
         <span className="tc-tilt">{entry.art(size, earned)}</span>
-        {earned ? <span className="tc-mirror">{entry.art(size, earned)}</span> : null}
       </span>
       <span className="tc-cell__name">{entry.name}</span>
       {foot}
@@ -276,19 +275,6 @@ export function TrophyCaseView({
                 {nextEntry.left === undefined ? null : <p className="tc-hero__left">{nextEntry.left}</p>}
               </>
             )}
-            <ul className="tc-chips">
-              <li>
-                <b>
-                  {earnedCount(known)} sur {total}
-                </b>{' '}
-                gagnés
-              </li>
-              {chips.slice(0, 2).map((chip) => (
-                <li key={chip.label}>
-                  {chip.label} : <b>{chip.value}</b>
-                </li>
-              ))}
-            </ul>
             {level ? (
               <p className="tc-level">
                 <span className="tc-level__art" aria-hidden="true">
@@ -298,6 +284,19 @@ export function TrophyCaseView({
               </p>
             ) : null}
           </div>
+          <ul className="tc-facts">
+            <li>
+              <b>
+                {earnedCount(known)} sur {total}
+              </b>{' '}
+              gagnés
+            </li>
+            {chips.slice(0, 2).map((chip) => (
+              <li key={chip.label}>
+                {chip.label} : <b>{chip.value}</b>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
       {shelves.map((shelf) => {

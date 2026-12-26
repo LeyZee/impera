@@ -26,7 +26,7 @@ import { and, eq, schema, sql, withAdmin, type Database, type Transaction } from
 import { z } from 'zod';
 
 import { importedNameOf } from '../../domain/model-import';
-import type { CheckLine } from '../../domain/reliability-check';
+import type { RegisterLine } from '../../domain/sales-feed';
 import {
   inputsHashOf,
   type ChatterLink,
@@ -246,6 +246,7 @@ export function createDrizzleSalesLedger(
                     agencyMinor: sale.amounts.agency,
                     creatorMinor: sale.amounts.creator,
                     seller: sellerOf(
+                      sale.type,
                       sale.platformChatterId,
                       sale.platformChatterId === null ? undefined : chatterLinks.get(sale.platformChatterId),
                     ),
@@ -715,12 +716,13 @@ export function createDrizzleSalesLedger(
         const read = async (
           table: typeof sales | typeof quarantine,
           linked: boolean,
-        ): Promise<CheckLine[]> => {
+        ): Promise<RegisterLine[]> => {
           const rows = await tx
             .select({
               platformSaleId: table.platformSaleId,
               event: table.event,
               occurredAt: table.occurredAt,
+              position: table.position,
               platformModelId: table.platformModelId,
               platformChatterId: table.platformChatterId,
               grossInclVat: table.grossInclVatMinor,

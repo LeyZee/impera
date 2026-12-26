@@ -5,10 +5,13 @@ import { Icon } from '@/shell/Icon';
 /** A card of the page: a plate, its title, what it leads to at its right, then its body. */
 export function Card({
   title,
+  sub,
   link,
   children,
 }: {
   title: ReactNode;
+  /** What the body shows, quiet, at the title's right. */
+  sub?: string;
   link?: ReactNode;
   children: ReactNode;
 }): JSX.Element {
@@ -16,6 +19,7 @@ export function Card({
     <section className="nv-plate ovw-card">
       <header className="ovw-card__head">
         <h2 className="nv-h3 ovw-card__h">{title}</h2>
+        {sub === undefined ? null : <span className="ovw-card__sub">{sub}</span>}
         {link}
       </header>
       {children}

@@ -2,12 +2,13 @@ import type { LinkServiceStatus } from '@impera/contracts';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
 import { connectLinkServiceKey, disconnectLinkService, fetchLinkService } from './api';
-import { dotOf, lineOf } from './view';
+import { lineOf } from './view';
 
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { RevealKey } from '@/settings/services/RevealKey';
 import { isForbidden, ReauthRequired, showError, type ShownError } from '@/settings/services/api';
 import { normalizeKey } from '@/settings/services/view';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 import '@/settings/services/services.css';
 import '@/settings/sales-feed/sales-feed.css';
 import './link-service.css';
@@ -67,8 +68,8 @@ export function LinkServiceCard(): JSX.Element | null {
   if (load.kind === 'loading') return null;
   if (load.kind === 'failed') {
     return (
-      <div className="nv-plate sf-key">
-        <h2 className="nv-h2 sv-lead">Liens de redirection</h2>
+      <div className="nv-plate nv-plate--pad sf-below">
+        <h2 className="nv-h2">Liens de redirection</h2>
         <p className="sv-notice" role="alert" data-tone="error">
           {load.error.message}
         </p>
@@ -90,23 +91,92 @@ export function LinkServiceCard(): JSX.Element | null {
   const { status } = load;
   const hasKey = status.state === 'connected' || status.state === 'needs_reconnect';
   return (
-    <div className="nv-plate sf-key">
-      <div className="sf-head">
-        <span className="sv-dot sv-dot--big" data-dot={dotOf(status)} />
-        <div className="sf-head__text">
-          <h2 className="nv-h2 sv-lead">
-            Liens de redirection <small className="sf-sub">lecture seule</small>
-          </h2>
-          <p className="sv-muted sf-line" data-state={status.state} aria-live="polite">
-            {lineOf(status)}
-          </p>
-        </div>
+    <SettingCard title="Liens de redirection">
+      <SettingLine
+        name="Clé du service de liens, en lecture seule"
+        value={<span aria-live="polite">{lineOf(status)}</span>}
+        tone={status.state === 'needs_reconnect' ? 'danger' : 'quiet'}
+        below={
+          isKeyOpen || isConfirmingRemove || needsPassword || notice !== null ? (
+            <div className="sf-below">
+              {isKeyOpen ? (
+                <KeyForm
+                  isReplace={hasKey}
+                  onSaved={(saved) => {
+                    setIsKeyOpen(false);
+                    setNotice(null);
+                    setLoad({ kind: 'ready', status: saved });
+                  }}
+                  onCancel={() => {
+                    setIsKeyOpen(false);
+                  }}
+                />
+              ) : null}
+
+              {isConfirmingRemove ? (
+                <div className="nv-confirm sv-confirm">
+                  <p>
+                    <b>Retirer la clé du service de liens ?</b> {'« Détecter ses liens »'} ne marche plus. Les
+                    liens déjà ajoutés aux créatrices restent. Dans le service, la clé reste valide tant que
+                    tu ne la supprimes pas.
+                  </p>
+                  <div className="nv-confirm__actions">
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--soft nv-btn--sm"
+                      onClick={() => {
+                        setIsConfirmingRemove(false);
+                      }}
+                    >
+                      Garder
+                    </button>
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
+                      onClick={() => {
+                        setIsConfirmingRemove(false);
+                        remove();
+                      }}
+                    >
+                      Retirer la clé
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {needsPassword ? (
+                <div className="nv-confirm sv-confirm">
+                  <PasswordPrompt
+                    lead="Pour retirer la clé, confirme ton mot de passe et ton code."
+                    onConfirmed={() => {
+                      setNeedsPassword(false);
+                      remove();
+                    }}
+                    onCancel={() => {
+                      setNeedsPassword(false);
+                    }}
+                  />
+                </div>
+              ) : null}
+
+              {notice === null ? null : (
+                <>
+                  <p className="sv-notice" role="alert" data-tone="error">
+                    {notice.message}
+                  </p>
+                  {notice.isSessionExpired ? <SignInAgain /> : null}
+                </>
+              )}
+            </div>
+          ) : undefined
+        }
+      >
         {isKeyOpen || status.state === 'off' ? null : (
-          <div className="sf-head__act">
+          <>
             <button
               type="button"
               className={
-                status.state === 'connected' ? 'nv-btn nv-btn--soft nv-btn--sm' : 'nv-btn nv-btn--neon'
+                status.state === 'needs_reconnect' ? 'nv-btn nv-btn--neon' : 'nv-btn nv-btn--soft nv-btn--sm'
               }
               onClick={() => {
                 setIsConfirmingRemove(false);
@@ -133,79 +203,10 @@ export function LinkServiceCard(): JSX.Element | null {
                 Retirer
               </button>
             ) : null}
-          </div>
+          </>
         )}
-      </div>
-
-      {isKeyOpen ? (
-        <KeyForm
-          isReplace={hasKey}
-          onSaved={(saved) => {
-            setIsKeyOpen(false);
-            setNotice(null);
-            setLoad({ kind: 'ready', status: saved });
-          }}
-          onCancel={() => {
-            setIsKeyOpen(false);
-          }}
-        />
-      ) : null}
-
-      {isConfirmingRemove ? (
-        <div className="nv-confirm sv-confirm">
-          <p>
-            <b>Retirer la clé du service de liens ?</b> {'« Détecter ses liens »'} ne marche plus. Les liens
-            déjà ajoutés aux créatrices restent. Dans le service, la clé reste valide tant que tu ne la
-            supprimes pas.
-          </p>
-          <div className="nv-confirm__actions">
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--sm"
-              onClick={() => {
-                setIsConfirmingRemove(false);
-              }}
-            >
-              Garder
-            </button>
-            <button
-              type="button"
-              className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
-              onClick={() => {
-                setIsConfirmingRemove(false);
-                remove();
-              }}
-            >
-              Retirer la clé
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {needsPassword ? (
-        <div className="nv-confirm sv-confirm">
-          <PasswordPrompt
-            lead="Pour retirer la clé, confirme ton mot de passe et ton code."
-            onConfirmed={() => {
-              setNeedsPassword(false);
-              remove();
-            }}
-            onCancel={() => {
-              setNeedsPassword(false);
-            }}
-          />
-        </div>
-      ) : null}
-
-      {notice === null ? null : (
-        <>
-          <p className="sv-notice" role="alert" data-tone="error">
-            {notice.message}
-          </p>
-          {notice.isSessionExpired ? <SignInAgain /> : null}
-        </>
-      )}
-    </div>
+      </SettingLine>
+    </SettingCard>
   );
 }
 

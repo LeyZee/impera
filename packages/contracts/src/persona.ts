@@ -70,6 +70,8 @@ export const PERSONA_BOUNDS = {
   nudgeDelayMinutes: [1, 120],
   nudgesPerDay: [0, 10],
   nudgeMinHoursAfterConversation: [0, 48],
+  shortSilenceHours: [1, 48],
+  shortSilenceGapHours: [1, 720],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export const ADDITIONAL_INFO_MAX = 6000;

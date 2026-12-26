@@ -4,14 +4,18 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { NetworkTile } from './NetworkTile';
-import { PublicationRow, reviewSearch } from './PublicationRow';
+import { PublicationCard } from './PublicationCard';
 import { PUBLICATIONS_KEY, usePublicationsToday, validatePublication } from './api';
-import { grouped, notWiredLine, placeOf, verdictWords } from './model';
+import { notWiredLine, nothingToReadLine, placeOf, toReadLine, troubleOf } from './model';
 
 import { ChannelRefused } from '@/creators/telegram/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { Chevron } from '@/screens/dashboard/parts';
+import { DaysSection, neverSet } from '@/screens/releases/DaysSection';
+import { ReleaseSection } from '@/screens/releases/ReleaseSection';
+import { useReleaseDays, useReleases } from '@/screens/releases/api';
+import { askOf, isCurrent } from '@/screens/releases/model';
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 const HOUR_MS = 3_600_000;
@@ -22,18 +26,48 @@ const refusalOf = (error: unknown): string =>
     ? error.message
     : 'La validation n’est pas passée. Réessaie dans un instant.';
 
+/** One after the other: each network answers for its own; the first refusal stops the rest, which stay to read. */
+async function validateAll(publications: readonly Publication[]): Promise<void> {
+  for (const publication of publications) await validatePublication(publication);
+}
+
 /**
- * Publications › À faire (maquette validée le 03/12, ADR 0181): the verdict in one sentence with its gesture, what
- * waits for a read by hour of departure, then what can stay quiet (what left today, the networks not wired yet).
+ * Diffusion › À publier (« ok maquette », 23/12): what leaves before tomorrow night without a read, each as its readers
+ * will see it, validated one by one or together; what went wrong today above; what is already gone in one line.
  */
 export function TodayPage(): JSX.Element {
+  const releases = useReleases();
+  const now = useNow();
+  // Her releases first: they ask a hand in Reveal, where the networks' posts leave by themselves.
+  const shown = (releases.data ?? []).filter((release) => isCurrent(release, readerZone(), now));
+  const asked = shown.some((release) => askOf(release, now).kind !== 'none');
+  const days = useReleaseDays();
+  // Under the release it follows, or first while nobody chose her days; otherwise after what leaves today.
+  const early = neverSet(days.data) || shown.length > 0;
+  const herDays = <DaysSection days={days} lit={!asked} />;
+  return (
+    <div className="pb-today">
+      <ReleaseSection releases={releases} />
+      {early ? herDays : null}
+      <NetworksToday quiet={asked || neverSet(days.data)} below={shown.length > 0} />
+      {early ? null : herDays}
+    </div>
+  );
+}
+
+/**
+ * What the networks send by themselves; `quiet` when a release above already holds the screen's one neon. `below` a
+ * release, « Rien ne part d'ici demain soir » would deny what is read just above: nothing planned is then said by
+ * nothing.
+ */
+function NetworksToday({ quiet, below }: { quiet: boolean; below: boolean }): JSX.Element {
   const query = usePublicationsToday();
   const now = useNow();
   const zone = readerZone();
   const client = useQueryClient();
   const [said, setSaid] = useState<string | null>(null);
   const validate = useMutation({
-    mutationFn: validatePublication,
+    mutationFn: validateAll,
     onSuccess: () => {
       setSaid(null);
     },
@@ -51,7 +85,6 @@ export function TodayPage(): JSX.Element {
   if (query.isPending) {
     return (
       <Skeleton>
-        <SkeletonCard lines={2} />
         <SkeletonCard lines={5} />
       </Skeleton>
     );
@@ -66,120 +99,96 @@ export function TodayPage(): JSX.Element {
     );
   }
   const view = query.data;
-  const focus = view.toReview.find((one) => one.id === view.verdict.focusId) ?? null;
-  const busyId = validate.isPending ? validate.variables.id : null;
+  const { toReview } = view;
+  const trouble = troubleOf(view, zone);
+  const week = (
+    <Link to="/publications/semaine" className="nv-btn nv-btn--soft">
+      Voir la semaine
+    </Link>
+  );
   return (
-    <div className="pb-today">
-      <Verdict view={view} zone={zone} focus={focus} busy={busyId !== null} onValidate={validate.mutate} />
+    <>
+      {trouble === null ? null : (
+        <div className={`nv-note nv-note--${trouble.tone}`} role="status">
+          <p className="nv-note__title">{trouble.text}</p>
+          {trouble.reason}
+        </div>
+      )}
       {said === null ? null : (
         <p className="nv-note nv-note--warn" role="alert">
           {said}
         </p>
       )}
-      <section className="nv-plate pb-panel" aria-labelledby="pb-to-review">
-        <header className="pb-panel__head">
-          <h2 id="pb-to-review" className="nv-h2">
-            À valider
-          </h2>
-          {view.toReview.length === 0 ? null : <p>le plus proche du départ en haut</p>}
-        </header>
-        {view.toReview.length === 0 ? (
-          <Empty title="Rien à valider.">Une publication arrive ici dès qu’Impera la prépare.</Empty>
-        ) : (
-          grouped(view.toReview, zone, now).map((group) => (
-            <div key={group.label} role="group" aria-label={group.label}>
-              <p className="pb-group">{group.label}</p>
-              {group.publications.map((publication) => (
-                <PublicationRow
-                  key={publication.id}
-                  publication={publication}
-                  zone={zone}
-                  urgent={Date.parse(publication.at) < now.getTime() + PUBLICATIONS_SOON_HOURS * HOUR_MS}
-                  busy={busyId === publication.id}
-                  onValidate={() => {
-                    validate.mutate(publication);
-                  }}
-                />
-              ))}
+      {toReview.length === 0 ? (
+        below && view.upcoming.length === 0 ? null : (
+          <Empty
+            plate
+            className="pb-nothing"
+            icon={<Icon name="calendar" size={20} />}
+            title={nothingToReadLine(view)}
+            action={week}
+          />
+        )
+      ) : (
+        <section className="nv-plate nv-plate--pad" aria-labelledby="pb-to-review">
+          <header className="pb-head">
+            <div>
+              <h2 id="pb-to-review" className="nv-h2 pb-head__title">
+                {toReadLine(toReview.length)}
+              </h2>
+              <p className="pb-head__note">Sans ta relecture, la publication part quand même à son heure.</p>
             </div>
-          ))
-        )}
-        <Link to="/publications/semaine" className="pb-more">
-          <span>
-            Voir la semaine
-            {view.upcoming.length === 0 ? null : (
-              <b>
-                {' · '}
-                {view.upcoming.length === 1
-                  ? '1 autre déjà relue'
-                  : `${String(view.upcoming.length)} autres déjà relues`}
-              </b>
+            {toReview.length === 1 ? null : (
+              <button
+                type="button"
+                className={`nv-btn ${quiet ? 'nv-btn--soft' : 'nv-btn--neon'}`}
+                disabled={validate.isPending}
+                aria-busy={validate.isPending}
+                onClick={() => {
+                  validate.mutate(toReview);
+                }}
+              >
+                {toReview.length === 2 ? 'Valider les deux' : `Valider les ${String(toReview.length)}`}
+              </button>
             )}
-          </span>
-          <Chevron className="pb-chev" />
-        </Link>
-      </section>
+          </header>
+          <ul className="pb-cards">
+            {toReview.map((publication) => (
+              <PublicationCard
+                key={publication.id}
+                publication={publication}
+                zone={zone}
+                now={now}
+                soon={Date.parse(publication.at) < now.getTime() + PUBLICATIONS_SOON_HOURS * HOUR_MS}
+                alone={toReview.length === 1 && !quiet}
+                busy={validate.isPending}
+                onValidate={() => {
+                  validate.mutate([publication]);
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       <Quiet view={view} />
-    </div>
+    </>
   );
 }
 
-function Verdict({
-  view,
-  zone,
-  focus,
-  busy,
-  onValidate,
-}: {
-  view: PublicationsToday;
-  zone: string;
-  focus: Publication | null;
-  busy: boolean;
-  onValidate: (publication: Publication) => void;
-}): JSX.Element {
-  const words = verdictWords(view, zone);
-  const urgentUnread = view.verdict.reason === 'leaves_soon_unread' && focus !== null;
-  return (
-    <div className="pb-verdict" data-tone={words.tone}>
-      <p className="pb-verdict__text" role="status">
-        <span className={`nv-orb nv-tone--${words.tone}`} aria-hidden="true" />
-        {words.text}
-      </p>
-      {words.sub === null || words.sub === '' ? null : <p className="pb-verdict__sub">{words.sub}</p>}
-      {urgentUnread ? (
-        <div className="pb-verdict__acts">
-          <Link to="/creatrices" search={reviewSearch(focus)} className="nv-btn nv-btn--neon">
-            Relire et valider
-          </Link>
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft"
-            disabled={busy}
-            onClick={() => {
-              onValidate(focus);
-            }}
-          >
-            Valider tel quel
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** What can stay quiet, at the foot: what left today as tiles, the networks not wired yet in one line. */
+/** What can stay quiet, at the foot: what left today, what is already read, the networks not wired yet. */
 function Quiet({ view }: { view: PublicationsToday }): JSX.Element | null {
   const sent = view.today.filter((one) => one.state === 'sent');
+  const read = view.toReview.length === 0 ? 0 : view.upcoming.length;
   const notWired = notWiredLine(view.networks);
-  if (sent.length === 0 && notWired === null) return null;
+  if (sent.length === 0 && read === 0 && notWired === null) return null;
   return (
-    <section className="nv-plate nv-plate--pad pb-quiet" aria-label="Le reste">
+    <div className="pb-quiet">
       {sent.length === 0 ? null : (
         <div className="pb-gone">
-          <span>Parti aujourd’hui :</span>
+          <span>{'Parti aujourd’hui\u00a0:'}</span>
           <ul>
             {sent.map((one) => (
-              <li key={one.id} title={`${placeOf(one)} · ${one.creatorName}`}>
+              <li key={one.id} title={`${placeOf(one)}, ${one.creatorName}`}>
                 <NetworkTile network={one.network} kind={one.kind} small />
                 <span className="sr-only">{`${placeOf(one)} de ${one.creatorName}`}</span>
               </li>
@@ -187,7 +196,14 @@ function Quiet({ view }: { view: PublicationsToday }): JSX.Element | null {
           </ul>
         </div>
       )}
-      {notWired === null ? null : <p className="pb-quiet__line">{notWired}</p>}
-    </section>
+      {read === 0 ? null : (
+        <p>
+          {read === 1
+            ? '1 autre part seule, déjà relue.'
+            : `${String(read)} autres partent seules, déjà relues.`}
+        </p>
+      )}
+      {notWired === null ? null : <p>{notWired}</p>}
+    </div>
   );
 }

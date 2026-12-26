@@ -12,6 +12,9 @@ const TEAM_ME = ['/moi', '/moi/compte', '/moi/securite', '/moi/aide', '/moi/pref
 /** `{anna}` is her id: every tab of her sheet, by its address. */
 const SHEET = (tabs: readonly string[]) => tabs.map((tab) => `/creatrices?creatrice={anna}${tab}`);
 
+/** `{release}` is hers of tomorrow: its card, and the page that helps to schedule it. */
+const RELEASE = ['/sorties/{release}', '/sorties/{release}/programmer'];
+
 /** Every screen of each role, by its address, as the menu, a tab or a notification opens it. */
 const SCREENS: Readonly<Record<Role, readonly string[]>> = {
   owner: [
@@ -49,6 +52,7 @@ const SCREENS: Readonly<Record<Role, readonly string[]>> = {
     '/publications/a-faire',
     '/publications/semaine',
     '/publications/liens',
+    ...RELEASE,
     '/equipe',
     '/equipe/planning',
     '/equipe/rapports',
@@ -95,6 +99,7 @@ const SCREENS: Readonly<Record<Role, readonly string[]>> = {
     '/equipe/membres',
     '/creatrices',
     ...SHEET(['', '&onglet=fans', '&onglet=contenu', '&onglet=semaine', '&onglet=persona']),
+    ...RELEASE,
     '/paie',
     '/paie/quinzaine',
     ...TEAM_ME,
@@ -117,11 +122,15 @@ const SCREENS: Readonly<Record<Role, readonly string[]>> = {
   ],
   creator: [
     '/aujourdhui',
+    '/aujourdhui/premiers-messages',
+    '/aujourdhui/questions',
+    '/aujourdhui/ce-que-ton-equipe-sait',
     '/semaine',
     '/agenda/commandes',
     '/contenu',
     '/contenu/coffre',
     '/chiffres',
+    '/chiffres/fans',
     '/moi/persona',
     '/moi/liens',
     ...TEAM_ME,
@@ -143,6 +152,8 @@ const NOT_SCREENS: readonly string[] = [
   '/equipe/membres/$memberId/dossier',
   // The design system's own page.
   '/vitrine',
+  // The address Instagram sends back to: it needs a code from Instagram, and returns at once.
+  '/retour-instagram',
 ];
 
 /** What a screen says when it failed: the server silent, a page that did not draw, or one that is not theirs. */
@@ -172,7 +183,7 @@ describe('every screen of every role, in a real browser on the real API', () => 
       for (let address = queue.shift(); address !== undefined; address = queue.shift()) {
         const page = await context.newPage();
         const faults = watchFaults(page);
-        await page.goto(address.replace('{anna}', world.team.anna));
+        await page.goto(address.replace('{anna}', world.team.anna).replace('{release}', world.release));
         const main = page.locator('main').first();
         try {
           await main.getByRole('heading').first().waitFor({ timeout: 20_000 });
@@ -229,7 +240,9 @@ describe('every screen of every role, in a real browser on the real API', () => 
       return route === undefined ? '' : `${addressOf(route.parent)}${route.path === '/' ? '' : route.path}`;
     };
     const known = new Set([
-      ...Object.values(SCREENS).flatMap((screens) => screens.map((address) => address.split('?')[0])),
+      ...Object.values(SCREENS).flatMap((screens) =>
+        screens.map((address) => address.split('?')[0]?.replace('{release}', '$releaseId')),
+      ),
       ...NOT_SCREENS,
     ]);
     expect(parents.size).toBeGreaterThan(60);

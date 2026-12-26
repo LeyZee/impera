@@ -43,7 +43,9 @@ const MODULE_DEPENDENCIES = {
   payroll: ['contractors'],
   invoicing: ['payroll', 'contractors'],
   accounting: ['payroll', 'invoicing', 'contractors'],
-  notifications: [],
+  // ADR 0042 § 7: what a creator hears of at once reads her share and the due day of an order with the custom-orders
+  // rules, and counts days with the scheduling helpers.
+  notifications: ['custom-orders', 'scheduling'],
   // ADR 0060: the trend watch reads her limits as the agent's guards do (`touchesTerm`), and a validated idea enters her
   // agenda through the agenda's own door (`suggestShoot`, VEI-01 d1), and the shoot she accepts asks its content
   // through the drops' door (`requestFromIdea`, d2), never by writing their tables.
@@ -61,7 +63,11 @@ const MODULE_DEPENDENCIES = {
   'creator-week': ['scheduling', 'creator-tasks'],
   // Charles, 21/11: her absences and what she no longer does, told by her; reads her day with the scheduling helpers.
   'creator-limits': ['scheduling'],
+  // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
+  'fan-arrival': ['scheduling'],
   'creator-messages': [],
+  // ADR 0210: her team asks her at the moments of her day, read with the scheduling helpers (`scheduling/pure.ts`).
+  'creator-questions': ['scheduling'],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],
   // INS-05 lot b: the captions proposed for a Reel she dropped ask her through a decision (ADR 0164 § 9).
@@ -77,11 +83,16 @@ const MODULE_DEPENDENCIES = {
   // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
   // plugs (`PublicationsSource`), so it imports no module.
   publications: [],
+  // ADR 0205: her releases (story, post, Mass DM). Whether a media may go out is plugged by the composition root; its
+  // texts pass the drops' caption rules and its days are read with the scheduling helpers (their `pure.ts`).
+  releases: ['content-drops', 'scheduling'],
   // ADR 0194: the owner's weekly review; its settings and priorities are its own, the parts it reads are plugged by
   // the composition root, so it imports no module.
   'weekly-review': [],
   // ADR 0202: « Ton point du matin »; the figures it reads are plugged by the composition root.
   'morning-brief': [],
+  // ADR 0206: « D'où viennent les fans »; her tracking links and days are plugged by the composition root.
+  'fan-sources': [],
   // ADR 0188: « À toi », the one inbox. Lot 1 keeps the lines each account put aside; a leaf.
   inbox: [],
   // ADR 0201: what the owner opens, counted by screen and day; a leaf.

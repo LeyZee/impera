@@ -346,7 +346,7 @@ export function sextingMomentOf(facts: {
     !facts.customOrder &&
     facts.customAllowed;
   // The creator's calibration of the sexting (Charles 26/11), each an intention for the voice.
-  const cameEarly = heCame && cameBeforeFinale(storedRun);
+  const cameEarly = heCame && scripts?.finale !== true && cameBeforeFinale(storedRun);
   const inPlay = running !== null && !care;
   const haggling = inPlay && brief !== undefined && haggles(brief.intent, facts.fanText);
   const hagglesSoFar = haggling ? hagglesBefore(facts.history, running.startedAt) : 0;

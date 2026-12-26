@@ -133,6 +133,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       fanSignsSince: unused,
       timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,
+      shortSilence: unused,
       abandonTeases: unused,
       salesState: unused,
     },
@@ -142,7 +143,12 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
         return Promise.resolve();
       },
     },
-    gate: { blockedReason: () => Promise.resolve(null), fanFlags: () => Promise.resolve(flags) },
+    gate: {
+      blockedReason: () => Promise.resolve(null),
+      lastVisit: () => Promise.resolve(null),
+      isReadByKey: () => Promise.resolve(false),
+      fanFlags: () => Promise.resolve(flags),
+    },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },
     automatic: { personaActive: unused, decided: unused, latestBlindTest: unused, recordBlindTest: unused },
     audit: { record: unused },

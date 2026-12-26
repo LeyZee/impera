@@ -175,6 +175,8 @@ function serve(): void {
           return json(rules);
         case '/v1/payroll/exchange-rates':
           return json({ usd });
+        case '/v1/settings/sales-feeds/reveal/next-payout':
+          return json(NEXT_PAYOUT);
         case '/v1/scheduling/shift-reports':
           return json({ reports, shifts: [], accounts: [], members: [] });
         default:
@@ -234,6 +236,28 @@ const row = (name: string): HTMLElement => {
   const found = screen.getByRole('button', { name }).closest('li');
   if (found === null) throw new Error(`No row for ${name}`);
   return found;
+};
+
+/** What Reveal should send next (ADR 0204), invented. */
+const NEXT_PAYOUT = {
+  payout: {
+    on: '2026-11-14',
+    previousOn: '2026-11-01',
+    minimumMinor: 10_000,
+    holdDays: 15,
+    amountMinor: 43_000,
+    deferred: false,
+    vatMinor: 8_600,
+    sales: { count: 3, amountMinor: 43_000, from: '2026-10-18', to: '2026-10-29' },
+    salesUntil: '2026-10-30',
+    complete: true,
+    refundedBefore: { count: 0, amountMinor: 0 },
+    refundAsked: { count: 0, amountMinor: 0 },
+    refundedAfter: { count: 0, amountMinor: 0, saleDay: null },
+    following: { on: '2026-12-01', from: '2026-10-31', amountMinor: 0 },
+  },
+  reading: 'current',
+  lastReadAt: '2026-11-02T08:58:00.000Z',
 };
 
 const PAID = {
@@ -316,6 +340,24 @@ afterEach(() => {
 });
 
 describe('Paie › Quinzaine', () => {
+  it('shows the owner the next transfer on the period under way and the last one, never on an older one', async () => {
+    for (const period of [OCT2, NOV1]) {
+      renderPage(OWNER, `/paie/quinzaine?quinzaine=${period}`);
+      expect(await screen.findByText('Prochain virement')).toBeTruthy();
+      cleanup();
+    }
+    reads.length = 0;
+    renderPage(OWNER, `/paie/quinzaine?quinzaine=${OCT1}`);
+    await screen.findByRole('button', { name: THEO.displayName });
+    expect(screen.queryByText('Prochain virement')).toBeNull();
+    cleanup();
+    // The agency's own money: a manager's screen never even asks for it.
+    renderPage(IRIS_ME, `/paie/quinzaine?quinzaine=${OCT2}`);
+    await screen.findByRole('button', { name: THEO.displayName });
+    expect(screen.queryByText('Prochain virement')).toBeNull();
+    expect(reads.filter((path) => path.includes('next-payout'))).toEqual([]);
+  });
+
   it('opens the period to validate, what to pay first, every draft checked, a carry-over its one amber mark', async () => {
     renderPage(OWNER);
     // Nothing validated yet: the amount says it is owed only once validated, never as owed already.
@@ -1990,12 +2032,35 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Jour précédent' }));
-    expect(
-      await within(panel).findByText('Aucune vente ce jour où un autre membre était en poste sur le compte.'),
-    ).toBeTruthy();
+    expect(await within(panel).findByText('Aucune vente à donner ce jour-là.')).toBeTruthy();
     expect(text(panel)).toContain('Dimanche 1er novembre');
     expect(within(panel).getByRole('button', { name: 'Jour précédent' })).toHaveProperty('disabled', true);
     expect(reads).toContain(`/v1/payroll/periods/${NOV1}/sales-to-give?day=2026-11-01`);
+  });
+
+  it('tells a Mass DM from an ordinary sale of the same day, and counts it by hand only', async () => {
+    const at = {
+      occurredAt: '2026-11-02T07:30:00.000Z',
+      saleOccurredAt: '2026-11-02T07:30:00.000Z',
+      salePeriod: PayPeriodSchema.parse(NOV1),
+      reason: null,
+    };
+    toGive[`${NOV1} 2026-11-02`] = [
+      heldSaleOf({
+        ...at,
+        platformSaleId: 'vente-ppv',
+        outcomes: ['exclude', 'give'],
+        recipients: [LOU.id],
+      }),
+      heldSaleOf({ ...at, platformSaleId: 'vente-dm', saleType: 'mass_dm', outcomes: ['count'] }),
+    ];
+    renderPage(OWNER, `/paie/quinzaine?quinzaine=${NOV1}`);
+    const panel = await panelNamed('Donner une vente');
+    const said = await within(panel).findAllByText('Mass DM : ne compte pour personne.');
+    expect(said).toHaveLength(1);
+    const count = within(panel).getByRole('button', { name: 'Compter pour Théo' });
+    expect(said[0]?.closest('li')?.contains(count)).toBe(true);
+    expect(count.className).toContain('nv-btn--plain');
   });
 
   it('shows the owner how many sales each validator gave in the month, never a manager', async () => {
@@ -2014,7 +2079,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     reads.length = 0;
     renderPage(IRIS_ME, `/paie/quinzaine?quinzaine=${NOV1}`);
     const forIris = await panelNamed('Donner une vente');
-    await within(forIris).findByText('Aucune vente ce jour où un autre membre était en poste sur le compte.');
+    await within(forIris).findByText('Aucune vente à donner ce jour-là.');
     expect(within(forIris).queryByText('Ventes données en novembre')).toBeNull();
     expect(reads.some((path) => path.endsWith('/sale-gifts'))).toBe(false);
   });

@@ -264,6 +264,10 @@ export type ShootItemId = z.infer<typeof ShootItemIdSchema>;
 export const CreatorDecisionIdSchema = uuid.brand<'CreatorDecisionId'>();
 export type CreatorDecisionId = z.infer<typeof CreatorDecisionIdSchema>;
 
+/** A session of hers going out on Reveal as a story, a post and a Mass DM (`releases`, ADR 0205). */
+export const ReleaseIdSchema = uuid.brand<'ReleaseId'>();
+export type ReleaseId = z.infer<typeof ReleaseIdSchema>;
+
 /** A drop of hers (`content_drops`, CR-06, ADR 0044 § 1 and ADR 0055): drawn by her phone, so that a replay adds nothing. */
 export const ContentDropIdSchema = uuid.brand<'ContentDropId'>();
 export type ContentDropId = z.infer<typeof ContentDropIdSchema>;
@@ -295,6 +299,10 @@ export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;
 /** One of the owner's priorities of a week (ADR 0194 § 2, item 3). */
 export const OwnerPriorityIdSchema = uuid.brand<'OwnerPriorityId'>();
 export type OwnerPriorityId = z.infer<typeof OwnerPriorityIdSchema>;
+
+/** A visibility boost the owner noted (`fan_boosts`, ADR 0206). */
+export const FanBoostIdSchema = uuid.brand<'FanBoostId'>();
+export type FanBoostId = z.infer<typeof FanBoostIdSchema>;
 
 /** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
 export const PlatformConversationIdSchema = z

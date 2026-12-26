@@ -1,11 +1,18 @@
 import { PlatformSchema, type Platform } from '@impera/contracts';
 import { and, eq, schema, sql, withAdmin, withTenantJob, type Database, type Transaction } from '@impera/db';
 
+import type {
+  ChatterAccountPeriodRow,
+  ChatterPeriodRow,
+  ChatterPeriodsState,
+} from '../../domain/chatter-periods';
 import type { DailyStatsStore, LinkedAccount } from '../../domain/daily-stats';
 
 const {
   creators,
+  platformChatterAccountPeriods,
   platformChatterDailyStats,
+  platformChatterPeriods,
   platformDailyStats,
   platformTrackingLinkDays,
   platformTrackingLinks,
@@ -13,6 +20,26 @@ const {
   salesFeedModels,
   salesFeedStatsCalls,
 } = schema;
+
+const NEVER_READ: ChatterPeriodsState = { to: null, readAt: null, complete: false, failedAt: null };
+
+const chatterPeriodsStateColumns = {
+  to: salesFeedCursors.chatterPeriodsTo,
+  readAt: salesFeedCursors.chatterPeriodsReadAt,
+  complete: salesFeedCursors.chatterPeriodsComplete,
+  failedAt: salesFeedCursors.chatterPeriodsFailedAt,
+};
+
+/** What a reading writes over the period kept before. */
+const periodValues = (row: ChatterAccountPeriodRow | ChatterPeriodRow) => ({
+  toDay: row.toDay,
+  fansContacted: row.fansContacted,
+  fansBuyers: row.fansBuyers,
+  ppvSent: row.ppvSent,
+  ppvPurchased: row.ppvPurchased,
+  messagesSent: row.messagesSent,
+  scriptMessagesSent: row.scriptMessagesSent,
+});
 
 /** `rows` by the creator each belongs to, in the order they came. */
 function byCreator<Row extends { readonly creatorId: string }>(rows: readonly Row[]): Map<string, Row[]> {
@@ -33,14 +60,49 @@ function byCreator<Row extends { readonly creatorId: string }>(rows: readonly Ro
  * the photos inside `withTenantMember` (`dailyStatsOf`, `chatterStatsOf`) and write nothing.
  */
 export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): DailyStatsStore {
+  /** Moves the readings' cursor, with the totals of the chatters' periods in the same transaction when there are. */
+  const moveCursor = (
+    platform: Platform,
+    set: Partial<typeof salesFeedCursors.$inferInsert>,
+    totals: readonly ChatterPeriodRow[] = [],
+  ): Promise<void> =>
+    withAdmin(adminDb, async (tx) => {
+      for (const row of totals) {
+        await tx
+          .insert(platformChatterPeriods)
+          .values({ ...row, creatorIds: [...row.creatorIds] })
+          .onConflictDoUpdate({
+            target: [
+              platformChatterPeriods.platform,
+              platformChatterPeriods.platformChatterId,
+              platformChatterPeriods.days,
+              platformChatterPeriods.before,
+            ],
+            set: {
+              ...periodValues(row),
+              replySeconds: row.replySeconds,
+              repliesUnder5MinPct: row.repliesUnder5MinPct,
+              repliesMeasured: row.repliesMeasured,
+              creatorIds: [...row.creatorIds],
+              outsideAgency: row.outsideAgency,
+            },
+          });
+      }
+      await tx
+        .insert(salesFeedCursors)
+        .values({ platform, ...set })
+        .onConflictDoUpdate({ target: salesFeedCursors.platform, set });
+    });
+
   return {
-    fullReadAt: (platform) =>
+    readingState: (platform) =>
       withAdmin(adminDb, async (tx) => {
         const [row] = await tx
-          .select({ at: salesFeedCursors.statsFullReadAt })
+          .select({ at: salesFeedCursors.statsFullReadAt, ...chatterPeriodsStateColumns })
           .from(salesFeedCursors)
           .where(eq(salesFeedCursors.platform, platform));
-        return row?.at ?? null;
+        const { at: fullReadAt = null, ...chatterPeriods } = row ?? {};
+        return { fullReadAt, chatterPeriods: { ...NEVER_READ, ...chatterPeriods } };
       }),
 
     callsOn: (platform, day) =>
@@ -118,15 +180,36 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
         });
       }
       // Dated once every creator's days are in: a reading cut short is read again in full at the next hour.
-      if (full) {
-        await withAdmin(adminDb, (tx) =>
-          tx
-            .insert(salesFeedCursors)
-            .values({ platform, statsFullReadAt: readAt })
-            .onConflictDoUpdate({ target: salesFeedCursors.platform, set: { statsFullReadAt: readAt } }),
-        );
-      }
+      if (full) await moveCursor(platform, { statsFullReadAt: readAt });
     },
+
+    recordChatterPeriods: async (platform, to, rows, readAt) => {
+      for (const [creatorId, hers] of byCreator(rows.accounts)) {
+        await withTenantJob(db, creatorId, 'daily_stats', async (tx) => {
+          for (const row of hers) {
+            await tx
+              .insert(platformChatterAccountPeriods)
+              .values({ ...row, creatorId })
+              .onConflictDoUpdate({
+                target: [
+                  platformChatterAccountPeriods.platformAccountId,
+                  platformChatterAccountPeriods.platformChatterId,
+                  platformChatterAccountPeriods.days,
+                  platformChatterAccountPeriods.before,
+                ],
+                set: periodValues(row),
+              });
+          }
+        });
+      }
+      await moveCursor(
+        platform,
+        { chatterPeriodsTo: to, chatterPeriodsReadAt: readAt, chatterPeriodsComplete: rows.complete },
+        rows.totals,
+      );
+    },
+
+    chatterPeriodsFailed: (platform, at) => moveCursor(platform, { chatterPeriodsFailedAt: at }),
 
     recordChatters: async (rows, readAt) => {
       for (const [creatorId, hers] of byCreator(rows)) {
@@ -168,10 +251,12 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
           for (const link of hers) {
             const values = {
               name: link.name,
+              url: link.url,
               clicks: link.clicks,
               newSubscribers: link.newSubscribers,
               paidSubscribers: link.paidSubscribers,
               revenueInclVat: link.revenueInclVat,
+              revenueNet: link.revenueNet,
               readAt,
             };
             await tx
@@ -195,6 +280,7 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
               clicks: day.clicks,
               newSubscribers: day.newSubscribers,
               revenueInclVat: day.revenueInclVat,
+              revenueNet: day.revenueNet,
               readAt,
             };
             await tx

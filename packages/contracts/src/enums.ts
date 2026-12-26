@@ -93,6 +93,7 @@ export type LlmRole = z.infer<typeof LlmRoleSchema>;
  * `media` is the description of what she drops and of a sent script (ADR 0083), `telegram` a post of her channel
  * (ADR 0080): both are counted apart for the forecast (ADR 0091 § 8) and stopped by the daily cap like any call.
  * `instagram_caption` is the captions proposed for a Reel she dropped (ADR 0164 § 9), under the same rules.
+ * `release_texts` is the texts of a release prepared from a session of hers (ADR 0205 § 7), under the same rules.
  * `script_writer` is the texts of a branch of a script in preparation, written on the agency's click (ADR 0100).
  */
 export const LlmPurposeSchema = z.enum([
@@ -104,6 +105,7 @@ export const LlmPurposeSchema = z.enum([
   'telegram',
   'instagram_caption',
   'script_writer',
+  'release_texts',
 ]);
 export type LlmPurpose = z.infer<typeof LlmPurposeSchema>;
 

@@ -28,6 +28,7 @@ export const AiUsageUseSchema = z.enum([
   'instagram_comment',
   'instagram_caption',
   'script_writer',
+  'release_texts',
 ]);
 export type AiUsageUse = z.infer<typeof AiUsageUseSchema>;
 

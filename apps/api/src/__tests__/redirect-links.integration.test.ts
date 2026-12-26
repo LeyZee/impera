@@ -194,7 +194,7 @@ describe('/v1/creators/:creatorId/redirect-links and /v1/creator-space/links', (
     expect((await post(link('Sans https', { url: 'http://liens.example.test/a' }))).statusCode).toBe(400);
     expect((await post(link('Phrase', { usageNote: 'Va sur liens.example.test/a' }))).statusCode).toBe(400);
     expect((await post(link('Longue', { usageNote: 'a'.repeat(121) }))).statusCode).toBe(400);
-    expect((await post(link('Endroit', { placement: 'bio' }))).statusCode).toBe(400);
+    expect((await post(link('Endroit', { placement: 'facebook' }))).statusCode).toBe(400);
     const twice = await post(link('story du jour'));
     expect(twice.statusCode, twice.body).toBe(409);
   });

@@ -199,14 +199,6 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tm-color) 70%, transparent);
 }
 
-/* A member's status, in words. Red stays for urgencies. */
-.tm-state {
-  color: var(--nv-ink-muted);
-}
-.tm-state[data-tone='warn'] {
-  color: var(--nv-warning);
-}
-
 .tm-skeleton {
   display: flex;
   flex-direction: column;
@@ -1001,6 +993,18 @@
 .sf-imp.rv-linked {
   grid-template-columns: 22px 40px minmax(0, 1fr) minmax(0, 260px) 168px;
 }
+/* Not one box in the list: no empty column before the faces, that line up with the names' above. */
+@media (min-width: 640px) {
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rva-row {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 260px) 168px;
+  }
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rva-row > .rv-tick-space {
+    display: none;
+  }
+  .sf-import__list:not(:has(> .rva-row > .nv-check)) > .rv-own > .sf-imp__who {
+    grid-column: 2 / -1;
+  }
+}
 @media (max-width: 639px) {
   .sf-imp.rva-row {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -1051,6 +1055,48 @@
     grid-row: 3;
   }
 }
+/* A name on the messages: its face, who it is, its one gesture, as an account set aside. */
+.sf-imp.wn-row {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+.wn-pick {
+  display: grid;
+  gap: var(--nv-space-1);
+  margin: 0 calc(-1 * var(--nv-space-3));
+  padding: 0;
+  list-style: none;
+}
+.wn-pick__row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--nv-space-1) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: transparent;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wn-pick__row:hover {
+  background: var(--nv-fill-soft);
+}
+.wn-pick__row:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.wn-pick__row small {
+  margin-left: auto;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.wn-pick__lyah {
+  color: var(--nv-mean-lyah);
+}
 /* The reader's own account: no gesture, so who he is takes the rest of the line, its note included. */
 .sf-imp.rv-own > .sf-imp__who {
   grid-column: 3 / -1;
@@ -1072,29 +1118,40 @@
 
 /* A member's pills under his name, not at the row's right where they cut the line of his creators (recette visuelle
    16/11, GES-21). */
-/* The line under his name: the facts take the ellipsis, his extension's version never does (Design 10/12). */
-.tm-row__preview {
-  display: flex;
-  min-width: 0;
-}
-.tm-row__facts {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tm-row__version {
-  flex: none;
-  white-space: pre;
-}
 /* On a phone the amber pill says what counts; the number stays on the PC, where the line holds it all (Design 10/12). */
-@media (max-width: 520px) {
-  .tm-row__version {
-    display: none;
-  }
-}
 .tm-row__pills {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin: 4px 0;
+}
+
+/* « Accès Reveal à retirer »: the button keeps its own width under the words. */
+.tm-reveal-gone__tick {
+  justify-self: start;
+}
+
+/* « Parti », now or later (ADR 0166 § 1): the choice, then the day and the hour side by side. */
+.tm-leave {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.tm-leave__at {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--nv-space-3);
+}
+.tm-leave__at > .tm-hint {
+  grid-column: 1 / -1;
+}
+.nv-btn.tm-leave__undo {
+  margin-top: var(--nv-space-3);
+}
+.tm-leave__plan > p {
+  margin: 0;
+}
+.tm-leave__plan {
+  display: grid;
+  gap: var(--nv-space-2);
 }

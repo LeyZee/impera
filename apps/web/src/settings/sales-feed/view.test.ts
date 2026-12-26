@@ -21,7 +21,7 @@ function status(patch: Partial<SalesFeedStatus> = {}): SalesFeedStatus {
     verifiedAt: '2026-11-02T20:00:00.000Z',
     lastReadAt: '2026-11-02T21:57:00.000Z',
     lastErrorKind: null,
-    message: 'Les ventes et les remboursements de Reveal remontent chaque minute.',
+    message: 'Les ventes et les remboursements de Reveal remontent tout seuls.',
     quarantined: 0,
     firstLineAt: null,
     webhook: null,
@@ -49,7 +49,7 @@ describe('dotOf', () => {
 describe('lineOf', () => {
   it('adds the last read to the server’s sentence while the register is read', () => {
     expect(lineOf(status(), NOW)).toBe(
-      'Les ventes et les remboursements de Reveal remontent chaque minute. Dernière lecture il y a 3 min.',
+      'Les ventes et les remboursements de Reveal remontent tout seuls. Dernière lecture il y a 3 min.',
     );
   });
 

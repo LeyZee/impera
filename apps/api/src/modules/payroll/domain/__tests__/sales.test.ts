@@ -861,6 +861,45 @@ describe('a sale given to the member who was decisive, whole or shared (ADR 0101
     });
   });
 
+  it('leaves a Mass DM to nobody, on shift, off shift or not linked, and never holds it (ADR 0101 § 29)', () => {
+    const at = '2025-03-17T20:00:00.000Z';
+    const dm = (author: SaleAuthorForPay) => sale(author, at, 1_000, { saleType: 'mass_dm' });
+    // Léa is on shift in the evening, Théo is not.
+    for (const author of [linked(lea), linked(theo), { kind: 'unlinked' } as const, AGENT]) {
+      const one = dm(author);
+      expect(saleAttribution(one, base)).toEqual({ kind: 'nobody' });
+      expect(saleAttribution(refundOf(one, P2, 400), base)).toEqual({ kind: 'nobody' });
+    }
+    const one = dm(linked(theo));
+    const sales = { ...base, lines: [one] };
+    expect(salesToDecide(sales, { period: P2, closed: false, firstOpen: P2 })).toEqual([]);
+  });
+
+  it('lets the validator count or give a Mass DM by hand, and keeps one a closing counted (ADR 0101 § 30)', () => {
+    const at = '2025-03-17T20:00:00.000Z';
+    const place = { period: P2, closed: false, firstOpen: P2 };
+    const one = sale(linked(theo), at, 1_000, { saleType: 'mass_dm' });
+    expect(saleDecisionsOpen(one, base)).toEqual(['count', 'give']);
+    expect(saleAttribution(one, { ...base, decisions: decided(one, gives(lea)) })).toMatchObject({
+      kind: 'member',
+      memberId: lea.id,
+    });
+    // Its author alone on shift: nobody to give it to, still found by its day, to be counted.
+    const alone = sale(linked(lea), at, 1_000, { saleType: 'mass_dm' });
+    const sales = { ...base, shifts: [evening], lines: [alone] };
+    expect(salesToGive(sales, place, '2025-03-17', 'Europe/Paris').map((found) => found.outcomes)).toEqual([
+      ['count'],
+    ]);
+    const counted: SaleDecisionForPay = { ...gives(lea), outcome: 'count' };
+    expect(saleAttribution(alone, { ...sales, decisions: decided(alone, counted) })).toMatchObject({
+      kind: 'member',
+      memberId: lea.id,
+    });
+    const refund = refundOf(alone, P2, 400);
+    const closed = { ...sales, registered: registryOf(registeredAs(alone, lea, P1)) };
+    expect(saleAttribution(refund, closed)).toMatchObject({ kind: 'member', memberId: lea.id });
+  });
+
   it('gives a sale of the agent whole, while the agent’s link keeps its version, never a share of it', () => {
     const bot = sale(AGENT, '2025-03-17T20:00:00.000Z', 3_000);
     const sales = { ...base, lines: [bot], decisions: decided(bot, gives(lea, SALE_WHOLE_BP, 'agent-v1')) };

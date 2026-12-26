@@ -16,7 +16,12 @@ import { testConfig } from '../../../../__tests__/support/config';
 import { fakeGateway, type GatewaySeen } from '../../../../__tests__/support/llm';
 import { createLogger } from '../../../../logger';
 import { buildServer } from '../../../../server';
-import { readPersonaFile, startDraftComposer, type CalibrationStore } from '../../../agent/index';
+import {
+  readPersonaFile,
+  startDraftComposer,
+  type CalibrationStore,
+  type ComposeTurnInput,
+} from '../../../agent/index';
 import { createPlaygroundModule } from '../../index';
 
 /**
@@ -57,6 +62,52 @@ const without = <T extends object>(
   // longer hides them (Charles 23/12), so the difference shows from his first message.
   scripts: undefined,
 });
+
+/**
+ * Every field her real drafts give the composer, and what the playground does of it (audit du 25/12). A field added in
+ * production does not compile here until someone says « given » or why it is not simulated: the copy cannot drift alone.
+ */
+const FIELDS = {
+  history: 'given',
+  keptLanguage: 'given',
+  fanText: 'given',
+  naturalForm: 'given',
+  voiceLeads: 'given',
+  guardConfirm: 'given',
+  media: 'given',
+  fanNotes: 'given',
+  brainNotes: 'given',
+  situation: 'given',
+  offer: 'given',
+  spenderRegister: 'given',
+  shortSilence: 'given',
+  sexualization: 'given',
+  followUp: 'given',
+  desire: 'given',
+  skipVoice: 'given',
+  care: 'given',
+  customOrder: 'given',
+  objections: 'given',
+  scripts: 'given',
+  availability: 'given',
+  saleTrouble: 'given',
+  proofAsksBefore: 'given',
+  meeting: 'given',
+  fanTier: 'given',
+  trace: 'names a draft; there is none',
+  fanMemories: 'switched off in production, and an invented fan has no past conversations',
+  timeWaster: 'takes weeks of refusals, judged by a job',
+  standing: 'read with the time-waster rule',
+  standingLimits: 'read with the time-waster rule',
+  aftercare: 'written by a job after a real sale',
+  afterMedia: 'written by a job after a real media',
+  waited: 'the clock moves by hand: he is never waited for',
+  herDayEnds: 'her hours are a creator’s setting, not a persona’s',
+  alerts: 'the agency’s phrases, tried in Réglages › Alertes',
+  meetingTiers: 'a creator’s setting, not a persona’s',
+  random: 'left to chance on both sides',
+  herRecent: 'her messages to other fans; he is the only one',
+} as const satisfies Record<keyof ComposeTurnInput, string>;
 
 const ownerOnly: preValidationAsyncHookHandler = async (request) => {
   request.user = {
@@ -145,6 +196,10 @@ const brainOf = (seen: GatewaySeen): BrainInput | undefined => seen.brainInputs?
 const voiceOf = (seen: GatewaySeen): VoiceInput | undefined => seen.voiceInputs?.at(-1);
 
 describe('the playground and her real drafts (audit du 27/11)', () => {
+  it('says why for every field it does not give', () => {
+    expect(Object.values(FIELDS).filter((what) => what.trim() === '')).toEqual([]);
+  });
+
   it('ask her brain and her voice the same things for the same message, base style and form included', async () => {
     const [playground, production] = await Promise.all([
       viaPlayground('Salut toi, je viens de m’abonner'),

@@ -1,12 +1,10 @@
-import type { BonusTier, CommissionStatement, Currency, MyFigures, PayrollPeriod } from '@impera/contracts';
-import { Link } from '@tanstack/react-router';
+import type { BonusTier, Currency, MyFigures, PayrollPeriod } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import { useCurrentPeriod } from './data';
 import './my-figures.css';
 
-import { useMyFigures, usePayPeriod } from '@/payroll/api';
-import { besidesLine, roundAmountText, tierProgress } from '@/payroll/model';
+import { useMyFigures } from '@/payroll/api';
+import { roundAmountText } from '@/payroll/model';
 import {
   barHeight,
   barLabelled,
@@ -27,19 +25,15 @@ import {
   netIn,
   recordToday,
   slotWords,
-  tierShare,
   WEEKDAY_NAMES,
   WEEKDAY_SHORT,
   type DayBar,
   type HeatCell,
 } from '@/payroll/my-figures';
-import { useEstimatedCommission, useReports } from '@/reports/api';
-import { amountText, periodLine, periodSums } from '@/reports/model';
-import { Medal } from '@/rewards/Medal';
-import { tierMedals } from '@/rewards/metals';
+import { amountText, periodLine } from '@/reports/model';
 import { cityOf, dayNumber, longDay } from '@/scheduling/time';
 import { sharesOf } from '@/screens/dashboard/agency/view';
-import { Chevron, CountUp } from '@/screens/dashboard/parts';
+import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Donut, useLit } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
@@ -162,207 +156,9 @@ function Change({ change }: { change: number | null }): JSX.Element | null {
   );
 }
 
-/** The way to the next tier as a ring, with what is left in its heart. */
-function TierRing({
-  netMinor,
-  tiers,
-  tip,
-}: {
-  netMinor: number;
-  tiers: readonly BonusTier[];
-  tip: FloatingTip;
-}): JSX.Element | null {
-  const { reached, next } = tierProgress(netMinor, tiers);
-  if (reached === null && next === null) return null;
-  const radius = 34;
-  const length = 2 * Math.PI * radius;
-  const share = next === null ? 1 : tierShare(netMinor, reached?.thresholdMinor ?? 0, next.thresholdMinor);
-  // The coin of the tier in sight before its name, hollow until it is reached; the full medal in its laurel once
-  // the highest is. The ring keeps its blue.
-  const medal = tierMedals(tiers).of((next ?? reached)?.thresholdMinor ?? 0);
-  const label =
-    next === null
-      ? `Palier ${reached?.label ?? ''} atteint, le plus haut`
-      : `Palier ${next.label} : encore ${amountText(next.thresholdMinor - netMinor, 'EUR')} de net`;
-  return (
-    <div
-      className="mf-tier"
-      data-done={next === null}
-      tabIndex={0}
-      {...tip.bind(
-        {
-          title: next === null ? 'Tous les paliers atteints' : `Vers le palier ${next.label}`,
-          rows: [
-            ['Ton net vendu', amountText(netMinor, 'EUR')],
-            ...(reached === null ? [] : [['Palier atteint', reached.label] as const]),
-            ...(next === null
-              ? []
-              : [
-                  ['Prochain palier', `${next.label} à ${amountText(next.thresholdMinor, 'EUR')}`] as const,
-                  ['Il reste', amountText(next.thresholdMinor - netMinor, 'EUR')] as const,
-                ]),
-          ],
-        },
-        { above: true },
-      )}
-    >
-      <svg className="mf-ring" viewBox="0 0 80 80" role="img" aria-label={label}>
-        <circle className="mf-ring__track" cx="40" cy="40" r={radius} />
-        <circle
-          className="mf-ring__fill"
-          cx="40"
-          cy="40"
-          r={radius}
-          style={{ '--_len': length, '--_gap': length * (1 - share) }}
-        />
-        <text className="mf-ring__text nv-num" x="40" y="44" textAnchor="middle">
-          {String(Math.floor(share * 100))}&nbsp;%
-        </text>
-      </svg>
-      {medal === null || next !== null ? null : <Medal medal={medal} size={40} />}
-      <div className="mf-tier__words">
-        {next === null ? (
-          <>
-            <p className="mf-tier__title">Palier {reached?.label} atteint</p>
-            <p className="mf-tier__sub">Le plus haut de la quinzaine.</p>
-          </>
-        ) : (
-          <>
-            <p className="mf-tier__title mf-tier__title--medal">
-              {medal === null ? null : <Medal medal={medal} earned={false} size={28} />}
-              Palier {next.label}
-            </p>
-            <p className="mf-tier__sub">
-              encore <b className="nv-num">{amountText(next.thresholdMinor - netMinor, 'EUR')}</b> de net
-            </p>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
+/** The tiers his fortnight is counted with: his statement's own, else the period's. */
 export const tiersOf = (period: PayrollPeriod | undefined): readonly BonusTier[] =>
   period?.statements[0]?.rules.bonusTiers ?? period?.bonusTiers?.tiers ?? [];
-
-/** Whether the fortnight has anything of the member's to show yet. */
-const hasFortnight = (figures: MyFigures, period: PayrollPeriod | undefined): boolean =>
-  figures.days.length > 0 || figures.nets.length > 0 || period?.statements[0] !== undefined;
-
-/**
- * Aujourd'hui › « Ma quinzaine » (ADR 0104 § 2, § 3, § 4): one compact card under the shift, what the member has
- * earned so far, the fortnight day by day and the way to the next tier. Nothing shows before their first line.
- */
-/** « 0,00 € de net vendu · prime +30,00 € · malus −5,00 € »: what « Ma quinzaine » adds up to, net first. */
-const partsOf = (statement: CommissionStatement): string => {
-  const others = besidesLine(statement);
-  return `${amountText(statement.netMinor, 'EUR')} de net vendu${others === null ? '' : ` · ${others}`}`;
-};
-
-export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX.Element | null {
-  const figures = useMyFigures().data;
-  const current = useCurrentPeriod();
-  const period = usePayPeriod(current).data;
-  const tip = useFloatingTip();
-  // His own reports only: a manager's list holds the team's (the card is the reader's).
-  const myReports = useReports(current, current !== null && !manager).data;
-  // Sales he reported that wait for the agency: not in the gain yet, said beside it so that the big figure never reads
-  // as all he made, and no comparison on a fortnight half counted (recette 27/11, G8).
-  const submitted = (myReports?.reports ?? []).filter(
-    (one) => !manager && one.period === current && one.correctsId === null && one.status === 'submitted',
-  );
-  const coming = useEstimatedCommission(submitted);
-  if (figures === undefined || !hasFortnight(figures, period)) return null;
-  const currency = figuresCurrency(figures);
-  const statement = period?.statements[0];
-  // A manager's statement never takes a tier (the pay engine gives them none): no ring to promise one.
-  const tiers = manager ? [] : tiersOf(period);
-  const net = netIn(figures.nets, currency);
-  const sales = figures.days.reduce((sum, day) => sum + day.sales, 0);
-  const waiting = periodSums(submitted);
-  const reports = figures.days.reduce((sum, day) => sum + day.reports, 0);
-  return (
-    <Panel
-      className="nv-enter mf mf-card"
-      eyebrow={<Named kind="sales">Ma quinzaine</Named>}
-      actions={
-        <Link to="/commissions" className="mf-more nv-hit">
-          Mes chiffres
-          <Chevron className="mf-more__chev" />
-        </Link>
-      }
-    >
-      <div className="mf-card__body">
-        <div
-          className="mf-card__lead"
-          tabIndex={0}
-          {...tip.bind({
-            title: 'Ta quinzaine à ce jour',
-            rows: [
-              [
-                'Net vendu',
-                amountText(statement?.netMinor ?? net, statement === undefined ? currency : 'EUR'),
-              ],
-              ...(figures.days.length === 0 ? [] : sourceRows(sales, reports)),
-              ...(statement === undefined
-                ? []
-                : [['Gagné', amountText(statement.totalMinor, 'EUR')] as const]),
-            ],
-            text:
-              statement === undefined
-                ? 'Ton gain s’affiche dès que ton relevé existe.'
-                : 'Avant validation : le relevé peut encore bouger.',
-          })}
-        >
-          {statement === undefined ? (
-            <>
-              <CountUp
-                className="mf-figure nv-num"
-                value={netIn(figures.nets, currency)}
-                format={(value) => amountText(Math.round(value), currency)}
-              />
-              <p className="mf-figure__label">de net vendu à ce jour</p>
-            </>
-          ) : (
-            <>
-              <CountUp
-                className="mf-figure nv-num"
-                value={statement.totalMinor}
-                format={(value) => amountText(Math.round(value), 'EUR')}
-              />
-              <p className="mf-figure__label">gagné à ce jour, avant validation</p>
-              {/* Where the amount comes from, as « Mes relevés » says it: 25 € earned without a sale is never a riddle
-                  (Design, recette CHT-02). */}
-              <p className="mf-figure__parts nv-num">{partsOf(statement)}</p>
-            </>
-          )}
-          {waiting.length === 0 ? (
-            <Change change={fortnightChange(figures, currency)} />
-          ) : (
-            <p className="mf-figure__waiting nv-num">
-              {coming === null
-                ? `+ ${waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes déclarées (brut) en attente de validation : ton gain montera avec elles.`
-                : `+ ${amountText(coming, 'EUR')} de commission estimée, en attente de validation.`}
-            </p>
-          )}
-          {recordToday(figures) ? (
-            <p className="mf-record-now">Ton meilleur jour, c’est aujourd’hui.</p>
-          ) : null}
-        </div>
-        {tiers.length === 0 ? null : <TierRing netMinor={statement?.netMinor ?? 0} tiers={tiers} tip={tip} />}
-      </div>
-      <div className="mf-card__bars">
-        {figures.days.length === 0 ? (
-          // Nothing read and no report validated yet: one line, never fifteen flat bars.
-          <p className="mf-note">Le jour par jour arrive avec tes rapports validés et tes ventes relevées.</p>
-        ) : (
-          <DayBars bars={fortnightBars(figures, currency)} currency={currency} tip={tip} tall={false} />
-        )}
-      </div>
-      {tip.element}
-    </Panel>
-  );
-}
 
 /** The week as a grid of one hue: every hour on a wide screen (`by` 1), eight slots of three hours on a narrow one. */
 function HeatGrid({
@@ -428,10 +224,9 @@ function Hours({
   const grid = heatGrid(figures.hours.cells, currency);
   const slot = bestSlot(grid);
   return (
-    <Panel
-      className="nv-enter mf"
-      eyebrow={<Named kind="sales">Quand je vends</Named>}
-      title="Tes 8 dernières semaines"
+    <Fold
+      title="Quand je vends"
+      sum={slot !== null && figures.hours.enough ? slotWords(slot) : 'tes 8 dernières semaines'}
     >
       <div className="mf-sec">
         <p className="mf-lead">
@@ -455,7 +250,7 @@ function Hours({
         </div>
         <p className="mf-note">Heures de ton fuseau ({cityOf(figures.timeZone)}).</p>
       </div>
-    </Panel>
+    </Fold>
   );
 }
 
@@ -478,11 +273,7 @@ function Money({ figures, currency }: { figures: MyFigures; currency: Currency }
   const untyped = figures.kinds.untyped;
   const totalText = roundAmountText(total, currency);
   return (
-    <Panel
-      className="nv-enter mf"
-      eyebrow={<Named kind="sales">D’où vient mon argent</Named>}
-      title="Ta quinzaine par type de vente"
-    >
+    <Fold title="D’où vient mon argent" sum={'ta quinzaine par type de vente'}>
       <div className="mf-sec">
         {slices.length === 0 ? (
           <p className="mf-note">
@@ -560,7 +351,7 @@ function Money({ figures, currency }: { figures: MyFigures; currency: Currency }
           </p>
         ) : null}
       </div>
-    </Panel>
+    </Fold>
   );
 }
 
@@ -572,7 +363,10 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
       ? 0
       : netIn(figures.days.find((day) => day.day === figures.today)?.nets ?? [], bestDay.currency);
   return (
-    <Panel className="nv-enter mf" eyebrow="Mes records">
+    <Fold
+      title="Mes records"
+      sum={bestDay === null ? '' : `${amountText(bestDay.netMinor, bestDay.currency)} en un jour`}
+    >
       <div className="mf-sec mf-records">
         {bestDay === null ? null : (
           <div
@@ -638,7 +432,7 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
           </p>
         ) : null}
       </div>
-    </Panel>
+    </Fold>
   );
 }
 
@@ -696,8 +490,8 @@ export function MyDaysCard(): JSX.Element | null {
 }
 
 /**
- * Commissions › « Mes records », « D'où vient mon argent » and « Quand je vends » (ADR 0104 § 5, § 6, § 8), in the column of the member's
- * performance. Each card shows only once it has something of theirs to say.
+ * Commissions › « Mes records », « D'où vient mon argent » and « Quand je vends » (ADR 0104 § 5, § 6, § 8), a line each in the card of what
+ * he comes for now and then. Each card shows only once it has something of theirs to say.
  */
 export function MyFiguresAside(): JSX.Element | null {
   const figures = useMyFigures().data;

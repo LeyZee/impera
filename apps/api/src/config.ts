@@ -173,6 +173,12 @@ const configSchema = z
      */
     FAN_MEMORY: z.enum(['on', 'off']).default('off'),
     /**
+     * The team's note about a fan on the platform (ADR 0018, avenant du 25/12/2026): `on`, Lyah reads our copy before
+     * she writes. `off` (default), the copy is kept up to date and she reads nothing of it, except an age under 18,
+     * which raises the doubt either way. Turned on after an evaluation pass.
+     */
+    FAN_PLATFORM_NOTE: z.enum(['on', 'off']).default('off'),
+    /**
      * The age doubt in two levels (Charles 10/12/2026): `on`, a weak signal (a number alone, a class word alone) keeps
      * Lyah writing neutral and the chatters free, and tells the owner once. `off` (default), every sign of a minor cuts
      * everything as before; the false alarms of the bench (an hour, a count, his past, someone else) stay fixed either
@@ -204,6 +210,12 @@ const configSchema = z
      * on Charles's written word only.
      */
     MCP_GESTURES: z.enum(['on', 'off']).default('off'),
+    /**
+     * « Vers Reveal » (ADR 0161 § 13): `on`, a person's click creates, activates and takes away our scripts at the real
+     * Reveal with the agency's key. `off` (default), no route nor job writes there, and the screen offers the copy by
+     * hand alone. Turned on in production on Charles's written word only.
+     */
+    REVEAL_SCRIPT_CREATION: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

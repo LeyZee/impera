@@ -186,6 +186,9 @@ export const dayMonth = (day: string): string => withFirstOfMonth(DAY_MONTH.form
 export const daysFrom = (from: string, to: string): number =>
   Math.round((utcMidnight(to) - utcMidnight(from)) / DAY_MS);
 
+/** « 11 déc. », « 1er déc. »: a day of a record, where its weekday adds nothing. */
+export const monthDay = (day: string): string => withFirstOfMonth(MONTH_DAY.formatToParts(utcMidnight(day)));
+
 /** « mar. 28 », « dim. 1er ». */
 export const shortDay = (day: string): string => withFirstOfMonth(SHORT_DAY.formatToParts(utcMidnight(day)));
 

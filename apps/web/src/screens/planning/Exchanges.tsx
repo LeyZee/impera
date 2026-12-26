@@ -14,6 +14,8 @@ import {
   type SwapSide,
   type SwapView,
 } from '@/scheduling/model';
+import { Fold } from '@/shell/Fold';
+import { StateWord } from '@/shell/StateWord';
 
 /**
  * The chatter's side of the leaves and the swaps (ADR 0031): the proposals waiting for their answer, their own leaves
@@ -182,10 +184,7 @@ export function SwapBody({ view, message }: { view: SwapView; message: string | 
     <div className="sc-card__body">
       <div className="sc-card__head">
         <p className="sc-card__title">{view.title}</p>
-        <span className={`nv-status tm-status tm-status--${view.status.tone}`}>
-          <span className="nv-status__dot" />
-          {view.status.label}
-        </span>
+        <StateWord tone="quiet">{view.status.label}</StateWord>
       </div>
       <dl className="sc-card__lines">
         {view.lines.map((line) => (
@@ -218,23 +217,19 @@ export function MyLeaves({
   const approved = ahead.filter((leave) => leave.status === 'approved').length;
   const sum =
     ahead.length === 0
-      ? 'Aucun à venir'
+      ? 'aucun à venir'
       : [
           pending === 0 ? null : `${String(pending)} en attente`,
           approved === 0 ? null : approved === 1 ? '1 validé' : `${String(approved)} validés`,
         ]
           .filter((part) => part !== null)
-          .join(' · ') || 'Rien en cours';
+          .join(' · ') || 'rien en cours';
   const shown = [...leaves].sort(
     (a, b) => Number(leaveAhead(b, now)) - Number(leaveAhead(a, now)) || a.firstDay.localeCompare(b.firstDay),
   );
   return (
-    <details className="nv-disclosure nv-plate sc-fold">
-      <summary>
-        <span className="nv-disclosure__title">Mes congés</span>
-        <span className="nv-disclosure__sum">{sum}</span>
-      </summary>
-      <div className="nv-disclosure__body">
+    <Fold title="Mes congés" sum={sum}>
+      <div className="my-plan__fold">
         <button type="button" className="nv-btn nv-btn--soft nv-btn--sm sc-fold__ask" onClick={onAsk}>
           Demander un congé
         </button>
@@ -248,7 +243,7 @@ export function MyLeaves({
           </ul>
         )}
       </div>
-    </details>
+    </Fold>
   );
 }
 
@@ -290,10 +285,7 @@ function LeaveRow({ leave, now }: { leave: LeaveRequest; now: Date }): JSX.Eleme
         )}
       </div>
       <div className="sc-row__side">
-        <span className={`nv-status tm-status tm-status--${status.tone}`}>
-          <span className="nv-status__dot" />
-          {status.label}
-        </span>
+        <StateWord tone="quiet">{status.label}</StateWord>
         {leave.status === 'pending' ? (
           <button
             type="button"
@@ -334,22 +326,22 @@ export function MySwaps({
   ).length;
   const names = namesOf(list);
   return (
-    <details className="nv-disclosure nv-plate sc-fold">
-      <summary>
-        <span className="nv-disclosure__title">Mes échanges</span>
-        <span className="nv-disclosure__sum">
-          {received > 0
-            ? received === 1
-              ? '1 reçu, à répondre en haut'
-              : `${String(received)} reçus, à répondre en haut`
-            : mine.length === 0
-              ? 'Aucun ces deux dernières semaines'
-              : open === 0
-                ? `${String(mine.length)} ces deux dernières semaines`
-                : `${String(open)} en attente de réponse`}
-        </span>
-      </summary>
-      <div className="nv-disclosure__body">
+    <Fold
+      title="Mes échanges"
+      long={received > 0}
+      sum={
+        received > 0
+          ? received === 1
+            ? '1 reçu, à répondre en haut'
+            : `${String(received)} reçus, à répondre en haut`
+          : mine.length === 0
+            ? 'aucun'
+            : open === 0
+              ? `${String(mine.length)} ces deux dernières semaines`
+              : `${String(open)} en attente de réponse`
+      }
+    >
+      <div className="my-plan__fold">
         {mine.length === 0 ? (
           <p className="tm-hint">
             Pour proposer un de tes shifts à un collègue, touche « Échanger » à côté du shift.
@@ -367,7 +359,7 @@ export function MySwaps({
           </ul>
         )}
       </div>
-    </details>
+    </Fold>
   );
 }
 
@@ -400,7 +392,7 @@ function MySwapCard({
     );
   };
   return (
-    <li className="nv-plate sc-card" data-over={swap.status === 'proposed' ? undefined : 'true'}>
+    <li className="my-plan__swap" data-over={swap.status === 'proposed' ? undefined : 'true'}>
       <SwapBody view={view} message={swap.message} />
       {problem === null ? null : (
         <p className="tm-warn sc-refusal nv-swap" role="alert">

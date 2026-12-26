@@ -30,6 +30,9 @@ export interface CreatorRewardsReads {
     readonly today: string;
     readonly current: number;
     readonly best: number;
+    readonly milestone: number | null;
+    readonly next: number | null;
+    readonly pause: { readonly on: string; readonly after: number } | null;
     readonly perfectDay: boolean;
   }>;
   readonly drops: (
@@ -96,7 +99,11 @@ export function createDrizzleCreatorRewardsStore(
         const days = await reads.days(tx, player.creatorId, now);
         const drops = await reads.drops(tx, player.creatorId, player.userId);
         return {
-          dayStreak: { current: days.current, best: days.best },
+          dayStreak: {
+            current: days.current,
+            best: days.best,
+            run: { milestone: days.milestone, next: days.next, pause: days.pause },
+          },
           perfectDay: days.perfectDay,
           requests: drops.requests,
           today: days.today,

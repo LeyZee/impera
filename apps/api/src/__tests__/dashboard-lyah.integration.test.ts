@@ -96,10 +96,18 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
         ...(price === undefined ? {} : { isPaid: true, priceMinor: price, currency: 'EUR' as const }),
       });
     }
+    return conversationId;
   }
 
   /** A line of the platform's register, sold by a chatter of the platform; `null`, by nobody. */
-  async function sale(id: string, chatter: string | null, at: Date, gross: number, refund = false) {
+  async function sale(
+    id: string,
+    chatter: string | null,
+    at: Date,
+    gross: number,
+    refund = false,
+    saleType: 'ppv' | 'mass_dm' = 'ppv',
+  ) {
     await test.admin.db.insert(schema.platformSales).values({
       id: newId(SalesLineIdSchema),
       creatorId,
@@ -107,7 +115,7 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
       platform: 'reveal',
       platformSaleId: id,
       event: refund ? 'refund' : 'sale',
-      saleType: 'ppv',
+      saleType,
       status: refund ? 'refunded' : 'paid',
       occurredAt: at,
       platformModelId: 'model_test_01',
@@ -257,6 +265,8 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     await sale('sale_tonight', 'chatter_lyah', ago(MINUTE), 266, true);
     await sale('sale_old', 'chatter_lyah', ago(3 * DAY - MINUTE), 999);
     await sale('sale_theo', 'chatter_theo', ago(2 * MINUTE), 500);
+    // A Mass DM counts for nobody, whoever made it (ADR 0101 § 29).
+    await sale('sale_mass_dm', 'chatter_theo', ago(2 * MINUTE), 700, false, 'mass_dm');
     await sale('sale_unlinked', 'chatter_unknown', ago(2 * MINUTE), 300);
     await sale('sale_nobody', null, ago(2 * MINUTE), 400);
     await aiCall(ago(2 * MINUTE), 33_000);
@@ -340,5 +350,37 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
         to: new Date(now),
       }),
     ).toBeNull();
+  });
+  it('leaves out a fan while her short silence holds after his message (Charles 23/12/2026)', async () => {
+    const waiting = async () => {
+      const pillar = LyahTodaySchema.parse((await request('owner')).json()).pillars.find(
+        (one) => one.key === 'responds',
+      );
+      return pillar?.available === true ? (pillar.value ?? 0) : 0;
+    };
+    const before = await waiting();
+    // Her silence put his message off (an invented length): while it holds he waits for nobody.
+    const silenced = async (platformFanId: string, untilMs: number) => {
+      const conversationId = await fan(platformFanId, [['fan', ago(50 * MINUTE)]]);
+      await test.admin.db.insert(schema.conversationEvents).values({
+        id: newId(EventIdSchema),
+        creatorId,
+        conversationId,
+        seq: 1,
+        type: 'reply_deferred',
+        payload: {
+          reason: 'short_silence',
+          until: new Date(untilMs).toISOString(),
+          since: ago(DAY).toISOString(),
+        },
+        actor: 'system',
+        correlationId: 'corr_test_silence',
+        createdAt: ago(49 * MINUTE),
+      });
+    };
+    await silenced('fan_test_silenced', now + 3 * 60 * MINUTE);
+    expect(await waiting()).toBe(before);
+    await silenced('fan_test_silence_over', now - MINUTE);
+    expect(await waiting()).toBe(before + 1);
   });
 });

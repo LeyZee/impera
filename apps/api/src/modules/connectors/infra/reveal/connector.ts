@@ -20,12 +20,14 @@ import type {
   VaultMedia,
   VerifyResult,
 } from '@impera/contracts';
+import { isOurScriptRef } from '@impera/contracts';
 import type { z } from 'zod';
 
 import {
   ConnectorError,
   ScriptStepAlreadySent,
   ScriptStepDiscounted,
+  ScriptStepMediaMissing,
   ScriptStepPriceChanged,
   type PlatformConnector,
   type ReadIssues,
@@ -192,6 +194,8 @@ export interface RevealApiConnectorOptions {
    * calling Reveal. Without it, every write is refused: a send nobody records could go twice.
    */
   readonly sends?: SendJournal;
+  /** Her welcome's texts told to Impera (`fan-arrival`): Reveal gives the first message only. */
+  readonly welcomeTexts?: () => Promise<readonly string[]>;
   /**
    * How file links are reached (ADR 0113 § 2): never the session's client, no header ever sent; resolved and checked by
    * the system by default. FakeReveal's in the tests.
@@ -237,6 +241,7 @@ export class RevealApiConnector implements PlatformConnector {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly botDisplayName: string | null;
   private readonly sends: SendJournal | null;
+  private readonly welcomeTexts: (() => Promise<readonly string[]>) | null;
   private readonly fileTransport: FileTransport;
   private readonly fileBounds: DownloadBounds;
   /** When the sends of the last minute left, for our own pace (spec § 5). */
@@ -267,6 +272,7 @@ export class RevealApiConnector implements PlatformConnector {
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.botDisplayName = options.botDisplayName ?? null;
     this.sends = options.sends ?? null;
+    this.welcomeTexts = options.welcomeTexts ?? null;
     this.fileTransport = options.fileTransport ?? SYSTEM_FILE_TRANSPORT;
     this.fileBounds = {
       hosts: options.fileHosts ?? REVEAL_FILE_HOSTS,
@@ -451,8 +457,10 @@ export class RevealApiConnector implements PlatformConnector {
    * gives them, never a price of ours. The fan's history is read again just before: a step already sent in this
    * conversation is refused for good (`ScriptStepAlreadySent`), and a history that cannot be read sends nothing. The
    * price `scripts.list` gives must be the one validated (`expectedPrice`), or nothing is sent (`ScriptStepPriceChanged`);
-   * a step with a « Tarif réduit » on it sends nothing either (`ScriptStepDiscounted`, recette 16/11). The step is found
-   * by its own id in the script (`stepRef`): a branch is never found by its place (ADR 0112 § 1).
+   * a step with a « Tarif réduit » on it sends nothing either (`ScriptStepDiscounted`, recette 16/11), nor does a
+   * priced step Reveal lists without any media (`ScriptStepMediaMissing`). The step is found
+   * by its own id in the script (`stepRef`): a branch is never found by its place (ADR 0112 § 1). A script of ours
+   * created with the key (ADR 0161 § 12) goes by the same checks, its branches being alone on Reveal.
    */
   async sendScriptStep(
     conversationRef: ExternalRef,
@@ -470,7 +478,9 @@ export class RevealApiConnector implements PlatformConnector {
       this.modelId,
     );
     const steps = await this.scriptPages([['withConversations', 'false']]);
-    const script = scriptsOf(sequences, steps, () => null).find((item) => item.ref.id === scriptRef.id);
+    // A script of ours created with the key is in no sequence: each of its branches is listed as a script by itself.
+    const listedAs = isOurScriptRef(scriptRef.id) ? stepRef.id : scriptRef.id;
+    const script = scriptsOf(sequences, steps, () => null).find((item) => item.ref.id === listedAs);
     const step = script?.steps.find((each) => each.ref.id === stepRef.id);
     if (step === undefined) throw new ConnectorError('not_found', 'scripts.list: no such script step');
     const history = sentStepsOf(await this.scriptPages([['conversationId', conversationRef.id]]));
@@ -481,6 +491,8 @@ export class RevealApiConnector implements PlatformConnector {
     // Never sold at a discount, whatever its full price: the fan would pay what nobody chose.
     if (step.discount !== null) throw new ScriptStepDiscounted();
     const mediaIds = step.media.map((item) => item.ref.id);
+    // Its price goes with its media: without one left, the text alone would go for free.
+    if (step.priceMinor > 0 && mediaIds.length === 0) throw new ScriptStepMediaMissing();
     return this.send(conversationRef, prior, { text: step.text, scriptRef: step.ref.id, mediaIds }, () => ({
       scriptId: step.ref.id,
       message: { content: step.text, isUnread: true },
@@ -539,7 +551,7 @@ export class RevealApiConnector implements PlatformConnector {
   /**
    * The agency's block of the client note (spec § 5): Reveal replaces the note whole, so it is read again just before
    * and only the canvas lines change, on the note as read now, never on an older read (a chatter may have written in
-   * between). The same block twice writes once: nothing is sent when the note already says it. Never kept, never
+   * between). The same block twice writes once: nothing is sent when the note already says it. Never
    * logged (ADR 0018 § 1).
    */
   async setFanNote(fanRef: ExternalRef, text: string): Promise<void> {
@@ -630,10 +642,33 @@ export class RevealApiConnector implements PlatformConnector {
     return model.creatorNote.trim() === '' ? [] : [{ text: model.creatorNote }];
   }
 
-  /** Her bio as every subscriber reads it on her profile (ADR 0154): read only, never written. */
+  /**
+   * Her bio as every subscriber reads it on her profile (ADR 0154), and what Reveal sends a new one by itself: read
+   * only, never written. Openers that do not read leave the bio read all the same; an expired session stops all.
+   */
   async getCreatorProfile(): Promise<CreatorProfile> {
     const model = await this.session().get('models.get', REVEAL_ENDPOINTS['models.get'].shape, this.modelId);
-    return { bio: model.description.trim() };
+    const bio = model.description.trim();
+    try {
+      const hello = await this.session().get(
+        'models.sayHello',
+        REVEAL_ENDPOINTS['models.sayHello'].shape,
+        this.modelId,
+      );
+      // Reveal answers 0 where its own default applies: the delay is then not known.
+      const delay = model.welcomeMessageDelaySeconds ?? 0;
+      return {
+        bio,
+        arrival: {
+          welcome: model.welcomeMessage.trim(),
+          welcomeDelaySeconds: delay > 0 ? delay : null,
+          openers: hello.enabled ? hello.openers.map((opener) => opener.fanText) : [],
+        },
+      };
+    } catch (error) {
+      if (error instanceof ConnectorError && error.code === 'session_expired') throw error;
+      return { bio };
+    }
   }
 
   async getFanPpvStats(fanRef: ExternalRef): Promise<FanPpvStats> {
@@ -874,13 +909,23 @@ export class RevealApiConnector implements PlatformConnector {
         this.modelId,
       );
       const model = await client.get('models.get', REVEAL_ENDPOINTS['models.get'].shape, this.modelId);
+      const told = (await this.welcomeTexts?.()) ?? [];
       const value: Automations = {
         hooks: hello.enabled
           ? hello.openers
               .map((opener) => automationPattern(opener.fanText))
               .filter((pattern) => pattern !== null)
           : [],
-        welcome: automationPattern(model.welcomeMessage),
+        // The automatic reply to an opener greets a new fan as the welcome does: nobody wrote it either.
+        welcomes: [
+          model.welcomeMessage,
+          ...told,
+          ...(hello.enabled && hello.autoReplyEnabled
+            ? hello.openers.flatMap((opener) => opener.replyText ?? [])
+            : []),
+        ]
+          .map(automationPattern)
+          .filter((pattern) => pattern !== null),
         expirationReminder: automationPattern(model.expirationReminderMessage),
       };
       this.automationsRead = { until: now + AUTOMATIONS_TTL_MS, value };
@@ -1169,6 +1214,7 @@ export function revealApiConnectors(options: {
     new RevealApiConnector({
       session: session === null ? null : parseRevealSession(session),
       sends: context.sends,
+      welcomeTexts: context.welcomeTexts,
       fetch: options.fetch,
       ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
       ...(options.now === undefined ? {} : { now: options.now }),

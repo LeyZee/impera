@@ -1,7 +1,7 @@
 import { CreatorIdSchema, type Publication, type PublicationsToday } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { groupOf, grouped, notWiredLine, placeOf, verdictWords } from './model';
+import { nothingToReadLine, notWiredLine, placeOf, toReadLine, troubleOf, weekLine, whenOf } from './model';
 
 /* Invented creators and posts (ADR 0010). */
 const ZONE = 'Europe/Paris';
@@ -42,84 +42,97 @@ describe('placeOf', () => {
   });
 });
 
-describe('groupOf', () => {
-  it('reads tonight, today, tomorrow, then the day', () => {
-    expect(groupOf('2026-12-04T19:00:00Z', ZONE, NOW)).toBe('Ce soir');
-    expect(groupOf('2026-12-04T15:00:00Z', ZONE, NOW)).toBe('Aujourd’hui');
-    expect(groupOf('2026-12-05T09:00:00Z', ZONE, NOW)).toBe('Demain');
-    expect(groupOf('2026-12-06T09:00:00Z', ZONE, NOW)).toBe('Dimanche 6 décembre');
-  });
+/** The screen's no-break spaces read as spaces. */
+const plain = (text: string): string => text.replace(/\u00a0/gu, ' ');
 
-  it('keeps the order and groups the neighbours', () => {
-    const groups = grouped(
-      [at('2026-12-04T19:00:00Z'), at('2026-12-04T20:00:00Z'), at('2026-12-05T09:00:00Z')],
-      ZONE,
-      NOW,
-    );
-    expect(groups.map((group) => [group.label, group.publications.length])).toEqual([
-      ['Ce soir', 2],
-      ['Demain', 1],
-    ]);
+describe('whenOf', () => {
+  it('reads tonight, today, tomorrow, then the day, with its hour', () => {
+    expect(plain(whenOf('2026-12-04T19:00:00Z', ZONE, NOW))).toBe('ce soir 20 h');
+    expect(plain(whenOf('2026-12-04T15:00:00Z', ZONE, NOW))).toBe('aujourd’hui 16 h');
+    expect(plain(whenOf('2026-12-05T09:00:00Z', ZONE, NOW))).toBe('demain 10 h');
+    expect(plain(whenOf('2026-12-06T09:00:00Z', ZONE, NOW))).toBe('dimanche 6 décembre 10 h');
   });
 });
 
-describe('verdictWords', () => {
-  it('names the creator and the hour of what leaves soon unread', () => {
-    const soon = at('2026-12-04T16:30:00Z');
-    const words = verdictWords(
-      view({
-        verdict: { tone: 'urgent', reason: 'leaves_soon_unread', focusId: soon.id, toReview: 3 },
-        toReview: [soon, at('2026-12-04T19:00:00Z'), at('2026-12-05T09:00:00Z')],
-      }),
-      ZONE,
-    );
-    expect(words).toEqual({
-      tone: 'bad',
-      text: 'Personne n’a encore relu le post Telegram de Léa, qui part à 17 h 30.',
-      sub: 'Sans relecture, la publication part quand même à son heure. 2 autres publications à relire d’ici demain soir.',
-    });
+describe('troubleOf', () => {
+  const failed: Publication = {
+    ...at('2026-12-04T08:00:00Z'),
+    state: 'failed',
+    reason: 'Telegram a refusé le message',
+  };
+  const verdictOf = (reason: 'failed' | 'skipped', focusId: string | null): PublicationsToday['verdict'] => ({
+    tone: 'urgent',
+    reason,
+    focusId,
+    toReview: 0,
   });
 
-  it('says a failure with its reason', () => {
-    const failed = {
-      ...at('2026-12-04T08:00:00Z'),
-      state: 'failed' as const,
-      reason: 'Telegram a refusé le message',
+  it('says a failure in red with its reason, and a post not sent in amber', () => {
+    const one = troubleOf(view({ verdict: verdictOf('failed', failed.id), today: [failed] }), ZONE);
+    expect(one?.tone).toBe('danger');
+    expect(plain(one?.text ?? '')).toBe('Le post Telegram de Léa de 9 h n’a pas pu partir.');
+    expect(one?.reason).toBe('Telegram a refusé le message');
+    const skipped = { ...failed, state: 'skipped' as const, reason: null };
+    const two = troubleOf(view({ verdict: verdictOf('skipped', failed.id), today: [skipped] }), ZONE);
+    expect(two?.tone).toBe('warn');
+    expect(plain(two?.text ?? '')).toBe('Rien n’est parti pour le post Telegram de Léa de 9 h.');
+  });
+
+  it('says a failure while another publication waits for a read soon, and counts several', () => {
+    const soon: PublicationsToday['verdict'] = {
+      tone: 'urgent',
+      reason: 'leaves_soon_unread',
+      focusId: null,
+      toReview: 1,
     };
-    expect(
-      verdictWords(
-        view({
-          verdict: { tone: 'urgent', reason: 'failed', focusId: failed.id, toReview: 0 },
-          today: [failed],
-        }),
-        ZONE,
-      ),
-    ).toEqual({
-      tone: 'bad',
-      text: 'Le post Telegram de Léa de 9 h n’a pas pu partir.',
-      sub: 'Telegram a refusé le message',
+    const skipped = { ...failed, id: 'telegram:skipped', state: 'skipped' as const, reason: null };
+    const one = troubleOf(view({ verdict: soon, today: [skipped, failed] }), ZONE);
+    expect([one?.tone, plain(one?.text ?? '')]).toEqual([
+      'danger',
+      'Le post Telegram de Léa de 9 h n’a pas pu partir.',
+    ]);
+    expect(troubleOf(view({ verdict: soon, today: [skipped] }), ZONE)?.tone).toBe('warn');
+    const other = { ...failed, id: 'telegram:other' };
+    expect(troubleOf(view({ verdict: soon, today: [failed, other] }), ZONE)).toEqual({
+      tone: 'danger',
+      text: '2 publications n’ont pas pu partir aujourd’hui.',
+      reason: 'Telegram a refusé le message',
     });
+    expect(
+      troubleOf(view({ verdict: soon, today: [failed, { ...other, reason: 'Session expirée' }] }), ZONE)
+        ?.reason,
+    ).toBeNull();
   });
 
-  it('counts what waits further ahead, in amber', () => {
-    const later = at('2026-12-05T09:00:00Z');
-    expect(
-      verdictWords(
-        view({
-          verdict: { tone: 'warning', reason: 'unread_ahead', focusId: later.id, toReview: 1 },
-          toReview: [later],
-        }),
-        ZONE,
-      ).text,
-    ).toBe('1 publication à relire d’ici demain soir.');
+  it('still says it when the post is not in the list, and nothing when all went out', () => {
+    expect(troubleOf(view({ verdict: verdictOf('failed', null) }), ZONE)?.text).toBe(
+      'Une publication n’a pas pu partir aujourd’hui.',
+    );
+    expect(troubleOf(view({}), ZONE)).toBeNull();
+  });
+});
+
+describe('the answers', () => {
+  it('counts what is to read', () => {
+    expect(toReadLine(1)).toBe('Une publication part d’ici demain soir');
+    expect(toReadLine(3)).toBe('3 publications partent d’ici demain soir');
   });
 
-  it('is calm, with what leaves read already', () => {
-    expect(verdictWords(view({ upcoming: [at('2026-12-04T19:00:00Z')] }), ZONE)).toEqual({
-      tone: 'ok',
-      text: 'Tout est prêt jusqu’à demain soir.',
-      sub: 'Rien à relire. 1 publication part seule, déjà relue.',
-    });
+  it('tells nothing wired, nothing planned and all read apart', () => {
+    const networks: PublicationsToday['networks'] = [{ network: 'telegram', wired: true }];
+    expect(nothingToReadLine(view({}))).toBe('Aucune publication n’est encore branchée');
+    expect(nothingToReadLine(view({ networks }))).toBe('Rien ne part d’ici demain soir');
+    expect(nothingToReadLine(view({ networks, upcoming: [at('2026-12-04T19:00:00Z')] }))).toBe(
+      'Tout est relu jusqu’à demain soir, une publication part seule',
+    );
+  });
+
+  it('says how the week stands', () => {
+    const waiting = at('2026-12-04T19:00:00Z');
+    const sent: Publication = { ...waiting, state: 'sent' };
+    expect(weekLine([waiting])).toBe('1 publication');
+    expect(weekLine([waiting, sent])).toBe('2 publications, 1 déjà partie');
+    expect(weekLine([sent, sent])).toBe('2 publications, toutes parties');
   });
 });
 
@@ -128,9 +141,16 @@ describe('notWiredLine', () => {
     expect(
       notWiredLine([
         { network: 'reveal', wired: false },
+        { network: 'x', wired: false },
         { network: 'telegram', wired: true },
       ]),
-    ).toBe('Reveal arrive ici dès que sa publication est branchée.');
-    expect(notWiredLine([{ network: 'telegram', wired: true }])).toBeNull();
+    ).toBe('X arrive ici dès que sa publication est branchée.');
+    // Reveal comes by hand, as a release above.
+    expect(
+      notWiredLine([
+        { network: 'reveal', wired: false },
+        { network: 'telegram', wired: true },
+      ]),
+    ).toBeNull();
   });
 });

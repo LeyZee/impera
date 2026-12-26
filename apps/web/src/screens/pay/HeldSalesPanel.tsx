@@ -24,6 +24,7 @@ import {
   heldInOrder,
   heldReasonText,
   lineChatter,
+  massDmText,
   notePlaceholder,
   outcomeLabel,
   outcomeWords,
@@ -191,6 +192,7 @@ export function SaleCards({
           const about = (part: string): string => `${uid}-${String(index)}-${part}`;
           const account = names.account(sale.platformAccountId);
           const reason = heldReasonText(sale, member, zone);
+          const massDm = massDmText(sale);
           const signalled = signalText(sale, member);
           const decided = decisionText(sale, member, nameOf);
           const why = decidedWhyText(sale);
@@ -227,6 +229,7 @@ export function SaleCards({
                   <span className="rp-chip">{decided}</span>
                 )}
               </div>
+              {massDm === null ? null : <p className="py-held__reason">{massDm}</p>}
               {reason === null ? null : <p className="py-held__reason">{reason}</p>}
               {signalled === null ? null : <p className="py-held__reason">{signalled}</p>}
               {why === null ? null : <p className="py-held__reason py-gift">{why}</p>}
@@ -243,9 +246,9 @@ export function SaleCards({
                       <button
                         type="button"
                         aria-describedby={`${about('who')} ${about('when')} ${about('amount')}`}
-                        // Red is the one gesture a held line waits for; in a list of sales, « Donner à… » stays plain.
+                        // Red is the one gesture a held line waits for; in a list of sales, every gesture stays plain.
                         className={
-                          outcome === 'count'
+                          outcome === 'count' && sale.reason !== null
                             ? 'nv-btn nv-btn--neon nv-btn--sm'
                             : 'nv-btn nv-btn--plain nv-btn--sm'
                         }
@@ -420,7 +423,7 @@ function DecideDialog({
             rows={2}
             maxLength={NOTE_MAX}
             value={note}
-            placeholder={notePlaceholder(outcome, why)}
+            placeholder={notePlaceholder(outcome, why, sale.saleType)}
             onChange={(event) => {
               setNote(event.target.value);
             }}

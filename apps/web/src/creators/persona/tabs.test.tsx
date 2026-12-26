@@ -10,6 +10,7 @@ import { scoped, validate } from './model';
 import { ageLine } from './sheet';
 import { parsePersonaYaml } from './source';
 import {
+  AgentBehaviorTab,
   AlertKeywordsBlock,
   FollowUpsTab,
   ObjectionRepliesTab,
@@ -20,6 +21,20 @@ import {
 
 afterEach(() => {
   cleanup();
+});
+
+describe('Comportement › her short silence (Charles 23/12/2026)', () => {
+  it('is empty by default, and each number empties back to off', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['behavior']) => void>();
+    render(<AgentBehaviorTab value={agent.behavior} onChange={onChange} issues={[]} />);
+    const hours = screen.getByLabelText('Silence court');
+    expect(hours).toHaveProperty('value', '');
+    fireEvent.change(hours, { target: { value: '5' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ short_silence_hours: 5 });
+    fireEvent.change(screen.getByLabelText('Au plus un silence court tous les'), { target: { value: '31' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ short_silence_gap_hours: 31 });
+  });
 });
 
 describe('Stratégies › the desire thresholds (P3-12)', () => {

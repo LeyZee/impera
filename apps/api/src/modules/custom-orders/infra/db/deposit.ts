@@ -9,11 +9,12 @@ import {
   type CreatorId,
   type JobPayload,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withTenant, type Database, type Transaction } from '@impera/db';
+import { and, eq, inArray, schema, sql, withTenant, type Database, type Transaction } from '@impera/db';
 
 import { needsCamSlot } from '../../domain/cam';
+import { stillHis } from '../../domain/payment';
 
-import { bookCam, type CamAgenda } from './agency-store';
+import { bookCam, ticketHour, type CamAgenda } from './agency-store';
 
 const { auditLog, conversationEvents, conversations, customOrders, domainEvents, fans, platformSales } =
   schema;
@@ -130,15 +131,16 @@ async function refundExists(tx: Transaction, accountId: string, platformSaleId: 
 async function told(
   tx: Transaction,
   creatorId: CreatorId,
-  type: 'custom_order_deposit_recognized' | 'custom_order_deposit_refunded',
+  type: 'custom_order_deposit_recognized' | 'custom_order_deposit_refunded' | 'custom_order_held',
   orderId: string,
   correlationId: string,
 ): Promise<void> {
+  const order = { orderId: CustomOrderIdSchema.parse(orderId) };
   await tx.insert(domainEvents).values({
     id: newId(EventIdSchema),
     creatorId,
     type,
-    payload: EVENT_PAYLOADS[type].parse({ orderId: CustomOrderIdSchema.parse(orderId) }),
+    payload: EVENT_PAYLOADS[type].parse(type === 'custom_order_held' ? { ...order, why: 'no_slot' } : order),
     actor: 'system',
     correlationId,
   });
@@ -184,7 +186,7 @@ async function onRefund(
  * `custom_orders.deposit`: his tip, read in the register, is the deposit of his one order she said yes to when it
  * came after her yes, in euros, and covers what she asks (ADR 0159 § 5). Then, under her RLS and in one transaction:
  * the order moves to « Acompte reçu », a call or a video call takes its slot in her dispos cam (none: a person fixes
- * the hour), the audit says the code did it, and the agency is told. One tip pays one order (`deposit_sale_id`
+ * the hour, and is told so when a ticket had agreed one), the audit says the code did it, and the agency is told. One tip pays one order (`deposit_sale_id`
  * unique); a replay finds it taken and does nothing.
  */
 export async function readDeposit(
@@ -192,6 +194,8 @@ export async function readDeposit(
   agenda: CamAgenda,
   payload: JobPayload<'custom_orders.deposit'>,
   now: Date,
+  /** « Paiement en retard », from her grid, out of reach of a tenant's path. */
+  latePaymentDays: number | null,
 ): Promise<DepositOutcome> {
   return withTenant(db, payload.creatorId, async (tx): Promise<DepositOutcome> => {
     const line = await lineOf(tx, payload);
@@ -222,12 +226,16 @@ export async function readDeposit(
     if (await heldForAge(tx, fan.id)) return 'age_hold';
 
     // Two tips of his at once wait for each other: the second sees the order already paid.
-    const open = await tx
+    // An order that closed because he had not paid is still his for as long as Charles typed.
+    const found = await tx
       .select({
         id: customOrders.id,
+        state: customOrders.state,
+        updatedAt: customOrders.updatedAt,
         format: customOrders.format,
         minutes: customOrders.minutes,
         depositMinor: customOrders.depositMinor,
+        ticket: customOrders.ticket,
         decidedAt: customOrders.decidedAt,
       })
       .from(customOrders)
@@ -235,10 +243,15 @@ export async function readDeposit(
         and(
           eq(customOrders.creatorId, payload.creatorId),
           eq(customOrders.fanId, fan.id),
-          eq(customOrders.state, 'creator_yes'),
+          inArray(customOrders.state, ['creator_yes', 'expired']),
         ),
       )
       .for('update');
+    const agreedTo = found.filter((order) => order.state === 'creator_yes');
+    const open =
+      agreedTo.length > 0
+        ? agreedTo
+        : found.filter((order) => stillHis(order.updatedAt, line.occurredAt, latePaymentDays));
     const [order] = open;
     if (order === undefined) return 'no_order';
     if (open.length > 1) return 'several_orders';
@@ -250,14 +263,23 @@ export async function readDeposit(
     if (line.grossMinor < order.depositMinor) return 'too_low';
 
     const format = CustomFormatSchema.nullable().parse(order.format);
+    const agreed = ticketHour(order.ticket);
     const cam =
       needsCamSlot(format) && order.minutes !== null
-        ? await bookCam(tx, agenda, payload.creatorId, order.minutes, now)
+        ? await bookCam(
+            tx,
+            agenda,
+            payload.creatorId,
+            CustomOrderIdSchema.parse(order.id),
+            order.minutes,
+            now,
+            agreed,
+          )
         : {};
     await tx
       .update(customOrders)
       .set({ ...cam, state: 'deposit_paid', depositSaleId: payload.saleId, updatedAt: now })
-      .where(and(eq(customOrders.id, order.id), eq(customOrders.state, 'creator_yes')));
+      .where(and(eq(customOrders.id, order.id), eq(customOrders.state, order.state)));
     // The audit says the code moved it on a tip, never the amount (methods of the agency).
     await tx.insert(auditLog).values({
       id: newId(AuditEntryIdSchema),
@@ -267,13 +289,16 @@ export async function readDeposit(
       entityId: order.id,
       ip: null,
       details: {
-        from: 'creator_yes',
+        from: order.state,
         to: 'deposit_paid',
         by: 'tip',
         ...('camStartsAt' in cam && { cam: true }),
       },
     });
     await told(tx, payload.creatorId, 'custom_order_deposit_recognized', order.id, payload.correlationId);
+    // He paid for an hour that is past or gone: never silent, a person agrees on another one with him.
+    if (agreed !== null && !('camStartsAt' in cam))
+      await told(tx, payload.creatorId, 'custom_order_held', order.id, payload.correlationId);
     return 'recognized';
   });
 }

@@ -19,11 +19,14 @@ const now = new Date('2026-11-20T12:00:00Z');
 class ProfileConnector extends FakeConnector {
   override readonly capabilities = { ...new FakeConnector().capabilities, creatorProfile: true };
   bio: string | ConnectorError = 'Bio fictive';
+  arrival: CreatorProfile['arrival'];
   reads = 0;
 
   getCreatorProfile(): Promise<CreatorProfile> {
     this.reads += 1;
-    return this.bio instanceof ConnectorError ? Promise.reject(this.bio) : Promise.resolve({ bio: this.bio });
+    return this.bio instanceof ConnectorError
+      ? Promise.reject(this.bio)
+      : Promise.resolve({ bio: this.bio, arrival: this.arrival });
   }
 }
 
@@ -42,6 +45,7 @@ function setup(profileBioReadAt: Date | null) {
     config: ConnectorConfigSchema.parse({}),
   };
   const recorded: string[] = [];
+  const arrivals: CreatorProfile['arrival'][] = [];
   const failures: unknown[] = [];
   const accounts: AccountStore = {
     listPollable: unused,
@@ -51,7 +55,8 @@ function setup(profileBioReadAt: Date | null) {
     sessionOf: unused,
     recordPoll: () => Promise.resolve(),
     recordFirstRead: () => Promise.resolve(),
-    recordProfileBio: (_creatorId, _id, bio) => {
+    recordProfile: (_creatorId, _id, { bio, arrival }) => {
+      arrivals.push(arrival);
       recorded.push(bio);
       return Promise.resolve();
     },
@@ -77,15 +82,34 @@ function setup(profileBioReadAt: Date | null) {
       { creatorId: hers, platformAccountId: accountId, correlationId: 'bio' },
       { info: () => undefined, warn: () => undefined },
     );
-  return { connector, recorded, failures, run };
+  return { connector, recorded, arrivals, failures, run };
 }
 
 describe('her profile bio read at the poll (ADR 0154)', () => {
   it('reads it when never read, and keeps it as read', async () => {
-    const { connector, recorded, run } = setup(null);
+    const { connector, recorded, arrivals, run } = setup(null);
+    connector.arrival = { welcome: 'Bienvenue', welcomeDelaySeconds: null, openers: ['Coucou'] };
     connector.bio = '  Bio fictive 🌶️  ';
     await run();
     expect(recorded).toEqual(['Bio fictive 🌶️']);
+    expect(arrivals).toEqual([connector.arrival]);
+  });
+
+  it('keeps a bounded part of what the platform gives, texts and openers alike', async () => {
+    const { connector, recorded, arrivals, run } = setup(null);
+    const long = 'a'.repeat(10_000);
+    connector.bio = long;
+    connector.arrival = {
+      welcome: long,
+      welcomeDelaySeconds: 60,
+      openers: Array.from({ length: 50 }, () => long),
+    };
+    await run();
+    const [arrival] = arrivals;
+    expect(recorded[0]).toHaveLength(4_000);
+    expect(arrival?.welcome).toHaveLength(4_000);
+    expect(arrival?.openers).toHaveLength(20);
+    expect(arrival?.openers.every((text) => text.length === 4_000)).toBe(true);
   });
 
   it('does not read it again before its pace, and does once it has passed', async () => {

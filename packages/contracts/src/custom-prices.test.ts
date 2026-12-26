@@ -36,6 +36,7 @@ function grid(): CustomPriceGrid {
       { id: 'rv_0000000b', label: 'Type B', offered: false, minMinor: 1_000, maxMinor: 1_000 },
     ],
     delays: empty.delays,
+    askHim: {},
   };
 }
 
@@ -153,9 +154,13 @@ describe('the videos already shot (ADR 0159 § C)', () => {
     // The reminder before a cam came later (18/12/2026): a grid saved without it reads it empty; 0 is no reminder.
     const beforeTheReminder: Partial<CustomOrderDelays> = emptyCustomOrderDelays();
     delete beforeTheReminder.camReminderMinutes;
-    expect(
-      StoredCustomPriceGridSchema.parse({ ...grid(), delays: beforeTheReminder }).delays.camReminderMinutes,
-    ).toBeNull();
+    delete beforeTheReminder.payMinutes;
+    delete beforeTheReminder.latePaymentDays;
+    expect(StoredCustomPriceGridSchema.parse({ ...grid(), delays: beforeTheReminder }).delays).toMatchObject({
+      camReminderMinutes: null,
+      payMinutes: null,
+      latePaymentDays: null,
+    });
     expect(
       CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, camReminderMinutes: 0 } })
         .success,

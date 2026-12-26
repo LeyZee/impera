@@ -27,6 +27,8 @@ export const COUNTED_SCREENS = [
   '/publications/semaine',
   '/publications/liens',
   '/publications/essayer',
+  '/sorties/$releaseId',
+  '/sorties/$releaseId/programmer',
   '/equipe/planning',
   '/equipe/rapports',
   '/equipe/membres',
