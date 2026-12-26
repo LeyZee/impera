@@ -124,3 +124,13 @@ Ne sont pas couverts : les fichiers des médias, les photos, la fiche et les lis
 ## Avenant du 26/12/2026 : la signature des annonces
 
 La documentation du bot (26/12/2026) signe les webhooks au format Standard Webhooks : l'identifiant de livraison, l'heure et le corps sont signés ensemble, avec la clé en base64 derrière `whsec_`. Impera vérifie ce format, et encore la première forme (`X-Reveal-Signature`) si une annonce l'emploie. Le refus au-delà de 5 minutes ne change pas.
+
+## Avenant du 26/12/2026 : combien de fans sont en ligne, compté tous les quarts d'heure
+
+Demandé par Charles le 26/12/2026 (« on peut continuer sur tout ce qui reste à faire »), maquette « Ses fans en ligne » validée le même jour. La clé dit quels fans sont en ligne ; Impera n'en garde que le nombre.
+
+1. **Un nombre, jamais qui.** La réponse est comptée en mémoire puis jetée : ni identifiant ni pseudo n'est écrit, dans la base ou dans les journaux.
+2. **Une lecture par quart d'heure et par compte relié**, sans reprise. Une limite d'appels atteinte ou une panne laisse un trou, que la moyenne n'invente pas. Une clé refusée se voit sur la page.
+3. **La moyenne se fait par jour de la semaine et par heure**, à l'horloge de la créatrice, sur les quatre dernières semaines complètes. L'heure qui suit un Mass DM connu d'Impera est mise à part.
+4. **Impera propose, une personne décide** : ni l'heure d'un Mass DM ni un shift ne changent seuls.
+5. **Pas essayé sur le vrai Reveal** : l'adresse et sa forme viennent de la documentation du 26/12/2026.

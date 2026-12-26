@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { ArrivalTile } from '../arrival/ArrivalTile';
+import { OnlineTile } from '../online/OnlineTile';
 import { usePreparedScripts } from '../scripts/prepared/api';
 import { awaitingReveal, isPlaying } from '../scripts/prepared/creation';
 import { creatorsSearch } from '../search';
@@ -204,7 +205,12 @@ export function ApercuSheet({
                   canEdit: isOwner,
                   tip,
                 })}
-                door={<ArrivalTile creatorId={creator.id} />}
+                door={
+                  <>
+                    <ArrivalTile creatorId={creator.id} />
+                    <OnlineTile creatorId={creator.id} insights={data} />
+                  </>
+                }
                 opened={opened}
                 onOpen={setOpened}
               />

@@ -26,6 +26,7 @@ import { createReadInstagramJob } from './application/instagram-reading';
 import { createKeySendCheck } from './application/key-send-check';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
+import { createCountOnlineFansJob } from './application/online-fans';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
 import { createPollJob } from './application/poll';
 import { createReadByKeyJob } from './application/read-by-key';
@@ -60,6 +61,7 @@ import type {
   Clock,
   ConnectorRegistry,
   FanNoteStore,
+  OnlineCountStore,
   FanSeniorityStore,
   HandOffUnreadable,
   IngestMessage,
@@ -122,6 +124,7 @@ import {
   type SaleToFind,
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
+import { countRevealOnlineFans } from './infra/reveal-crm/online-fans';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
@@ -247,6 +250,8 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
         fetch,
         ...(baseUrl === undefined ? {} : { baseUrl }),
       }),
+    onlineFans: (key, modelId) =>
+      countRevealOnlineFans({ key, modelId, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -335,6 +340,8 @@ export interface ConnectorsModule {
     readLinkHours(logger: JobLogger): Promise<void>;
     /** The team's note about every fan, read with the agency key once a day (ADR 0018, avenant du 25/12/2026). */
     readFanNotes(logger: JobLogger): Promise<void>;
+    /** Each quarter of an hour: how many fans are online, one number an account. */
+    countOnlineFans(logger: JobLogger): Promise<void>;
     /** Her vault's folders and media mirrored in the CRM, read only (ADR 0099, fiche vault-sync). */
     vaultSync(payload: JobPayload<'connector.vault_sync'>, logger: JobLogger): Promise<void>;
   };
@@ -429,6 +436,8 @@ export interface ConnectorsDeps {
   readonly seniority?: FanSeniorityStore;
   /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
   readonly fanNotes?: FanNoteStore;
+  /** `fans-online`'s counts, wired by the composition root; absent, nobody is counted. */
+  readonly onlineCounts?: OnlineCountStore;
   /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
   readonly handOffUnreadable?: HandOffUnreadable;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
@@ -646,25 +655,40 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     now: () => clock.now(),
   });
   const accountJobQueue = createDrizzleAccountJobs(deps.adminDb);
-  const { fanNotes } = deps;
+  /** The accounts whose linked model is the very one of their session: another model's fans are never hers. */
+  const linkedAccounts = async (): Promise<readonly KeyLinkedAccount[]> => {
+    const found: KeyLinkedAccount[] = [];
+    for (const platform of PlatformSchema.options)
+      for (const link of (await ledger.modelLinks(platform)).values()) {
+        const account = await keyReads.linked({
+          creatorId: CreatorIdSchema.parse(link.creatorId),
+          id: PlatformAccountIdSchema.parse(link.platformAccountId),
+        });
+        if (account !== null) found.push(account);
+      }
+    return found;
+  };
+  const { fanNotes, onlineCounts } = deps;
   const readFanNotes =
     fanNotes === undefined
       ? null
       : createReadFanNotesJob({
-          accounts: async () => {
-            const found: KeyLinkedAccount[] = [];
-            for (const platform of PlatformSchema.options)
-              for (const link of (await ledger.modelLinks(platform)).values()) {
-                const account = await keyReads.linked({
-                  creatorId: CreatorIdSchema.parse(link.creatorId),
-                  id: PlatformAccountIdSchema.parse(link.platformAccountId),
-                });
-                if (account !== null) found.push(account);
-              }
-            return found;
-          },
+          accounts: linkedAccounts,
           readerOf: keyReaderOf,
           store: fanNotes,
+          clock,
+        });
+  const countOnlineFans =
+    onlineCounts === undefined
+      ? null
+      : createCountOnlineFansJob({
+          accounts: linkedAccounts,
+          countOf: async (account) => {
+            const onlineFans = deps.salesFeeds[account.platform]?.onlineFans;
+            const key = (await salesFeedKeys?.find(account.platform))?.key ?? null;
+            return onlineFans === undefined || key === null ? null : onlineFans(key, account.platformModelId);
+          },
+          store: onlineCounts,
           clock,
         });
   const vaultStore = createDrizzleVaultStore(deps.db);
@@ -721,6 +745,9 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       },
       readFanNotes: async (logger) => {
         await readFanNotes?.(logger);
+      },
+      countOnlineFans: async (logger) => {
+        await countOnlineFans?.(logger);
       },
       readInstagram: async (logger) => {
         await readInstagram(logger);

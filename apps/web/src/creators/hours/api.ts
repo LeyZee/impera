@@ -72,11 +72,13 @@ export const hoursQueryKey = (creatorId: string): readonly string[] => ['agent-h
 /** Her hours as the agent reads them, on her clock. */
 export const fetchAgentHours = (creatorId: string): Promise<AgentHoursView> => call(creatorId);
 
-export function useAgentHours(creatorId: string): UseQueryResult<AgentHoursView> {
+/** The owner's alone: `enabled` off for anyone else. */
+export function useAgentHours(creatorId: string, enabled = true): UseQueryResult<AgentHoursView> {
   // One retry, not three: « Le serveur ne répond pas » comes in under two seconds instead of a long skeleton (CREA-30).
   return useQuery({
     queryKey: hoursQueryKey(creatorId),
     queryFn: () => fetchAgentHours(creatorId),
+    enabled,
     retry: 1,
     retryDelay: 400,
   });

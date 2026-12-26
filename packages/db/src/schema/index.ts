@@ -12,6 +12,7 @@ export * from './creator-tasks';
 export * from './creator-decisions';
 export * from './creator-week';
 export * from './fan-arrival';
+export * from './fans-online';
 export * from './credentials';
 export * from './engagement';
 export * from './events';

@@ -28,6 +28,8 @@ describe('the sheets of a creator a member opens', () => {
       'overview',
       // « L'arrivée d'un fan », a page of her Aperçu.
       'arrival',
+      // « Ses fans en ligne », another one.
+      'online',
       // Her fans (ADR 0124).
       'fans',
       'content',
@@ -59,6 +61,8 @@ describe('the seven tabs of her sheet in the address (navigation du 06/12)', () 
     expect(creatorsSearch('overview', creatrice)).toEqual({ creatrice });
     expect(creatorsSearch('arrival', creatrice)).toEqual({ onglet: 'apercu', vue: 'arrivee', creatrice });
     expect(sheetOf(parseCreatorsSearch({ onglet: 'apercu', vue: 'arrivee', creatrice }))).toBe('arrival');
+    expect(creatorsSearch('online', creatrice)).toEqual({ onglet: 'apercu', vue: 'en-ligne', creatrice });
+    expect(sheetOf(parseCreatorsSearch({ onglet: 'apercu', vue: 'en-ligne', creatrice }))).toBe('online');
     expect(creatorsSearch('persona', creatrice)).toEqual({ onglet: 'persona', creatrice });
     expect(creatorsSearch('hours', creatrice)).toEqual({ onglet: 'lyah', creatrice });
     expect(creatorsSearch('content', creatrice)).toEqual({ onglet: 'contenu', creatrice });

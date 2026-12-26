@@ -24,6 +24,7 @@ import './creators/telegram/week/channel-week.css';
 import './creators/time-waster/time-waster.css';
 import './creators/archived.css';
 import './creators/arrival/arrival.css';
+import './creators/online/online.css';
 import './shell/answer/answer.css';
 import './screens/dashboard/agency/owner.css';
 import './shell/wait-line.css';

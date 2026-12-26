@@ -32,7 +32,7 @@ const tiled = (tile: { value: string; words: string } | null): Pick<DigItem, 'ti
   tile === null ? {} : { tile };
 
 /** « 21 h à 0 h », over the day drawn hour by hour. */
-function hoursTile(hours: AgencyInsights['hours']): Pick<DigItem, 'tile'> {
+export function hoursTile(hours: AgencyInsights['hours']): Pick<DigItem, 'tile'> {
   const slot = bestSlot(hours);
   if (slot === null) return {};
   return {
@@ -165,7 +165,8 @@ export function objectiveTile(objectives: NonNullable<AgencyInsights['objectives
 /**
  * The same analyses on one creator's own page (« Oui, une seule page », Charles, 21/12): the agency's tiles in her
  * name, her month's objective and her day against it. Where her money comes from and goes is drawn above them; the
- * fans brûlés are counted for the whole agency and stay on its Dashboard.
+ * fans brûlés are counted for the whole agency and stay on its Dashboard. When she sells has a page of its own, with her
+ * fans online (« Ses fans en ligne », 26/12).
  */
 export function herDigItems({
   insights,
@@ -206,7 +207,6 @@ export function herDigItems({
     shared.filter((item) => item.key === key).map((item) => ({ ...item, title: title ?? item.title }));
   return [
     ...mine('sellers'),
-    ...mine('hours'),
     ...mine('traffic'),
     ...mine('fans', 'Ses gros fans'),
     ...mine('subscribers', 'Ses abonnés'),

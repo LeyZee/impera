@@ -181,6 +181,8 @@ const CREATOR_DECISIONS: Readonly<
   // The agency's words about him (ADR 0063).
   fan_platform_notes: 'closed',
   fan_platform_presence: 'closed',
+  // The agency's reading of her audience, on the owner's and the manager's page only.
+  fans_online_counts: 'closed',
   media_descriptions: {
     exception:
       'she validates and corrects the description of a medium of her own drops (ADR 0162 § 4): restrictive policies carved for it',

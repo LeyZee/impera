@@ -685,6 +685,11 @@ release_parts            (release_id, kind : story, post, mass_dm), creator_id, 
                          her_words?, said_by? → user, said_at? ; l'agence change l'heure, le texte et l'état ; la créatrice
                          ne peut que retirer une partie et proposer ses mots, et une partie qu'elle a retirée ne repart
                          jamais (trigger `guard_release_part_change`)
+fans_online_counts       (creator_id, at, platform_account_id), online : combien de fans du compte étaient en ligne à ce
+                         quart d'heure, jamais qui ; vide quand la plateforme a refusé la clé, aucune ligne quand elle n'a
+                         pas répondu ; écrite par `connector.count_online_fans` sous `withTenant` ; lue par le propriétaire
+                         et un manager actif de sa liste, fermée à la créatrice ; jamais modifiée ni effacée (ADR 0050,
+                         avenant du 26/12, migration 0383 provisoire)
 ```
 
 ## Commercial (phase 6, réservé)

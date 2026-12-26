@@ -1,0 +1,281 @@
+/* « Ses fans en ligne » (maquette validée le 26/12): the answer beside its week, then a day hour by hour. */
+.fo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-card-gap);
+}
+.fo h2,
+.fo p {
+  margin: 0;
+}
+.fo-value {
+  display: block;
+  white-space: nowrap;
+}
+.fo-label {
+  display: flex;
+  align-items: center;
+}
+.fo-help {
+  display: grid;
+  place-items: center;
+  width: var(--nv-target-min);
+  height: var(--nv-target-min);
+  margin-block: calc(-1 * var(--nv-space-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  cursor: help;
+}
+.fo-help .nv-icon {
+  width: 16px;
+  height: 16px;
+}
+.fo-help:focus-visible,
+.fo-day:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.fo-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  padding: var(--nv-plate-pad);
+}
+.fo-stop p,
+.fo-lead,
+.fo-note {
+  color: var(--nv-ink-muted);
+  text-wrap: pretty;
+}
+.fo .fo-note,
+.fo-hours + .fo-note {
+  margin: var(--nv-space-3) 0 0;
+}
+
+/* Her week: seven columns, each a day to choose; the strongest stays in ink whatever the day chosen. */
+.fo-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: 148px;
+}
+.fo-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--nv-space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  cursor: pointer;
+}
+.fo-day b {
+  font-weight: 500;
+}
+.fo-day i,
+.fo-hour i {
+  flex: none;
+  background: color-mix(in srgb, var(--nv-ink) 28%, transparent);
+  border-radius: calc(var(--nv-radius-control) * 2 / 3);
+  transform-origin: bottom;
+}
+.fo-day i {
+  width: min(28px, 60%);
+  height: calc((100% - 64px) * var(--_h));
+  min-height: 2px;
+}
+.fo-day span {
+  padding: 2px var(--nv-space-2);
+  border-radius: var(--nv-radius-control);
+}
+.fo-day[data-best] {
+  color: var(--nv-ink);
+}
+.fo-day[data-best] b {
+  font-weight: 600;
+}
+.fo-day[data-best] i,
+.fo-hour[data-lit] i {
+  background: var(--nv-ink);
+}
+.fo-day[aria-pressed='true'] span {
+  background: var(--nv-select);
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+
+/* A day: twenty-four columns, the Mass DM's icon under its hour, a word every six. */
+.fo-hours {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 0 2px;
+  height: 170px;
+  margin-top: var(--nv-space-4);
+}
+.fo-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.fo-hour i {
+  width: 100%;
+  max-width: 28px;
+  height: calc((100% - 44px) * var(--_h));
+  min-height: 2px;
+}
+.fo-hour[data-hole] i {
+  background: none;
+  border-bottom: 2px dotted var(--nv-ink-faint);
+  border-radius: 0;
+}
+.fo-hour u {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  color: var(--nv-ink);
+  text-decoration: none;
+}
+.fo-hour u .nv-icon {
+  width: 16px;
+  height: 16px;
+}
+.fo-hour > span {
+  height: 20px;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.fo-hour:first-child > span {
+  align-self: flex-start;
+}
+
+.fo-post {
+  margin-top: var(--nv-space-3);
+}
+.fo-post p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  margin-bottom: var(--nv-space-2);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.fo-post p > :last-child {
+  text-align: end;
+}
+.fo-post div {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: var(--nv-radius-full);
+}
+.fo-post i {
+  height: 6px;
+  background: color-mix(in srgb, var(--nv-ink) 10%, transparent);
+}
+.fo-post i[data-who='team'] {
+  background: var(--nv-mean-team);
+}
+.fo-post i[data-who='lyah'] {
+  background: var(--nv-mean-lyah);
+}
+
+.fo-lines {
+  margin: var(--nv-space-4) 0 calc(-1 * var(--nv-space-3));
+  padding: 0;
+  list-style: none;
+}
+.fo-lines li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 64px;
+  padding: var(--nv-space-3) 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.fo-lines li > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+.fo-lines li > .fo-lyah {
+  color: var(--nv-agent);
+}
+.fo-lines div {
+  flex: 1;
+  min-width: 0;
+}
+.fo-lines b {
+  display: block;
+  font-weight: 600;
+}
+.fo-lines small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.fo-lines .nv-btn {
+  flex: none;
+}
+.fo-lines li > .fo-go {
+  display: none;
+}
+@media (max-width: 720px) {
+  .fo-hours {
+    height: 150px;
+  }
+  .fo-days {
+    margin-top: var(--nv-space-2);
+  }
+  .fo-stop .nv-btn {
+    width: 100%;
+  }
+  /* The whole line is touched: its button lies over it, its words kept for a screen reader. */
+  .fo-lines .nv-btn {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .fo-lines li:has(.nv-btn:focus-visible) {
+    outline: 2px solid var(--nv-focus);
+    outline-offset: 2px;
+    border-radius: var(--nv-radius-control);
+  }
+  .fo-lines li > .fo-go {
+    display: block;
+    color: var(--nv-ink-faint);
+  }
+}
+@media (max-width: 380px) {
+  .fo-value {
+    font-size: 38px;
+    line-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fo-day i,
+  .fo-hour i {
+    animation: fo-rise var(--nv-dur-data) var(--nv-ease-out) calc(var(--_i) * 12ms) both;
+  }
+}
+@keyframes fo-rise {
+  from {
+    transform: scaleY(0);
+  }
+}

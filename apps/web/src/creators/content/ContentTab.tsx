@@ -167,6 +167,7 @@ export function ContentTab({
       case 'ideas':
       case 'overview':
       case 'arrival':
+      case 'online':
       case 'persona':
       case 'profile':
       case 'rate':
