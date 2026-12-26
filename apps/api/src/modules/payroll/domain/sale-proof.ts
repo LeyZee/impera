@@ -21,14 +21,14 @@ interface Written {
 }
 
 /** The messages one name sent him in the day before he paid. */
-export interface TrailTalk extends Written {
+interface TrailTalk extends Written {
   readonly messages: number;
   readonly from: Date;
   readonly to: Date;
 }
 
 /** A paid message sent to him at the sale's price before he paid. */
-export interface TrailSend extends Written {
+interface TrailSend extends Written {
   readonly at: Date;
   readonly priceMinor: number;
   readonly currency: Currency;
