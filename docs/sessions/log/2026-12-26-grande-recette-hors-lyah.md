@@ -4,7 +4,7 @@
 
 Six défauts corrigés :
 
-- copilote : la réponse de la créatrice restait proposée à copier pour un fan à qui personne n'écrit plus ; elle attend maintenant derrière « Demander », comme dans Messages ;
+- copilote : la réponse de la créatrice restait proposée à copier pour un fan à qui personne n'écrit plus ; elle attend maintenant derrière « Demander », comme dans Messages, et le point du bouton dit qu'elle est là ;
 - note Reveal : « Ville : … » allait dans les notes au lieu de la fiche ; les mots de la fiche sont lus comme ceux du canevas ;
 - notifications : « C'est payé, à toi de jouer » sonnait une deuxième fois quand l'heure d'une cam déjà payée changeait. La raison d'une notification dit comment elle sonne, plus si elle est nouvelle (`sameNews`) ;
 - notifications : l'équipe recevait « Nouveau contenu » pour un dépôt dont aucun fichier n'est arrivé ;

@@ -1691,7 +1691,12 @@ describe('« Demander » (Charles 24/12)', () => {
       ask: { ...ask, answer: { story, question } },
     });
     expect(cut.root.querySelector('.cp-ask__answer')).toBeNull();
-    expect(cut.root.querySelector('.cp-ask__open')).not.toBeNull();
+    // Kept aside, the dot of « Demander » says it waits there; nothing answered, no dot.
+    expect(cut.root.querySelector<HTMLElement>('.cp-ask__open')?.dataset['away']).toBe('true');
+    expect(cut.root.querySelector('.cp-ask__open .cp-ask__dot')).not.toBeNull();
+    const quiet = draw({ ...screen, assist: assistOf({ cuts: ['do_not_contact'] }), ask });
+    expect(quiet.root.querySelector<HTMLElement>('.cp-ask__open')?.dataset['away']).toBe('false');
+    expect(quiet.root.querySelector('.cp-ask__dot')).toBeNull();
     expect(cut.root.querySelectorAll('[data-field="limits"]')).toHaveLength(1);
   });
 });

@@ -127,15 +127,20 @@ export function askButton({ creator, answer }: AskPart, actions: Pick<AskActions
   );
 }
 
-/** The dot of the button shows only while her answer is scrolled away: seen, it says so itself. */
+/**
+ * The dot of the button shows while she answered and her answer is out of sight: scrolled away, or kept aside for a fan
+ * nobody writes to. Seen, it says so itself.
+ */
 export function markAnswer(root: HTMLElement): void {
   const open = root.querySelector<HTMLElement>('.cp-ask__open');
+  if (open === null) return;
   const scroller = root.querySelector<HTMLElement>(':scope > .cp-scroll');
-  const answer = scroller?.querySelector<HTMLElement>(':scope > .cp-ask__answer');
-  if (open === null || scroller === null || answer == null) return;
-  open.dataset['away'] = String(
-    answer.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().top,
-  );
+  const answer = scroller?.querySelector<HTMLElement>(':scope > .cp-ask__answer') ?? null;
+  const seen =
+    scroller !== null &&
+    answer !== null &&
+    answer.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top;
+  open.dataset['away'] = String(!seen && open.querySelector('.cp-ask__dot') !== null);
 }
 
 const copyWords = (copied: Copied | null, key: string, words: string): string =>
