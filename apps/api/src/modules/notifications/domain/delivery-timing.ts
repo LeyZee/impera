@@ -31,6 +31,10 @@ const BY_REASON: Partial<Record<NotificationReason, DeliveryTiming>> = {
   // A sale rings for the evening it is made; the next day its amount is in her figures.
   sale: { ttlSeconds: 6 * HOUR_S, urgency: 'normal' },
   // Her morning, read in the morning: a phone turned on in the evening must not say « hier » so late.
+  // This evening's, of no use the next day; a phone found after an hour still needs them.
+  creator_tonight: { ttlSeconds: 4 * HOUR_S, urgency: 'high' },
+  own_cam_change: { ttlSeconds: 4 * HOUR_S, urgency: 'high' },
+  creator_now: URGENT,
   creator_morning: { ttlSeconds: 6 * HOUR_S, urgency: 'normal' },
 };
 

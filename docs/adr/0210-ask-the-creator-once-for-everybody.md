@@ -28,6 +28,7 @@ Un fan demande quelque chose sur elle que sa fiche ne dit pas. Le chatteur inven
 ### 4. On ne la dérange pas
 
 - Les questions l'attendent aux moments de la journée **qu'elle choisit**, trois au plus. Son téléphone sonne une fois par moment, et seulement s'il y a une question. Sans moment choisi, il ne sonne jamais.
+  *(Avenant du 25/12/2026 : ces heures sont celles de « Ton moment », où sonne aussi tout ce qui peut attendre (ADR 0042 § 7). Tant qu'elle n'a rien choisi, une seule heure vaut, en fin d'après-midi ; si elle les ôte toutes, rien ne sonne.)*
 - Un maximum par jour, **saisi par le propriétaire**. Tant qu'il ne l'est pas, personne ne peut rien demander. Le plus demandé passe d'abord, le reste attend le lendemain.
 - Absente, elle n'est ni interrogée ni en retard.
 

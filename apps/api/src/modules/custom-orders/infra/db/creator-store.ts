@@ -108,7 +108,7 @@ type ShownDelays = Pick<CustomPriceGrid['delays'], 'answerHours' | 'deliveryDays
 const SHARE_SALES = 50;
 
 /** Her part of what a fan pays, in ten-thousandths, as her latest sales in euros paid her; null without any. */
-const shareBps = sql<number | null>`(
+export const shareBps = sql<number | null>`(
   select round(10000.0 * sum(s.creator_minor) / nullif(sum(s.gross_incl_vat_minor), 0))::int
   from (
     select p.creator_minor, p.gross_incl_vat_minor from ${platformSales} p
