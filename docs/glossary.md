@@ -478,7 +478,7 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Tâche de sécurité | `SAFETY_JOBS` | Les jobs qui lisent ses mots d'alerte et l'âge d'un fan, et qui relancent un relais de sécurité : abandonnés, ils sonnent en urgent chez les propriétaires (`safety_job_abandoned`), jamais en silence (bilan robustesse du 10/12/2026). |
 | Rafale d'échecs | `job_failures_burst` | Plusieurs tâches abandonnées en peu de temps (`JOB_FAILURE_BURST_COUNT` en `JOB_FAILURE_BURST_WINDOW_MINUTES`) : une seule alerte urgente pour la rafale (bilan robustesse du 10/12/2026). |
 | Identifiant de corrélation | `correlationId` | Le `x-request-id` d'une requête, propagé aux jobs, appels LLM et logs qu'elle déclenche. |
-| Playground | `playground` | Bac à sable de conversation : on parle au bot (soi-même, fan simulé ou rejeu) par le même chemin que la production, sans rien envoyer sur une plateforme. Proposé dans `brainstorm/06`. |
+| Playground | `playground` | Bac à sable de conversation : on parle au bot (soi-même, fan simulé ou rejeu) par le même chemin que la production, sans rien envoyer sur une plateforme. Proposé dans `docs/origines/06-interface-extension-playground.md`. |
 | Vitrine | `showcase` | Page de démonstration des composants du design system (dev seulement). Ne pas confondre avec le playground ni avec la vitrine des trophées. |
 | Vitrine des trophées | `trophy_case` | L'écran « Mes trophées » du chatteur et de la créatrice : objets gagnés, silhouettes de ceux qui restent, avancement vers le prochain (ADR 0108). Forme commune dans `packages/contracts/src/trophy-case.ts`. |
 | Fan simulé | `simulated_fan` | Fan joué par une IA d'après un profil, dans le playground. |

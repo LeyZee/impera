@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Signaler une faille
+    url: https://github.com/LeyZee/impera/security/advisories/new
+    about: En privé, jamais dans une issue publique.
+  - name: Installer Impera chez soi
+    url: https://github.com/LeyZee/impera/blob/main/docs/runbooks/local-dev.md
+    about: Le guide local, pas à pas.
