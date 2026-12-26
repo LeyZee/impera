@@ -53,6 +53,13 @@
   }
 }
 
+/*
+ * The page comes in pieces, and each layer would start its own clock as its piece arrives: nothing is drawn before the
+ * last element, so that the light starts once, in order. opening__late must stay that last element.
+ */
+.opening:not(:has(.opening__late)) > * {
+  display: none;
+}
 /* The page around it, should a phone draw it before the screen covers it all: never a white edge. */
 html {
   --opening-page: #060508;

@@ -35,6 +35,12 @@ describe('the page the app is served in', () => {
     expect(screen).toContain('<a href="">Réessayer</a>');
   });
 
+  it('draws nothing before its last element has arrived, so that the light starts once', () => {
+    const page = new DOMParser().parseFromString(opening.markup, 'text/html');
+    expect(page.querySelector('.opening')?.lastElementChild?.className).toBe('opening__late');
+    expect(opening.css).toContain('.opening:not(:has(.opening__late)) > *');
+  });
+
   it('refuses a page it cannot write into', () => {
     expect(() => withOpening('<html></html>', opening)).toThrow(/body/u);
   });
