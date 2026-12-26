@@ -1,0 +1,91 @@
+/* A card of settings, one line each: the name, what it is worth now, its control (Réglages, Moi, Notifications). */
+.set-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.set-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.set-card__lead {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.set-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--nv-space-4);
+  min-height: 60px;
+  padding-block: var(--nv-space-2);
+}
+.set-line + .set-line {
+  border-top: 1px solid var(--nv-hairline);
+}
+.set-line__words {
+  display: grid;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.set-line__name,
+.set-line__value,
+.set-line__hint {
+  margin: 0;
+}
+.set-line__name {
+  font-size: var(--nv-text-body);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.set-line__hint {
+  max-width: 64ch;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.set-line__wait {
+  width: 120px;
+  height: 12px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-soft);
+}
+.set-line__act {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.set-line__below {
+  grid-column: 1 / -1;
+  padding-block: var(--nv-space-3) var(--nv-space-2);
+}
+/* Only a silent live region inside: no room until it speaks. */
+.set-line__below:has(> :empty:only-child, > :only-child > :empty:only-child) {
+  padding-block: 0;
+}
+/* A phone: two controls, or a choice between several values, go under the words, which keep their width. */
+@media (max-width: 639px) {
+  .set-line__act:has(> * ~ *, .nv-seg) {
+    justify-content: space-between;
+    grid-column: 1 / -1;
+    padding-top: var(--nv-space-2);
+  }
+  .set-line__act:has(.nv-seg) > * {
+    width: 100%;
+  }
+}
+.set-line__below:empty {
+  display: none;
+}

@@ -16,11 +16,12 @@ export function TimeField({
   className,
   disabled = false,
   spoken = false,
+  placeholder,
   onChange,
   onUnreadable,
 }: {
-  /** Minutes from midnight. */
-  value: number;
+  /** Minutes from midnight; null while the form has no hour yet: the field is empty, never an hour nobody chose. */
+  value: number | null;
   label: string;
   className?: string;
   disabled?: boolean;
@@ -29,6 +30,8 @@ export function TimeField({
    * in (recette visuelle 16/11, CHA-26: Notifications said « 22:00 » over « Calme de 22 h à 8 h »).
    */
   spoken?: boolean;
+  /** Rather than an example hour, where an example would read as an hour already chosen. */
+  placeholder?: string;
   onChange: (minute: number) => void;
   /** From `useUnreadableTimes` (stable): told when the field holds what is not an hour, and when it no longer does. */
   onUnreadable: (field: string, unreadable: boolean) => void;
@@ -59,10 +62,12 @@ export function TimeField({
       inputMode="numeric"
       autoComplete="off"
       spellCheck={false}
-      maxLength={6}
-      placeholder="HH:MM"
+      // « 21 h 30 » in full, as the example writes it.
+      maxLength={7}
+      // An example in the writing the field shows once left; both are read.
+      placeholder={placeholder ?? (spoken ? '21 h 30' : 'HH:MM')}
       className={`nv-field__control nv-glass nv-num${className === undefined ? '' : ` ${className}`}`}
-      value={draft ?? (spoken && !focused ? clockOf(value) : inputOf(value))}
+      value={draft ?? (value === null ? '' : spoken && !focused ? clockOf(value) : inputOf(value))}
       aria-label={label}
       disabled={disabled}
       aria-invalid={unreadable ? true : undefined}

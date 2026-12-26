@@ -1,5 +1,7 @@
 import { useSyncExternalStore, type JSX } from 'react';
 
+import { useHerApp } from '../her-phone/app-context';
+import { InstallGuide } from '../her-phone/welcome/InstallGuide';
 import { OffRailBack } from '../shell/OffRailBack';
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 
@@ -43,8 +45,21 @@ export function InstallPage(): JSX.Element {
   const canPrompt = useSyncExternalStore(onInstallPrompt, canPromptInstall, () => false);
   const order: readonly Exclude<Platform, 'other'>[] =
     platform === 'android' ? ['android', 'ios'] : ['ios', 'android'];
+  const app = useHerApp();
+  if (app)
+    return (
+      <Page className="hp-page">
+        <PageHeader title="Installer Impera" />
+        <InstallGuide />
+        <p className="hp-quiet">
+          {platform === 'android'
+            ? 'Ensuite, Impera s’ouvre en plein écran, comme une app.'
+            : 'Sur iPhone, les notifications ne marchent que depuis l’icône : c’est une règle d’Apple.'}
+        </p>
+      </Page>
+    );
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         eyebrow={<OffRailBack />}
         title="Installer Impera"
@@ -87,10 +102,19 @@ export function InstallPage(): JSX.Element {
             </Panel>
           ))}
         </div>
-        <p className="nv-help-install__note">
-          Sur iPhone, les notifications ne marchent que dans l’application installée : c’est une règle
-          d’Apple.
-        </p>
+        <Panel title="Si ça coince">
+          <PanelSection className="nv-help-install__done">
+            <p>
+              {
+                'Tu ne vois pas «\u00a0Sur l’écran d’accueil\u00a0»\u00a0? Tu es sans doute dans une autre application\u00a0: ouvre Safari.'
+              }
+            </p>
+            <p>
+              Sur iPhone, les notifications ne marchent que dans l’application installée : c’est une règle
+              d’Apple.
+            </p>
+          </PanelSection>
+        </Panel>
       </div>
     </Page>
   );

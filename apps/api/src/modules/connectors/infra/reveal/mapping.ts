@@ -58,6 +58,15 @@ export function snapshotOf(item: ConversationItem): ConversationSnapshot {
     lastMessageAt: lastMessage?.createdAt ?? conversation.lastMessageAt,
     // When the conversation started on Reveal: before Impera's first read, people followed him first (« fan repris »).
     startedAt: conversation.createdAt,
+    ...(conversation.note === undefined ? {} : { note: conversation.note }),
+    ...(conversation.isBlockedByModel === undefined
+      ? {}
+      : {
+          fanPresence: {
+            blocked: conversation.isBlockedByModel,
+            lastOnlineAt: item.memberLastSeenAt ?? null,
+          },
+        }),
     ...(lastMessage === null || lastMessage === undefined ? {} : { lastMessagePreview: lastMessage.content }),
   };
 }
@@ -73,18 +82,19 @@ export interface OwnMessages {
 }
 
 /**
- * What her automations write, read on Reveal (ADR 0110): the openers a new fan may send under his name, her welcome and
- * her reminder before his subscription ends. Each text is a pattern: `%NAME%` stands for any short name, or none.
+ * What her automations write (ADR 0110): the openers a new fan may send under his name, her welcome and her reminder
+ * before his subscription ends. Read on Reveal, which gives the welcome's first message only: the others are told by
+ * the agency (`fan-arrival`). Each text is a pattern: `%NAME%` stands for any short name, or none.
  */
 export interface Automations {
   readonly hooks: readonly RegExp[];
-  readonly welcome: RegExp | null;
+  readonly welcomes: readonly RegExp[];
   readonly expirationReminder: RegExp | null;
 }
 
 const withOrigin = (origin: MessageOrigin | undefined) => (origin === undefined ? {} : { origin });
 
-export const NO_AUTOMATIONS: Automations = { hooks: [], welcome: null, expirationReminder: null };
+export const NO_AUTOMATIONS: Automations = { hooks: [], welcomes: [], expirationReminder: null };
 
 const collapse = (text: string): string => text.replace(/\s+/gu, ' ').trim();
 
@@ -103,7 +113,7 @@ const matches = (pattern: RegExp | null, text: string): boolean => pattern?.test
  * her reminder sent by Reveal on her side. Our own messages and a chatter's carry none.
  */
 export function originOf(
-  item: Pick<MessageItem, 'message' | 'storyReply'>,
+  item: { readonly message: Pick<MessageItem['message'], 'content'>; readonly storyReply: unknown },
   side: 'fan' | 'ai' | 'human',
   automations: Automations,
 ): MessageOrigin | undefined {
@@ -113,7 +123,7 @@ export function originOf(
     return automations.hooks.some((hook) => matches(hook, text)) ? 'hook' : undefined;
   }
   if (side === 'ai') return undefined;
-  if (matches(automations.welcome, text)) return 'welcome';
+  if (automations.welcomes.some((welcome) => matches(welcome, text))) return 'welcome';
   if (matches(automations.expirationReminder, text)) return 'expiration_reminder';
   return undefined;
 }

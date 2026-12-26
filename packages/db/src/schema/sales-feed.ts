@@ -154,6 +154,14 @@ export const salesFeedCursors = pgTable(
      * again, the next hourly reading takes the 31 days.
      */
     statsFullReadAt: timestampTz('stats_full_read_at'),
+    /**
+     * The chatters' periods (ADR 0092, avenant du 24/12/2026): the last day of the periods kept, when they were read,
+     * whether the platform had finished counting them, and the last reading that failed.
+     */
+    chatterPeriodsTo: date('chatter_periods_to'),
+    chatterPeriodsReadAt: timestampTz('chatter_periods_read_at'),
+    chatterPeriodsComplete: boolean('chatter_periods_complete').notNull().default(false),
+    chatterPeriodsFailedAt: timestampTz('chatter_periods_failed_at'),
     updatedAt: updatedAt(),
   },
   (t) => [enumCheck('sales_feed_cursors', t.platform, PlatformSchema.options)],
@@ -591,6 +599,95 @@ export const platformChatterDailyStats = pgTable(
   ],
 );
 
+/** The counters of a chatter's period, `null` while the platform has not finished counting. */
+const chatterPeriodColumns = () => ({
+  platform: enumText('platform').notNull(),
+  /** The platform's id of its team member's account. */
+  platformChatterId: text('platform_chatter_id').notNull(),
+  days: integer('days').notNull(),
+  /** The same length just before, the one the period is compared with. */
+  before: boolean('before').notNull(),
+  /** The period's last day, in the platform's zone: a row of another reading than the cursor's is out of date. */
+  toDay: date('to_day').notNull(),
+  fansContacted: integer('fans_contacted'),
+  fansBuyers: integer('fans_buyers'),
+  ppvSent: integer('ppv_sent'),
+  ppvPurchased: integer('ppv_purchased'),
+  messagesSent: integer('messages_sent'),
+  scriptMessagesSent: integer('script_messages_sent'),
+});
+
+/** The member the platform's account is linked to reads his own figures (ADR 0043 § 7: never another's). */
+const ownChatterRow = (platform: AnyColumn, platformChatterId: AnyColumn): SQL =>
+  sql`exists (select 1 from sales_feed_chatters l join team_members m on m.id = l.member_id where l.platform = ${platform} and l.platform_chatter_id = ${platformChatterId} and m.user_id = ${currentUser})`;
+
+/**
+ * What the platform counted of one member of its team over a whole period, every creator together, each fan once (ADR
+ * 0092, avenant du 24/12/2026). No amount, no fan. `creator_ids` are the creators of Impera it covers, and
+ * `outside_agency` says that a model linked to none is in it too: a manager reads the row only when he follows them all.
+ * Of no single creator: written with the reading's cursor, through `withAdmin` (no write policy).
+ */
+export const platformChatterPeriods = pgTable(
+  'platform_chatter_periods',
+  {
+    ...chatterPeriodColumns(),
+    replySeconds: integer('reply_seconds'),
+    repliesUnder5MinPct: integer('replies_under_5_min_pct'),
+    repliesMeasured: integer('replies_measured'),
+    creatorIds: uuid('creator_ids').array().notNull(),
+    outsideAgency: boolean('outside_agency').notNull(),
+  },
+  (t) => [
+    primaryKey({
+      name: 'platform_chatter_periods_pk',
+      columns: [t.platform, t.platformChatterId, t.days, t.before],
+    }),
+    enumCheck('platform_chatter_periods', t.platform, PlatformSchema.options),
+    check('platform_chatter_periods_days_check', sql`${t.days} in (7, 30)`),
+    pgPolicy('chatter_periods_read', {
+      for: 'select',
+      using: sql`${notCreatorAccount} and (${currentScope} = 'owner' or ${ownChatterRow(t.platform, t.platformChatterId)} or (${currentScope} = 'agency' and not ${t.outsideAgency} and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorIds} <@ u.creator_ids)))`,
+    }),
+  ],
+);
+
+/** The same period on one creator account: what a manager who follows her alone reads, and the detail of the card. */
+export const platformChatterAccountPeriods = pgTable(
+  'platform_chatter_account_periods',
+  {
+    ...chatterPeriodColumns(),
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+  },
+  (t) => [
+    primaryKey({
+      name: 'platform_chatter_account_periods_pk',
+      columns: [t.platformAccountId, t.platformChatterId, t.days, t.before],
+    }),
+    foreignKey({
+      name: 'platform_chatter_account_periods_account_creator_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    index('platform_chatter_account_periods_creator_idx').on(t.creatorId),
+    enumCheck('platform_chatter_account_periods', t.platform, PlatformSchema.options),
+    check('platform_chatter_account_periods_days_check', sql`${t.days} in (7, 30)`),
+    pgPolicy('chatter_periods_read', {
+      for: 'select',
+      using: sql`${notCreatorAccount} and (${currentScope} = 'owner' or ${ownChatterRow(t.platform, t.platformChatterId)} or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids))))`,
+    }),
+    pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: dailyStatsJob(t.creatorId),
+      withCheck: dailyStatsJob(t.creatorId),
+    }),
+  ],
+);
+
 /** The owner's reading of a creator's tracking links: her creator, the owner's scope, never a creator's account. */
 const ownerReadsHers = (creatorId: AnyColumn): SQL =>
   sql`${notCreatorAccount} and ${creatorId} = ${currentCreator} and ${currentScope} = 'owner'`;
@@ -613,11 +710,15 @@ export const platformTrackingLinks = pgTable(
       .notNull()
       .references(() => creators.id),
     name: text('name').notNull(),
+    /** Its public address, that a redirect link leads to (ADR 0206 § 7); `null` when the platform did not give it. */
+    url: text('url'),
     linkCreatedAt: timestampTz('link_created_at').notNull(),
     clicks: integer('clicks').notNull(),
     newSubscribers: integer('new_subscribers').notNull(),
     paidSubscribers: integer('paid_subscribers').notNull(),
     revenueInclVat: integer('revenue_incl_vat').notNull(),
+    /** Without VAT nor the platform's commission (agency plus creator); `null` when the platform did not give it. */
+    revenueNet: integer('revenue_net'),
     placement: enumText('placement'),
     readAt: timestampTz('read_at').notNull(),
   },
@@ -636,7 +737,19 @@ export const platformTrackingLinks = pgTable(
       'platform_tracking_links_counts_check',
       sql`${t.clicks} >= 0 and ${t.newSubscribers} >= 0 and ${t.paidSubscribers} >= 0 and ${t.revenueInclVat} >= 0`,
     ),
+    check('platform_tracking_links_net_check', sql`${t.revenueNet} >= 0`),
     pgPolicy('tracking_links_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
+    // The hourly reading of her redirect links matches their addresses (ADR 0206 § 7); it reads the address alone.
+    pgPolicy('link_hours_job_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = 'link_hours'`,
+    }),
+    // Her owner places a link (ADR 0206): `placement` alone, by the store that writes it.
+    pgPolicy('owner_place', {
+      for: 'update',
+      using: ownerReadsHers(t.creatorId),
+      withCheck: ownerReadsHers(t.creatorId),
+    }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_update', {
@@ -665,6 +778,8 @@ export const platformTrackingLinkDays = pgTable(
     clicks: integer('clicks').notNull(),
     newSubscribers: integer('new_subscribers').notNull(),
     revenueInclVat: integer('revenue_incl_vat').notNull(),
+    /** Without VAT nor the platform's commission (agency plus creator); `null` when the platform did not give it. */
+    revenueNet: integer('revenue_net'),
     readAt: timestampTz('read_at').notNull(),
   },
   (t) => [
@@ -684,6 +799,7 @@ export const platformTrackingLinkDays = pgTable(
       'platform_tracking_link_days_counts_check',
       sql`${t.clicks} >= 0 and ${t.newSubscribers} >= 0 and ${t.revenueInclVat} >= 0`,
     ),
+    check('platform_tracking_link_days_net_check', sql`${t.revenueNet} >= 0`),
     pgPolicy('tracking_link_days_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),

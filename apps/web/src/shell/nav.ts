@@ -200,15 +200,19 @@ const GUIDES: ReadonlySet<string> = new Set([
 
 /**
  * The tab lit for an address of no section: Moi for those pages, when the rail holds it; Réglages for a guide on a rail
- * without Moi that holds Réglages (the owner's); none otherwise. Lit only: the route guard and the stage keep
+ * without Moi that holds Réglages (the owner's); the tab a page is entered from; none otherwise. Lit only: the route guard and the stage keep
  * `sectionOf`.
  */
 export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
   const path = pathname.replace(/\/+$/u, '');
   if (OFF_RAIL_OF_MOI.has(path) && canOpen(rail, '/moi')) return '/moi';
   if (GUIDES.has(path) && !canOpen(rail, '/moi') && canOpen(rail, '/reglages')) return '/reglages';
+  // Her fans' orders are entered from her week, whose address moved without them (navigation du 06/12).
+  if (path.startsWith('/agenda/') && canOpen(rail, '/semaine')) return '/semaine';
   // « Ta semaine » is entered from the Dashboard's Aperçu (ADR 0194 § 5): the Dashboard stays lit.
   if (path === WEEKLY_REVIEW_PATH) return '/';
+  // A release is entered from Diffusion by the owner, from the Dashboard's « À toi » by a manager (ADR 0205 § 3).
+  if (RELEASE_PAGE.test(path)) return canOpen(rail, '/publications') ? '/publications' : '/';
   return null;
 }
 
@@ -232,10 +236,11 @@ export function railLabel(rail: Rail, section: Section): string {
  * « Rapports · Équipe » so that Équipe › Rapports and Équipe › Planning read apart (NAV-12).
  */
 const SCREENS = {
+  '/chiffres/fans': 'Fans',
   '/contenu/coffre': 'Mon coffre',
   '/publications/a-faire': 'À publier',
   '/publications/semaine': 'Calendrier',
-  '/publications/liens': 'Liens',
+  '/publications/liens': 'Sources',
   '/publications/essayer': 'Essayer un post',
   '/creatrices/structures': 'Structures',
   // The agency's Messages open on « À répondre »; its conversations are « Toutes » (noms validés le 06/12). A chatter's
@@ -313,6 +318,14 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
   [ACCOUNT_SECURITY, 'Sécurité'],
 ]);
 
+/** A release's own page, and the one that schedules it; the counts read them by their pattern. */
+const RELEASE_PAGE = /^\/sorties\/[^/]+(\/programmer)?$/u;
+const releaseTitle = (path: string): string | undefined => {
+  const page = RELEASE_PAGE.exec(path);
+  if (page === null) return undefined;
+  return page[1] === undefined ? 'Sortie' : 'Programmer dans Reveal';
+};
+
 const MEMBER_FILE = /^\/equipe\/membres\/[^/]+\/dossier$/u;
 
 /**
@@ -320,7 +333,8 @@ const MEMBER_FILE = /^\/equipe\/membres\/[^/]+\/dossier$/u;
  * section is said as the menu says it (`label`, « À répondre » for the agency, L07-05).
  */
 export function documentTitle(pathname: string, section: Section | null, label?: string): string {
-  const offRail = OFF_RAIL_TITLES.get(pathname.replace(/\/+$/u, ''));
+  const bare = pathname.replace(/\/+$/u, '');
+  const offRail = OFF_RAIL_TITLES.get(bare) ?? releaseTitle(bare);
   if (offRail !== undefined) return `${offRail} · Impera`;
   if (section === null) return 'Page introuvable · Impera';
   const path = pathname.replace(/\/+$/u, '');

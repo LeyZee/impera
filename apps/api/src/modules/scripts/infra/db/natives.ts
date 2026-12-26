@@ -1,4 +1,4 @@
-import { CurrencySchema } from '@impera/contracts';
+import { CurrencySchema, OUR_SCRIPT_REF_PREFIX } from '@impera/contracts';
 import { schema, sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
@@ -17,7 +17,7 @@ const NativeRowSchema = z.object({
 /**
  * The account's active native scripts as the recognition reads them (ADR 0112 § 23), each branch with the media it
  * sells, in the transaction given (the person's under her RLS, or the service role's). `name`: only those of that name,
- * trimmed. `free`: only those that no script in preparation took and on which the agency set no branch.
+ * trimmed. A script created with the key (ADR 0161 § 13) is no copy made by hand: never among them. `free`: only those that no script in preparation took and on which the agency set no branch.
  */
 export async function nativesOf(
   tx: Transaction,
@@ -39,7 +39,8 @@ export async function nativesOf(
     join ${schema.platformScriptSteps} st on st.platform_script_id = s.id
     left join ${schema.platformScriptStepMedia} m
       on m.platform_script_id = st.platform_script_id and m.position = st.position and m.role = 'sold'
-    where s.platform_account_id = ${platformAccountId}::uuid and s.active ${byName} ${free}
+    where s.platform_account_id = ${platformAccountId}::uuid and s.active
+      and not starts_with(s.platform_script_ref, ${OUR_SCRIPT_REF_PREFIX}) ${byName} ${free}
     group by s.id, s.name, st.platform_step_ref, st.platform_index, st.price_minor, st.currency, st.position
     order by s.created_at, s.id, st.position`);
   const natives = new Map<string, { name: string; branches: NativeScriptForMatch['branches'][number][] }>();

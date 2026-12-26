@@ -1,9 +1,38 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FansSheet } from './FansSheet';
+
+/* The conversation beside the list has its own tests, Lyah's switch included: here, only what the list does after it. */
+vi.mock('@/screens/tracking/Reader', () => ({
+  Reader: ({
+    conversationId,
+    onTurned,
+    undoing,
+    creatorLink,
+    holderName,
+  }: {
+    conversationId: string;
+    onTurned?: (to: 'off' | 'on', called: string) => void;
+    undoing?: ReactNode;
+    creatorLink?: ReactNode;
+    holderName?: string | null;
+  }) => (
+    <section aria-label="Conversation" data-holder={holderName}>
+      {creatorLink}
+      {undoing}
+      <button type="button" onClick={() => onTurned?.('off', `Prénom ${conversationId.slice(-2)}`)}>
+        coupée
+      </button>
+      <button type="button" onClick={() => onTurned?.('on', `Prénom ${conversationId.slice(-2)}`)}>
+        rendue
+      </button>
+    </section>
+  ),
+}));
 
 /* An invented creator and invented fans: no real person. */
 const LEA = '0192f3a0-0000-7000-8000-0000000000c1';
@@ -29,6 +58,7 @@ const fan = (n: number, displayName: string, patch: Record<string, unknown> = {}
   lastPurchase: null,
   hold: null,
   scripts: { played: 0, bought: 0 },
+  touched: false,
   states: [],
   ...patch,
 });
@@ -49,6 +79,7 @@ const PAGE = {
       paidEver: { eurMinor: 4500, usdMinor: 0 },
       lastPurchase: { at: ago(2 * 24 * 60), amountMinor: 2500, currency: 'EUR' },
       scripts: { played: 2, bought: 1 },
+      touched: false,
     }),
     fan(3, 'mathis', {
       holder: 'human',
@@ -60,7 +91,7 @@ const PAGE = {
   nextCursor: null,
   total: 3,
   sharedFansKnown: false,
-  counts: { unanswered: 1, noAi: 2 },
+  counts: { unanswered: 1, noAi: 2, ageCheck: 3, touched: 0 },
 };
 
 interface Call {
@@ -68,22 +99,12 @@ interface Call {
   readonly method: string;
 }
 
-/** Holds the server's answer to the POSTs until `open()` is called: what the screen shows before it answers. */
-let gate: Promise<void> = Promise.resolve();
-let open: () => void = () => undefined;
-const holdPosts = (): void => {
-  gate = new Promise((resolve) => {
-    open = resolve;
-  });
-};
-
 /** The bodies of the POSTs, by URL, for the tests that read them. */
 let bodies: { readonly url: string; readonly body: unknown }[] = [];
 
 function serve(page: unknown = PAGE): Call[] {
   const calls: Call[] = [];
   bodies = [];
-  gate = Promise.resolve();
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -93,7 +114,7 @@ function serve(page: unknown = PAGE): Call[] {
         bodies.push({ url, body });
       }
       if (url.startsWith('/v1/fans?')) return Promise.resolve(new Response(JSON.stringify(page)));
-      if (init?.method === 'POST') return gate.then(() => new Response(null, { status: 204 }));
+      if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 204 }));
       return Promise.resolve(new Response('{}', { status: 404 }));
     }),
   );
@@ -116,63 +137,67 @@ const lineOf = async (name: string): Promise<HTMLElement> => {
   return line;
 };
 
+/** His conversation open beside the list, where Lyah's switch on him is, at the foot of his sheet. */
+const openedOn = async (name: string): Promise<HTMLElement> => {
+  fireEvent.click(await screen.findByRole('button', { name: `${name} : ouvrir sa conversation` }));
+  return screen.getByRole('region', { name: 'Conversation' });
+};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
 describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
-  it('says first who waits with nobody to answer him, then each fan with his figures', async () => {
+  it('says first who waits with nobody to answer him, then each fan with what he spent', async () => {
     const calls = serve();
     renderSheet();
-    const verdict = (await screen.findByText(/^nico\.r attend depuis 22/u)).closest('.fa-verdict');
-    expect(verdict?.className).toContain('fa-verdict--bad');
-    expect(verdict?.textContent).toContain('Personne ne lui répond');
-    // Who waits first, by default; the counts on their chips.
-    expect(calls[0]?.url).toContain('sort=waiting');
-    expect(screen.getByRole('button', { name: /^Sans réponse/u }).textContent).toBe('Sans réponse 1');
-    expect(screen.getByRole('button', { name: /^Sans Lyah/u }).textContent).toBe('Sans Lyah 2');
-
     const nico = await lineOf('nico.r');
+    // Who waits first, by default.
+    expect(calls[0]?.url).toContain('sort=waiting');
+    expect(nico.parentElement?.firstElementChild).toBe(nico);
     expect(within(nico).getByText('Hugo a la main, mais n’est plus en poste')).toBeDefined();
-    expect(nico.querySelector('.fa-wait')?.className).toContain('fa-wait--bad');
-    expect(nico.querySelector('.fa-wait')?.textContent).toBe('22\u00a0min');
+    expect(nico.querySelector('.fa-wait')?.getAttribute('data-tone')).toBe('bad');
+    expect(nico.querySelector('.fa-wait')?.textContent).toBe('attend, 22\u00a0min');
     const tom = await lineOf('tom_bzh');
     expect(within(tom).getByText('Lyah répond')).toBeDefined();
-    expect(tom.querySelector('.fa-last')?.textContent).toBe('25\u00a0€ · il y a 2\u00a0j');
-    expect(within(tom).getByText('1 sur 2')).toBeDefined();
+    expect(within(tom).getByText(/^45,00/u)).toBeDefined();
     expect(within(tom).getByText('Répondu')).toBeDefined();
+    expect(within(await lineOf('mathis')).getByText('Âge contesté')).toBeDefined();
   });
 
-  it('cuts the agent off with the capsule, and « Annuler » gives him back', async () => {
+  it('keeps the other filters behind « Autres filtres », and asks the server for the one chosen', async () => {
     const calls = serve();
     renderSheet();
-    const tom = await lineOf('tom_bzh');
-    const capsule = within(tom).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' });
-    expect(capsule).toHaveProperty('checked', true);
-    holdPosts();
-    fireEvent.click(capsule);
-    // His line says it at once, before the server answers.
-    expect(await within(await lineOf('tom_bzh')).findByText('Toi, à l’instant')).toBeDefined();
-    open();
-    await screen.findByText('Lyah coupée sur tom_bzh.');
-    expect(calls).toContainEqual({
-      url: `/v1/conversations/${TOM_CONVERSATION}/takeover?creatorId=${LEA}`,
-      method: 'POST',
+    await lineOf('tom_bzh');
+    fireEvent.click(screen.getByLabelText('Autres filtres'));
+    fireEvent.click(await screen.findByRole('option', { name: /^Ont décroché/u }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes('filter=lapsed'))).toBe(true);
     });
-    const undo = screen.getByRole('button', {
-      name: /^Annuler/u,
+    expect(screen.getByLabelText('Autres filtres')).toBeDefined();
+  });
+
+  it('reads the list again after a cut, and « Annuler » gives him back', async () => {
+    const calls = serve();
+    renderSheet();
+    const tom = await openedOn('tom_bzh');
+    expect(tom.textContent).toContain('1 script acheté sur 2');
+    const reads = calls.length;
+    fireEvent.click(within(tom).getByRole('button', { name: 'coupée' }));
+    expect(await screen.findByText('Lyah coupée sur Prénom d1.')).toBeDefined();
+    // The list beside is read again: his line follows.
+    await waitFor(() => {
+      expect(calls.slice(reads).some(({ url }) => url.startsWith('/v1/fans?'))).toBe(true);
     });
-    fireEvent.click(undo);
+    fireEvent.click(screen.getByRole('button', { name: /^Annuler/u }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
         method: 'POST',
       });
     });
-    await waitFor(() => {
-      expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
-    });
+    expect(screen.queryByText('Lyah coupée sur Prénom d1.')).toBeNull();
   });
 
   it('keeps each cut’s « Annuler »: a second cut never takes the first one’s away (L08-C04)', async () => {
@@ -183,17 +208,13 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
       total: 4,
     });
     renderSheet();
-    fireEvent.click(
-      within(await lineOf('tom_bzh')).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' }),
-    );
-    await screen.findByText('Lyah coupée sur tom_bzh.');
-    fireEvent.click(
-      within(await lineOf('luc')).getByRole('switch', { name: 'Lyah répond à luc : la couper' }),
-    );
-    await screen.findByText('Lyah coupée sur luc.');
+    fireEvent.click(within(await openedOn('tom_bzh')).getByRole('button', { name: 'coupée' }));
+    await screen.findByText('Lyah coupée sur Prénom d1.');
+    fireEvent.click(within(await openedOn('luc')).getByRole('button', { name: 'coupée' }));
+    await screen.findByText('Lyah coupée sur Prénom d4.');
     // Both islands stay, each with its own « Annuler ».
-    expect(screen.getByText('Lyah coupée sur tom_bzh.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler la coupure sur tom_bzh' }));
+    expect(screen.getByText('Lyah coupée sur Prénom d1.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler la coupure sur Prénom d1' }));
     await waitFor(() => {
       expect(bodies).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
@@ -201,31 +222,21 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
       });
     });
     await waitFor(() => {
-      expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
+      expect(screen.queryByText('Lyah coupée sur Prénom d1.')).toBeNull();
     });
-    expect(screen.getByRole('button', { name: 'Annuler la coupure sur luc' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Annuler la coupure sur Prénom d4' })).toBeDefined();
   });
 
-  it('gives back with the capsule a fan a member holds, and locks the one the code cut', async () => {
-    const calls = serve();
+  it('names who holds him, and has nothing to undo once he is given back', async () => {
+    serve();
     renderSheet();
-    const nico = await lineOf('nico.r');
-    fireEvent.click(
-      within(nico).getByRole('switch', { name: 'Lyah ne répond pas à nico.r : la lui rendre' }),
-    );
+    const nico = await openedOn('nico.r');
+    expect(nico.dataset['holder']).toBe('Hugo');
+    fireEvent.click(within(nico).getByRole('button', { name: 'coupée' }));
+    await screen.findByText('Lyah coupée sur Prénom d2.');
+    fireEvent.click(within(nico).getByRole('button', { name: 'rendue' }));
     await waitFor(() => {
-      expect(calls).toContainEqual({
-        url: `/v1/conversations/${NICO_CONVERSATION}/release?creatorId=${LEA}`,
-        method: 'POST',
-      });
+      expect(screen.queryByText(/^Lyah coupée sur/u)).toBeNull();
     });
-    // Given back: nothing to undo.
-    expect(screen.queryByText(/^Lyah coupée sur/u)).toBeNull();
-
-    const mathis = await lineOf('mathis');
-    expect(within(mathis).queryByRole('switch')).toBeNull();
-    const lock = within(mathis).getByRole('img', { name: 'Lyah coupée par le code pour mathis' });
-    expect(within(mathis).getByRole('tooltip').textContent).toContain('Son âge est à vérifier');
-    expect(lock.getAttribute('aria-describedby')).toBe(within(mathis).getByRole('tooltip').id);
   });
 });

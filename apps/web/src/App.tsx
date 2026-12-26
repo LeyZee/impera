@@ -20,6 +20,8 @@ import { leaveWelcomeFor } from './auth/welcome-leave';
 import { forgetRecents } from './goto/recents';
 import { listenForErrors } from './lib/error-reports';
 import { createQueryClient } from './lib/query-client';
+import { HoldOpening } from './opening/HoldOpening';
+import { settleOpening } from './opening/screen';
 import { claimDevice, endSessionOnDevice, forgetDevice } from './pwa/device';
 import { keepSession, keptSession } from './pwa/keptSession';
 import { listenForNotificationOpens } from './pwa/notificationOpen';
@@ -178,6 +180,8 @@ export function App(): JSX.Element {
   useEffect(() => {
     if (linkPage === null) refresh();
   }, [linkPage, refresh]);
+  // The app's first screen is up: the opening one leaves, unless a step still holds it.
+  useEffect(settleOpening, []);
   // Only while signed in: the sign-in pages expect their own 401s (a wrong password), and nothing is left to end.
   const isSignedIn = session.status === 'signed_in';
   useEffect(() => {
@@ -236,14 +240,8 @@ export function App(): JSX.Element {
       />
     );
   }
-  if (session.status === 'loading') {
-    // A breathing dot while the session is read: the page is not blank, and says nothing it does not know yet.
-    return (
-      <main className="nv-aura grid min-h-dvh place-items-center" aria-busy="true">
-        <span className="nv-dot nv-dot--live" role="status" aria-label="Chargement d’Impera" />
-      </main>
-    );
-  }
+  // Nothing it does not know yet: the page's opening screen stays until the session is read.
+  if (session.status === 'loading') return <HoldOpening />;
   if (session.status === 'unreachable') return <Unreachable answered={session.answered} />;
   if (session.status === 'signed_out') {
     return (
@@ -319,13 +317,7 @@ function SignedIn({
       }),
     [router],
   );
-  if (unkept === 'checking') {
-    return (
-      <main className="nv-aura grid min-h-dvh place-items-center" aria-busy="true">
-        <span className="nv-dot nv-dot--live" role="status" aria-label="Chargement d’Impera" />
-      </main>
-    );
-  }
+  if (unkept === 'checking') return <HoldOpening />;
   if (unkept !== null) {
     return (
       <main className="nv-aura grid min-h-dvh place-items-center px-4 py-10">

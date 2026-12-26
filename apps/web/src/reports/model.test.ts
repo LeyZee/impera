@@ -25,6 +25,7 @@ import {
   parseAmount,
   parsePercent,
   percentText,
+  vatText,
   periodAt,
   periodLine,
   periodLineFrom,
@@ -248,6 +249,10 @@ describe('a rate', () => {
   it('reads and is typed in percent, kept in basis points', () => {
     expect(plain(percentText(2_000))).toBe('20 %');
     expect(plain(percentText(550))).toBe('5,5 %');
+    // Read back from amounts rounded to the cent: 20,01 % is 20 %.
+    expect(plain(vatText(2_001))).toBe('20 %');
+    expect(plain(vatText(1_998))).toBe('20 %');
+    expect(plain(vatText(550))).toBe('5,5 %');
     expect(parsePercent('20')).toBe(2_000);
     expect(parsePercent('5,5 %')).toBe(550);
     expect(parsePercent('100')).toBe(10_000);

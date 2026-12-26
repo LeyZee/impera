@@ -6,6 +6,7 @@ import {
   NotificationKindsSchema,
   NotificationInboxSchema,
   NotificationPreferencesSchema,
+  PushMessageSchema,
   PushPublicKeySchema,
   PushTestResultSchema,
   type NotificationReason,
@@ -357,16 +358,106 @@ describe('push notifications (CR-01, /v1/notifications)', () => {
       expect(sent).toHaveLength(3);
     });
 
-    it('groups a burst of sales into one notification that replaces itself', async () => {
-      for (const [index, at] of ['12:00:00', '12:00:20', '12:00:40'].entries()) {
-        expect(await ask('sale', `sale-${String(index + 1)}`, `2026-11-06T${at}Z`)).toBe('rang');
-      }
-      expect(await ask('sale', 'sale-4', '2026-11-06T12:01:00Z')).toBe('grouped');
-      expect(await ask('sale', 'sale-5', '2026-11-06T12:01:10Z')).toBe('grouped');
-      // Three minutes later, the window has passed.
-      expect(await ask('sale', 'sale-6', '2026-11-06T12:05:00Z')).toBe('rang');
-      expect(sent).toHaveLength(6);
-      expect(open(sent[3]?.body ?? Buffer.alloc(0), phone)).toMatchObject({ tag: 'sales-burst' });
+    it('rings the first sale of the day, then updates its banner without a sound', async () => {
+      const sale = (objectKey: string, at: string, bigSale = false) =>
+        notify(
+          {
+            userId: creatorId,
+            reason: 'sale',
+            objectKey,
+            timeZone: PARIS,
+            message: { title: objectKey, body: '4 €', url: '/ventes', tag: 'sales:2026-11-06' },
+            grouped: { title: '2 ventes aujourd’hui', body: '9 €' },
+            bigSale,
+          },
+          new Date(at),
+        );
+      // What the tests before left for the recap.
+      await recap(creatorId, new Date('2026-11-06T07:00:00Z'));
+      sent.length = 0;
+      // Kept for the night, it takes nothing from the first ring of the day.
+      expect(await sale('sale-night', '2026-11-06T05:00:00Z')).toBe('held');
+      expect(await recap(creatorId, new Date('2026-11-06T07:00:00Z'))).toBe(0);
+      expect(sent).toHaveLength(0);
+      expect(await sale('sale-1', '2026-11-06T12:00:00Z')).toBe('rang');
+      expect(await sale('sale-2', '2026-11-06T15:00:00Z')).toBe('grouped');
+      expect(open(sent[1]?.body ?? Buffer.alloc(0), phone)).toEqual({
+        title: '2 ventes aujourd’hui',
+        body: '9 €',
+        url: '/ventes',
+        tag: 'sales:2026-11-06',
+        silent: true,
+      });
+      expect(await sale('sale-3', '2026-11-06T16:00:00Z', true)).toBe('rang');
+
+      const choose = (sales: string) =>
+        call('PUT', '/v1/notifications/choices', creator, {
+          sales,
+          bigSaleMinor: null,
+          discreet: true,
+          camReminderMinutes: null,
+        });
+      expect((await choose('none')).statusCode).toBe(200);
+      expect(await sale('sale-4', '2026-11-06T17:00:00Z', true)).toBe('silent');
+      expect((await choose('first')).statusCode).toBe(200);
+      expect(await sale('sale-5', '2026-11-06T17:05:00Z', true)).toBe('rang');
+      // Discreet: neither an amount nor a word of the trade leaves the server, nor is kept.
+      expect(open(sent[3]?.body ?? Buffer.alloc(0), phone)).toEqual({
+        title: 'Du nouveau pour toi',
+        body: 'À voir dans Impera',
+        url: '/ventes',
+        tag: 'sales:2026-11-06',
+      });
+      const [kept] = await test.admin.db
+        .select()
+        .from(schema.notificationDeliveries)
+        .where(eq(schema.notificationDeliveries.objectKey, 'sale-5'));
+      expect(kept).toMatchObject({ title: 'Du nouveau pour toi', body: 'À voir dans Impera' });
+      await test.admin.db.delete(schema.notificationChoices);
+    });
+
+    it('pauses everything but her appointments, until the hour she said', async () => {
+      const inTwoHours = new Date(Date.now() + 2 * 3_600_000);
+      const pause = (until: string | null, headers = creator) =>
+        call('PUT', '/v1/notifications/pause', headers, { until });
+      expect((await pause(inTwoHours.toISOString())).json()).toEqual({
+        sales: 'first',
+        bigSaleMinor: null,
+        discreet: false,
+        camReminderMinutes: null,
+        pausedUntil: inTwoHours.toISOString(),
+      });
+      const now = new Date().toISOString();
+      expect(await ask('reminder', 'paused-1', now)).toBe('silent');
+      expect(await ask('own_cam_start', 'paused-cam', now)).toBe('rang');
+      expect((await pause(null)).json()).toMatchObject({ pausedUntil: null });
+      // Over already, or longer than two days: refused.
+      expect((await pause('2026-01-01T00:00:00.000Z')).statusCode).toBe(422);
+      expect((await pause(new Date(Date.now() + 72 * 3_600_000).toISOString())).statusCode).toBe(422);
+      expect((await pause(null, owner)).statusCode).toBe(403);
+      expect((await call('GET', '/v1/notifications/choices', owner)).statusCode).toBe(403);
+      await test.admin.db.delete(schema.notificationChoices);
+    });
+
+    it('counts on her icon what she has not read, once she opened her list', async () => {
+      const off = { quietHours: { startMinute: 0, endMinute: 0 }, dailyCap: 30 };
+      await call('PUT', '/v1/notifications/preferences', creator, off);
+      const badge = () => PushMessageSchema.parse(open(sent.at(-1)?.body ?? Buffer.alloc(0), phone)).badge;
+      const soon = (ms: number) => new Date(Date.now() + ms).toISOString();
+      await ask('reminder', 'badge-0', soon(0));
+      expect(badge()).toBeUndefined();
+      expect((await call('PUT', '/v1/notifications/inbox/seen', creator)).statusCode).toBe(204);
+      await ask('reminder', 'badge-1', soon(1_000));
+      expect(badge()).toBe(1);
+      // A sale is good news, not something to read.
+      await ask('sale', 'badge-sale', soon(2_000));
+      expect(badge()).toBe(1);
+      await ask('reminder', 'badge-2', soon(3_000));
+      expect(badge()).toBe(2);
+      expect((await call('PUT', '/v1/notifications/inbox/seen', owner)).statusCode).toBe(403);
+      await test.admin.db.delete(schema.notificationChoices);
+      // Today's rings count in the cap of the tests after.
+      await test.admin.db.delete(schema.notificationDeliveries);
     });
 
     it('keeps a sort she turned off silent, and rings it again once she turns it back on', async () => {

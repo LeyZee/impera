@@ -2,6 +2,7 @@ import { UserIdSchema, type FanAvailabilityRecord } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  awaitsReturn,
   afterMediaIdempotencyKey,
   afterMediaJobKey,
   afterMediaRuns,
@@ -17,7 +18,9 @@ import {
   followUpIdempotencyKey,
   followUpRetry,
   nextFollowUp,
+  PREPARE_AFTER_SECONDS,
   respondAt,
+  waitLeftMs,
   stepCutBy,
   ageMuted,
 } from '../rules';
@@ -27,13 +30,28 @@ const later = (seconds: number) => new Date(AT.getTime() + seconds * 1_000);
 
 describe('conversation rules', () => {
   it('answers at her usual pace up to 60 answers in the hour, then every three minutes, and never stops', () => {
-    expect(respondAt({ now: AT, repliesLastHour: 59, lastReplyAt: later(-5) })).toEqual(later(45));
+    expect(respondAt({ now: AT, repliesLastHour: 59, lastReplyAt: later(-5) })).toEqual(
+      later(PREPARE_AFTER_SECONDS),
+    );
     // Slowed down: three minutes after her last answer, whatever he writes meanwhile.
     expect(respondAt({ now: AT, repliesLastHour: 60, lastReplyAt: later(-5) })).toEqual(later(175));
     expect(respondAt({ now: later(60), repliesLastHour: 60, lastReplyAt: later(-5) })).toEqual(later(175));
     // Her last answer is far enough: the usual wait, never sooner.
-    expect(respondAt({ now: AT, repliesLastHour: 80, lastReplyAt: later(-600) })).toEqual(later(45));
-    expect(respondAt({ now: AT, repliesLastHour: 0, lastReplyAt: null })).toEqual(later(45));
+    expect(respondAt({ now: AT, repliesLastHour: 80, lastReplyAt: later(-600) })).toEqual(
+      later(PREPARE_AFTER_SECONDS),
+    );
+    expect(respondAt({ now: AT, repliesLastHour: 0, lastReplyAt: null })).toEqual(
+      later(PREPARE_AFTER_SECONDS),
+    );
+  });
+
+  it('holds an answer written early until the usual wait after his last message is over', () => {
+    expect(waitLeftMs(AT, later(15))).toBe(30_000);
+    expect(waitLeftMs(AT, later(45))).toBe(0);
+    expect(waitLeftMs(AT, later(600))).toBe(0);
+    // A clock behind his message never holds her longer than the whole wait.
+    expect(waitLeftMs(AT, later(-600))).toBe(45_000);
+    expect(waitLeftMs(null, AT)).toBe(0);
   });
 
   it('cuts a fan message at 4 000 characters without splitting a character', () => {
@@ -78,6 +96,22 @@ describe('conversation rules', () => {
     expect(nextFollowUp(AT, [], hours(1))).toBeNull();
     // He never wrote: she never writes first.
     expect(nextFollowUp(null, [12, 23], AT)).toBeNull();
+  });
+
+  it('waits for his return before a follow-up, and gives up once he has been away too long', () => {
+    const hours = (h: number) => later(h * 3_600);
+    const seen = (online: number, read: number) => ({ lastOnlineAt: hours(online), readAt: hours(read) });
+    // The platform does not say, or was read before her message: nothing changes.
+    expect(awaitsReturn(null, AT, hours(12))).toBeNull();
+    expect(awaitsReturn(seen(-5, 0), AT, hours(12))).toBeNull();
+    // He came back since, or was there when she wrote.
+    expect(awaitsReturn(seen(3, 11), AT, hours(12))).toBeNull();
+    expect(awaitsReturn(seen(-0.1, 11), AT, hours(12))).toBeNull();
+    // Not seen since: looked at again later, at a widening pace of a day at most.
+    expect(awaitsReturn(seen(-1, 1), AT, hours(2))).toEqual(hours(8));
+    expect(awaitsReturn(seen(-1, 11), AT, hours(12))).toEqual(hours(24));
+    expect(awaitsReturn(seen(-1, 99), AT, hours(100))).toEqual(hours(124));
+    expect(awaitsReturn(seen(-1, 24 * 29), AT, hours(24 * 30))).toBe('gone');
   });
 
   it('lets him be after a goodbye on his last message: a night after goodnight, hours after he leaves (ADR 0158 § A)', () => {

@@ -10,7 +10,7 @@ import {
   type ScriptDropSummary,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type JSX } from 'react';
+import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import {
   HAND_INTENSITY_LABELS,
@@ -35,6 +35,7 @@ import {
   type ReviewOutcome,
 } from './review-api';
 
+import { RedoFileButton, useRedone } from '@/creators/drops/RedoFile';
 import { useGrowingArea } from '@/lib/growing-area';
 import { Dialog } from '@/shell/Dialog';
 import { NavIcon } from '@/shell/NavIcon';
@@ -51,13 +52,17 @@ export function ScriptReview({
   creatorId,
   dropId,
   code,
+  forOneFan = false,
 }: {
   creatorId: CreatorId;
   dropId: ContentDropId;
   code: string;
+  /** What one fan ordered: only looked at here, never described nor asked again medium by medium. */
+  forOneFan?: boolean;
 }): JSX.Element {
   const client = useQueryClient();
   const review = useDropReview(creatorId, dropId, true);
+  const redone = useRedone(creatorId, dropId);
   const [busy, setBusy] = useState<string | null>(null);
   // The refusal, and what it answers: one of the synthesis is said in its form, beside « Enregistrer et valider ».
   const [error, setError] = useState<{ readonly what: string; readonly message: string } | null>(null);
@@ -97,12 +102,16 @@ export function ScriptReview({
   }
 
   const data = review.data;
-  const steps = reviewSteps(data);
+  const steps = reviewSteps(data, redone);
   // Any other drop than a script (recette créatrice 1): its media as one list, and no synthesis.
   const flat = data.steps.length === 0;
   return (
-    <div className="sx-review nv-swap" aria-label={`Descriptions de ${code}`} role="region">
-      <p className="sx-review__standing nv-num">{standingLine(data)}</p>
+    <div
+      className="sx-review nv-swap"
+      aria-label={forOneFan ? `Médias de ${code}` : `Descriptions de ${code}`}
+      role="region"
+    >
+      {forOneFan ? null : <p className="sx-review__standing nv-num">{standingLine(data, redone)}</p>}
       {error === null || error.what === 'summary' ? null : (
         <p className="sx-error nv-swap" role="alert">
           {error.message}
@@ -149,6 +158,13 @@ export function ScriptReview({
                   key={media.fileId}
                   media={media}
                   code={flat ? code : step.code}
+                  redo={
+                    forOneFan ? null : (
+                      <RedoFileButton creatorId={creatorId} dropId={dropId} fileId={media.fileId} />
+                    )
+                  }
+                  forOneFan={forOneFan}
+                  asked={redone.get(media.fileId) ?? null}
                   urls={{
                     thumbnail: thumbnailUrl(creatorId, dropId, media.fileId),
                     media: mediaUrl(creatorId, dropId, media.fileId),
@@ -415,6 +431,7 @@ function GrowingField({
 
 interface MediaActions {
   readonly busy: boolean;
+  readonly forOneFan: boolean;
   /** The AI asked again on a medium it gave up (recette créatrice 2). */
   readonly onRetry: (fileId: ContentDropFileId) => void;
   /** Written by hand when the AI gave up: her team's words and the level it picks, the rest « non vu ». */
@@ -436,8 +453,18 @@ function MediaRow({
   media,
   code,
   urls,
+  redo,
+  asked,
   ...actions
-}: MediaActions & { media: DropMediaReview; code: string; urls: MediaUrls }): JSX.Element {
+}: MediaActions & {
+  media: DropMediaReview;
+  code: string;
+  urls: MediaUrls;
+  /** « À refaire » on this medium alone (trou 7 du 21/11). */
+  redo: ReactNode;
+  /** The sentence it was asked again with: it is about to be replaced, so only read, never corrected nor validated. */
+  asked: string | null;
+}): JSX.Element {
   const id = useId();
   const [viewing, setViewing] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -483,14 +510,26 @@ function MediaRow({
           <span id={`${id}-kind`} className="sx-medium__kind">
             {KIND_LABELS[media.kind]}
           </span>
-          <DescriptionPill media={media} />
+          <DescriptionPill media={media} asked={asked !== null} />
         </div>
-        {!describable(media) ? (
-          <p className="ps-muted sx-medium__text">Une note vocale n’est pas décrite.</p>
-        ) : description === null ? (
-          <Undescribed media={media} {...actions} />
+        {asked !== null ? (
+          <>
+            {description === null ? null : <p className="sx-medium__text">{description.detailed}</p>}
+            <p className="sx-medium__asked">
+              {`«\u00a0${asked}\u00a0». Elle le remplace depuis son téléphone.`}
+            </p>
+          </>
+        ) : describable(media) && description !== null ? (
+          <DescriptionBlock description={description} redo={redo} {...actions} />
         ) : (
-          <DescriptionBlock description={description} {...actions} />
+          <>
+            {describable(media) ? (
+              <Undescribed media={media} {...actions} />
+            ) : (
+              <p className="ps-muted sx-medium__text">Une note vocale n’est pas décrite.</p>
+            )}
+            <div className="sx-actions">{redo}</div>
+          </>
         )}
       </div>
       {viewing ? (
@@ -498,6 +537,7 @@ function MediaRow({
           media={media}
           code={code}
           urls={urls}
+          asked={asked}
           {...actions}
           onClose={() => {
             setViewing(false);
@@ -508,8 +548,14 @@ function MediaRow({
   );
 }
 
-function DescriptionPill({ media }: { media: DropMediaReview }): JSX.Element | null {
+function DescriptionPill({ media, asked }: { media: DropMediaReview; asked: boolean }): JSX.Element | null {
   const description = media.description;
+  if (asked)
+    return (
+      <span className="aa-pill" data-tone="warn">
+        À refaire
+      </span>
+    );
   if (description === null) return null;
   return description.validatedAt !== null ? (
     <span className="aa-pill" data-tone="ok">
@@ -534,10 +580,17 @@ function DescriptionPill({ media }: { media: DropMediaReview }): JSX.Element | n
 function Undescribed({
   media,
   busy,
+  forOneFan,
   onRetry,
   onWrite,
-}: Pick<MediaActions, 'busy' | 'onRetry' | 'onWrite'> & { media: DropMediaReview }): JSX.Element {
+}: Pick<MediaActions, 'busy' | 'forOneFan' | 'onRetry' | 'onWrite'> & {
+  media: DropMediaReview;
+}): JSX.Element {
   const [writing, setWriting] = useState(false);
+  if (forOneFan)
+    return (
+      <p className="ps-muted sx-medium__text">Pour ce fan seul : ni description, ni vente à un autre.</p>
+    );
   if (!media.describeFailed) return <p className="ps-muted sx-medium__text">Pas encore décrite.</p>;
   if (writing)
     return (
@@ -660,10 +713,14 @@ function HandForm({
 /** A description as the agency reads it: its words, what holds it back, her feeling, « Corriger » and « Valider ». */
 function DescriptionBlock({
   description,
+  redo,
   busy,
   onValidate,
   onCorrect,
-}: MediaActions & { description: NonNullable<DropMediaReview['description']> }): JSX.Element {
+}: MediaActions & {
+  description: NonNullable<DropMediaReview['description']>;
+  redo?: ReactNode;
+}): JSX.Element {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const area = useGrowingArea(draft ?? '');
@@ -735,6 +792,7 @@ function DescriptionBlock({
         <p className="sx-medium__note">Son ressenti : {description.creatorNote}</p>
       )}
       <div className="sx-actions">
+        {redo}
         <button
           type="button"
           className="nv-btn nv-btn--sm nv-btn--plain"
@@ -773,12 +831,14 @@ function MediaViewer({
   media,
   code,
   urls,
+  asked,
   onClose,
   ...actions
 }: MediaActions & {
   media: DropMediaReview;
   code: string;
   urls: MediaUrls;
+  asked: string | null;
   onClose: () => void;
 }): JSX.Element {
   const blurred = useMediaBlur();
@@ -843,10 +903,12 @@ function MediaViewer({
         </div>
         <div className="sx-viewer__side">
           <div className="sx-medium__top">
-            <span className="sx-medium__kind">Sa description</span>
-            <DescriptionPill media={media} />
+            <span className="sx-medium__kind">{actions.forOneFan ? 'Sa commande' : 'Sa description'}</span>
+            <DescriptionPill media={media} asked={asked !== null} />
           </div>
-          {description === null ? (
+          {asked !== null ? (
+            <p className="sx-medium__text">{description?.detailed ?? 'Pas encore décrite.'}</p>
+          ) : description === null ? (
             <Undescribed media={media} {...actions} />
           ) : (
             <DescriptionBlock description={description} {...actions} />

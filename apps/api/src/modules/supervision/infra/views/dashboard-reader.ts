@@ -10,6 +10,7 @@ import {
 import { sql, withTenant, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
+import { ageMutedSql, blockedSql } from '../../../fans';
 import { unansweredSince } from '../../domain/dashboard';
 import type { DashboardFacts, DashboardReader, DashboardWindow } from '../../domain/dashboard-ports';
 import { rankFans, usdToEurMinor, type UsdRate } from '../../domain/fan-ranking';
@@ -38,6 +39,11 @@ const FAN_WAITS = sql`case when c.last_inbound_at is not null
                            then coalesce((select max(m.platform_created_at) from messages m
                                           where m.conversation_id = c.id and m.direction = 'inbound'),
                                          c.last_inbound_at) end as fan_waiting_since`;
+/**
+ * A fan nobody may write to waits for no answer (ADR 0178 § 8): neither his draft, his failed send, his order nor his
+ * silence is « à traiter » until his age is settled. Nor does one blocked on the platform, whom nothing reaches. What the agent handed over for safety stays, whatever his age.
+ */
+const MAY_BE_ANSWERED = sql`(not ${ageMutedSql(sql`f.flags`)} and not ${blockedSql(sql`f.id`)})`;
 const waitRow = {
   conversation_id: z.string(),
   fan_id: z.string(),
@@ -212,20 +218,23 @@ async function facts(
     sql`select count(*) filter (where mode = 'auto' and state not in ('human', 'paused')) as auto,
                count(*) as total,
                count(*) filter (where state <> 'idle') as open,
-               count(*) filter (where last_inbound_at < ${now}::timestamptz - interval '10 minutes'
-                 and (last_outbound_at is null or last_outbound_at < last_inbound_at)) as waiting
-        from conversations`,
+               count(*) filter (where c.last_inbound_at < ${now}::timestamptz - interval '10 minutes'
+                 and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
+                 and ${MAY_BE_ANSWERED}) as waiting
+        from conversations c join fans f on f.id = c.fan_id`,
   );
   const [account] = await rows(
     tx,
     z.object({
       session_state: z.string(),
       last_poll_at: timestamp.nullable(),
+      last_read_at: timestamp.nullable(),
       session_updated_at: timestamp.nullable(),
       paused_until: timestamp.nullable(),
       connector_config: z.unknown(),
     }),
-    sql`select session_state, last_poll_at, session_updated_at, paused_until, connector_config from platform_accounts
+    // The session's read or, while it is expired, the agency key's (ADR 0050): the latest is the last read.
+    sql`select session_state, last_poll_at, greatest(last_poll_at, key_read_at) as last_read_at, session_updated_at, paused_until, connector_config from platform_accounts
         where platform = 'reveal' order by created_at limit 1`,
   );
   // The read cut (27/11/2026): the breaker's events since the last good read, the first one says since when.
@@ -315,7 +324,7 @@ async function facts(
           select seq, created_at from conversation_events e
           where e.conversation_id = c.id and e.type = 'custom_order_opened'
           order by e.seq desc limit 1) o on true
-        where c.state <> 'human'
+        where c.state <> 'human' and ${MAY_BE_ANSWERED}
           and not exists (select 1 from conversation_events t
                           where t.conversation_id = c.id and t.type = 'takeover_started' and t.seq > o.seq)`,
   );
@@ -328,7 +337,7 @@ async function facts(
         join conversations c on c.id = d.conversation_id
         join fans f on f.id = c.fan_id
         where d.status = 'pending' and d.created_at < ${now}::timestamptz - interval '10 minutes'
-          and c.state = 'awaiting_approval'
+          and c.state = 'awaiting_approval' and ${MAY_BE_ANSWERED}
         group by c.id, c.fan_id, f.display_name, c.last_inbound_at, c.last_outbound_at`,
   );
   // A send that failed for good leaves the conversation in `error`: nothing retries it, a human must look.
@@ -343,12 +352,13 @@ async function facts(
           select created_at from conversation_events e
           where e.conversation_id = c.id and e.type = 'send_failed'
           order by e.seq desc limit 1) s on true
-        where c.state = 'error'`,
+        where c.state = 'error' and ${MAY_BE_ANSWERED}`,
   );
   // The net under every other line (P3-11): his last message unanswered for 30 minutes, with no draft waiting, while
   // the conversation rests or a respond job that should have ended long ago has not. A respond put off after
   // « attends, je reviens » runs within 25 minutes, so it never shows here; nothing does while a kill switch stops
-  // her or Reveal is not read, the Dashboard already says so.
+  // her or Reveal is not read, the Dashboard already says so. Nor while her short silence holds after his latest
+  // message (Charles 23/12/2026): she keeps quiet on purpose, and a person answering him would break it.
   const unanswered = await rows(
     tx,
     z.object(waitRow),
@@ -356,10 +366,15 @@ async function facts(
                ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
-        where c.state in ('idle', 'pending', 'drafting')
+        where c.state in ('idle', 'pending', 'drafting') and ${MAY_BE_ANSWERED}
           and c.last_inbound_at < ${now}::timestamptz - interval '30 minutes'
           and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
-          and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')`,
+          and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
+          and not exists (select 1 from conversation_events ss
+                   where ss.conversation_id = c.id and ss.type = 'reply_deferred'
+                     and ss.payload ->> 'reason' = 'short_silence'
+                     and (ss.payload ->> 'until')::timestamptz > ${now}::timestamptz
+                     and ss.created_at >= c.last_inbound_at)`,
   );
   // What she sold him over the period: her paid messages he unlocked, by currency (EUR and USD, the ones Reveal pays
   // in). The domain converts his dollars and ranks (`rankFans`); then the details of the best ones only. No `limit`
@@ -451,7 +466,7 @@ async function facts(
     decidedThreeWeeksAgo: await decided(tx, creatorId, window, new Date(window.now.getTime() - 21 * DAY_MS)),
     reveal: {
       connected,
-      lastReadAt: account?.last_poll_at ?? null,
+      lastReadAt: account?.last_read_at ?? null,
       sessionSince: account?.session_updated_at ?? null,
       pollEverySeconds: rhythm.pollIntervalSeconds + rhythm.jitterSeconds,
       outage:

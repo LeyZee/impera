@@ -27,7 +27,7 @@ const LIMITS = {
   ],
 };
 
-function show() {
+function show(only?: 'absence' | 'stop') {
   const fetchMock = vi.fn((url: string, init?: RequestInit) =>
     Promise.resolve(
       init?.method === 'POST'
@@ -40,7 +40,7 @@ function show() {
   vi.stubGlobal('fetch', fetchMock);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <HerLimits today="2026-11-21" />
+      <HerLimits today="2026-11-21" {...(only === undefined ? {} : { only })} />
     </QueryClientProvider>,
   );
   return fetchMock;
@@ -59,6 +59,18 @@ describe('« Signaler une absence ou une limite » (Charles, 21/11)', () => {
     expect(screen.getByText('les vidéos en extérieur')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Je le refais' })).toBeDefined();
+  });
+
+  it('holds one of the two alone in the windows of her phone (recette 25/12)', async () => {
+    show('stop');
+    expect(await screen.findByText('les vidéos en extérieur')).toBeDefined();
+    expect(screen.queryByText(/^Absente du/u)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Je serai absente' })).toBeNull();
+    cleanup();
+    show('absence');
+    expect(await screen.findByText(/^Absente du mar\. 24 nov\./u)).toBeDefined();
+    expect(screen.getByRole('form', { name: 'Je serai absente' })).toBeDefined();
+    expect(screen.queryByText('les vidéos en extérieur')).toBeNull();
   });
 
   it('asks once before taking back an absence, and sends nothing on « Garder » (L04-14)', async () => {

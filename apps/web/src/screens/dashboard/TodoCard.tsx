@@ -1,4 +1,4 @@
-import type { WaitingToAgencyMessage } from '@impera/contracts';
+import type { ReleaseId, WaitingToAgencyMessage } from '@impera/contracts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
@@ -8,14 +8,18 @@ import { Icon } from '../../shell/Icon';
 import { MessagesTodo } from './MessagesTodo';
 import { useAiSessions } from './ai-sessions';
 import { backupBannerOf, useBackupStatus } from './backups';
+import { useHerSays } from './her-says';
 import { paperworkLines } from './paperwork';
 import {
   agencyShareItems,
   departureRevealItem,
   aiSessionItems,
+  camTimeItems,
   copyWaitItems,
   firstPayoutItem,
   lateItems,
+  leaveItems,
+  orderDropItems,
   reportItems,
   quarantineItems,
   salesFeedItems,
@@ -28,13 +32,17 @@ import {
 
 import { usePendingDocuments } from '@/contractors/api';
 import { creatorsQuery } from '@/creators/api';
+import { customOrdersQueryKey, fetchCustomOrders } from '@/creators/custom-orders/api';
 import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
 import { fetchPreparedScripts, preparedKey } from '@/creators/scripts/prepared/api';
 import { creatorsSearch } from '@/creators/search';
 import { useInvoices } from '@/invoices/api';
 import { usePayRules, useReports } from '@/reports/api';
-import { useOnDuty } from '@/scheduling/api';
+import { useOnDuty, usePendingLeaves } from '@/scheduling/api';
+import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { useReleases } from '@/screens/releases/api';
+import { releaseItems } from '@/screens/releases/model';
 import { useDepartures, useMembers } from '@/screens/team/api';
 import { useWaitingMessages } from '@/screens/today/to-agency/api';
 import { useNotTakenDelay } from '@/settings/alerts/api';
@@ -49,6 +57,8 @@ import { useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 export function useTodoLines(
   forOwner: boolean,
   reviewsReports: boolean,
+  /** The reader's own member: a claim of his own is another's to answer. */
+  ownMemberId: string | null = null,
 ): { readonly items: readonly TodoItem[]; readonly written: readonly WaitingToAgencyMessage[] } {
   const status = useBackupStatus(forOwner);
   const dues = useInvoices(forOwner ? { due: ['soon', 'overdue'] } : null);
@@ -88,7 +98,23 @@ export function useTodoLines(
         })),
       )
     : [];
-  // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
+  // Her paid cams with no hour agreed yet (Charles, 23/12): the owner's, who alone notes it.
+  const orders = useQueries({
+    queries: (forOwner ? (creators.data ?? []) : []).map((creator) => ({
+      queryKey: [...customOrdersQueryKey(creator.id), 'active'],
+      queryFn: () => fetchCustomOrders(creator.id, 'active'),
+      retry: 1,
+    })),
+  });
+  const ordersOf = (creators.data ?? []).map((creator, index) => ({
+    creatorId: creator.id,
+    name: creator.displayName,
+    zone: creator.timezone,
+    orders: orders[index]?.data,
+  }));
+  const cams = forOwner ? camTimeItems(ordersOf, now) : [];
+  const orderDrops = forOwner ? orderDropItems(ordersOf) : [];
+  // Her scripts that wait for Reveal for more than a day (audit métier 06/12): owner or manager.
   const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
   const prepared = useQueries({
     queries: (forOwner || reviewsReports ? (copiers.data ?? []) : []).map((creator) => ({
@@ -105,6 +131,8 @@ export function useTodoLines(
     })),
     now,
   );
+  // Her releases that ask a gesture (ADR 0205): whoever handles them, owner or manager.
+  const releases = useReleases(forOwner || reviewsReports).data;
   // A member gone whose Reveal access is not ticked removed (ADR 0166 § 8): the owner's, who alone ticks it.
   const departures = useDepartures(forOwner);
   const team = useMembers(forOwner && (departures.data?.length ?? 0) > 0);
@@ -116,6 +144,10 @@ export function useTodoLines(
           now,
         )
       : null;
+  // What her creators and the chatters told and that waits: what she stops, her corrections, her drops, a claimed sale.
+  const says = useHerSays(forOwner || reviewsReports, forOwner, ownMemberId);
+  // A leave asked for: a manager's own list reads it (`waitsOf`), the owner's had none (audit des workflows, 24/12).
+  const leaves = usePendingLeaves(forOwner);
   const items = todoItems(
     forOwner && status !== undefined ? backupBannerOf(status) : null,
     forOwner
@@ -136,6 +168,10 @@ export function useTodoLines(
         : []),
     ],
     copies,
+    [...cams, ...orderDrops],
+    releaseItems(releases ?? [], readerZone(), now),
+    // A manager's leaves are his own lines (`waitsOf`), never told twice.
+    [...(forOwner ? leaveItems(leaves) : []), ...says],
   );
   return { items, written };
 }
@@ -216,11 +252,23 @@ function TodoMembers({ item }: { item: TodoItem }): JSX.Element | null {
   );
 }
 
-/** Where a line is settled, as search and address: the creator's sheet it opens when it names one. */
-const wayOf = (item: TodoItem) =>
+/** Where a line is settled, as search and address: the creator's sheet, or the release, it opens when it names one. */
+export const wayOf = (
+  item: TodoItem,
+): {
+  readonly search?: ReturnType<typeof creatorsSearch>;
+  readonly params?: { readonly releaseId: ReleaseId };
+} =>
   item.to === '/creatrices' && item.creatorId !== undefined
-    ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
-    : {};
+    ? {
+        search: {
+          ...creatorsSearch(item.sheet ?? 'rate', item.creatorId),
+          ...(item.day === undefined ? {} : { jour: item.day }),
+        },
+      }
+    : item.releaseId === undefined
+      ? {}
+      : { params: { releaseId: item.releaseId } };
 
 /** The gesture of a line that leads « À toi »: a button to where it is settled, or the files it names. */
 export function TodoGesture({ item }: { item: TodoItem }): JSX.Element | null {

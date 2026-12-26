@@ -1,0 +1,65 @@
+/* A folded line whose answer is a sentence: on a phone it goes under the title, whole. */
+@media (max-width: 639px) {
+  /* A short answer is a figure: its title wraps before the figure is ever cut (« 22 papiers »). */
+  .nv-disclosure--flush:not(.fold--long) > summary {
+    padding-block: var(--nv-space-2);
+  }
+  .nv-disclosure--flush:not(.fold--long) > summary > .nv-disclosure__title {
+    flex-shrink: 999;
+    min-width: min-content;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .nv-disclosure--flush:not(.fold--long) > summary > .nv-disclosure__sum {
+    flex: 1 1 auto;
+  }
+  .nv-disclosure.fold--long > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--nv-space-3);
+    padding-block: var(--nv-space-3);
+  }
+  .nv-disclosure.fold--long > summary > .nv-disclosure__sum {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+    white-space: normal;
+  }
+  .nv-disclosure.fold--long > summary::after {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+/* A line with its sentence: title and sentence on the left, the answer on the right, the chevron after both. On a phone
+   the sentence takes the answer's width too. */
+.nv-disclosure.fold--noted > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 var(--nv-space-3);
+  padding-block: var(--nv-space-3);
+}
+.nv-disclosure.fold--noted > summary > .nv-disclosure__sum {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+.nv-disclosure.fold--noted > summary > .fold__note {
+  grid-row: 2;
+  grid-column: 1;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
+}
+.nv-disclosure.fold--noted > summary::after {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+@media (max-width: 639px) {
+  .nv-disclosure.fold--noted > summary > .nv-disclosure__sum {
+    grid-row: 1;
+  }
+  .nv-disclosure.fold--noted > summary > .fold__note {
+    grid-column: 1 / span 2;
+  }
+}

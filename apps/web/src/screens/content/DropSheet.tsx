@@ -1,4 +1,5 @@
 import {
+  CONTENT_DROP_ORDER_UNPROCESSABLE,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
@@ -10,18 +11,21 @@ import {
   type ContentDrop,
   type ContentDropFileId,
   type ContentRequest,
+  type CreatorCustomOrder,
   type DropCategory,
+  type DropMediaKind,
   type DropMime,
   type ReadyVideoId,
 } from '@impera/contracts';
 import { prefersReducedMotion } from '@impera/design-system';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLayoutEffect, useRef, useState, type JSX } from 'react';
+import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { Thumb } from './Thumb';
 import { CONTENT_KEY, Refused, createDrop, useReadyVideoTypes } from './api';
 import { factsOf } from './media-length';
 import {
+  ACCEPT_BY_KIND,
   CATEGORY_HINTS,
   HEAVY_BYTES,
   UNKNOWN_TYPE,
@@ -36,6 +40,11 @@ import {
   weightOf,
 } from './model';
 
+import { detailLines } from '@/creators/custom-orders/model';
+import { useHerApp } from '@/her-phone/app-context';
+import { PHONE_NAMES } from '@/her-phone/names';
+import { HER_ORDERS_KEY } from '@/screens/orders/api';
+import { nameOf } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 
 /** A file she chose, with the type it goes up as and why it would not go, if it would not. */
@@ -50,9 +59,34 @@ interface Chosen {
   readonly checked: boolean;
 }
 
-const chosenOf = (category: DropCategory, file: File): Chosen => {
+/** One medium asked for one use: the sheet is about it alone, and says what it is for in her place. */
+export interface DropPurpose {
+  readonly title: string;
+  readonly lead: string;
+  /** The words it goes with, before her eyes as she records them. */
+  readonly words: string;
+  readonly kind: DropMediaKind;
+  /** What the picker's button says: a vocal is never in a phone's gallery. */
+  readonly pick: string;
+  readonly hint: string | null;
+  /** Kept with the drop, for the agency. */
+  readonly sentence: string;
+}
+
+const NOT_THAT_KIND: Readonly<Record<DropMediaKind, string>> = {
+  image: 'Ce n’est pas une photo.',
+  video: 'Ce n’est pas une vidéo.',
+  audio: 'Ce n’est pas un vocal.',
+};
+
+const chosenOf = (category: DropCategory, file: File, kind: DropMediaKind | null): Chosen => {
   const mime = mimeOf(file);
-  const refusal = mime === null ? UNKNOWN_TYPE : declaredFileRefusal(category, { mime, bytes: file.size });
+  const refusal =
+    mime === null
+      ? UNKNOWN_TYPE
+      : kind !== null && kindOfMime(mime) !== kind
+        ? NOT_THAT_KIND[kind]
+        : declaredFileRefusal(category, { mime, bytes: file.size });
   return {
     id: ContentDropFileIdSchema.parse(crypto.randomUUID()),
     file,
@@ -72,6 +106,10 @@ export const requestGoneSentence = (category: DropCategory): string =>
     ? 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Rien n’est parti.'
     : 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Tu peux l’envoyer quand même comme contenu libre, depuis sa tuile.';
 
+/** The fan's order no longer waits for this drop: answered already, or closed by the agency meanwhile. */
+const ORDER_GONE =
+  'Cette commande n’attend plus rien : elle est déjà déposée ou l’agence l’a fermée. Rien n’est parti.';
+
 /** Not a refusal the server explained, nor a network failure: the send did not go. */
 const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 
@@ -83,14 +121,23 @@ const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
 export function DropSheet({
   category,
   request,
+  order = null,
+  purpose = null,
+  record,
   onClose,
   onDropped,
 }: {
   category: DropCategory;
   request: ContentRequest | null;
+  /** The fan's order it answers: named, never priced again, and never offered to anyone else. */
+  order?: CreatorCustomOrder | null;
+  purpose?: DropPurpose | null;
+  /** Another way to give a file than her gallery (her voice, recorded on her phone): it joins the list like the rest. */
+  record?: ((add: (file: File) => void) => ReactNode) | undefined;
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
+  const herApp = useHerApp();
   const client = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLUListElement>(null);
@@ -99,7 +146,7 @@ export function DropSheet({
   // Where each row stood at the last paint, so a row that changes place slides there instead of jumping.
   const tops = useRef(new Map<string, number>());
   const [chosen, setChosen] = useState<readonly Chosen[]>([]);
-  const [sentence, setSentence] = useState('');
+  const [sentence, setSentence] = useState(purpose?.sentence ?? '');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // The drop's id is drawn once: a tap replayed after a cut answers the same drop.
@@ -147,9 +194,11 @@ export function DropSheet({
   const add = (picked: readonly File[]): void => {
     const fresh = picked
       .filter((file) => !chosen.some((item) => sameFile(item.file, file)))
-      .map((file) => chosenOf(category, file));
+      .map((file) => chosenOf(category, file, purpose?.kind ?? null));
+    if (fresh.length === 0) return;
     setChosen((list) => [
-      ...list,
+      // One medium for one use: another choice takes its place.
+      ...(purpose === null ? list : []),
       ...fresh.filter((item) => !list.some((one) => sameFile(one.file, item.file))),
     ]);
     for (const item of fresh) {
@@ -189,6 +238,7 @@ export function DropSheet({
       sentence: said === '' ? null : said,
       requestId: request?.id ?? null,
       readyVideoId: typed ? readyVideoId : null,
+      customOrderId: order?.id ?? null,
       files,
     })
       .then((drop) => {
@@ -209,6 +259,9 @@ export function DropSheet({
           setFailed(requestGoneSentence(category));
           // Her list reads the request as it is now: its card leaves « À tourner ».
           void client.invalidateQueries({ queryKey: CONTENT_KEY });
+        } else if (error instanceof Refused && error.code === CONTENT_DROP_ORDER_UNPROCESSABLE) {
+          setFailed(ORDER_GONE);
+          void client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
         } else {
           setFailed(NOT_SENT);
         }
@@ -220,13 +273,38 @@ export function DropSheet({
 
   return (
     <Dialog
-      title={DROP_CATEGORY_LABELS[category]}
-      lead={request === null ? CATEGORY_HINTS[category] : request.reason}
+      title={
+        order === null
+          ? (purpose?.title ?? (herApp ? PHONE_NAMES : DROP_CATEGORY_LABELS)[category])
+          : `Pour ${order.fanName}`
+      }
+      lead={
+        order !== null
+          ? `${nameOf(order)}. L’agence la reçoit et la lui envoie.`
+          : (purpose?.lead ?? (request === null ? CATEGORY_HINTS[category] : request.reason))
+      }
       busy={busy}
       className="ct-sheet"
       onClose={onClose}
     >
       <div className="ct-form">
+        {order?.redo == null ? null : (
+          <div className="nv-note nv-note--warn">
+            <p className="nv-note__title">À refaire</p>
+            <p>{order.redo}</p>
+          </div>
+        )}
+        {order === null || detailLines(order, true).length === 0 ? null : (
+          <dl className="ct-order-facts">
+            {detailLines(order, true).map((line) => (
+              <div key={line.label}>
+                <dt>{line.label}</dt>
+                <dd>{line.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {purpose === null ? null : <p className="nv-bubble nv-bubble--creator ct-words">{purpose.words}</p>}
         {typed ? (
           <div className="nv-field">
             <span className="nv-field__label" id={`${dropId}-type`}>
@@ -276,25 +354,43 @@ export function DropSheet({
         <input
           ref={picker}
           type="file"
-          multiple
+          multiple={purpose === null}
           hidden
-          accept={acceptOf(category)}
+          accept={purpose === null ? acceptOf(category) : ACCEPT_BY_KIND[purpose.kind]}
           onChange={(event) => {
             const picked = [...(event.target.files ?? [])];
             event.target.value = '';
             add(picked);
           }}
         />
+        {record === undefined || chosen.length > 0
+          ? null
+          : record((file) => {
+              add([file]);
+            })}
         {untypable ? null : (
           <button
             type="button"
-            className={chosen.length === 0 ? 'nv-btn nv-btn--neon ct-pick' : 'nv-btn nv-btn--soft ct-pick'}
+            className={
+              chosen.length === 0 && record === undefined
+                ? 'nv-btn nv-btn--neon ct-pick'
+                : 'nv-btn nv-btn--soft ct-pick'
+            }
             disabled={busy}
             onClick={() => picker.current?.click()}
           >
-            {chosen.length === 0 ? 'Choisir dans ma galerie' : 'Ajouter des fichiers'}
+            {purpose !== null
+              ? chosen.length === 0
+                ? purpose.pick
+                : 'Changer de fichier'
+              : chosen.length === 0
+                ? record === undefined
+                  ? 'Choisir dans ma galerie'
+                  : 'Choisir un vocal déjà enregistré'
+                : 'Ajouter des fichiers'}
           </button>
         )}
+        {purpose?.hint == null || chosen.length > 0 ? null : <p className="ct-note">{purpose.hint}</p>}
 
         {chosen.length === 0 ? null : (
           <>
@@ -433,7 +529,7 @@ export function DropSheet({
           </p>
         ) : null}
 
-        {untypable ? null : (
+        {untypable || purpose !== null ? null : (
           <label className="nv-field">
             <span className="nv-field__label">Un mot sur ce que tu as fait (facultatif)</span>
             <input
@@ -464,9 +560,17 @@ export function DropSheet({
               <button type="button" className="nv-btn nv-btn--plain" disabled={busy} onClick={onClose}>
                 Annuler
               </button>
-              <button type="button" className="nv-btn nv-btn--neon" disabled={!ready || busy} onClick={send}>
-                {busy ? 'Un instant…' : 'Déposer'}
-              </button>
+              {/* One neon at a time: her gallery's until a file is chosen, then this one's. */}
+              {chosen.length === 0 ? null : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={!ready || busy}
+                  onClick={send}
+                >
+                  {busy ? 'Un instant…' : 'Déposer'}
+                </button>
+              )}
             </>
           )}
         </div>

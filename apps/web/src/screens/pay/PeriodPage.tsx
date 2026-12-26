@@ -12,11 +12,13 @@ import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
 
 import { CloseDialog } from './CloseDialog';
 import { HeldSalesPanel } from './HeldSalesPanel';
+import { NextPayoutCard } from './NextPayoutCard';
 import { PayNav } from './PayNav';
 import { PayPrerequisiteNote } from './PayPrerequisiteNote';
 import { SaleClaimsPanel } from './SaleClaimsPanel';
 import { SalesToGivePanel } from './SalesToGivePanel';
 import { StatementDialog } from './StatementDialog';
+import { StatementGlance, papersText } from './StatementGlance';
 import {
   useAgencySettingsDown,
   useAgencyToday,
@@ -28,17 +30,7 @@ import {
   type PayNames,
   type PeriodBlock,
 } from './data';
-import {
-  Chip,
-  Delta,
-  Empty,
-  Gauge,
-  Loading,
-  PayoutHoldLine,
-  PeriodArrows,
-  Swatch,
-  Unreachable,
-} from './parts';
+import { Chip, Delta, Empty, Gauge, Loading, PayoutHoldLine, PeriodArrows, Unreachable } from './parts';
 import {
   answeredValidation,
   cutText,
@@ -56,6 +48,7 @@ import {
 } from '@/payroll/api';
 import {
   amountWhat,
+  besidesLine,
   blockedText,
   carryLine,
   carryWhat,
@@ -64,10 +57,8 @@ import {
   dayMonthText,
   daysLeft,
   gaugePercent,
-  goalSpanBps,
   lateWords,
   rateOverdue,
-  memberFacts,
   momentAt,
   opensOn,
   payRefusalText,
@@ -102,14 +93,19 @@ import {
 } from '@/reports/model';
 import { accountLine, platformName } from '@/scheduling/model';
 import '@/scheduling/scheduling.css';
-import { addDays, dayOf, longDay } from '@/scheduling/time';
+import { dayOf, longDay } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import '@/screens/team/team.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
-import { FirstPayoutCard, useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
+import { FirstPayoutList, useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
+import { gapCount } from '@/setup/first-payout';
+import { Avatar } from '@/shell/Avatar';
 import { Dialog } from '@/shell/Dialog';
+import { Fold, openFoldOf } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
+import { Answer } from '@/shell/answer/Answer';
 import { Page, PageHeader, Panel } from '@/shell/layout';
+import { useBesideList } from '@/shell/useBesideList';
 
 /**
  * Paie › Quinzaine (EQ-05, ADR 0024): one period, the money first — what to pay once it has ended, the team's net and
@@ -144,6 +140,17 @@ interface Stopped {
 /** What a period's statements are: a refusal said about them holds until one of them changes. */
 /** Where « Voir les ventes de ce shift » scrolls to. */
 const GIVE_ANCHOR = 'py-give';
+/** Where « N papiers manquent » leads. */
+const PAPERS_ANCHOR = 'py-papers';
+/** Wide enough for the statements, their boxes and their amounts beside one member's money. */
+const GLANCE = '(min-width: 1180px)';
+
+/** Opens the line `id` is folded in and brings it into view. */
+function showFold(id: string): void {
+  const target = document.getElementById(id);
+  openFoldOf(target);
+  target?.closest('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 /** After a batch, the period read once more so late: another validator's last validations land without a reload. */
 const SETTLE_READ_MS = 4_000;
@@ -199,6 +206,8 @@ function PeriodView({
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const [refusals, setRefusals] = useState<ReadonlyMap<string, PayRefusal>>(new Map());
   const [stopped, setStopped] = useState<Stopped | null>(null);
+  const beside = useBesideList(GLANCE);
+  const [seenId, setSeenId] = useState<string | null>(null);
   const [closing, setClosing] = useState<readonly CommissionStatement[] | null>(null);
   const [opened, setOpened] = useState<{ readonly id: string; readonly paying: boolean } | null>(null);
   // « Voir les ventes de ce shift » opens « Donner une vente » again on that day (ADR 0101 § 19).
@@ -397,42 +406,54 @@ function PeriodView({
   const previousNet = (memberId: string): number | null =>
     previous?.statements.find((one) => one.memberId === memberId)?.netMinor ?? null;
 
+  const missing = firstPayout === null ? 0 : gapCount(firstPayout);
+  const papersOf = (memberId: string): number =>
+    firstPayout?.members.find((one) => one.memberId === memberId)?.gaps.length ?? 0;
+  // The screen's one neon, beside the amount it acts on: what a refusal asks to read again, what is ticked to
+  // validate, else the papers that hold every transfer back.
+  const action =
+    reread !== undefined ? (
+      <button
+        type="button"
+        className="nv-btn nv-btn--neon"
+        onClick={() => {
+          setOpened({ id: reread.id, paying: false });
+        }}
+      >
+        Relire le relevé de {names.member(reread.memberId).name}
+      </button>
+    ) : pickable.length > 0 ? (
+      <button
+        type="button"
+        className="nv-btn nv-btn--neon"
+        disabled={chosen.length === 0}
+        onClick={() => {
+          validate(chosen);
+        }}
+      >
+        {chosen.length === 0 ? 'Valider' : `Valider (${String(chosen.length)})`}
+      </button>
+    ) : missing > 0 && !blocked ? (
+      <button
+        type="button"
+        className="nv-btn nv-btn--neon"
+        onClick={() => {
+          showFold(PAPERS_ANCHOR);
+        }}
+      >
+        Compléter les dossiers
+      </button>
+    ) : null;
+
   const head = (
     <PageHeader
       eyebrow="Paie"
       title="Quinzaine"
-      lead={leadOf(data, blocked, owner)}
       tabs={<PayNav user={user} period={period} />}
       controls={
         period === null ? undefined : (
           <PeriodArrows period={period} current={current} onPeriod={onPeriod} named />
         )
-      }
-      actions={
-        <>
-          {reread !== undefined ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--neon"
-              onClick={() => {
-                setOpened({ id: reread.id, paying: false });
-              }}
-            >
-              Relire le relevé de {names.member(reread.memberId).name}
-            </button>
-          ) : pickable.length > 0 ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--neon py-validate--head"
-              disabled={chosen.length === 0}
-              onClick={() => {
-                validate(chosen);
-              }}
-            >
-              {chosen.length === 0 ? 'Valider' : `Valider (${String(chosen.length)})`}
-            </button>
-          ) : null}
-        </>
       }
     />
   );
@@ -483,15 +504,17 @@ function PeriodView({
 
   const ended = data.ended;
   const sameStage = sameStageOf(rows, ended);
+  const seen = beside ? (rows.find((one) => one.id === seenId) ?? rows[0]) : undefined;
   const allChecked =
     pickable.length > 0 && chosen.length === pickable.filter((one) => !sending.has(one.id)).length;
+
+  const standing = standingOf(data, owner);
 
   return (
     <Page className="py-page">
       {head}
       <div className="py-board">
-        {firstPayout === null ? null : <FirstPayoutCard gaps={firstPayout} />}
-        <PayPrerequisiteNote owner={owner} today={today} when="ready" />
+        {standing === null ? null : <p className="py-quiet">{standing}</p>}
         <Summary
           data={data}
           stale={computing !== null}
@@ -500,139 +523,160 @@ function PeriodView({
           me={me}
           now={now}
           rate={block?.kind === 'rate_missing'}
+          missing={missing}
+          action={action}
         />
-        <PayPrerequisiteNote owner={owner} today={today} when="waiting" />
-        <Panel
-          className="py-statements nv-enter"
-          // A title, not an eyebrow alone, as every card of Paie (recette visuelle 16/11, GES-07).
-          title={ended || data.beforeFirstClosing ? 'Relevés de commissions' : 'À ce jour, membre par membre'}
-          actions={
-            rows.length === 0 ? undefined : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                onClick={() => {
-                  downloadCsv(data, names);
-                }}
-              >
-                Exporter (CSV)
-              </button>
-            )
-          }
-        >
-          <div className="rp-sec">
-            {computing !== null ? (
-              <ComputingNotice
-                block={computing}
-                owner={owner}
-                names={names}
-                zone={data.window?.timeZone ?? null}
-              />
-            ) : block !== null ? (
-              <BlockNotice block={block} zone={data.window?.timeZone ?? null} now={now} owner={owner} />
-            ) : stop !== null ? (
-              <StopNotice
-                refusal={stop}
-                text={payRefusalText(stop, refusalNames())}
-                onPeriod={onPeriod}
-                onRetry={() => {
-                  setStopped(null);
-                }}
-              />
-            ) : ended && data.closing === null && pickable.length > 0 ? (
-              <div className="rp-notice">
-                <p className="rp-notice__text">
-                  Le premier relevé validé clôt la quinzaine pour toute l’équipe.{' '}
-                  {capital(lateWords(data.statements))} ensuite ira sur la quinzaine{' '}
-                  {periodLine(followingPeriod(data.period))}.
-                </p>
-              </div>
-            ) : null}
-            {absent === null ? null : (
-              <p className="py-quiet">Pas de relevé de {names.member(absent).name} sur cette quinzaine.</p>
-            )}
-            {cut === null || cut === 0 ? null : (
-              <p className="py-quiet" role="status">
-                {cutText(cut)}
-              </p>
-            )}
-            {pickable.length === 0 ? null : (
-              <SelectAll
-                all={allChecked}
-                chosen={chosen.length}
-                held={pickable.filter((one) => sending.has(one.id)).length}
-                of={pickable.length}
-                onAll={() => {
-                  setChoice({ byDefault: !allChecked, flipped: new Set() });
-                }}
-                onValidate={() => {
-                  validate(chosen);
-                }}
-              />
-            )}
-            {rows.length === 0 ? (
-              data.beforeFirstClosing ? (
-                <Empty
-                  whisper="Aucun relevé avant la première clôture."
-                  text="Un rapport de cette quinzaine compte en retard sur la première quinzaine ouverte de l’équipe."
-                />
-              ) : (
-                <Empty
-                  whisper="Pas encore de relevé sur cette quinzaine."
-                  text="Il arrive avec le premier rapport de fin de shift validé."
-                />
+        {/* The money that comes in, beside the one that goes out: only while the period shown is now's or the last. */}
+        {owner &&
+        data.window !== null &&
+        current !== null &&
+        (data.period === current || data.period === previousPeriod(current)) ? (
+          <NextPayoutCard zone={data.window.timeZone} />
+        ) : null}
+        <div className="py-cols" data-beside={seen === undefined ? undefined : 'true'}>
+          <Panel
+            className="py-statements nv-enter"
+            // A title, not an eyebrow alone, as every card of Paie (recette visuelle 16/11, GES-07).
+            title={
+              ended || data.beforeFirstClosing ? 'Relevés de commissions' : 'À ce jour, membre par membre'
+            }
+            actions={
+              rows.length === 0 ? undefined : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain nv-btn--sm"
+                  onClick={() => {
+                    downloadCsv(data, names);
+                  }}
+                >
+                  Exporter (CSV)
+                </button>
               )
-            ) : (
-              <ul className="py-rows" data-stale={computing === null ? undefined : 'true'}>
-                {rows.map((statement, index) => {
-                  const member = names.member(statement.memberId);
-                  const pick = pickable.some((one) => one.id === statement.id);
-                  const refusal = refusals.get(statement.id) ?? null;
-                  return (
-                    <MemberRow
-                      key={statement.id}
-                      index={index}
-                      statement={statement}
-                      member={member}
-                      ended={ended}
-                      sameStage={sameStage}
-                      own={member.userId === me.id}
-                      column={pickable.length > 0}
-                      pick={pick}
-                      checked={pick && isChecked(statement.id)}
-                      sending={sending.has(statement.id)}
-                      who={(userId) => whoName(userId, me, names.members)}
-                      refusal={
-                        refusal === null
-                          ? null
-                          : { refusal, text: payRefusalText(refusal, refusalNames(statement)) }
-                      }
-                      canPay={
-                        owner &&
-                        statement.status === 'validated' &&
-                        statement.payableMinor > 0 &&
-                        statement.payoutBlock === null
-                      }
-                      canSettle={owner}
-                      onCheck={(on) => {
-                        setChoice((was) => {
-                          const flipped = new Set(was.flipped);
-                          if (on === was.byDefault) flipped.delete(statement.id);
-                          else flipped.add(statement.id);
-                          return { ...was, flipped };
-                        });
-                      }}
-                      onOpen={(paying) => {
-                        setOpened({ id: statement.id, paying });
-                      }}
-                    />
-                  );
-                })}
-              </ul>
-            )}
-            {rows.length === 0 ? null : <p className="py-quiet">{quietOf(data, now)}</p>}
-          </div>
-        </Panel>
+            }
+          >
+            <div className="rp-sec">
+              {computing !== null ? (
+                <ComputingNotice
+                  block={computing}
+                  owner={owner}
+                  names={names}
+                  zone={data.window?.timeZone ?? null}
+                />
+              ) : block !== null ? (
+                <BlockNotice block={block} zone={data.window?.timeZone ?? null} now={now} owner={owner} />
+              ) : stop !== null ? (
+                <StopNotice
+                  refusal={stop}
+                  text={payRefusalText(stop, refusalNames())}
+                  onPeriod={onPeriod}
+                  onRetry={() => {
+                    setStopped(null);
+                  }}
+                />
+              ) : null}
+              {absent === null ? null : (
+                <p className="py-quiet">Pas de relevé de {names.member(absent).name} sur cette quinzaine.</p>
+              )}
+              {cut === null || cut === 0 ? null : (
+                <p className="py-quiet" role="status">
+                  {cutText(cut)}
+                </p>
+              )}
+              {pickable.length === 0 ? null : (
+                <SelectAll
+                  all={allChecked}
+                  chosen={chosen.length}
+                  held={pickable.filter((one) => sending.has(one.id)).length}
+                  of={pickable.length}
+                  onAll={() => {
+                    setChoice({ byDefault: !allChecked, flipped: new Set() });
+                  }}
+                />
+              )}
+              {rows.length === 0 ? (
+                data.beforeFirstClosing ? (
+                  <Empty
+                    whisper="Aucun relevé avant la première clôture."
+                    text="Un rapport de cette quinzaine compte en retard sur la première quinzaine ouverte de l’équipe."
+                  />
+                ) : (
+                  <Empty
+                    whisper="Pas encore de relevé sur cette quinzaine."
+                    text="Il arrive avec le premier rapport de fin de shift validé."
+                  />
+                )
+              ) : (
+                <ul className="py-rows" data-stale={computing === null ? undefined : 'true'}>
+                  {rows.map((statement, index) => {
+                    const member = names.member(statement.memberId);
+                    const pick = pickable.some((one) => one.id === statement.id);
+                    const refusal = refusals.get(statement.id) ?? null;
+                    return (
+                      <MemberRow
+                        key={statement.id}
+                        index={index}
+                        statement={statement}
+                        member={member}
+                        ended={ended}
+                        sameStage={sameStage}
+                        own={member.userId === me.id}
+                        seen={seen?.id === statement.id}
+                        papers={papersOf(statement.memberId)}
+                        column={pickable.length > 0}
+                        pick={pick}
+                        checked={pick && isChecked(statement.id)}
+                        sending={sending.has(statement.id)}
+                        who={(userId) => whoName(userId, me, names.members)}
+                        refusal={
+                          refusal === null
+                            ? null
+                            : { refusal, text: payRefusalText(refusal, refusalNames(statement)) }
+                        }
+                        canPay={
+                          owner &&
+                          statement.status === 'validated' &&
+                          statement.payableMinor > 0 &&
+                          statement.payoutBlock === null
+                        }
+                        canSettle={owner}
+                        onCheck={(on) => {
+                          setChoice((was) => {
+                            const flipped = new Set(was.flipped);
+                            if (on === was.byDefault) flipped.delete(statement.id);
+                            else flipped.add(statement.id);
+                            return { ...was, flipped };
+                          });
+                        }}
+                        onOpen={(paying) => {
+                          // Beside the list, a row is read where the eye is; its sheet opens from there.
+                          if (beside && !paying) setSeenId(statement.id);
+                          else setOpened({ id: statement.id, paying });
+                        }}
+                        onReread={() => {
+                          setOpened({ id: statement.id, paying: false });
+                        }}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+              {rows.length === 0 ? null : <p className="py-quiet">{quietOf(data, now, blocked)}</p>}
+            </div>
+          </Panel>
+          {seen === undefined ? null : (
+            <StatementGlance
+              key={seen.id}
+              statement={seen}
+              member={names.member(seen.memberId)}
+              names={names}
+              owner={owner}
+              papers={papersOf(seen.memberId)}
+              onOpen={() => {
+                setOpened({ id: seen.id, paying: false });
+              }}
+            />
+          )}
+        </div>
         <SaleClaimsPanel
           period={data.period}
           names={names}
@@ -644,9 +688,7 @@ function PeriodView({
               : (day) => {
                   setGiveFrom((was) => ({ day, opened: (was?.opened ?? 0) + 1 }));
                   requestAnimationFrame(() => {
-                    document
-                      .getElementById(GIVE_ANCHOR)
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    showFold(GIVE_ANCHOR);
                   });
                 }
           }
@@ -657,9 +699,21 @@ function PeriodView({
           me={me}
           reads={user.teamScope === 'owner' || user.teamScope === 'agency'}
         />
-        {today === null ? null : (
-          <div id={GIVE_ANCHOR} className="py-give__anchor">
+        <PayPrerequisiteNote owner={owner} today={today} when="ready" />
+        <div className="nv-plate py-more">
+          {firstPayout === null || missing === 0 ? null : (
+            <Fold
+              title="Avant ton premier versement"
+              sum={<span className="py-papers">{papersCount(missing)}</span>}
+              id={PAPERS_ANCHOR}
+            >
+              <FirstPayoutList gaps={firstPayout} />
+            </Fold>
+          )}
+          <SalesFold data={data} names={names} />
+          {today === null ? null : (
             <SalesToGivePanel
+              anchor={GIVE_ANCHOR}
               key={`${data.period}:${String(giveFrom?.opened ?? 0)}`}
               startDay={giveFrom?.day}
               period={data.period}
@@ -670,8 +724,9 @@ function PeriodView({
               reads={user.teamScope === 'owner' || user.teamScope === 'agency'}
               owner={user.teamScope === 'owner'}
             />
-          </div>
-        )}
+          )}
+        </div>
+        <PayPrerequisiteNote owner={owner} today={today} when="waiting" />
       </div>
       {openedStatement === undefined || opened === null ? null : (
         <StatementDialog
@@ -717,13 +772,11 @@ function PeriodView({
   );
 }
 
-/** The header's one sentence: what the period asks of the reader now. */
-function leadOf(data: PayrollPeriod | undefined, blocked: boolean, owner: boolean): string | undefined {
-  if (data === undefined) return undefined;
+/** Where the period stands, said above it only when no amount, state or button of the screen does. */
+function standingOf(data: PayrollPeriod, owner: boolean): string | null {
+  if (data.blocked !== null) return null;
   if (data.beforeFirstClosing)
     return 'Avant la première clôture de l’équipe : la quinzaine est close sans relevé.';
-  if (data.blocked !== null)
-    return 'Rien ne se valide pour l’instant : les relevés se recalculeront seuls une fois le blocage levé.';
   if (!data.ended) {
     const reads = data.statements.some((one) => one.lines.some((line) => line.base === 'platform_net'));
     const when = reads ? 'à chaque vente lue et à chaque rapport validé' : 'à chaque rapport validé';
@@ -731,21 +784,13 @@ function leadOf(data: PayrollPeriod | undefined, blocked: boolean, owner: boolea
       ? `Les relevés se calculent ${reads ? when : 'dès qu’un rapport est validé'}.`
       : `Les relevés se calculent ${when}. La quinzaine se valide à partir du ${longDay(opensOn(data.window))}.`;
   }
-  if (blocked) return 'Lève d’abord ce qui bloque : la quinzaine se valide ensuite.';
-  const phase = phaseOf(periodHeadOf(data));
-  if (phase === 'to_validate')
-    return data.closing === null
-      ? 'La quinzaine est finie : relis chaque relevé, puis valide-les.'
-      : 'Close : il reste des relevés à valider, puis les paiements.';
-  if (phase === 'to_pay')
-    return owner
-      ? 'Validée : marque chaque relevé payé une fois le transfert fait.'
-      : 'Validée : le propriétaire verse les relevés.';
-  return data.statements.length === 0 ? 'Aucun relevé sur cette quinzaine.' : 'Payée : tout est versé.';
+  return phaseOf(periodHeadOf(data)) === 'to_pay' && !owner
+    ? 'Validée : le propriétaire verse les relevés.'
+    : null;
 }
 
 /** The quiet line under the rows: when the statements were computed, and what a click does. */
-function quietOf(data: PayrollPeriod, now: Date): string {
+function quietOf(data: PayrollPeriod, now: Date, blocked: boolean): string {
   const zone = data.window?.timeZone ?? null;
   const computed = data.statements.reduce<string | null>(
     (latest, one) => (latest === null || one.computedAt > latest ? one.computedAt : latest),
@@ -753,9 +798,10 @@ function quietOf(data: PayrollPeriod, now: Date): string {
   );
   const at = computed === null || zone === null ? '' : `Calculé ${computedText(computed, zone, now)}. `;
   if (!data.ended) return `${at}Rien ne se valide avant la fin de la quinzaine.`;
+  if (blocked) return at.trim();
   if (data.closing !== null)
     return `${at}Close : ${lateWords(data.statements)} maintenant va sur la quinzaine ${periodLine(followingPeriod(data.period))}.`;
-  return `${at}Un relevé s’ouvre d’un clic : le parcours de l’argent, ligne par ligne.`;
+  return `${at}Le premier relevé validé clôt la quinzaine pour toute l’équipe : ${lateWords(data.statements)} ensuite va sur la suivante.`;
 }
 
 /** The period's head: its state, the one figure that leads, at most three beside it, and the split of its sales. */
@@ -767,6 +813,8 @@ function Summary({
   me,
   now,
   rate,
+  missing,
+  action,
 }: {
   data: PayrollPeriod;
   /** The figures are those of the last computation that passed: said so, never shown as the truth. */
@@ -777,7 +825,11 @@ function Summary({
   now: Date;
   /** The dollar's rate is missing to close it: what the dollar sales bring is provisional. */
   rate: boolean;
-}): JSX.Element {
+  /** Every paper still missing before a first transfer: 0 for a manager, who does not settle them. */
+  missing: number;
+  /** The one gesture the period asks for, beside its amount. */
+  action: ReactNode;
+}): JSX.Element | null {
   const { window, statements } = data;
   // Every sum, forecast and share of the goal is the server's (ADR 0047 § 2): the screen only words them.
   const summary = periodHeadOf(data);
@@ -792,40 +844,32 @@ function Summary({
   const reached = data.pace.goal?.reachedBps ?? 0;
   const zone = window?.timeZone ?? null;
 
-  const state: ReactNode = data.beforeFirstClosing ? (
-    <span className="py-lock">
-      <Icon name="locked" />
-      <span>Close avant la première clôture</span>
-    </span>
-  ) : data.closing !== null ? (
-    <>
-      <span className="py-lock">
-        <Icon name="locked" />
-        <span>
-          Close le {zone === null ? '' : momentAt(data.closing.closedAt, zone)}
-          {data.closing.closedBy === null ? '' : ` par ${whoName(data.closing.closedBy, me, names.members)}`}
+  const state: ReactNode =
+    data.closing !== null ? (
+      <>
+        <span className="py-lock">
+          <Icon name="locked" />
+          <span>
+            Close le {zone === null ? '' : momentAt(data.closing.closedAt, zone)}
+            {data.closing.closedBy === null
+              ? ''
+              : ` par ${whoName(data.closing.closedBy, me, names.members)}`}
+          </span>
         </span>
-      </span>
-      {phase === 'paid' || phase === 'to_pay' ? <Chip chip={phaseChip(summary)} /> : null}
-    </>
-  ) : !data.ended ? (
-    <>
+        {phase === 'paid' || phase === 'to_pay' ? <Chip chip={phaseChip(summary)} /> : null}
+      </>
+    ) : !data.ended ? (
+      <>
+        <Chip chip={phaseChip(summary)} />
+        {window === null ? null : <span>{daysLeftText(daysLeft(window, now))}</span>}
+      </>
+    ) : data.blocked !== null ? (
       <Chip chip={phaseChip(summary)} />
-      {window === null ? null : <span>{daysLeftText(daysLeft(window, now))}</span>}
-    </>
-  ) : (
-    <>
-      <Chip chip={phaseChip(summary)} />
-      {/* The period ends at midnight after its last day: the day it is over, never « le 31 à minuit » (EQP-13). */}
-      <span>depuis le {longDay(addDays(lastDay, 1))} à 0&nbsp;h</span>
-    </>
-  );
+    ) : null;
 
   /** « +12 % par rapport à la quinzaine du 16 au 30 septembre »: a change, and what it is against, in French (EQP-13). */
   const against = (now: number): ReactNode =>
-    previous === undefined ? null : previousNet === null ? (
-      'Première quinzaine : rien à comparer'
-    ) : (
+    previous === undefined || previousNet === null ? null : (
       <>
         <Delta bps={changeBps(now, previousNet)} title={`${amountText(previousNet, 'EUR')} de net`} /> par
         rapport à la quinzaine {versus}
@@ -847,7 +891,6 @@ function Summary({
       />,
     );
   if (goal !== null) {
-    const span = goalSpanBps(goal);
     const forecastBps =
       !data.ended && forecast !== null ? (data.pace.goal?.forecastReachedBps ?? null) : null;
     const tier = tierAt(goal.tiers, forecastBps ?? reached);
@@ -859,8 +902,9 @@ function Summary({
         value={percentText(Math.floor(reached / 100) * 100)}
         extra={
           <Gauge
-            value={gaugePercent(reached, span)}
-            mark={forecastBps === null ? null : gaugePercent(forecastBps, span)}
+            // The figure above it is a share of the goal: a full bar is 100 %, its forecast on the same scale.
+            value={gaugePercent(reached, 10_000)}
+            mark={forecastBps === null ? null : gaugePercent(forecastBps, 10_000)}
           />
         }
         note={
@@ -876,6 +920,70 @@ function Summary({
     );
   }
 
+  // Before the team's first closing there is nothing to sum: no statement, ever (the header says so).
+  if (data.beforeFirstClosing) return null;
+  const said = data.ended
+    ? endedHero({
+        statements,
+        paid: phase === 'paid',
+        stale,
+        // The reader's own, which another member validates (recette MAN-09): said beside the count.
+        mine: statements.filter(
+          (one) => one.status === 'draft' && names.member(one.memberId).userId === me.id,
+        ).length,
+      })
+    : {
+        label: stale ? 'Net de l’équipe au dernier calcul réussi' : 'Net de l’équipe à ce jour',
+        minor: net,
+        // No forecast without a first full day, and none of a net of nothing.
+        notes: stale
+          ? ['Plus à jour : le calcul est bloqué.']
+          : forecast === null && statements.length > 0
+            ? ['La prévision vient après un premier jour entier.']
+            : [],
+      };
+
+  return (
+    <div className="py-sum nv-enter" data-stale={stale ? 'true' : undefined}>
+      <Answer
+        label={said.label}
+        value={<span className="py-sum__value">{amountText(said.minor, 'EUR')}</span>}
+        beside={figures.length === 0 ? null : <div className="py-figs">{figures}</div>}
+        action={action}
+      >
+        <span className="py-sum__notes">
+          {said.notes.length === 0 ? null : (
+            <span className="py-sum__note nv-num">
+              {said.notes.map((note, index) => (index === 0 ? capital(note) : note)).join(' · ')}
+            </span>
+          )}
+          {data.ended && rate ? (
+            <span className="py-sum__note">
+              Provisoire : les ventes en dollars seront converties au taux de la BCE de la fin de la
+              quinzaine.
+            </span>
+          ) : null}
+          {missing === 0 ? null : (
+            <button
+              type="button"
+              className="py-sum__papers"
+              onClick={() => {
+                showFold(PAPERS_ANCHOR);
+              }}
+            >
+              <b className="nv-num">{papersText(missing)}</b> avant le premier versement
+            </button>
+          )}
+          {state === null ? null : <span className="py-sum__state">{state}</span>}
+        </span>
+      </Answer>
+    </div>
+  );
+}
+
+/** « Ventes par créatrice et par plateforme », folded: the period's sales split two ways; nothing without a sale. */
+function SalesFold({ data, names }: { data: PayrollPeriod; names: PayNames }): JSX.Element | null {
+  const { statements } = data;
   const creators = salesSplit(
     statements,
     (line) => names.account(line.platformAccountId)?.creatorName ?? 'Autre',
@@ -885,76 +993,28 @@ function Summary({
     return account === null ? 'Autre' : platformName(account.platform);
   });
 
+  if (creators.length === 0) return null;
   return (
-    <section className="nv-plate nv-panel py-sum nv-enter" data-stale={stale ? 'true' : undefined}>
-      <div className="py-sum__head">
-        <p className="py-sum__state">{state}</p>
+    <Fold
+      title="Ventes par créatrice et par plateforme"
+      long
+      sum={[...creators, ...platforms]
+        .map((share) => `${share.name} ${percentText(roundedPercent(share))}`)
+        .join(' · ')}
+    >
+      <div className="py-salesfold">
+        <Split label="Par créatrice" shares={creators} />
+        <Split label="Par plateforme" shares={platforms} />
       </div>
-      {/* Before the team's first closing there is nothing to sum: no statement, ever. */}
-      {data.beforeFirstClosing ? null : (
-        <div className="py-sum__body">
-          {data.ended ? (
-            <EndedHero
-              statements={statements}
-              paid={phase === 'paid'}
-              rate={rate}
-              stale={stale}
-              // The reader's own, which another member validates (recette MAN-09): said beside the count.
-              mine={
-                statements.filter(
-                  (one) => one.status === 'draft' && names.member(one.memberId).userId === me.id,
-                ).length
-              }
-            />
-          ) : (
-            <div className="py-hero">
-              <p className="py-hero__label">
-                {stale ? 'Net de l’équipe au dernier calcul réussi' : 'Net de l’équipe à ce jour'}
-              </p>
-              <HeroValue minor={net} />
-              {stale ? (
-                <p className="py-hero__note">Plus à jour : le calcul est bloqué.</p>
-              ) : /* No forecast without a first full day, and none of a net of nothing. */
-              forecast === null && statements.length > 0 ? (
-                <p className="py-hero__note">La prévision vient après un premier jour entier.</p>
-              ) : null}
-            </div>
-          )}
-          {figures.length === 0 ? null : <div className="py-figs">{figures}</div>}
-        </div>
-      )}
-      {creators.length === 0 ? null : (
-        <details className="nv-disclosure py-fold">
-          <summary>
-            <span className="nv-disclosure__title">Ventes par créatrice et par plateforme</span>
-            <span className="nv-disclosure__sum">
-              {[...creators, ...platforms]
-                .map((share) => `${share.name} ${percentText(roundedPercent(share))}`)
-                .join(' · ')}
-            </span>
-          </summary>
-          <div className="nv-disclosure__body py-salesfold">
-            <Split label="Par créatrice" shares={creators} />
-            <Split label="Par plateforme" shares={platforms} />
-          </div>
-        </details>
-      )}
-    </section>
-  );
-}
-
-/** The hero's amount, smaller when it is long, so that it never overflows its block. */
-function HeroValue({ minor }: { minor: number }): JSX.Element {
-  const text = amountText(minor, 'EUR');
-  return (
-    <p className="py-hero__value nv-num" data-long={text.length > 11 ? 'true' : undefined}>
-      {text}
-    </p>
+    </Fold>
   );
 }
 
 const sumOf = (statements: readonly CommissionStatement[]): number =>
   statements.reduce((total, one) => total + one.payableMinor, 0);
+
+/** « 2 papiers », on a member's line. */
+const papersCount = (count: number): string => `${String(count)} papier${count > 1 ? 's' : ''}`;
 
 const statementsWord = (count: number): string => `${String(count)} relevé${count > 1 ? 's' : ''}`;
 
@@ -966,21 +1026,19 @@ const ownWords = (mine: number): string =>
  * An ended period's one amount, never what is not validated counted as owed: what is paid once all is paid; what is
  * left to send of the validated statements once one is; before, what the drafts would pay once validated.
  */
-function EndedHero({
+function endedHero({
   statements,
   paid,
-  rate,
   stale,
   mine = 0,
 }: {
   statements: readonly CommissionStatement[];
   paid: boolean;
-  rate: boolean;
   /** The figures are those of the last computation that passed: said so, never shown as the truth. */
   stale: boolean;
   /** Drafts of the reader's own: counted, never his to validate (recette MAN-09). */
   mine?: number;
-}): JSX.Element {
+}): { readonly label: string; readonly minor: number; readonly notes: readonly string[] } {
   const drafts = statements.filter((one) => one.status === 'draft');
   const validated = statements.filter((one) => one.status === 'validated');
   const payments = statements.filter((one) => one.status === 'paid');
@@ -1008,7 +1066,9 @@ function EndedHero({
         drafts.length === 0
           ? null
           : validated.length + payments.length === 0
-            ? `${statementsWord(drafts.length)} à valider${ownWords(mine)}`
+            ? mine === 0
+              ? null
+              : `${statementsWord(drafts.length)} à valider${ownWords(mine)}`
             : `hors ce montant : ${amountText(sumOf(drafts), 'EUR')} encore à valider (${statementsWord(drafts.length)}${ownWords(mine)})`,
         paid && statements.length > 0
           ? `${statementsWord(payments.length)} payé${payments.length > 1 ? 's' : ''}`
@@ -1017,22 +1077,7 @@ function EndedHero({
         under > 0 ? `${String(under)} sous le minimum` : null,
         belowZero > 0 ? `${String(belowZero)} sous zéro` : null,
       ].filter((note) => note !== null);
-  return (
-    <div className="py-hero">
-      <p className="py-hero__label">{stale ? `${label}, au dernier calcul réussi` : label}</p>
-      <HeroValue minor={minor} />
-      {notes.length === 0 ? null : (
-        <p className="py-hero__note">
-          {notes.map((note, index) => (index === 0 ? capital(note) : note)).join(' · ')}
-        </p>
-      )}
-      {rate ? (
-        <p className="py-hero__note">
-          Provisoire : les ventes en dollars seront converties au taux de la BCE de la fin de la quinzaine.
-        </p>
-      ) : null}
-    </div>
-  );
+  return { label: stale ? `${label}, au dernier calcul réussi` : label, minor, notes };
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -1101,14 +1146,13 @@ function Split({ label, shares }: { label: string; shares: readonly Share[] }): 
   );
 }
 
-/** « Tout sélectionner n sur n », and on a phone « Valider » beside it. */
+/** « Tout sélectionner n sur n ». */
 function SelectAll({
   all,
   chosen,
   held,
   of,
   onAll,
-  onValidate,
 }: {
   all: boolean;
   chosen: number;
@@ -1116,7 +1160,6 @@ function SelectAll({
   held: number;
   of: number;
   onAll: () => void;
-  onValidate: () => void;
 }): JSX.Element {
   const id = useId();
   return (
@@ -1137,15 +1180,6 @@ function SelectAll({
             : `${String(chosen)} sur ${String(of)}`}
         </span>
       </label>
-      <button
-        type="button"
-        className="nv-btn nv-btn--neon nv-btn--sm py-validate--row"
-        disabled={chosen === 0}
-        aria-label={`Valider ${statementsWord(chosen)}`}
-        onClick={onValidate}
-      >
-        Valider
-      </button>
     </div>
   );
 }
@@ -1158,6 +1192,8 @@ function MemberRow({
   ended,
   sameStage,
   own,
+  seen,
+  papers,
   column,
   pick,
   checked,
@@ -1168,6 +1204,7 @@ function MemberRow({
   canSettle,
   onCheck,
   onOpen,
+  onReread,
 }: {
   index: number;
   statement: CommissionStatement;
@@ -1176,6 +1213,10 @@ function MemberRow({
   /** Every row of the period is at the same stage: a row does not repeat it. */
   sameStage: boolean;
   own: boolean;
+  /** Its money is the one read beside the list. */
+  seen: boolean;
+  /** What his file lacks before a transfer, for the owner. */
+  papers: number;
   /** The list has a column of boxes: a row without one keeps its place. */
   column: boolean;
   pick: boolean;
@@ -1188,10 +1229,13 @@ function MemberRow({
   canSettle: boolean;
   onCheck: (on: boolean) => void;
   onOpen: (paying: boolean) => void;
+  /** Opens the statement itself, to read again what changed. */
+  onReread: () => void;
 }): JSX.Element {
   const id = useId();
   const zone = statement.window.timeZone;
   const carry = carryLine(statement, ended);
+  const besides = besidesLine(statement);
   const chips = rowChips(statement, ended, sameStage);
   const carried = carryWhat(statement);
   const hover = (label: string): string | undefined => {
@@ -1214,6 +1258,7 @@ function MemberRow({
       data-nopick={column ? undefined : 'true'}
       data-checked={checked ? 'true' : undefined}
       data-locked={locked ? 'true' : undefined}
+      data-seen={seen ? 'true' : undefined}
       aria-busy={sending}
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest('input, button, a, label') !== null)
@@ -1238,12 +1283,13 @@ function MemberRow({
       ) : (
         <span className="rp-review__pick" aria-hidden="true" />
       )}
-      <div className="rp-review__main">
-        <p className="rp-review__who">
-          <Swatch color={member.color} />
+      <div className="rp-review__main py-member__main">
+        <p className="rp-review__who py-member__who">
+          <Avatar kind={member.manager ? 'manager' : 'chatter'} name={member.name} size={32} />
           <button
             type="button"
             className="py-member__open"
+            aria-current={seen ? 'true' : undefined}
             onClick={() => {
               onOpen(false);
             }}
@@ -1255,18 +1301,26 @@ function MemberRow({
         </p>
         <p className="py-member__line nv-num">
           net <b>{amountText(statement.netMinor, 'EUR')}</b>
-          {memberFacts(statement).map((fact) => ` · ${fact}`)}
+          {besides === null ? null : ` · ${besides}`}
+          {papers === 0 ? null : <span className="py-papers">{papersCount(papers)}</span>}
         </p>
         {carry === null ? null : <p className="py-member__line">{carry}</p>}
         <PayoutHoldLine statement={statement} owner={canSettle} className="py-member__line" />
         {locked ? (
-          <p className="rp-review__locked">Ton relevé : un autre membre de l’agence le valide.</p>
+          <p className="rp-review__locked py-member__locked">
+            Ton relevé : un autre membre de l’agence le valide.
+          </p>
         ) : null}
       </div>
       <div className="rp-review__side">
         <span className="py-member__amount">
-          <span className="rp-review__amount nv-num">{amountText(statement.payableMinor, 'EUR')}</span>
-          <small className="nv-num">{amountWhat(statement, ended, sameStage)}</small>
+          <span className="rp-review__amount py-member__figure nv-num">
+            {amountText(statement.payableMinor, 'EUR')}
+          </span>
+          {/* Every row to validate: the amount on top says once that they are to pay. */}
+          {sameStage && ended && statement.status === 'draft' && statement.payableMinor > 0 ? null : (
+            <small className="nv-num">{amountWhat(statement, ended, sameStage)}</small>
+          )}
           {carried === null ? null : <small className="nv-num">{carried}</small>}
         </span>
         {!sending && chips.length === 0 ? null : (
@@ -1295,13 +1349,7 @@ function MemberRow({
           <div className="py-notice-row">
             <p className="rp-notice__text">{refusal.text}</p>
             {changed ? (
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
-                onClick={() => {
-                  onOpen(false);
-                }}
-              >
+              <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onReread}>
                 Relire
               </button>
             ) : missingRate ? (

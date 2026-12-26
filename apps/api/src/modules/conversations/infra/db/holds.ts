@@ -45,6 +45,22 @@ export function holderFor(userId: SQL): SQL {
 }
 
 /**
+ * Whether a draft refused while he waited (`draft_rejected` with `leavesFanWaiting`) is the last word on the hand of the
+ * row of `conversations` in scope: nobody took it, gave it back nor asked for a human since.
+ */
+export function refusalHolds(): SQL {
+  return sql`coalesce((
+    select e.type = 'draft_rejected'
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and (e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+        or (e.type = 'draft_rejected' and e.payload->>'leavesFanWaiting' = 'true'))
+    order by e.seq desc
+    limit 1
+  ), false)`;
+}
+
+/**
  * Whether the row of `conversations` in scope is held by a handoff for his age (ADR 0178 § 2) that a person cleared
  * since: a `handoff_requested` of cause `minor` is the last word on the hand (no takeover nor release since: a person
  * who took him after it keeps him), his age was confirmed strictly after that handoff (an older confirmation decided

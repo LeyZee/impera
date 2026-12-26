@@ -15,7 +15,15 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // +3 for the agency's key of the redirect service (INS-02): a table closed to the app role, read, kept and removed
   // through the owner's gesture; +1 for its re-sealing after a rotation of the encryption keys (ops command); +1 for
   // the hourly reading of the links' hours, which asks which creators have an attached link (identifiers only).
-  'modules/connectors': 40,
+  // +12 on 24/12/2026 (INS-01, ADR 0120 § 1) for her Instagram account read only: the Meta application's secret, the
+  // sealed tokens and the consent in progress live in tables closed to the app role (11: read and keep the
+  // application, keep and use a consent once, read, connect, disconnect, renew, expire, record a reading), and their
+  // re-sealing by the ops command after a rotation of the encryption keys (1). Her numbers and stories are written
+  // under the app role, never through it.
+  // +10 on 25/12/2026 (ADR 0177 § 1) for her X account, for the same reason: tables closed to the app role (9: read
+  // and keep the application, keep and use a consent once, read, connect, disconnect, hold and end a renewal), and
+  // their re-sealing by the ops command (1).
+  'modules/connectors': 62,
   // +1 for the cadence's hourly job (ADR 0128 § 16), which asks, creator by creator, whether a script asked of her still
   // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
   'modules/content-drops': 15,
@@ -32,21 +40,31 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/creator-messages': 1,
   // A fan's cam looks for room in her dispos cam and her tasks (ADR 0159 § 5): one creator per call, read only, every
   // query bounded by her `creator_id`; those tables have no policy for the server's own reads.
-  'modules/creator-tasks': 2,
+  // +1 (ADR 0211): the hours a chatter may offer a fan for a cam. The same read (`hersFrom`), one creator per call, read
+  // only; it gives back the free parts of her dispos cam and her time zone, never what keeps her busy.
+  'modules/creator-tasks': 3,
   'modules/creator-week': 2,
   // The agent's turn reads the creator's own custom price grid (ADR 0159): one creator per call, read only. +1 (audit
   // des workflows du 06/12, point 1): the sweep of orders waiting for her answer past her delay, across creators, writes
   // only `custom_order_unanswered` to the outbox. +1 (Charles 18/12/2026, « Mettre en pause »): the same run reads,
   // across creators, which paid cams have a fan out of reach; each pause is then written under her own tenant, never
   // by the service role.
-  'modules/custom-orders': 3,
+  'modules/custom-orders': 5,
   'modules/fans': 1,
   'modules/invoicing': 12,
   'modules/mcp': 1,
   'modules/media': 10,
+  // +1 (ADR 0202, « Ton matin »): the morning's job, run for no person, lists the accounts of the creators not archived,
+  // ids only, no data of a creator nor of a fan, read only; each morning is then read and kept under that account's own
+  // context.
+  'modules/morning-brief': 1,
   // +1 (trou 9 du 21/11): what the agency asked of each creator (requests, propositions, weeks validated) and her own
   // accounts, across creators, a half-hour window, read only.
-  'modules/notifications': 4,
+  // Same door (avenant du 25/12/2026, ADR 0042 § 7): how many things wait on a creator at her moment, and of a paid order
+  // its price, for her share alone; never a word of a fan nor who sold.
+  // +1 (EQ-12, audit du 24/12/2026): what the team did in the last half hour and who is told of it, across creators and
+  // members, read only: who, when and what kind, never a word anyone wrote nor an amount.
+  'modules/notifications': 5,
   'modules/payroll': 10,
   // The agent reads the agency's active base style (ADR 0173) out of any session: one row, read only, no creator's data.
   'modules/persona': 1,
@@ -66,7 +84,11 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // +1 for the daily reminder to reconnect the AI's sessions (OPS-24): its job reads the agency's hour and clock, one
   // row of settings, for no person.
   'modules/scheduling': 33,
-  'modules/scripts': 11,
+  // +7 for our scripts created at the platform with the key (ADR 0161 § 13): its job lists, across creators, the
+  // creations that wait, takes one under a lease, and writes what the platform answered (one door for the simple
+  // changes, one for a creation, one for a removal); +1 read of the ids already ours on an account, +1 for the import,
+  // a job too. The platform's ids and answers stay out of the app role's reach: it only moves the state a person asks.
+  'modules/scripts': 18,
   // +1 for the agency's « Mise en route » (audit des workflows du 06/12, A1): the owner's route reads, as counts and
   // yes/no only, the AI and platform keys' presence, the owners' second factor and devices, out of the app role's reach
   // like the creators' and the members' setup already are. Read only, no person's data returned.
@@ -79,7 +101,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // accounts as the team list saw them, for no creator, and writes nothing but the outbox.
   'modules/team': 5,
   // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
-  'modules/telegram': 6,
+  // +3 on 24/12/2026 (ADR 0206 § 9): the invitations to her channel and how many came in by each live in two tables
+  // closed to the app role, like the channel itself: find one, keep one, count them over a span. Each call is bounded
+  // by one channel, found from the creator the route has already checked; totals by hour, never who came in.
+  'modules/telegram': 9,
   // +1 for the extension version of each member in Équipe (ADR 0109, amendement du 06/12): the owner's screen reads,
   // across creators, each member's last extension version seen on a live link, versions and dates only.
   'modules/trends': 9,
@@ -123,6 +148,15 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * owner in office, an id only (+1), then 287 with the agency's net under a fan's order left without her answer (audit
  * des workflows du 06/12, point 1), a job over every creator by nature that writes only its event to the outbox (+1),
  * then 288 with the same job reading which paid cams have a fan out of reach (Charles 18/12/2026), the pause itself
- * written under her tenant (+1).
+ * written under her tenant (+1), then 295 with our scripts created at the platform (ADR 0161 § 13), a job over every
+ * creator that writes what the platform answered (+7), then 307 with her Instagram account read only (INS-01), three
+ * tables closed to the app role (+12), then 310 with the invitations to her Telegram channel (ADR 0206 § 9), two tables
+ * closed to the app role (+3), then 311 with what the team is told on its phones (EQ-12, audit du 24/12/2026), a job over
+ * every creator and member by nature, read only (+1), then 312 with the creators' own morning (ADR 0202, « Ton matin »),
+ * whose job lists their accounts over every creator, ids only (+1), then 313 with the hours a chatter may offer a fan for a
+ * cam (ADR 0211), the free parts of one creator's dispos cam, read only (+1), then 315 with the two passes over every
+ * creator's orders (ADR 0211 § 7), ids and hours read only, each written under its creator's tenant: what is not paid in
+ * time closes, and a cam she has said nothing of is told to the agency (+2), then 325 with her X account (ADR 0177 § 1),
+ * three tables closed to the app role (+10).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 288;
+export const SERVICE_ROLE_TOTAL_AT_START = 325;

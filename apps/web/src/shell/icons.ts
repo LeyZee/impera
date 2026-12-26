@@ -1,15 +1,19 @@
 import {
   ArrowDownRight,
+  ArrowLeftRight,
   ArrowUpRight,
   Ban,
   Bell,
   Calendar,
+  Camera,
   Check,
+  ChartLine,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  CircleFadingPlus,
   Clock,
   Copy,
   Crown,
@@ -21,38 +25,53 @@ import {
   EyeOff,
   FileText,
   Flame,
+  Gift,
+  Globe,
   Heart,
+  HeartHandshake,
   CircleHelp,
   CircleSmall,
+  Clapperboard,
   Image,
+  Images,
   Inbox,
   Info,
+  Leaf,
   Link,
   Lock,
   LogOut,
+  MapPin,
   MessageCircle,
+  Minus,
   Mic,
   Moon,
   Pencil,
   Phone,
   Plug,
   Plus,
+  Radio,
+  ReceiptText,
   RotateCcw,
   ScanEye,
   Search,
+  Send,
   Settings,
   Shield,
+  ShoppingBasket,
   SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
+  Tag,
   Trash2,
   TriangleAlert,
   Trophy,
   Undo2,
   Upload,
+  UserPlus,
   Users,
   Video,
+  Voicemail,
   X,
   Zap,
   type LucideIcon,
@@ -73,6 +92,7 @@ export const ICONS = {
   back: ChevronLeft,
   expand: ChevronDown, // a disclosure, a menu
   add: Plus,
+  less: Minus,
   close: X,
   edit: Pencil,
   remove: Trash2,
@@ -100,6 +120,13 @@ export const ICONS = {
   waiting: Clock, // a delay, a time of day
   unsaved: CircleSmall, // a change not saved yet (filled by its brick)
 
+  // Figures
+  chart: ChartLine, // opens its own chart
+  basket: ShoppingBasket, // what a sale brings on average
+  sales: ReceiptText, // how many sales
+  firstPurchase: HeartHandshake, // a fan who buys for the first time
+  newSubscriber: UserPlus,
+
   // Things
   lyah: Sparkles, // Lyah and anything the AI did, violet, everywhere
   reveal: Plug, // the Reveal connection, its reconnection
@@ -114,15 +141,28 @@ export const ICONS = {
   inbox: Inbox,
   phone: Phone,
   photo: Image,
-  video: Video,
+  video: Video, // a video media, a call with the camera
+  film: Clapperboard, // a video to film for one fan: never a cam
   voice: Mic,
+  voicemail: Voicemail, // a vocal left « après le bip »
   document: FileText,
+  session: Images, // a photo session, kept together
+  story: CircleFadingPlus, // gone in a day, the mark every network gives it
+  gift: Gift, // offered, never sold
+  forSale: Tag, // sold outside a script
+  shoot: Camera, // she shoots, with nothing said of what comes out of it
+  live: Radio, // on air, right now for everybody
+  publish: Send, // a publication that goes out
+  web: Globe, // her networks, outside Reveal
+  place: MapPin, // a rendez-vous: somewhere to be
+  personal: Leaf, // her own time
   calendar: Calendar,
   notifications: Bell,
   security: Shield,
   settings: Settings,
   shown: Eye,
   hidden: EyeOff,
+  swap: ArrowLeftRight, // a shift handed to a colleague
   viewAs: ScanEye, // « Voir comme »: a member's screen read as he reads it, never anything else
   care: Heart,
   day: Sun,

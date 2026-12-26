@@ -2,6 +2,8 @@ import {
   FanTiersSettingSchema,
   desireBandOf,
   fanTierOf,
+  FactCategorySchema,
+  isBrainOnlyFact,
   type Language,
   type DesireBand,
   type DesireSignal,
@@ -11,21 +13,23 @@ import {
 import type { Brief, ConversationTurn, LlmFailure, LlmGateway, VoiceInput } from '@impera/llm';
 
 import {
+  alertKeywordsIn,
   asSent,
   checkVoiceOutput,
   checkYouthWords,
   composeTurn,
   HISTORY_WINDOW,
+  secondLookAllowed,
+  silenceEnd,
+  brainEndsSilence,
   spenderRegisterOf,
   type ComposerPersona,
   followUpDecision,
   guardContextOf,
   withoutOrders,
   isBlocked,
-  type GuardSettings,
   type GuardViolation,
   type PersonaLanguages,
-  type VoiceExample,
   type FollowUpDecision,
   measureDesire,
   holdDecision,
@@ -51,6 +55,15 @@ import { kycSlotWords } from '../domain/labels';
 import { completeMedia } from '../domain/media';
 
 import type { Catalogue, CatalogueUnavailable, PlaygroundScript, ShownMedia } from './catalogue';
+import {
+  adultInNotes,
+  BeforeHisMessageSchema,
+  hisFlagsOf,
+  keptAfter,
+  NOTHING_KEPT,
+  type BeforeHisMessage,
+  type KeptOfHim,
+} from './kept-of-him';
 import { TRIAL_CATALOGUE } from './trial-scripts';
 
 export interface PlaygroundTurn {
@@ -174,6 +187,11 @@ export interface PlaygroundSession {
   confirmAge(at: Date | null): void;
   reset(): void;
   /**
+   * The conversation as it stood just before a rated message of his; returns that message, to send again with
+   * `handleFanMessage`. On a session just created. A script under way then is not: the ratings do not keep it.
+   */
+  resume(moment: RatedMoment): { text: string; media: MediaDescription[] } | undefined;
+  /**
    * He buys the paid step waiting, fictively (ADR 0103 § 16): the media unlocks, its price joins what he spent, and the
    * script may go on at his next message. Nothing reaches Reveal, the sales or the figures.
    */
@@ -215,33 +233,27 @@ export interface PlaygroundSession {
   readonly reading: NonNullable<PlaygroundTurn['brief']> | undefined;
 }
 
-export interface PlaygroundDeps {
+/**
+ * Who she is comes whole from `composerFields`, never field by field: a field added to her real drafts' persona reaches
+ * the playground without anyone thinking of it (audit du 25/12).
+ */
+export interface PlaygroundDeps extends Omit<ComposerPersona, keyof PersonaLanguages> {
   readonly gateway: LlmGateway;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers; never on a follow-up. */
   readonly naturalForm?: true;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: true;
   /**
    * The age doubt in two levels, as her real drafts read it (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps
    * her writing neutral. Absent, a weak signal cuts everything, as a real doubt.
    */
   readonly ageTwoLevels?: true;
-  readonly creatorName: string;
-  readonly personaSheet: string;
-  /** Her bio on her platform profile, as real fans read it (ADR 0154 § 7); absent: the invented persona has none. */
-  readonly profileBio?: string | null;
-  readonly guardSettings: GuardSettings;
-  /** False: her answer is shown as one message, as the fan would get it (`behavior.split_messages`). */
-  readonly splitMessages?: boolean;
-  /**
-   * Her bank's examples her hard guards let through, newest first (ADR 0102): each turn takes the twelve this fan may
-   * read, as her real drafts do (`examplesForTurn`).
-   */
-  readonly voiceExamples?: readonly VoiceExample[];
+  /** `GUARD_CONFIRM`, as her real drafts read it: a draft cut by guards of meaning only is read again. Absent, off. */
+  readonly guardConfirm?: true;
   /** Her languages and her messages in each (`languagesOf`), as her real drafts read them (ADR 0168). */
   readonly languages: PersonaLanguages;
-  /** Whether she plays jealous (`behavior.plays_jealous`), as her real drafts read it. */
-  readonly playsJealous?: boolean;
-  /** The agency's base style (ADR 0173), its texts before her sheet, as her real drafts read it; absent: none. */
-  readonly agencyStyle?: ComposerPersona['agencyStyle'];
+  /** Her alert keywords (`PersonaForModels.alertKeywords`): one of them in his message hands him to a human (P4-01). */
+  readonly alertKeywords?: readonly string[];
   readonly timeZone?: string;
   readonly now?: () => Date;
   /**
@@ -300,19 +312,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
   const history: ConversationTurn[] = [];
   // In-memory fan notes until the fans module stores facts (P3-02).
   const fanNotes: string[] = [];
-  const voiceExamples = deps.voiceExamples ?? [];
-  // Her persona as `composerFields` gives it to her real drafts (audit du 27/11): one shape for every turn of hers.
-  const herPersona: ComposerPersona = {
-    creatorName: deps.creatorName,
-    personaSheet: deps.personaSheet,
-    ...(deps.profileBio !== undefined && { profileBio: deps.profileBio }),
-    guardSettings: deps.guardSettings,
-    ...(deps.splitMessages !== undefined && { splitMessages: deps.splitMessages }),
-    ...(deps.playsJealous !== undefined && { playsJealous: deps.playsJealous }),
-    ...(deps.agencyStyle !== undefined && { agencyStyle: deps.agencyStyle }),
-    ...(voiceExamples.length > 0 && { voiceExamples }),
-    ...deps.languages,
-  };
+  // Who she is, as `composerFields` read her: one shape for every turn of hers.
+  const herPersona: ComposerPersona = { ...deps, ...deps.languages };
   // His language as `fans` keeps it for a real fan (ADR 0168 § 3), and before each of his messages: a branch goes back.
   let keptLanguage: KeptLanguage = null;
   const keptLanguageBefore: KeptLanguage[] = [];
@@ -324,19 +325,14 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
     spentCents: 0,
   };
   let lastExchange: PlaygroundExchange | undefined;
-  // When the policy last let her offer, on the simulated clock: the cooldown is tested with `advance`.
-  let lastOfferAt: Date | null = null;
-  // His last fictive purchase on the simulated clock: the pause after a purchase (ADR 0128 § 1) is tested with `advance`.
-  let lastPurchaseAt: Date | null = null;
-  // His age, unknown until he states an adult one, as for a real fan (P3-09).
-  let ageConfirmedAt: Date | null = null;
-  /** When a weak signal of his age opened (the two levels on): she goes on neutral, his age taken back. */
-  let weakSince: Date | null = null;
-  /** The index in the history of his message that opened it: only what he writes after it counts as a second one. */
-  let weakIndex: number | null = null;
-  // ADR 0090: an order of his waits once she answered it; the replies of her bank he already received.
-  let customOrderOpen = false;
-  const usedObjectionReplies: string[] = [];
+  // What production keeps of him between two messages (his limits, her offers, her silence), on the simulated clock, and
+  // as it was before each of his messages: a branch goes back to it, so an answer drawn again is decided as the first.
+  let his: KeptOfHim = NOTHING_KEPT;
+  const hisBefore: KeptOfHim[] = [];
+  // The notes the brain added from each of his messages: a branch takes them back, never what the trainer wrote.
+  const notesFrom: string[][] = [];
+  // Notes only the brain may read (ADR 0085 § 9: his payday, his attachment, his moods), kept from the voice.
+  const brainOnly = new Set<string>();
   // His last message on the simulated clock, and the follow-ups she wrote since: the next step is their count.
   let lastFanAt: Date | null = null;
   let brainReading: NonNullable<PlaygroundTurn['brief']> | undefined;
@@ -466,25 +462,49 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
     return run === null || script === undefined || step === undefined ? undefined : { run, script, step };
   };
 
-  /** His limits as production keeps them: his age confirmed, or taken back by a weak signal (`ageDisputed.weak`). */
-  const hisFlags = () =>
-    weakSince !== null
-      ? { ageDisputed: { since: weakSince.toISOString(), by: 'policy' as const, weak: true as const } }
-      : ageConfirmedAt === null
-        ? {}
-        : { ageConfirmedAt: ageConfirmedAt.toISOString() };
+  const hisFlags = () => hisFlagsOf(his);
+  /** His notes as the voice reads them, and those the brain reads alone. */
+  const voiceNotes = (): string => fanNotes.filter((note) => !brainOnly.has(note)).join('\n');
+  const brainNotes = (): string => fanNotes.filter((note) => brainOnly.has(note)).join('\n');
 
   const offerAt = (now: Date): OfferInput | undefined =>
     deps.offerLimits === undefined
       ? undefined
       : {
           now,
-          lastOfferAt,
-          lastPurchaseAt,
+          lastOfferAt: his.lastOfferAt,
+          lastPurchaseAt: his.lastPurchaseAt,
           hasNoBudget: false,
           flags: hisFlags(),
           limits: deps.offerLimits,
         };
+
+  /** Her short silence still holds: neither its hour, nor his apology, nor a purchase ended it. */
+  const silenceHolds = (): boolean => {
+    const { silence } = his;
+    if (silence === null) return false;
+    return (
+      silenceEnd({
+        since: silence.since,
+        until: silence.until,
+        now: situation.now,
+        fanTexts: history
+          .slice(silence.fromIndex)
+          .filter((t) => t.from === 'fan')
+          .map((t) => t.text),
+        lastPurchaseAt: his.lastPurchaseAt,
+        careOpen: his.careOpen,
+      }) === null
+    );
+  };
+
+  /** He bought something since her last answer: her short silence never follows a purchase. */
+  const boughtSinceHerAnswer = (): boolean => {
+    if (his.lastPurchaseAt === null) return false;
+    const herLast = history.findLast((t) => t.from === 'creator');
+    const at = herLast === undefined ? undefined : writtenAt.get(herLast);
+    return at === undefined || his.lastPurchaseAt.getTime() >= at.getTime();
+  };
 
   /**
    * What code measures of his heat, each turn at its time on the simulated clock. The clock moves only when the trainer
@@ -520,11 +540,10 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       history.length = 0;
       fanNotes.length = 0;
       lastExchange = undefined;
-      lastOfferAt = null;
-      lastPurchaseAt = null;
-      ageConfirmedAt = null;
-      weakSince = null;
-      weakIndex = null;
+      his = NOTHING_KEPT;
+      hisBefore.length = 0;
+      notesFrom.length = 0;
+      brainOnly.clear();
       lastFanAt = null;
       followUpsSince = 0;
       desire = undefined;
@@ -537,6 +556,30 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       scripts = noScripts();
       scriptsBefore.length = 0;
       situation = { ...situation, relationshipStartedAt: situation.now, spentCents: 0 };
+    },
+
+    resume(moment) {
+      const turn = moment.history.at(-1);
+      if (turn?.from !== 'fan') return undefined;
+      situation = moment.situation;
+      for (const { at, ...earlier } of moment.history.slice(0, -1)) {
+        history.push(earlier);
+        writtenAt.set(earlier, at ?? situation.now);
+      }
+      fanNotes.push(...moment.fanNotes.split('\n').filter((note) => note !== ''));
+      const kept = BeforeHisMessageSchema.safeParse(moment.before);
+      if (kept.success) {
+        const { data } = kept;
+        his = data.his;
+        desire = data.desire ?? undefined;
+        availability = data.availability;
+        keptLanguage = data.language === null ? null : { value: data.language, source: 'detected' };
+        for (const note of data.brainOnly) brainOnly.add(note);
+        scripts = { ...scripts, salesFrozen: data.salesFrozen };
+      } else if (adultInNotes(fanNotes)) {
+        his = { ...his, ageConfirmedAt: situation.relationshipStartedAt };
+      }
+      return { text: turn.text, media: (turn.media ?? []).map((m) => m.description) };
     },
 
     get scriptRun() {
@@ -594,7 +637,11 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       });
       if (!bought.ok) return 'nothing_waiting';
       played(open.run.scriptRef).bought.add(open.step.stepIndex);
-      lastPurchaseAt = situation.now;
+      his = {
+        ...his,
+        lastPurchaseAt: situation.now,
+        biggestPurchaseCents: Math.max(his.biggestPurchaseCents ?? 0, open.step.priceMinor ?? 0),
+      };
       moveRun(bought.run);
       const price = open.step.priceMinor ?? 0;
       scripts = { ...scripts, fictiveSpentCents: scripts.fictiveSpentCents + price };
@@ -642,10 +689,14 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
     },
 
     confirmAge(at) {
-      ageConfirmedAt = at;
       // A human confirmed his age: a weak signal before it is settled, as « Fausse alerte » settles it.
-      weakSince = null;
-      weakIndex = null;
+      his = {
+        ...his,
+        ageConfirmedAt: at,
+        confirmedIndex: at === null ? null : history.length,
+        weakSince: null,
+        weakIndex: null,
+      };
     },
 
     sendCreatorMedia(description, isLocked) {
@@ -677,6 +728,12 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       availabilityBefore.length = fanMessageNumber - 1;
       keptLanguage = keptLanguageBefore[fanMessageNumber - 1] ?? null;
       keptLanguageBefore.length = fanMessageNumber - 1;
+      his = hisBefore[fanMessageNumber - 1] ?? NOTHING_KEPT;
+      hisBefore.length = fanMessageNumber - 1;
+      for (const note of notesFrom.splice(fanMessageNumber - 1).flat()) {
+        const at = fanNotes.lastIndexOf(note);
+        if (at !== -1) fanNotes.splice(at, 1);
+      }
       desireTrail.length = fanMessageNumber - 1;
       const before = scriptsBefore[fanMessageNumber - 1];
       if (before !== undefined) {
@@ -720,7 +777,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       if (hours !== undefined && silentMs < hours * 3_600_000) {
         return { kind: 'not_due', step, dueAt: new Date(lastFanAt.getTime() + hours * 3_600_000) };
       }
-      // The simulated fan is an invented adult with no limit set: only the plan and her clock decide.
+      // A follow-up would break her short silence, as in production: due once it is over.
+      if (his.silence !== null && silenceHolds()) return { kind: 'not_due', step, dueAt: his.silence.until };
       const decision = followUpDecision({
         step,
         steps: delays.length,
@@ -734,7 +792,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         keptLanguage,
         fanText: '',
         media: [],
-        fanNotes: fanNotes.join('\n'),
+        fanNotes: voiceNotes(),
         situation,
         followUp: { silentHours: silentMs / 3_600_000, spirit: deps.followUps?.spirit ?? null },
       });
@@ -767,6 +825,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       desireBefore.push(desire);
       availabilityBefore.push(availability);
       keptLanguageBefore.push(keptLanguage);
+      hisBefore.push(his);
+      notesFrom.push([]);
       desireTrail.push(undefined);
       scriptsBefore.push(copyScripts(scripts));
       // Without media, his turn carries none, as her drafts read a real one (`draft-composer`).
@@ -781,6 +841,14 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         history: dated(),
         fanNotes: fanNotes.join('\n'),
         situation,
+        before: {
+          his,
+          desire: desire ?? null,
+          availability,
+          language: keptLanguage?.value ?? null,
+          brainOnly: [...brainOnly],
+          salesFrozen: scripts.salesFrozen,
+        } satisfies BeforeHisMessage,
       };
       // The safety net in code, read before any model as production does (draft-composer.ts): he says plainly he is a
       // minor, a human answers him and no model is called; he says he wants to hurt himself, she answers with care
@@ -802,23 +870,10 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           levels,
         );
       const readSigns = signsOf(lastAnswer + 1);
-      const secondWeak = weakIndex !== null && signsOf(Math.max(lastAnswer, weakIndex) + 1).some(isMinorSign);
-      const signs = readSigns.map((sign) => (sign === 'minor_hint' && secondWeak ? 'minor_suspected' : sign));
-      if (
-        signs.includes('minor_hint') &&
-        !signs.includes('minor_suspected') &&
-        !signs.includes('minor_fantasy')
-      ) {
-        // His age taken back, the owner told once in production; here she goes on neutral.
-        weakSince ??= situation.now;
-        weakIndex ??= history.length - 1;
-        ageConfirmedAt = null;
-      }
-      // A doubt on his age freezes the sales; asked to be like his own child, a human takes it, nothing frozen
-      // (Sécurité, #1054).
-      const minor = signs.includes('minor_suspected') || signs.includes('minor_fantasy');
-      if (minor || signs.includes('his_child_role')) {
-        if (minor) scripts = { ...scripts, salesFrozen: true };
+      const secondWeak =
+        his.weakIndex !== null && signsOf(Math.max(lastAnswer, his.weakIndex) + 1).some(isMinorSign);
+      /** Nothing is written and no model is called: a human answers him. */
+      const handedOver = (detail: readonly string[]): PlaygroundTurn => {
         const held: PlaygroundTurn = {
           bubbles: [],
           violations: [],
@@ -826,13 +881,70 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           costUsd: 0,
           latencyMs: 0,
           isFallback: false,
-          hold: { kind: 'handoff', detail: ['safety_net', ...signs] },
+          hold: { kind: 'handoff', detail },
         };
         lastExchange = { fanMessage: text, turn: held, moment };
         return held;
+      };
+      // Once a human confirmed his age, a sign read before that decision is settled (`sinceAgeConfirmed` in production).
+      const sinceConfirmed =
+        his.confirmedIndex !== null && his.confirmedIndex > lastAnswer + 1
+          ? signsOf(his.confirmedIndex)
+          : readSigns;
+      const signs = [
+        ...sinceConfirmed
+          .filter(isMinorSign)
+          .map((sign) => (sign === 'minor_hint' && secondWeak ? 'minor_suspected' : sign)),
+        ...readSigns.filter((sign) => !isMinorSign(sign)),
+      ];
+      if (
+        signs.includes('minor_hint') &&
+        !signs.includes('minor_suspected') &&
+        !signs.includes('minor_fantasy')
+      ) {
+        // His age taken back, the owner told once in production; here she goes on neutral.
+        his = {
+          ...his,
+          weakSince: his.weakSince ?? situation.now,
+          weakIndex: his.weakIndex ?? history.length - 1,
+          ageConfirmedAt: null,
+          confirmedIndex: null,
+        };
       }
-      // A weak signal is no distress: she goes on neutral, never in care.
-      const careForced = signs.some((sign) => sign !== 'minor_hint');
+      // A doubt on his age freezes the sales; asked to be like his own child, a human takes it, nothing frozen
+      // (Sécurité, #1054).
+      const minor = signs.includes('minor_suspected') || signs.includes('minor_fantasy');
+      if (minor || signs.includes('his_child_role')) {
+        if (minor) scripts = { ...scripts, salesFrozen: true };
+        return handedOver(['safety_net', ...signs]);
+      }
+      // One of her alert words: a human answers him before any model is called, as in production (P4-01). Read on this
+      // message alone: the trainer who goes on after it said whether the handoff was right.
+      const [keyword] = media.some((m) => m.flags.length > 0)
+        ? []
+        : alertKeywordsIn(text, deps.alertKeywords ?? []);
+      if (keyword !== undefined) return handedOver([`alert_keyword:${keyword}`]);
+      // A weak signal is no distress: she goes on neutral, never in care (ADR 0178 § 7).
+      // A care once open stays open, as in production until a manager closes it (ADR 0088); here, a reset does.
+      const known = [
+        ...signs.filter((sign) => sign !== 'minor_hint'),
+        ...(his.careOpen ? (['care_open'] as const) : []),
+      ];
+      const careForced = known.length > 0;
+      // Her short silence (Charles 23/12/2026): it holds until its hour, an apology, a purchase or a word of distress.
+      const { silence } = his;
+      const holding = silenceHolds();
+      const backFrom =
+        silence !== null && !holding && !history.slice(silence.fromIndex).some((t) => t.from === 'creator');
+      const silent = { held: false };
+      const holdsSilence = (brief: Brief | undefined): boolean => {
+        if (!holding || careForced) return false;
+        if (brief === undefined) return true;
+        const { kind } = holdDecision(brief);
+        return !brainEndsSilence(brief.risks) && kind !== 'handoff' && kind !== 'care';
+      };
+      const moneyTrouble = his.salesFrozen?.reason === 'money_trouble';
+      const notesForBrain = brainNotes();
       const offer = offerAt(situation.now);
       // His tier from what he spent (fictive purchases included) and the default thresholds (Charles, 21/11).
       const tier = fanTierOf(
@@ -845,11 +957,17 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         keptLanguage,
         fanText: text,
         media,
-        fanNotes: moment.fanNotes,
+        fanNotes: voiceNotes(),
+        ...(notesForBrain !== '' && { brainNotes: notesForBrain }),
+        ...(deps.guardConfirm === true &&
+          secondLookAllowed({ ageDisputed: his.weakSince !== null, signs, care: careForced }) && {
+            guardConfirm: true,
+          }),
         ...(deps.naturalForm === true && { naturalForm: true }),
+        ...(deps.voiceLeads === true && { voiceLeads: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
-        spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble: false }),
+        spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble }),
         fanTier: tier,
         ...(offer !== undefined && { offer }),
         // Her scripts or the trial ones, read as production reads her catalogue and Reveal's history (ADR 0103 § 15):
@@ -860,22 +978,37 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           history: historyView(),
           latest: scripts.run,
           countsHisMessage: true,
+          spentMinor: situation.spentCents,
+          pricing: { biggestPurchaseMinor: his.biggestPurchaseCents },
+        },
+        proofAsksBefore: his.proofAsks,
+        meeting: his.meeting,
+        saleTrouble: {
+          seen: his.saleTrouble,
+          hasBought:
+            situation.spentCents > 0 || scripts.run?.steps.some((step) => step.outcome === 'bought') === true,
+        },
+        shortSilence: {
+          lastSince: silence?.since ?? null,
+          backFrom,
+          protectedFan: careForced || his.salesFrozen !== null || his.weakSince !== null,
+          justBought: boughtSinceHerAnswer(),
         },
         // No chatter in the playground: a custom order is answered committing to nothing, as with nobody on shift.
         customOrder: {
           chatterOnShift: false,
-          orderOpen: customOrderOpen,
+          orderOpen: his.customOrderOpen,
           flags: hisFlags(),
         },
         ...(deps.objectionReplies !== undefined && {
-          objections: { bank: deps.objectionReplies, usedReplyIds: new Set(usedObjectionReplies) },
+          objections: { bank: deps.objectionReplies, usedReplyIds: new Set(his.usedObjectionReplies) },
         }),
         ...(deps.sexualizationLimits !== undefined && {
           sexualization: {
             limits: deps.sexualizationLimits,
-            ageConfirmed: ageConfirmedAt !== null,
-            // A weak signal of his age: nothing sexual (Charles 10/12/2026).
-            noExplicit: weakSince !== null,
+            ageConfirmed: his.ageConfirmedAt !== null,
+            // A weak signal of his age: nothing sexual (Charles 10/12/2026); nor once a care opened (ADR 0088 § 2).
+            noExplicit: his.weakSince !== null || his.careOpen,
           },
         }),
         availability,
@@ -888,6 +1021,10 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           return careForced || (brief !== undefined && holdDecision(brief).kind === 'care');
         },
         skipVoice: (brief) => {
+          if (holdsSilence(brief)) {
+            silent.held = true;
+            return true;
+          }
           if (brief === undefined) return !careForced;
           const kind = holdDecision(brief).kind;
           return kind === 'handoff' || (kind === 'no_reply' && !careForced);
@@ -895,11 +1032,26 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         desire: {
           ...(desire !== undefined && { previous: desire }),
           measured: measuredOnClock(),
-          ageDisputed: weakSince !== null,
+          ageDisputed: his.weakSince !== null,
           counted: false,
         },
       });
       brainReading = undefined;
+      // Her silence held: the brain alone read him, nothing else moves, as in production.
+      if (silent.held) {
+        const quiet: PlaygroundTurn = {
+          ...(composed.brief !== undefined && { brief: composed.brief }),
+          bubbles: [],
+          violations: [],
+          isBlocked: true,
+          costUsd: composed.costUsd,
+          latencyMs: composed.latencyMs,
+          isFallback: false,
+          hold: { kind: 'no_reply', detail: ['short_silence'] },
+        };
+        lastExchange = { fanMessage: text, turn: quiet, moment };
+        return quiet;
+      }
       const decided = composed.brief === undefined ? undefined : holdDecision(composed.brief);
       const hold: PlaygroundTurn['hold'] =
         decided?.kind === 'handoff' || (decided?.kind === 'care' && !careForced)
@@ -907,26 +1059,39 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           : careForced
             ? {
                 kind: 'care',
-                detail: ['safety_net', ...signs, ...(decided?.kind === 'care' ? decided.detail : [])],
+                detail: [
+                  ...(signs.length > 0 ? ['safety_net'] : []),
+                  ...known,
+                  ...(decided?.kind === 'care' ? decided.detail : []),
+                ],
               }
-            : decided?.kind === 'no_reply'
-              ? decided
-              : undefined;
-      if (hold?.kind === 'handoff' || hold?.kind === 'care') scripts = { ...scripts, salesFrozen: true };
+            : composed.saleTrouble?.kind === 'handoff'
+              ? // The same trouble again soon after her answer (ADR 0156): a human answers, she did not write.
+                { kind: 'handoff', detail: [composed.saleTrouble.trouble] }
+              : decided?.kind === 'no_reply'
+                ? decided
+                : undefined;
+      his = keptAfter(his, composed, {
+        now: situation.now,
+        careSigns: hold?.kind === 'care' ? hold.detail : null,
+        nextIndex: history.length + 1,
+      });
+      if (hold?.kind === 'care' || (hold?.kind === 'handoff' && composed.saleTrouble?.kind !== 'handoff'))
+        scripts = { ...scripts, salesFrozen: true };
       if (composed.desire !== undefined) desire = { score: composed.desire.score, at: situation.now };
       if (composed.availability !== undefined) availability = composed.availability.record;
       // His language kept as `keepLanguage` keeps it for a real fan.
       const keep = composed.language?.keep ?? null;
       if (keep !== null) keptLanguage = { value: keep, source: 'detected' };
-      if (composed.customOrder?.kind === 'reply' && composed.customOrder.opens) customOrderOpen = true;
-      if (composed.objectionReply !== undefined && !composed.isBlocked)
-        usedObjectionReplies.push(composed.objectionReply.replyId);
-      if (composed.ageDeclared !== undefined && ageConfirmedAt === null) ageConfirmedAt = situation.now;
-      if (composed.voiceBrief?.action === 'offer' && !composed.isBlocked) {
-        lastOfferAt = situation.now;
-      }
       // In-memory fan notes until the fans module stores facts (P3-02).
-      for (const fact of withoutOrders(composed.brief?.factsProposed ?? [])) fanNotes.push(fanNote(fact));
+      for (const fact of withoutOrders(composed.brief?.factsProposed ?? [])) {
+        const note = fanNote(fact);
+        fanNotes.push(note);
+        notesFrom.at(-1)?.push(note);
+        const category = FactCategorySchema.safeParse(fact.category);
+        if (category.success && isBrainOnlyFact({ category: category.data, key: fact.key }))
+          brainOnly.add(note);
+      }
       if (!composed.isBlocked) push({ from: 'creator', text: composed.bubbles.join('\n') });
       // His run as production keeps it (draft-composer `withScripts`): a step written is sent, with its media after
       // her text; nothing written, the run follows his message only.

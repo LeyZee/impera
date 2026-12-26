@@ -40,6 +40,7 @@ import {
   entryTargets,
   fcfaText,
   firstOpenPeriod,
+  flowLeft,
   flowOf,
   gaugePercent,
   goalSpanBps,
@@ -86,6 +87,8 @@ import {
   totalsOf,
   validatable,
   whoName,
+  entriesTotal,
+  moneyStages,
 } from './model';
 
 import { THEO } from '@/test/pay';
@@ -287,7 +290,7 @@ describe('a statement’s marks', () => {
     });
     expect(myPayoutHold(documents, 'identity_incomplete').yours).toBe(true);
     expect(myPayoutHold(documents, 'identity_unverified')).toMatchObject({
-      text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Rien à faire de ton côté.',
+      text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture.',
       yours: false,
     });
     expect(myPayoutHold(documents, 'agency_missing').yours).toBe(false);
@@ -480,6 +483,12 @@ describe('the money of a statement', () => {
         plain(`${step.label} | ${step.op} | ${step.amount}`),
       ),
     ).toContain('Hors TVA | TVA 20 % | 100,00 €');
+    // Drawn under the steps, one share a step, down to his part; nothing to draw below zero.
+    const left = flowLeft(withVat);
+    expect(left).toHaveLength(flowOf(withVat, 2_500, 'reveal', true).length);
+    expect(left[0]).toBe(1);
+    expect([...left]).toEqual(left.toSorted((a, b) => b - a));
+    expect(flowLeft({ ...withVat, grossEurMinor: -100 })).toEqual([]);
     expect(flowOf({ ...withVat, vatBps: 0 }, 2_500, 'reveal', true).map((step) => step.label)).not.toContain(
       'Hors TVA',
     );
@@ -1334,6 +1343,13 @@ describe('Primes et malus', () => {
     expect(rows[1]?.span).toEqual({ from: PERIOD, to: LAST });
   });
 
+  it('adds up what still counts, and only counts them when one is a percentage', () => {
+    const rows = entryRows(entries);
+    expect(entriesTotal(rows)).toBe('3 saisies');
+    expect(plain(entriesTotal(rows.filter((row) => row.kind !== 'percent')) ?? '')).toBe('+17,60 € au total');
+    expect(entriesTotal(rows.filter((row) => row.struck))).toBeNull();
+  });
+
   it('says who made an entry, who cancelled it, and a penalty that still counts here', () => {
     const [, spread, cancelled] = entryRows(entries);
     if (spread === undefined || cancelled === undefined) throw new Error('rows');
@@ -1810,5 +1826,24 @@ describe('entryTargets (recette L02-28)', () => {
       'Manager Deux',
       'Zoé',
     ]);
+  });
+});
+
+describe('from what he sold to his commission', () => {
+  it('goes down step by step, the last one his', () => {
+    expect(
+      moneyStages(statement(), 'Reveal').map((stage) => [plain(stage.label), stage.minor, stage.last]),
+    ).toEqual([
+      ['Vendu', 12_000, false],
+      ['Après la TVA', 10_000, false],
+      ['Après Reveal', 8_500, false],
+      ['Sa commission, 25 %', 2_125, true],
+    ]);
+  });
+
+  it('starts at the net when the platform gives nothing before it, and says nothing without a sale', () => {
+    const net = statement({ lines: [line({ base: 'platform_net' })] });
+    expect(moneyStages(net, null).map((stage) => stage.label)[0]).toBe('Après les plateformes');
+    expect(moneyStages(statement({ lines: [] }), null)).toEqual([]);
   });
 });

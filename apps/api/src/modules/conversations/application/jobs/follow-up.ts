@@ -1,5 +1,6 @@
 import { DraftIdSchema, newId, type JobPayload } from '@impera/contracts';
 
+import { silenceEnd } from '../../../agent';
 import type {
   Clock,
   ComposeInput,
@@ -15,7 +16,7 @@ import type {
   Transaction,
   UnitOfWork,
 } from '../../domain/ports';
-import { followUpIdempotencyKey, followUpRetry } from '../../domain/rules';
+import { awaitsReturn, followUpIdempotencyKey, followUpRetry } from '../../domain/rules';
 import { readProposedFacts } from '../facts';
 import { enqueueFollowUp, followUpJobKey } from '../follow-ups';
 import { appendEvent } from '../journal';
@@ -30,7 +31,7 @@ export interface FollowUpDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
   /** Her facts about the fan, and her memory of him (ADR 0198 § 4). */
-  readonly fans: Pick<FanDirectory, 'activeFacts' | 'memoryLines'>;
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'platformNote' | 'memoryLines'>;
   /** `FAN_MEMORY` (ADR 0198 § 8): on, her memory of him is read before a follow-up. */
   readonly fanMemory?: boolean;
   readonly composer?: DraftComposer;
@@ -48,6 +49,7 @@ type Stale =
   | 'plan_changed'
   | 'creator_archived'
   | 'kill_switch'
+  | 'fan_blocked'
   | 'session_expired';
 
 /**
@@ -123,6 +125,21 @@ export function createFollowUpJob({
         await cancel(tx, conversation, stale ?? 'not_found');
         return null;
       }
+      // He has not come back since her last message (Charles 25/12/2026): nothing is written, no model is asked.
+      const back = awaitsReturn(
+        await tx.gate.lastVisit(conversation),
+        conversation.lastOutboundAt,
+        clock.now(),
+      );
+      if (back === 'gone') {
+        await cancel(tx, conversation, 'never_came_back');
+        return null;
+      }
+      if (back !== null) {
+        await enqueueFollowUp(tx, conversation, { anchor, step: payload.step, runAt: back }, meta());
+        logger.info({ step: payload.step }, 'follow_up: waits for his return');
+        return null;
+      }
       const history = await tx.messages.history(conversation.id, HISTORY_LIMIT);
       const stats = await tx.messages.fanStats(conversation.fanId, clock.now());
       // No follow-up to a time-waster (ADR 0135 § 10): it is up to him to come back.
@@ -148,11 +165,30 @@ export function createFollowUpJob({
         await cancel(tx, conversation, 'time_waster');
         return null;
       }
+      // No follow-up while her short silence holds (Charles 23/12/2026): a follow-up would break it.
+      const silence = await tx.events.shortSilence(conversation.id);
+      if (
+        silence !== null &&
+        silenceEnd({
+          since: silence.since,
+          until: silence.until,
+          now: clock.now(),
+          fanTexts: history
+            .filter((message) => message.author === 'fan' && message.at.getTime() >= silence.since.getTime())
+            .map((message) => message.text),
+          lastPurchaseAt: stats.lastPurchaseAt ?? null,
+          careOpen: conversation.careSince !== null,
+        }) === null
+      ) {
+        await cancel(tx, conversation, 'short_silence');
+        return null;
+      }
       return { conversation, history, stats };
     });
     if (read === null || composer === undefined) return;
 
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
+    const platformNote = await fans.platformNote(read.conversation.creatorId, read.conversation.fanId);
     const hours = replyHours === undefined ? null : await replyHours.of(read.conversation.creatorId);
     const now = clock.now();
     // A thread of his life to take up is what a follow-up says best (ADR 0198 § 4.1).
@@ -171,7 +207,7 @@ export function createFollowUpJob({
       history: read.history,
       fan: {
         ...read.stats,
-        ...fanNotesOf(notes, read.history),
+        ...fanNotesOf(notes, read.history, platformNote),
         ...(memories.length > 0 && { memories }),
       },
       followUp: { step: payload.step, steps, silentSince: anchor },

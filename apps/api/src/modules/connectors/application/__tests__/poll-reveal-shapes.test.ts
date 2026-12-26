@@ -94,7 +94,7 @@ function setup(fake: FakeReveal, fetch: RevealFetch, lastPollAt: Date) {
       held = { ...held, lastPollAt: at, consecutiveErrors: 0, pausedUntil: null };
       return Promise.resolve();
     },
-    recordProfileBio: () => Promise.resolve(),
+    recordProfile: () => Promise.resolve(),
     profileBioOf: unused,
     recordFailure: (_c, _i, state) => {
       held = { ...held, ...state };

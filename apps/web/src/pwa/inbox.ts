@@ -23,8 +23,15 @@ export const inboxQuery = {
   },
 } as const;
 
+/** Her list is open: the server counts what is new from now on, and the number on the app's icon goes. */
+export async function markInboxSeen(): Promise<void> {
+  if ('clearAppBadge' in navigator) await navigator.clearAppBadge().catch(() => undefined);
+  // A refused one keeps the number until the next opening: nothing to say about it.
+  await fetch(`${INBOX_URL}/seen`, { method: 'PUT', credentials: 'include' }).catch(() => undefined);
+}
+
 /**
- * Six families, one colour each (labelled, never colour alone): what a notification is about, for the eye. « Alertes »
+ * Six families, one icon each: what a notification is about, for the eye. « Alertes »
  * are the ones Messages › Alertes lists, the alerts of her creators that rang; what the agency raises (Lyah waits for
  * a human, the IA cap, a backup late…) is « Agence », never counted as an alert that screen would not show (audit UI
  * du 21/12, A1).
@@ -49,6 +56,11 @@ export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   agency_urgent: 'agency',
   payout_change: 'safety',
   own_cam_start: 'day',
+  creator_morning: 'money',
+  creator_moment: 'day',
+  creator_now: 'day',
+  creator_tonight: 'day',
+  own_cam_change: 'day',
 };
 
 export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {
@@ -59,9 +71,6 @@ export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {
   agency: 'Agence',
   safety: 'Sécurité',
 };
-
-/** The order of the legend: the money first, the safety last but red. */
-export const FAMILY_ORDER: readonly InboxFamily[] = ['money', 'day', 'team', 'alert', 'agency', 'safety'];
 
 export interface InboxDay {
   readonly key: string;
@@ -116,6 +125,10 @@ export const standsAlone = (reason: NotificationReason): boolean =>
 export interface InboxLine {
   /** The newest of them: its id, its time, its title. */
   readonly item: NotificationInboxItem;
+  /** What the line says: the title once, or a creator's sales of the day counted. */
+  readonly title: string;
+  /** For a creator, what the newest says under it. */
+  readonly body: string | null;
   readonly count: number;
   /** Where the line goes: the newest's page when they all open the same, else that page without its query. */
   readonly url: string;
@@ -125,14 +138,18 @@ export interface InboxLine {
 
 /**
  * A day's notifications, the same title said once with how many (audit UI du 21/12, A2: eleven « Lyah attend un
- * humain » in a row read as a bug), never a safety nor an urgent one. Lines keep the place of their newest, so the day still reads
- * newest first.
+ * humain » in a row read as a bug), never a safety nor an urgent one. A creator's sales of a day are one line, « 3 ventes », the newest's total under it. Lines
+ * keep the place of their newest, so the day still reads newest first.
  */
-export function linesOf(items: readonly NotificationInboxItem[]): readonly InboxLine[] {
+export function linesOf(items: readonly NotificationInboxItem[], hers = false): readonly InboxLine[] {
   const byTitle = new Map<string, NotificationInboxItem[]>();
   const order: string[] = [];
   for (const item of items) {
-    const key = standsAlone(item.reason) ? item.id : `${item.reason}\u0000${item.title}`;
+    const key = standsAlone(item.reason)
+      ? item.id
+      : hers && item.reason === 'sale'
+        ? 'her sales'
+        : item.title;
     const same = byTitle.get(key);
     if (same === undefined) {
       byTitle.set(key, [item]);
@@ -146,48 +163,19 @@ export function linesOf(items: readonly NotificationInboxItem[]): readonly Inbox
     const url = same.every((one) => one.url === first.url)
       ? first.url
       : (first.url.split('?')[0] ?? first.url);
-    return [{ item: first, count: same.length, url, quiet: same.some((one) => one.quiet) }];
+    const sales = hers && first.reason === 'sale' && same.length > 1;
+    return [
+      {
+        item: first,
+        title: sales ? `${String(same.length)}\u00a0ventes` : first.title,
+        // Only a grouped one gives the day's total; one that rang speaks of itself.
+        body: hers && (!sales || first.grouped) ? first.body : null,
+        count: sales ? 1 : same.length,
+        url,
+        quiet: same.some((one) => one.quiet),
+      },
+    ];
   });
-}
-
-/** How many of each family, in the legend's order, the empty ones left out. */
-export function familyCounts(
-  items: readonly NotificationInboxItem[],
-): readonly { family: InboxFamily; count: number }[] {
-  const counts = new Map<InboxFamily, number>();
-  for (const item of items) {
-    const family = FAMILY_OF[item.reason];
-    counts.set(family, (counts.get(family) ?? 0) + 1);
-  }
-  return FAMILY_ORDER.flatMap((family) => {
-    const count = counts.get(family) ?? 0;
-    return count === 0 ? [] : [{ family, count }];
-  });
-}
-
-/**
- * The answer first (the screen's one big thing): what waits for the reader, the ones that never rang, when there are;
- * otherwise how many this week. The other figure comes second, smaller.
- */
-export function headline(items: readonly NotificationInboxItem[]): {
-  readonly big: string;
-  readonly small: string | null;
-} {
-  if (items.length === 0) return { big: 'Rien cette semaine', small: null };
-  const total = `${String(items.length)} cette semaine`;
-  const quiet = items.filter((item) => item.quiet).length;
-  if (quiet > 0) {
-    return {
-      big: quiet === 1 ? '1 arrivée sans sonner' : `${String(quiet)} arrivées sans sonner`,
-      small: `sur ${total}`,
-    };
-  }
-  // Sent, not heard: the server knows it pushed them, not that a device rang. One refused here, or none subscribed,
-  // and « ont sonné » would be false beside the card that says so (recette L05-236).
-  return {
-    big: total,
-    small: items.length === 1 ? 'envoyée à tes appareils' : 'toutes envoyées à tes appareils',
-  };
 }
 
 /** The icon that says each family without its word (règle de Charles du 21/11). */

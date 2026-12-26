@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { duplicatesLine, herDrops, holdsLine, summaryLine } from './model';
+import { duplicatesLine, herDrops, holdsLine, redoingLine, summaryLine } from './model';
 
 import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 
@@ -8,6 +8,16 @@ import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 const content = (drops: ReturnType<typeof dropOf>[]) => ({ requests: [requestOf()], drops, redone: [] });
 
 describe('Créatrices › Contenu (recette créatrice 1)', () => {
+  it('waits for a medium asked again, then for the one she sent in its place, before it is to publish', () => {
+    const redo = { sentence: 'Trop sombre', at: '2026-11-10T10:00:00.000Z' };
+    const asked = dropOf({ files: [fileOf(), fileOf({ redo })] });
+    const [row] = herDrops(content([asked]));
+    expect([row?.standing, row?.redoing]).toEqual(['redoing', 1]);
+    const replaced = dropOf({ files: [fileOf(), fileOf({ state: 'awaiting' })] });
+    expect(herDrops(content([replaced]))[0]?.standing).toBe('checking');
+    expect(redoingLine(2)).toBe('2 médias sont à refaire : l’archive revient dès qu’elle les a remplacés.');
+  });
+
   it('lists her drops but her scripts and the withdrawn ones, the latest first, each where it stands', () => {
     const seance = dropOf({
       category: 'feed_shoot',
@@ -61,10 +71,16 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
       sentence: 'Au salon',
     });
     expect(rows[2]?.originalsUntil).toBe('2026-12-08T12:00:00.000Z');
-    expect(summaryLine(rows)).toBe('4 dépôts · 1 à publier');
-    expect(summaryLine([rows[2]].flatMap((row) => (row === undefined ? [] : [row])))).toBe(
-      '1 dépôt · tous publiés',
-    );
+    expect(summaryLine(rows)).toBe('Un dépôt à publier');
+    expect(summaryLine([rows[2]].flatMap((row) => (row === undefined ? [] : [row])))).toBe('Tout est publié');
+  });
+
+  it('never offers a fan’s order to publish: it goes out from the order', () => {
+    const [row] = herDrops(content([dropOf({ category: 'custom_order', files: [fileOf()] })]));
+    expect([row?.label, row?.standing]).toEqual(['Commande d’un fan', 'for_order']);
+    const rows = row === undefined ? [] : [row];
+    expect(summaryLine(rows)).toBe('Un dépôt à envoyer à un fan');
+    expect(summaryLine([...rows, ...rows])).toBe('2 dépôts à envoyer à des fans');
   });
 
   it('says what a drop holds', () => {
@@ -80,9 +96,17 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
     const [row] = herDrops(content([twice]));
     expect(row?.duplicates).toBe(1);
     expect(row === undefined ? null : duplicatesLine(row)).toMatch(/^Déjà reçu/u);
-    expect(duplicatesLine({ duplicates: 1, photos: 2, videos: 0, vocals: 0 })).toMatch(
-      /^Un de ses fichiers/u,
-    );
-    expect(duplicatesLine({ duplicates: 0, photos: 2, videos: 0, vocals: 0 })).toBeNull();
+    expect(
+      duplicatesLine({ category: 'feed_video', duplicates: 1, photos: 2, videos: 0, vocals: 0 }),
+    ).toMatch(/^Un de ses fichiers/u);
+    expect(
+      duplicatesLine({ category: 'feed_video', duplicates: 0, photos: 2, videos: 0, vocals: 0 }),
+    ).toBeNull();
+  });
+
+  it('never speaks of publishing what is for one fan (recette 25/12)', () => {
+    const line = duplicatesLine({ category: 'custom_order', duplicates: 1, photos: 0, videos: 1, vocals: 0 });
+    expect(line).toMatch(/Vérifie que c’est bien pour lui/u);
+    expect(line).not.toMatch(/publier/u);
   });
 });

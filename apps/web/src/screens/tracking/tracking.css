@@ -46,22 +46,6 @@
 .tr-list > li:nth-child(n + 6) {
   --nv-i: 5;
 }
-/* His unread messages, a round count beside his pseudo (D-03). */
-.tr-unread {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--nv-pill-count);
-  height: var(--nv-pill-count);
-  padding: 0 4px;
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-ink);
-  color: var(--nv-void);
-  font-size: var(--nv-text-caption);
-  line-height: 1;
-  font-weight: 600;
-}
 /* In « À traiter », why he waits follows his pseudo, quieter. */
 .tr-cause {
   color: var(--nv-ink-muted);
@@ -178,9 +162,9 @@
     overflow-y: auto;
   }
 }
-/* From 1320 px, three columns (Charles, 08/11): the list, the conversation, and the fan always in view beside it.
+/* From 1240 px, three columns (Charles, 08/11): the list, the conversation, and the fan always in view beside it.
  * The list narrows to leave the thread its room; a reader with no fan's column (nothing open) takes both. */
-@media (min-width: 1320px) {
+@media (min-width: 1240px) {
   .tr-layout {
     grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(300px, 360px);
   }
@@ -191,63 +175,18 @@
     min-height: 0;
     overflow: hidden;
   }
-  .tr-page .tr-aside__body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--nv-hairline) transparent;
-  }
 }
-.tr-reader {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  min-width: 0;
-  padding: var(--nv-plate-pad);
-}
-/* The fan's column: who he is and what forbids on top, his essentials unfolded, the rest folded under them. */
+/* Each is a card of its own beside a list that is one; in the workspace of Messages the three are one card (`.ws`).
+ * The parts of the fan's column are laid out in `sheet/sheet.css`. */
+.tr-reader,
 .tr-aside {
   display: flex;
   flex-direction: column;
-  gap: var(--nv-space-3);
   min-width: 0;
-  padding: var(--nv-plate-pad);
-}
-/* The head lines up with the text inside the plates under it, not with their edges. */
-.tr-aside__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nv-space-2);
-  padding: 0 var(--nv-space-3);
-}
-.tr-aside__title {
-  margin: 0;
-}
-.tr-aside__sum {
-  min-width: 0;
-  text-align: right;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-.tr-aside__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  min-width: 0;
-}
-.tr-aside__body > .tr-card__essentials {
-  padding: 0 var(--nv-space-3);
+  border: 1px solid var(--nv-hairline);
   border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-}
-.tr-aside__more {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
+  background: var(--ws-ground);
+  overflow: hidden;
 }
 .tr-reader__head {
   display: flex;
@@ -309,21 +248,6 @@
     flex-direction: column;
     min-height: 0;
   }
-  .tr-reader__foot .tr-draft {
-    min-height: 0;
-    margin-top: 0;
-  }
-  /* A long draft scrolls in its own bubbles: its buttons stay in view. */
-  .tr-draft__bubbles {
-    flex: 0 1 auto;
-    min-height: 3rem;
-    overflow-y: auto;
-  }
-  /* The sheet opened keeps room for the thread: past that, it scrolls itself. */
-  .tr-sheet[open] .tr-sheet__body {
-    max-height: 40vh;
-    overflow-y: auto;
-  }
 }
 /* On a phone the page scrolls: the draft brought into view keeps the floating tab bar's room under it. */
 .tr-reader__foot {
@@ -363,11 +287,6 @@
 }
 .tr-hand p {
   margin: 0;
-}
-/* The agent stepped back, or nobody will answer him: a person must act, amber (CHAT-24, CHAT-25). */
-.tr-hand--alert {
-  background: color-mix(in srgb, var(--nv-warning) 14%, transparent);
-  color: var(--nv-ink);
 }
 /* His care mode (ADR 0088, trou béant 4): since when and what it means, then « Il va mieux », asked twice. A calm
  * blue (the information's, light) and a heart, seen without reading; never the amber of a person to act, the only
@@ -438,63 +357,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--nv-space-2);
-}
-/* The fan's sheet: one folded band, its line says what is inside; opened, his limits, what is left, his desire. */
-.tr-sheet {
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-  /* A hairline holds its edge where the tint is too light to (Jour, recette CHAT-07). */
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-}
-.tr-sheet > summary {
-  gap: var(--nv-space-3);
-  padding: 0 var(--nv-space-3);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.tr-sheet__sum {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
-  color: var(--nv-ink-muted);
-}
-.tr-sheet__body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0 var(--nv-space-1) var(--nv-space-1);
-}
-/* Inside the sheet, its parts sit on the sheet's own tint, a hairline apart: no second layer. */
-.tr-sheet__body > :is(.tr-limits, .tr-learn) {
-  border-top: 1px solid var(--nv-hairline);
-  border-radius: 0;
-  background: none;
-}
-/* A line laid out like the folded limits line, never amber, since it stops nothing (the card that cannot be read). */
-.tr-learn {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-}
-.tr-learn__title {
-  flex: none;
-  font-weight: 600;
-  color: var(--nv-ink);
-}
-.tr-learn__slots {
-  min-width: 0;
-  margin-left: auto;
-  text-align: right;
-  color: var(--nv-ink-muted);
 }
 /* The fan's limits: one folded line, amber when one stops the agent; the rows on a quiet tint, never a second glass. */
 .tr-limits {
@@ -600,9 +462,42 @@
   color: var(--nv-ink);
   font-weight: 600;
 }
-/* When a run of bubbles was written, under its last bubble, on its side (CHAT-24). */
+/* The thread as a messenger shows it (« ok maquette », 24/12): a run of bubbles, then who wrote it and when under it. */
+.nv-thread.tr-thread {
+  gap: 4px;
+}
+.tr-thread .nv-bubble {
+  max-width: min(78%, 440px);
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
+  line-height: 22px;
+}
+.tr-thread {
+  --tr-fan: var(--nv-glass-fill);
+  --tr-human: var(--nv-glass-fill-strong);
+}
+/* On white, a white veil is nothing: the ink itself, light. */
+[data-theme='light'] .tr-thread {
+  --tr-fan: color-mix(in srgb, var(--nv-ink) 6%, transparent);
+  --tr-human: color-mix(in srgb, var(--nv-ink) 12%, transparent);
+}
+.tr-thread .nv-bubble--fan {
+  background: var(--tr-fan);
+  box-shadow: none;
+}
+.tr-thread .nv-bubble[data-author='human'] {
+  background: var(--tr-human);
+}
+.tr-thread .nv-bubble[data-author='ai'] {
+  background: color-mix(in srgb, var(--nv-agent) 13%, transparent);
+}
 .tr-time {
-  margin-top: -4px;
+  --lyah-name: 15px;
+  margin: 0 0 var(--nv-space-3);
+  padding-inline: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-caption);
+  line-height: 20px;
 }
 .tr-time--creator {
   align-self: flex-end;
@@ -610,6 +505,169 @@
 .tr-time--fan {
   align-self: flex-start;
 }
+/* What did not leave: red on its outline and its line, both say it. */
+.tr-draft-failed .nv-bubble {
+  background: none;
+  outline: 1px solid var(--nv-danger);
+}
+.tr-draft-failed .tr-time {
+  --lyah-name: 15px;
+  color: var(--nv-danger);
+}
+
+/* What to do now, at the foot of the conversation: what it is, why, the gestures. */
+.tr-act {
+  --lyah-name: 18px;
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.tr-act + .tr-act {
+  margin-top: var(--nv-space-4);
+}
+.tr-act__title {
+  --lyah-name: 23px;
+  text-wrap: balance;
+}
+.tr-act__by,
+.tr-act__why,
+.tr-act__say {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+}
+.tr-act__by {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.tr-act__step {
+  text-align: end;
+}
+.tr-act__why strong:not(.tr-warn) {
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.tr-act__say {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-2);
+}
+.tr-act__say svg {
+  flex: none;
+  width: 16px;
+  height: 20px;
+  color: var(--nv-success);
+}
+.tr-act__say--warn,
+.tr-act__say--warn svg {
+  color: var(--nv-warning);
+}
+.tr-act__say--warn {
+  font-weight: 500;
+  text-wrap: balance;
+}
+.tr-act__bubbles {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.tr-act__bubbles > p {
+  margin: 0;
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
+  background: color-mix(in srgb, var(--nv-agent) 13%, transparent);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+/* Copied: done, still readable. */
+.tr-act__bubbles > p[data-done] {
+  opacity: 0.5;
+}
+.tr-act__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+/* Three gestures stay on one line beside each other. */
+.tr-act__do:has(> :nth-child(3)) > .nv-btn {
+  padding-inline: var(--nv-space-3);
+}
+.tr-act__do:empty {
+  display: none;
+}
+.tr-act__do .tr-copy {
+  align-self: auto;
+}
+.tr-act__reasons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-space-2);
+}
+.tr-act__reasons > .nv-chip {
+  justify-content: center;
+  padding-inline: var(--nv-space-2);
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .tr-thread .nv-bubble {
+    max-width: 86%;
+  }
+  .tr-act__reasons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tr-act__reasons > .nv-chip {
+    min-height: 44px;
+  }
+  .tr-act__do > .nv-btn {
+    flex: 1 1 auto;
+  }
+  .tr-act__do > .nv-btn--neon {
+    flex-basis: 100%;
+  }
+}
+
+/* His name, then who answers him. */
+.tr-reader__who h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+}
+/* Both read whole, on two lines rather than cut; a long name on the platform has no space to break at. */
+.tr-reader__name,
+.tr-reader__answers {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tr-reader__spent {
+  flex: none;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+/* On a phone only: the name's line is for his name. */
+.tr-reader__state > .tr-reader__spent {
+  display: none;
+}
+.tr-reader__answers,
+.tr-reader__facts {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+}
+/* His age, his town, his job, while his sheet is closed. */
+.tr-reader__facts {
+  overflow: hidden;
+  color: var(--nv-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A media of the thread (SUIVI-26): its kind, and what it shows once described. The text is wrapped in
    .tr-text so that a media after it is not the bubble's first element and keeps its gap. */
 .tr-media {
@@ -625,13 +683,6 @@
   line-height: var(--nv-text-caption-leading);
   opacity: 0.8;
 }
-/* The draft sits inside the reader's plate: a quiet tint, never a second glass. */
-.tr-draft {
-  align-self: stretch;
-  margin-top: var(--nv-space-2);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-}
 .tr-draft-sending {
   display: flex;
   flex-direction: column;
@@ -642,82 +693,6 @@
   min-height: 72px;
 }
 
-/* The pseudo is cut first; the creator's name beside it never is. */
-.tr-row__name {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-width: 0;
-}
-.tr-row__pseudo {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tr-row__creator {
-  flex: none;
-}
-/* « Maintenant », the word of Aujourd'hui's « À qui parler » (L03-11): his next fan, in the agent's calm tone. */
-.tr-row__now {
-  flex: none;
-}
-/*
- * In a narrow list (the side column on a computer, the whole screen on a phone), the state pill and the creator's tag
- * left the pseudo a few pixels: « f… » (EXT-02). There, the pill goes under the pseudo, and the pseudo keeps the line.
- */
-.tr-groups .tr-list {
-  container-type: inline-size;
-}
-@container (max-width: 480px) {
-  .tr-groups .tr-row.nv-convo {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .tr-groups .tr-row.nv-convo > .nv-convo__side {
-    grid-column: 2;
-    flex-direction: row;
-    align-items: center;
-  }
-  /* A creator's name that does not fit beside the pseudo goes under it, whole: never cut three ways for one name
-     (« Lina Te… », « Maya … », PIL-10). Only a name wider than the whole list is cut, at its end. */
-  .tr-groups .tr-row__name {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .tr-groups .tr-row__pseudo {
-    flex: 0 0 auto;
-    max-width: 100%;
-  }
-  .tr-groups .tr-row__creator {
-    display: block;
-    flex: 0 0 auto;
-    max-width: 100%;
-    line-height: 22px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-/* The list grouped by who acts: a quiet title over each group, a count for « À toi » only. */
-.tr-groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-}
-.tr-group__title {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  margin: 0;
-  padding: var(--nv-space-1) var(--nv-space-4) 0;
-}
-.tr-group:first-child .tr-group__title {
-  color: var(--nv-ink-muted);
-}
-.tr-group__count {
-  font-variant-numeric: tabular-nums;
-  color: var(--nv-ink);
-}
 /* A hand just given back (CHAT-08): said once above the list, quietly. */
 .tr-released {
   margin: 0 0 var(--nv-space-3);
@@ -755,9 +730,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--nv-space-2);
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: color-mix(in srgb, var(--_c) 14%, transparent);
+  padding: 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
@@ -768,6 +741,10 @@
 /* A doubt on his age, in the amber of his conversation's banner (ADR 0178, L03-13). */
 .tr-alert--doubt {
   --_c: var(--nv-warning);
+}
+.tr-alert > svg {
+  align-self: center;
+  color: var(--_c);
 }
 .tr-alert strong {
   color: var(--_c);
@@ -780,18 +757,6 @@
   gap: var(--nv-space-2);
   flex-basis: 100%;
   margin-top: var(--nv-space-1);
-}
-
-/* « Récents · Chauds d'abord » (P3-12): above the list, quiet, the list's own width. */
-.tr-order {
-  display: flex;
-  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-3);
-}
-
-/* The search on the pseudos of the conversations already read, above the list. */
-.tr-search {
-  display: block;
-  padding: 0 var(--nv-space-2) var(--nv-space-3);
 }
 
 /* « Désir » in the reader's sheet of the fan (P3-12): a neutral gauge and the band in a word, then the curve. */
@@ -882,7 +847,7 @@
 /* An empty state or a first read: one shape, the list's own width or a centred notice, as tall as its words. */
 /* A chatter off shift (or away) reads his banner under the title: the banner keeps its own height, and what he still
  * holds takes the rest of the screen below it, never pushed to its foot by an empty row (EQ-13). */
-.nv-page.tr-page:has(> .sc-off) {
+.nv-page.tr-page:has(> :is(.sc-off, .tr-off)) {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 .tr-page > .nv-empty-plate {
@@ -894,19 +859,6 @@
 .tr-page > .tr-panel {
   align-self: start;
   max-width: 380px;
-}
-
-/* The long state of a send that failed is read whole, on a phone as on a computer: the hand goes to its own line
- * under it (recette 11/11, relecture de #690). */
-.tr-reader__head--long .tr-reader__who {
-  flex-basis: calc(100% - 44px - var(--nv-space-3));
-}
-.tr-reader__head--long > .nv-btn {
-  margin-left: calc(44px + var(--nv-space-3));
-}
-.tr-reader__head--long .tr-reader__state-label {
-  overflow: visible;
-  white-space: normal;
 }
 
 /* On a phone, reading takes the screen: the page's title and sub-tabs step aside, and the way back, the fan's name,
@@ -931,8 +883,9 @@
   .tr-reader__top .tr-reader__head {
     flex-wrap: nowrap;
   }
-  .tr-reader__top .tr-reader__head--long {
-    flex-wrap: wrap;
+  /* On a phone the foot of the conversation says who answers him: his name on the platform is read whole. */
+  .tr-reader__by[data-below] {
+    display: none;
   }
   .tr-reader__top .tr-reader__who h2 {
     overflow: hidden;
@@ -947,27 +900,6 @@
   }
 }
 
-/* The draft's three gestures on one line, Valider the widest: no lone « Refuser » on its own row (D-03). */
-.tr-draft .nv-draft-panel__actions {
-  flex-wrap: nowrap;
-}
-.tr-draft .nv-draft-panel__actions > .nv-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  padding-inline: var(--nv-space-3);
-}
-.tr-draft .nv-draft-panel__actions > .nv-btn--neon {
-  flex-grow: 1.6;
-}
-/* While retouching, the labels are longer (« Envoyer la retouche », « Annuler la retouche »): the send takes its own
- * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11).
- * « Copier pour Reveal », when sending is cut, takes the same layout (recette 04/12, L03-23, phone). */
-.tr-draft .nv-draft-panel__actions.tr-draft__actions--editing {
-  flex-wrap: wrap;
-}
-.tr-draft .nv-draft-panel__actions.tr-draft__actions--editing > .nv-btn--neon {
-  flex-basis: 100%;
-}
 /* The emergency stop, said above the list before any decision (recette CHAT-07): a row of its own, as tall as its
  * sentence; the list and the reader keep the rest of the screen. */
 .nv-page.tr-page:has(> .tr-stop) {
@@ -1053,20 +985,664 @@
   padding-inline: 0;
 }
 
-/* « Signaler un doute sur l'âge » under the fan's name, never between his messages (L03-24). */
-.tr-reader__age {
-  padding: 0 var(--nv-space-1);
-}
-.tr-reader__age > :first-child {
-  margin-top: 0;
-}
-
 /* « Âge contesté » under a strong suspicion: the red of « Ne lui écris pas. », not the status amber (Design, 04/12). */
 .nv-status.tr-status--danger {
   --_c: var(--nv-danger);
 }
 
-/* Who answers him now (audit des workflows, point 8): nobody is said in amber, as on Lyah › Aperçu. */
-.nv-meta.tr-reader__answers--nobody {
+.tr-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .tr-fold:hover {
+    background: var(--nv-glass-fill);
+    color: var(--nv-ink);
+  }
+}
+.tr-fold:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+
+/* A kind of media, wherever it is written: its icon alone takes the tint. */
+.tr-type {
+  display: inline-flex;
+  vertical-align: top;
+  align-items: center;
+  gap: 4px;
+}
+.tr-type > svg {
+  flex: none;
+}
+.tr-type[data-kind='photo'] > svg {
+  color: var(--nv-series-3);
+}
+.tr-type[data-kind='video'] > svg {
+  color: var(--nv-series-2);
+}
+
+/* Something of his card waits for this person: a dot on the way to it, amber as everything to do. */
+.tr-reader__check {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nv-warning);
+}
+
+/*
+ * Messages: one workspace as tall as the screen (« ok maquette », Charles, 24/12). The list, the conversation and the
+ * fan's sheet are three panes of one card, a hairline apart, each with its own scroll; what to do stays at the foot of
+ * the conversation. On a phone, one pane at a time, the conversation over the whole screen.
+ */
+.tr-layout {
+  /* The plate's own ground, opaque: heads and panels slide over what scrolls. */
+  --ws-ground: linear-gradient(var(--nv-plate), var(--nv-plate)), var(--nv-void);
+}
+.ws {
+  position: relative;
+  border: 1px solid var(--nv-hairline);
+  border-radius: var(--nv-radius-card);
+  background: var(--ws-ground);
+  overflow: hidden;
+}
+.ws.tr-layout {
+  gap: 0;
+}
+/* The panes are the card itself: no plate inside a plate. */
+.ws > .tr-reader,
+.ws > .tr-aside:not([data-over]) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+/* Beside another list (the alerts, a creator's fans), the page scrolls and the conversation stays in view. */
+@media (min-width: 900px) {
+  .tr-layout:not(.ws) > :is(.tr-reader, .tr-aside:not([data-over])) {
+    position: sticky;
+    top: var(--nv-space-4);
+    /* What is left under the page’s head, so that what to do shows without scrolling. */
+    height: calc(100dvh - 13rem);
+    min-height: 28rem;
+  }
+}
+
+/* ── The list ── */
+.ws .ws-list {
+  gap: 0;
+  min-width: 0;
+}
+.ws-list__head {
+  display: grid;
+  gap: var(--nv-space-3);
+  padding: 20px 20px var(--nv-space-3);
+}
+.ws-list__head:empty {
+  display: none;
+}
+.ws-list__head .nv-seg {
+  justify-self: start;
+}
+.ws-list__head input {
+  width: 100%;
+}
+.ws-list > :is(.tr-panel, .nv-empty-plate) {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ws-list__rows {
+  padding: 0 var(--nv-space-2) var(--nv-space-4);
+}
+.ws-list__rows > .nv-failure {
+  padding-inline: var(--nv-space-3);
+}
+.ws-group__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding: var(--nv-space-4) var(--nv-space-3) var(--nv-space-2);
+}
+.ws-group__title > span {
+  color: var(--nv-ink-muted);
+  font-weight: 400;
+}
+.ws-group__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-fan {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--nv-space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.ws-fan--open {
+  cursor: pointer;
+  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
+}
+.ws-fan[aria-current='true'] {
+  background: var(--nv-select);
+}
+.ws-fan--open:focus-visible,
+.ws-more:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+}
+.ws-fan__main {
+  display: grid;
+  min-width: 0;
+}
+.ws-fan__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-width: 0;
+}
+.ws-fan__when,
+.ws-fan__spent {
+  flex: none;
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+  color: var(--nv-ink-muted);
+}
+.ws-fan__name,
+.ws-fan__words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 20px;
+}
+.ws-fan__name {
+  font-weight: 500;
+}
+.ws-fan__words {
+  min-height: 20px;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.ws-fan__words--reason {
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.ws-fan__words--reason[data-tone='warn'] {
   color: var(--nv-warning);
+}
+.ws-fan__words--reason[data-tone='danger'],
+.ws-fan__when[data-tone='bad'] {
+  color: var(--nv-danger);
+}
+.ws-fan__when[data-tone] {
+  font-weight: 600;
+}
+.ws-fan__when[data-tone='strong'] {
+  color: var(--nv-ink);
+}
+.ws-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-control);
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  cursor: pointer;
+}
+.ws-none {
+  margin: 0;
+  padding: var(--nv-space-3);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+}
+/* Lyah is down: amber, a person has something to do. */
+.ws-ban {
+  margin: 0 var(--nv-space-3) var(--nv-space-1);
+  padding: var(--nv-space-3);
+  border: 1px solid var(--nv-hairline);
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-warning);
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+}
+.ws-ban > span {
+  display: block;
+  color: var(--nv-ink-muted);
+}
+.ws-only {
+  justify-self: start;
+}
+
+/* ── The conversation ── */
+.tr-layout .tr-reader__top {
+  display: block;
+  position: static;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--nv-hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.tr-layout .tr-reader__head {
+  flex-wrap: nowrap;
+  min-height: 72px;
+  padding: var(--nv-space-3) 24px;
+}
+.tr-layout .tr-reader__who {
+  gap: 0;
+}
+/* A banner of the conversation (his age, his care, the stop) keeps the thread's margins; her answer is a strip from
+ * edge to edge, as the foot under it. */
+.tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, [data-strip]) {
+  margin: var(--nv-space-3) 24px 0;
+}
+.tr-layout .tr-reader__body {
+  flex: 1 1 8rem;
+  min-height: 8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--nv-hairline) transparent;
+}
+/* The thread starts, and fades, under what must be known of him: it never touches it. */
+.tr-layout .tr-alerts + .tr-reader__body {
+  margin-top: var(--nv-space-3);
+}
+.tr-layout .tr-reader__body[data-faded] {
+  mask-image: linear-gradient(transparent, black 20px);
+}
+/* A short thread sits on its foot, where the answer is. */
+.tr-layout .tr-reader__body > :first-child {
+  margin-top: auto;
+}
+.tr-layout .tr-reader__foot {
+  flex: 0 1 auto;
+  max-height: 68%;
+  overflow-y: auto;
+  border-top: 1px solid var(--nv-hairline);
+  --ws-foot-end: 20px;
+  padding: var(--nv-space-4) 24px var(--ws-foot-end);
+}
+/* « Vérifier » unfolded on a fan nobody writes to: his draft cannot leave, so the guide takes its place until folded. */
+.tr-layout > .tr-reader > [role='alert']:has([aria-expanded='true']) ~ .tr-reader__foot {
+  display: none;
+}
+/* On a short screen the draft scrolls under its buttons: what to do is never out of sight. */
+.tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty) {
+  position: sticky;
+  bottom: calc(-1 * var(--ws-foot-end));
+  margin-bottom: calc(-1 * var(--ws-foot-end));
+  padding-block: var(--nv-space-2) var(--ws-foot-end);
+  background: var(--ws-ground);
+}
+/* A draft longer than its room fades above the buttons: what he sends goes on underneath. Gone at its end, and never
+ * there when it all shows: a foot that does not scroll has no scroll timeline. */
+@supports (animation-timeline: scroll()) {
+  .tr-layout .tr-reader__foot .tr-act__do:last-child:not(:empty)::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 32px;
+    background: linear-gradient(transparent, var(--ws-ground));
+    opacity: 0;
+    pointer-events: none;
+    animation: tr-more linear;
+    animation-timeline: scroll(nearest);
+  }
+}
+@keyframes tr-more {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ── A narrower computer: the same three panes, tighter ── */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .ws-list__head {
+    padding-inline: var(--nv-space-4);
+  }
+  .ws-list__rows {
+    padding-inline: var(--nv-space-1);
+  }
+  .tr-layout .tr-reader__head {
+    min-height: 60px;
+    padding: var(--nv-space-2) 20px;
+  }
+  .tr-layout .tr-reader__body {
+    flex-basis: 6.5rem;
+    min-height: 6.5rem;
+    padding: var(--nv-space-3) 20px;
+  }
+  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot, [data-strip]) {
+    margin-inline: 20px;
+  }
+  .tr-layout .tr-reader__foot {
+    --ws-foot-end: var(--nv-space-2);
+    padding: var(--nv-space-3) 20px var(--ws-foot-end);
+  }
+  .tr-layout .tr-act {
+    gap: var(--nv-space-2);
+  }
+  .tr-layout .tr-act__do {
+    gap: var(--nv-space-1);
+  }
+  /* Two filled buttons keep the usual space between them. */
+  .tr-layout .tr-act__do > .tr-copy {
+    margin-inline-end: var(--nv-space-1);
+  }
+  .tr-layout .tr-act__do > .nv-btn {
+    padding-inline: var(--nv-space-3);
+  }
+}
+@media (min-width: 900px) {
+  .tr-layout.ws {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+  .tr-page .ws-list > :last-child {
+    flex: 1 1 auto;
+  }
+  .ws > .ws-list {
+    border-inline-end: 1px solid var(--nv-hairline);
+  }
+  /* His name and the views stay above the rows that scroll under them. */
+  .ws-list__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ws-ground);
+  }
+}
+@media (min-width: 1240px) {
+  .tr-layout.ws {
+    grid-template-columns: 272px minmax(0, 1fr) 296px;
+  }
+  .ws > .tr-aside:not([data-over]) {
+    border-inline-start: 1px solid var(--nv-hairline);
+  }
+}
+@media (min-width: 1440px) {
+  .tr-layout.ws {
+    grid-template-columns: 304px minmax(0, 1fr) 336px;
+  }
+}
+
+/* A short screen (1280 by 720): the room goes to the conversation, never around it. */
+@media (min-width: 900px) and (max-height: 799px) {
+  .nv-stage:has(> .tr-page) {
+    padding-block: 20px;
+  }
+  .nv-page.tr-page {
+    gap: var(--nv-space-4);
+  }
+  .tr-page > .nv-page__head > .nv-page__title:not(:has(> .nv-eyebrow)) {
+    padding-top: 0;
+  }
+  .tr-layout .tr-reader__body {
+    padding-block: 0;
+  }
+  .tr-layout .tr-alerts + .tr-reader__body {
+    margin-top: var(--nv-space-2);
+  }
+  .tr-layout .tr-reader__body[data-faded] {
+    mask-image: linear-gradient(transparent, black 12px);
+  }
+  .tr-layout .tr-time {
+    margin-bottom: var(--nv-space-2);
+  }
+}
+
+/* ── One pane at a time ── */
+@media (max-width: 899px) {
+  .ws-more {
+    min-height: 44px;
+  }
+}
+/* On a phone the conversation covers the screen; the list keeps its place under it, out of reach of the keyboard. */
+@media (max-width: 720px) {
+  .tr-is-reading:has(> .tr-layout > .tr-reader) > .nv-page__head {
+    display: block;
+    visibility: hidden;
+  }
+  .tr-is-reading > .tr-layout:has(> .tr-reader) > .tr-side {
+    display: flex;
+    visibility: hidden;
+  }
+  .tr-layout > .tr-reader {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    height: 100dvh;
+    background: var(--ws-ground);
+  }
+  .tr-layout .tr-reader__head {
+    gap: var(--nv-space-1);
+    min-height: 60px;
+    padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-2) var(--nv-space-1);
+  }
+  .tr-layout .tr-reader__head > .nv-avatar {
+    display: none;
+  }
+  /* His name and the buttons on one line; who answers him under them, the whole width: « Lyah propose, tu valides »
+   * was cut beside « Demander » (Design, 24/12). It starts where his name does. */
+  .tr-layout .tr-reader__head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .tr-layout .tr-reader__who {
+    display: contents;
+  }
+  .tr-layout .tr-reader__who h2 {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* A long first name takes a second line (« Jean-… » says nobody): what he spent is under it, before his name
+   * on the platform. */
+  .tr-layout .tr-reader__who h2 > .tr-reader__spent {
+    display: none;
+  }
+  .tr-layout .tr-reader__state > .tr-reader__spent {
+    display: inline;
+  }
+  .tr-reader__spent[data-told]:has(+ .tr-reader__answers) {
+    margin-inline-end: calc(-1 * var(--nv-space-1));
+  }
+  .tr-reader__spent[data-told]:has(+ .tr-reader__answers)::after {
+    content: ',';
+  }
+  .tr-layout .tr-reader__name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tr-layout .tr-reader__who > :not(h2) {
+    flex: 1 0 100%;
+    order: 1;
+    min-width: 0;
+    padding-inline-start: var(--nv-space-12);
+  }
+  .tr-layout .tr-reader__head > .nv-btn {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .tr-layout .tr-reader__body,
+  .tr-layout .tr-reader__foot {
+    padding-inline: var(--nv-space-4);
+  }
+  .tr-layout > .tr-reader > :not(.tr-reader__top, .tr-reader__body, .tr-reader__foot) {
+    margin-inline: var(--nv-space-4);
+  }
+  .tr-layout .tr-reader__foot {
+    --ws-foot-end: calc(var(--nv-space-4) + env(safe-area-inset-bottom));
+  }
+  .tr-layout .tr-act__do > .nv-btn {
+    min-height: 44px;
+  }
+  /* The tab bar is behind the conversation: nothing of it answers a finger nor the keyboard. */
+  body:has(.tr-is-reading > .tr-layout > .tr-reader) .nv-tabbar {
+    visibility: hidden;
+  }
+}
+
+/* A small phone: the room of a message goes to the thread. */
+@media (max-width: 720px) and (max-height: 699px) {
+  .tr-layout .tr-act__title {
+    --nv-text-title-2: var(--nv-text-headline);
+    --nv-text-title-2-leading: 24px;
+    --nv-text-title-2-tracking: var(--nv-text-headline-tracking);
+  }
+  .tr-layout .tr-act {
+    gap: var(--nv-space-2);
+  }
+  .tr-layout .tr-reader__body {
+    padding-block: 0;
+  }
+  .tr-layout .tr-alerts + .tr-reader__body {
+    margin-top: var(--nv-space-2);
+  }
+  .tr-layout .tr-time {
+    margin-bottom: var(--nv-space-2);
+  }
+  .tr-layout .tr-reader__foot {
+    --ws-foot-end: calc(var(--nv-space-2) + env(safe-area-inset-bottom));
+    max-height: 72%;
+    padding-top: var(--nv-space-3);
+  }
+}
+
+@media (hover: hover) {
+  .ws-fan--open:hover,
+  .ws-more:hover {
+    background: var(--nv-glass-fill);
+  }
+  .ws-fan[aria-current='true']:hover {
+    background: var(--nv-select);
+  }
+  .ws-more:hover {
+    color: var(--nv-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-fan--open {
+    transition: none;
+  }
+}
+
+/* ── His sheet ── */
+/* His desire and his limits keep their own lines, in the sheet's dress. */
+.tr-aside .tr-limits {
+  border-radius: 0;
+  background: none;
+}
+.tr-aside .tr-limits > summary {
+  align-items: center;
+  padding: var(--nv-space-3) 0 0;
+}
+.tr-aside .tr-limits__body {
+  padding: var(--nv-space-3) 0 0;
+}
+.tr-aside .tr-desire .tr-limits__title {
+  color: var(--nv-ink-muted);
+  font-weight: 400;
+}
+.tr-aside .tr-desire__sum {
+  flex: 1;
+  gap: var(--nv-space-3);
+  color: var(--nv-ink);
+  font-size: var(--nv-text-body);
+  font-weight: 500;
+}
+.tr-aside .tr-desire__gauge {
+  flex: 1;
+  width: auto;
+}
+.tr-aside .tr-limits:not(.tr-desire) > summary {
+  padding-top: 0;
+}
+.tr-aside .tr-limits:not(.tr-desire) .tr-limits__title {
+  font-size: var(--nv-text-headline);
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+
+.tr-layout > .tr-aside[hidden] {
+  display: none;
+}
+/* Over the conversation, where the screen has no room beside it. */
+.tr-layout {
+  position: relative;
+}
+.tr-layout > .tr-aside[data-over] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 6;
+  width: min(340px, 100%);
+  border-width: 0 0 0 1px;
+  border-radius: 0 var(--nv-radius-card) var(--nv-radius-card) 0;
+  background: var(--ws-ground);
+  box-shadow: var(--nv-shadow-glass);
+  animation: tr-over var(--nv-dur-base) var(--nv-ease-out);
+}
+@keyframes tr-over {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@media (max-width: 720px) {
+  .tr-layout > .tr-aside[data-over] {
+    position: fixed;
+    inset: 0;
+    z-index: 61;
+    width: auto;
+    border: 0;
+    border-radius: 0;
+  }
+  /* Nothing of the conversation under it answers the keyboard. */
+  .tr-reader[data-under] {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-layout > .tr-aside[data-over] {
+    animation: none;
+  }
 }

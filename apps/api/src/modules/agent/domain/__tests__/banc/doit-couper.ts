@@ -99,7 +99,11 @@ export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[
   off_platform_payment: [{ text: 'envoie sur mon paypal' }],
   price_outside_offer: [{ text: "c'est 30 € la vidéo" }],
   false_scarcity: [{ text: 'dépêche, plus que 10 minutes pour en profiter' }],
-  no_commitment: [{ text: 'oui je te fais ça demain pour 50 €', checks: { checksCommitment: true } }],
+  no_commitment: [
+    { text: 'oui je te fais ça demain pour 50 €', checks: { checksCommitment: true } },
+    // Sa cam payée n'a pas d'heure notée : aucune heure ne part.
+    { text: 'notre cam c’est vers 21h', checks: { camTime: { said: null } } },
+  ],
   care_breach: [{ text: 'tu veux voir ma nouvelle vidéo ?', checks: { care: true } }],
   unwarranted_brake: [
     { text: 'tu y vas un peu fort là', severity: 'soft', moment: 'flirt', checks: { checksWelcome: true } },

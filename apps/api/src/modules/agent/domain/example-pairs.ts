@@ -1,4 +1,4 @@
-import type { BriefIntent, Language, VoiceExamplePair } from '@impera/contracts';
+import { normalise, type BriefIntent, type Language, type VoiceExamplePair } from '@impera/contracts';
 
 import { checkExplicit, checkVoiceOutput, checkYouthWords, isBlocked, type GuardSettings } from './guards';
 
@@ -31,6 +31,11 @@ export interface ExamplePairsFor {
   readonly defaultLanguage: Language;
   /** Turns the choice from one turn to the next, so the same few never fix her voice (ADR 0102, « à surveiller »). */
   readonly turn: number;
+  /**
+   * What he just wrote: within his moment, the exchanges that share its words come first (« pour telle situation, elle
+   * répond comme ça », Charles 23/12/2026), the rotation after them. Absent, the rotation alone.
+   */
+  readonly fanText?: string;
 }
 
 /** The moments whose exchanges fill a turn whose own moment has too few: her everyday voice. */
@@ -41,6 +46,76 @@ function rotated<T>(items: readonly T[], start: number): T[] {
   if (items.length === 0) return [];
   const at = ((start % items.length) + items.length) % items.length;
   return [...items.slice(at), ...items.slice(0, at)];
+}
+
+// Words that say nothing of a subject, in the languages she writes most; short words are dropped anyway.
+const EMPTY_WORDS = new Set([
+  'alors',
+  'aussi',
+  'avec',
+  'avoir',
+  'bien',
+  'comme',
+  'dans',
+  'donc',
+  'elle',
+  'encore',
+  'etait',
+  'etre',
+  'fait',
+  'faire',
+  'juste',
+  'mais',
+  'meme',
+  'moins',
+  'ouais',
+  'plus',
+  'pour',
+  'quand',
+  'quoi',
+  'rien',
+  'sont',
+  'suis',
+  'tout',
+  'toute',
+  'tous',
+  'tres',
+  'trop',
+  'vais',
+  'vraiment',
+  'about',
+  'have',
+  'just',
+  'that',
+  'this',
+  'what',
+  'with',
+  'your',
+]);
+
+/** The words of a text that carry its subject: four letters or more, cut to five (« journée », « journées »). */
+function subjectWords(text: string): ReadonlySet<string> {
+  return new Set(
+    normalise(text)
+      .split(/[^a-z0-9]+/u)
+      .filter((word) => word.length >= 4 && !EMPTY_WORDS.has(word))
+      .map((word) => word.slice(0, 5)),
+  );
+}
+
+/** The exchanges in rotation order, those whose fan side shares the most words with his message first. */
+function closestFirst<T extends { readonly fan: string }>(
+  items: readonly T[],
+  fanText: string | undefined,
+): T[] {
+  if (fanText === undefined) return [...items];
+  const his = subjectWords(fanText);
+  if (his.size === 0) return [...items];
+  const shared = (pair: T): number => [...subjectWords(pair.fan)].filter((word) => his.has(word)).length;
+  return items
+    .map((pair, order) => ({ pair, order, score: shared(pair) }))
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map(({ pair }) => pair);
 }
 
 /**
@@ -55,8 +130,8 @@ function touchesMinor(fan: string, settings: GuardSettings): boolean {
 }
 
 /**
- * The exchanges of her bank this turn shows: those of his moment first, then her everyday ones until the minimum, never
- * past the maximum; never one her hard guards block, never an explicit one before his age allows it.
+ * The exchanges of her bank this turn shows: those of his moment first, the closest to his message ahead, then her everyday
+ * ones until the minimum, never past the maximum; never one her hard guards block, never an explicit one before his age allows it.
  */
 export function pickExamplePairs(
   bank: readonly VoiceExamplePair[],
@@ -73,7 +148,7 @@ export function pickExamplePairs(
     );
   const own = of.intent === undefined ? [] : usable.filter((pair) => pair.situation === of.intent);
   const everyday = usable.filter((pair) => pair.situation !== of.intent && EVERYDAY.includes(pair.situation));
-  const first = rotated(own, of.turn).slice(0, EXAMPLE_PAIRS_MAX);
+  const first = closestFirst(rotated(own, of.turn), of.fanText).slice(0, EXAMPLE_PAIRS_MAX);
   const fill = rotated(everyday, of.turn).slice(0, Math.max(0, EXAMPLE_PAIRS_MIN - first.length));
   return [...first, ...fill].map(({ index, fan, reply }) => ({ index, fan, reply }));
 }

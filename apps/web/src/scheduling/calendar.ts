@@ -177,16 +177,6 @@ export function agentOnSlot(
 }
 
 /**
- * The lines a week cut into créneaux takes: the most créneaux any day of any row has, so that a version which adds one
- * mid-week (ADR 0049 § 1) gets its line from the first day, the subgrid adding none.
- */
-export function slotLinesOf(rows: Iterable<ReadonlyMap<string, readonly unknown[]> | null>): number {
-  let lines = 0;
-  for (const days of rows) for (const cells of days?.values() ?? []) lines = Math.max(lines, cells.length);
-  return lines;
-}
-
-/**
  * Each creator's days cut into the agency's créneaux (`settings`), from `days` (calendar days in the agency's zone).
  * A créneau ends where the next starts, in wall-clock time: the night of a change of time has one an hour longer or
  * shorter. `now` decides what is left of a créneau under way.
@@ -247,18 +237,6 @@ export function calendarRows(calendar: Calendar, days: readonly string[], now: D
 
 const MODE_WORD = { auto: 'automatique', copilot: 'copilote' } as const;
 
-/** « IA » on a créneau it covers whole, « IA dès 9 h » or « IA jusqu’à 1 h » on part of it. */
-export function agentSlotLabel(
-  agent: AgentInSlot,
-  cell: Pick<CalendarCell, 'from' | 'to'>,
-  zone: string,
-): string {
-  if (agent.full) return 'Lyah';
-  return agent.from.getTime() > cell.from.getTime()
-    ? `Lyah dès ${clockAt(agent.from, zone)}`
-    : `Lyah jusqu’à ${clockAt(agent.to, zone)}`;
-}
-
 /**
  * The label on a creator's row (ADR 0048 § 2): « IA automatique · 9 h – 1 h », « IA copilote · jour et nuit »,
  * « IA automatique · selon les jours » when her slots differ from day to day, « IA à l’arrêt » under Arrêt.
@@ -314,9 +292,13 @@ export const nameFor = (member: PlanningMember | undefined, me: string | null): 
  */
 export function monthWindow(month: string, zone: string): { days: string[]; from: Date; to: Date } {
   const start = mondayOf(`${month.slice(0, 7)}-01`);
-  const days = Array.from({ length: CALENDAR_MAX_DAYS }, (_, index) => addDays(start, index));
+  const next = `${addMonths(month, 1)}-01`;
+  // Whole weeks as long as one of their days is the month's: a last one all of the next month says nothing of it.
+  const days = Array.from({ length: CALENDAR_MAX_DAYS }, (_, index) => addDays(start, index)).filter(
+    (_, index) => addDays(start, index - (index % 7)) < next,
+  );
   const from = zonedInstant(start, 0, zone);
-  const end = zonedInstant(addDays(start, CALENDAR_MAX_DAYS), 0, zone);
+  const end = zonedInstant(addDays(start, days.length), 0, zone);
   return { days, from, to: new Date(Math.min(end.getTime(), from.getTime() + CALENDAR_MAX_DAYS * DAY_MS)) };
 }
 
@@ -326,44 +308,45 @@ export function monthBounds(month: string, zone: string): { from: Date; to: Date
   return { from: zonedInstant(first, 0, zone), to: zonedInstant(`${addMonths(month, 1)}-01`, 0, zone) };
 }
 
-/** What one day of the month says per creator: one mark per créneau, in the member's colour, the agent's, or a gap. */
-export type MonthMark =
-  | { readonly kind: 'shift'; readonly memberId: string }
-  | { readonly kind: 'ai' }
-  | { readonly kind: 'gap'; readonly ahead: boolean };
-
-export function monthMarks(cells: readonly CalendarCell[]): MonthMark[] {
-  return cells.map((cell) => {
-    // A shift nobody holds marks nothing: its créneau reads to fill, as in the week (recette EQU-02).
-    const first = cell.shifts.find((shift) => shift.unheld === null);
-    if (first !== undefined) return { kind: 'shift', memberId: first.memberId };
-    if (cell.aiAlone) return { kind: 'ai' };
-    return { kind: 'gap', ahead: cell.toFill !== null };
-  });
+/** Who answers a day, over every creator, in minutes: the team, the agent alone, nobody. */
+export interface DayShares {
+  readonly team: number;
+  /** Of the team's: those of one member, all of them when nobody is singled out. */
+  readonly member: number;
+  readonly agent: number;
+  readonly nobody: number;
 }
 
-/**
- * What the month's marks stand for, under the calendar: « Un trait par créneau : 0 h, 6 h, 12 h et 18 h » when every
- * day shown has the same créneaux, said without hours when a new version changes them within the month (GES-12).
- */
-export function monthMarksKey(calendar: Calendar, days: readonly string[]): string {
-  const zone = calendar.settings.timeZone;
-  const windows = slotWindowsOf(calendar.settings.versions, days, (day, minute) =>
-    zonedInstant(day, minute, zone),
-  );
-  const starts = new Set(
-    days.map((day) =>
-      windows
-        .filter((window) => window.day === day)
-        .map((window) => clockOf(window.slot.startMinute))
-        .join(', '),
-    ),
-  );
-  const [only] = starts;
-  if (starts.size !== 1 || only === undefined || only === '')
-    return 'Un trait par créneau de la journée, dans l’ordre';
-  const last = only.lastIndexOf(', ');
-  return `Un trait par créneau : ${last === -1 ? only : `${only.slice(0, last)} et ${only.slice(last + 2)}`}`;
+/** The minutes of a window that these spans cover, counted once where they overlap. */
+function coveredMinutes(spans: readonly Span[], from: number, to: number): number {
+  let end = from;
+  let covered = 0;
+  for (const span of spans.toSorted((a, b) => a.from - b.from)) {
+    const start = Math.max(end, span.from);
+    const stop = Math.min(to, span.to);
+    if (stop <= start) continue;
+    covered += stop - start;
+    end = stop;
+  }
+  return Math.round(covered / MINUTE_MS);
+}
+
+/** The month in one bar a day: a shift nobody holds covers nothing, as on the week. */
+export function daySharesOf(cells: readonly CalendarCell[], memberId: string | null): DayShares {
+  const sum = { team: 0, member: 0, agent: 0, nobody: 0 };
+  for (const cell of cells) {
+    const [from, to] = [cell.from.getTime(), cell.to.getTime()];
+    const held = cell.shifts.filter((shift) => shift.unheld === null);
+    const team = coveredMinutes(spansOf(held), from, to);
+    const left = Math.round((to - from) / MINUTE_MS) - team;
+    sum.team += team;
+    sum.member +=
+      memberId === null
+        ? team
+        : coveredMinutes(spansOf(held.filter((shift) => shift.memberId === memberId)), from, to);
+    sum[cell.aiAlone ? 'agent' : 'nobody'] += left;
+  }
+  return sum;
 }
 
 /** « novembre 2026 », the month a month view shows. */
@@ -521,12 +504,7 @@ const counted = (count: number, one: string, many: string): string =>
  * A day of the month in words, for its button (« mercredi 28 octobre : 2 shifts, dont le tien, l’IA seule sur 1
  * créneau »): the shifts on it, wherever they start, the créneaux the agent holds alone, the ones still free.
  */
-export function dayWords(
-  rows: readonly CalendarRow[],
-  day: string,
-  me: string | null,
-  fill = false,
-): { said: string; mine: boolean } {
+export function dayWords(rows: readonly CalendarRow[], day: string, me: string | null, fill = false): string {
   const cells = rows.flatMap((row) => row.days.get(day) ?? []);
   const shifts = new Map(
     cells
@@ -536,7 +514,7 @@ export function dayWords(
   const mine = me !== null && [...shifts.values()].some((shift) => shift.memberId === me);
   const alone = cells.filter((cell) => cell.aiAlone).length;
   const free = cells.filter((cell) => cell.toFill !== null).length;
-  const said = [
+  return [
     shifts.size === 0
       ? 'aucun shift'
       : mine
@@ -551,5 +529,4 @@ export function dayWords(
   ]
     .filter((part) => part !== null)
     .join(', ');
-  return { said, mine };
 }

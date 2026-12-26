@@ -10,6 +10,7 @@ import {
   type PlaygroundAvailability,
   type PlaygroundBrief,
   type PlaygroundDesire,
+  type PlaygroundRefusals,
   type PlaygroundState,
   type Verdict,
 } from '@impera/contracts';
@@ -27,7 +28,7 @@ import {
   rateReport,
   REJECT_REASON_LABELS,
   REJECT_REASONS,
-  suggestDestination,
+  destinationOf,
   RATE_TARGET,
   voiceExamples,
   type CalibrationRecord,
@@ -64,6 +65,7 @@ import {
 import { completeMedia } from '../domain/media';
 
 import type { Catalogue } from './catalogue';
+import { isReplayVerdict, type Refusals, type ReplayPlayer } from './refusals';
 import {
   createPlaygroundSession,
   type PlaygroundAvailabilityReading,
@@ -73,13 +75,18 @@ import {
 } from './session';
 
 const HOUR_MS = 3_600_000;
+const NO_REFUSALS: PlaygroundRefusals = { refusals: [], replayCostEur: 0 };
 
 export interface EngineDeps {
   readonly gateway: LlmGateway;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent, the form as before. */
   readonly naturalForm?: true;
+  /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
+  readonly voiceLeads?: true;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
   readonly ageTwoLevels?: true;
+  /** The guards in two stages (`GUARD_CONFIRM`), as her real drafts read them; absent, off. */
+  readonly guardConfirm?: true;
   /** The same gateway with another voice model, for a comparison; undefined for an unknown model. */
   readonly gatewayForVoice: (voiceModel: string) => LlmGateway | undefined;
   readonly persona: PersonaForModels;
@@ -105,6 +112,10 @@ export interface EngineDeps {
    * from the ratings kept here, as the terminal playground does.
    */
   readonly bank?: readonly VoiceExample[];
+  /** Her bank as it is now, for a refusal answered again: the corrections since the version was chosen count. */
+  readonly readBank?: () => Promise<readonly VoiceExample[] | undefined>;
+  /** Her refusals to replay, shared by all the trainers (ADR 0103 § 4). */
+  readonly refusals: Refusals;
   /** The agency's active base style (ADR 0173), as her real drafts read it; absent or `null`: none. */
   readonly baseStyle?: AgencyStyleContent | null;
   readonly timeZone?: string;
@@ -231,46 +242,45 @@ function toAnswer(turn: PlaygroundTurn, usdPerEur: number): PlaygroundAnswer {
 
 /** The P3-05 session behind the API: same brain, voice and guards as production, and nothing is ever sent. */
 export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
-  // Her persona read as her real drafts read it (`composerFields`, audit du 27/11): the base style's texts and form,
-  // her jealousy, her bank's examples, chosen by the same function.
-  const her = composerFields(
-    deps.persona,
-    deps.bank ?? [],
-    deps.profileBio ?? null,
-    deps.baseStyle ?? null,
-  ).persona;
-  const { guardSettings } = her;
-  const session = createPlaygroundSession({
-    gateway: deps.gateway,
-    creatorName: her.creatorName,
-    personaSheet: her.personaSheet,
-    ...(her.profileBio !== undefined && { profileBio: her.profileBio }),
-    guardSettings,
-    ...(her.splitMessages !== undefined && { splitMessages: her.splitMessages }),
-    ...(her.playsJealous !== undefined && { playsJealous: her.playsJealous }),
-    ...(her.agencyStyle !== undefined && { agencyStyle: her.agencyStyle }),
-    languages: languagesOf(deps.persona),
-    // Her examples only when her own version is played: never the invented persona's, never another creator's.
-    voiceExamples:
-      deps.played === undefined
-        ? []
-        : deps.bank !== undefined
-          ? (her.voiceExamples ?? [])
-          : voiceExamples(deps.records, {
-              creatorId: deps.played.creatorId,
-              personaVersionId: deps.played.versionId,
-              guardSettings,
-            }),
-    offerLimits: deps.persona.offerLimits,
-    ...(deps.naturalForm === true && { naturalForm: true }),
-    ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
-    sexualizationLimits: deps.persona.sexualizationLimits,
-    followUps: deps.persona.followUps,
-    objectionReplies: deps.persona.objectionReplies,
-    ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
-    ...(deps.now !== undefined && { now: deps.now }),
-    ...(deps.herScripts !== undefined && { herScripts: deps.herScripts }),
-  });
+  /** Her persona read as her real drafts read it, with the examples of her bank given here. */
+  const fieldsWith = (bank: readonly VoiceExample[] | undefined) =>
+    // `composerFields` (audit du 27/11): the base style's texts and form, her jealousy, her bank's examples, chosen by
+    // the same function.
+    composerFields(deps.persona, bank ?? [], deps.profileBio ?? null, deps.baseStyle ?? null);
+  const { guardSettings } = fieldsWith(deps.bank).persona;
+  const newSession = (bank: readonly VoiceExample[] | undefined): PlaygroundSession => {
+    const fields = fieldsWith(bank);
+    const her = fields.persona;
+    return createPlaygroundSession({
+      ...her,
+      gateway: deps.gateway,
+      alertKeywords: fields.alertKeywords,
+      languages: languagesOf(deps.persona),
+      // Her examples only when her own version is played: never the invented persona's, never another creator's.
+      voiceExamples:
+        deps.played === undefined
+          ? []
+          : bank !== undefined
+            ? (her.voiceExamples ?? [])
+            : voiceExamples(deps.records, {
+                creatorId: deps.played.creatorId,
+                personaVersionId: deps.played.versionId,
+                guardSettings,
+              }),
+      offerLimits: deps.persona.offerLimits,
+      ...(deps.naturalForm === true && { naturalForm: true }),
+      ...(deps.voiceLeads === true && { voiceLeads: true }),
+      ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
+      ...(deps.guardConfirm === true && { guardConfirm: true }),
+      sexualizationLimits: deps.persona.sexualizationLimits,
+      followUps: deps.persona.followUps,
+      objectionReplies: deps.persona.objectionReplies,
+      ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
+      ...(deps.now !== undefined && { now: deps.now }),
+      ...(deps.herScripts !== undefined && { herScripts: deps.herScripts }),
+    });
+  };
+  const session = newSession(deps.bank);
   let presetId: string | null = null;
   let isRated = true;
   let sessionCostUsd = 0;
@@ -293,8 +303,41 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
     }
   };
 
+  /**
+   * The ratings of who is played, never the two mixed (audit du 25/12): an invented persona well rated says nothing of
+   * her, and a rating of hers would pull the invented one.
+   */
+  const isOfHer = (record: CalibrationRecord): boolean =>
+    deps.played === undefined
+      ? record.personaVersionId === undefined
+      : record.personaVersionId !== undefined && record.creatorId === deps.played.creatorId;
+
+  /** The invented persona's refusals are not kept (ADR 0103 § 7): nothing of hers to replay. */
+  const player: ReplayPlayer | null =
+    deps.played === undefined
+      ? null
+      : {
+          creatorId: deps.played.creatorId,
+          personaVersionId: deps.played.versionId,
+          version: deps.version,
+          guardSettings,
+          play: async (moment) => {
+            // A conversation of its own: the one on screen does not move.
+            const replayed = newSession(await (deps.readBank?.() ?? Promise.resolve(deps.bank)));
+            const his = replayed.resume(moment);
+            if (his === undefined) return undefined;
+            const turn = await replayed.handleFanMessage(his.text, his.media);
+            sessionCostUsd += turn.costUsd;
+            return turn;
+          },
+        };
+
   const rate = () => {
-    const report = rateReport(deps.records, deps.version);
+    const report = rateReport(
+      // A replay never moves the rate: it would climb on the same messages (Design, 25/12/2026).
+      deps.records.filter((r) => isOfHer(r) && !isReplayVerdict(r)),
+      deps.version,
+    );
     return {
       rate: report.current.rate ?? null,
       rated: report.current.rated,
@@ -425,7 +468,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
 
     send: (text, media) => exclusive(() => sendDescribed(text, media.map(completeMedia))),
 
-    rate: (verdict, override, mayFileExamples = true) =>
+    rate: (verdict, mayFileExamples = true) =>
       exclusive(async () => {
         const exchange = session.lastExchange;
         if (exchange === undefined || isRated) throw new NothingToRate();
@@ -433,10 +476,8 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
         // wait decided by the risk policy is itself the answer: the trainer says it was right (AGE-01).
         const decided = exchange.turn.handoff !== undefined || exchange.turn.hold !== undefined;
         if (verdict.kind === 'validated' && exchange.turn.isBlocked && !decided) throw new BlockedAnswer();
-        const suggested =
-          verdict.kind === 'validated' ? undefined : (override ?? suggestDestination(verdict));
         // A manager's correction is a note, never a voice example: her bank is the owner's (Charles, 20/11).
-        const destination = !mayFileExamples && suggested === 'voice_example' ? undefined : suggested;
+        const destination = mayFileExamples ? destinationOf(verdict) : undefined;
         // A correction that trips a hard guard stays a correction, out of her bank, and the screen says why (§ 4).
         const blockedBy =
           verdict.kind === 'corrected' && destination === 'voice_example'
@@ -544,6 +585,24 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
       idle();
       session.setFanNotes(notes);
       return state();
+    },
+
+    refusals: () => (player === null ? Promise.resolve(NO_REFUSALS) : deps.refusals.view(player)),
+
+    async replayRefusals(ids, trainer) {
+      if (player === null) return NO_REFUSALS;
+      assertAvailable();
+      return deps.refusals.replay(player, ids, trainer);
+    },
+
+    async judgeRefusal(id, verdict, trainer) {
+      if (player === null) throw new NothingToRate();
+      return deps.refusals.judge(player, id, verdict, trainer);
+    },
+
+    async undoRefusal(id, trainer) {
+      if (player === null) throw new NothingToRate();
+      return deps.refusals.undo(player, id, trainer);
     },
 
     markDesire: (fanMessageNumber, mark, userId) =>

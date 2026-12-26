@@ -1,6 +1,6 @@
 import {
   AGENCY_PERIOD_DAYS,
-  AGENCY_TRANSFER_VAT_BPS,
+  agencyTransferVat,
   AgencySaleKindSchema,
   calendarDayAt,
   type AgencyFigures,
@@ -53,8 +53,17 @@ export interface AgencyRange {
 }
 
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
-const dayCount = (from: string, to: string): number => dayNumber(to) - dayNumber(from) + 1;
+export const dayCount = (from: string, to: string): number => dayNumber(to) - dayNumber(from) + 1;
 const minDay = (a: string, b: string): string => (a < b ? a : b);
+
+/** The days a mean of the curves looks back on, and those « Créatrices » draws. */
+export const WEEKLY_DAYS = 7;
+export const LAST_DAYS = 14;
+
+/** The first day to read for `range`: the means of its comparison's first days, and the last days drawn. */
+export function agencyReadFrom(range: Pick<AgencyRange, 'to' | 'previousFrom'>): string {
+  return minDay(shiftDay(range.previousFrom, 1 - WEEKLY_DAYS), shiftDay(range.to, 1 - LAST_DAYS));
+}
 
 /** The natural bounds of the day, week (Monday to Sunday) or calendar month holding `day`. */
 export function periodAround(unit: 'day' | 'week' | 'month', day: string): { from: string; to: string } {
@@ -140,7 +149,7 @@ const KIND_OF: Readonly<Record<SaleType, AgencySaleKind>> = {
 };
 
 /** The hours of a creator's sales: ISO day of the week (1 Monday … 7 Sunday) and hour, in the platform's zone. */
-interface HourSum {
+export interface HourSum {
   readonly isoDay: number;
   readonly hour: number;
   readonly saleType: SaleType;
@@ -203,9 +212,13 @@ export interface RefundArrivedRead {
 export interface AgencyCreatorRead {
   readonly creatorId: CreatorId;
   readonly name: string;
-  /** From the previous period's first day to today. */
+  /** From before the previous period's first day (`agencyReadFrom`) to today. */
   readonly totals: SalesTotals;
   readonly hours: readonly HourSum[];
+  /** The hours of the day compared, when the period is one day; empty otherwise. */
+  readonly previousHours: readonly HourSum[];
+  /** Fans who bought for the first time in the register, by day, over the days `totals` covers. */
+  readonly firstPurchases: readonly { readonly day: string; readonly fans: number }[];
   readonly fans: readonly FanSum[];
   /** The refunds that arrived in the period, by their own day (ADR 0092, amendment of 22/12/2026). */
   readonly refundsArrived: readonly RefundArrivedRead[];
@@ -215,7 +228,7 @@ export interface AgencyCreatorRead {
   readonly objectiveMinor: number | null;
   /** The day of her register's oldest line, in the platform's zone; null without one (ADR 0146 § 4). */
   readonly registerSince: string | null;
-  /** Her accounts' days in the statistics' snapshot, from the day before the previous period to today. */
+  /** Her accounts' days in the statistics' snapshot, over the days `totals` covers. */
   readonly stats: readonly StatsDay[];
 }
 
@@ -263,17 +276,6 @@ export function toEur(usdMinor: number, rate: UsdRate | null): number {
   if (rate === null || usdMinor === 0) return 0;
   const magnitude = usdToEurMinor(Math.abs(usdMinor), rate.rateMicros);
   return usdMinor < 0 ? -magnitude : magnitude;
-}
-
-/**
- * The VAT the platform adds to a transfer of `agencyMinor` (ADR 0106 § 6): its rate, to the nearest cent, a half up;
- * nothing on a part at zero or below.
- */
-export function agencyTransferVat(agencyMinor: number): number {
-  if (agencyMinor <= 0) return 0;
-  const scaled = agencyMinor * AGENCY_TRANSFER_VAT_BPS;
-  const whole = Math.floor(scaled / 10_000);
-  return scaled - whole * 10_000 >= 5_000 ? whole + 1 : whole;
 }
 
 function figuresOf(sums: Pot, rate: UsdRate | null): AgencyFigures {
@@ -411,7 +413,7 @@ export function agencyInsights(input: {
   readonly timeZone: string;
   /** The instant read: today's chart stops at its hour, as the month's stops at today (recette L02-02). */
   readonly now: Date;
-}): AgencyInsights {
+}): Omit<AgencyInsights, 'trend'> {
   const { period, span, range, creators, names, rate, timeZone, now } = input;
   // One day read: its hours fill the chart (ADR 0078 § 4), up to the hour under way when it is today.
   const oneDay = range.from === range.to;
@@ -672,8 +674,11 @@ export function subscribersOf(
   const accounts = new Set<string>();
   const lines = new Map<string, StatsDay[]>();
   let readAt: Date | null = null;
+  // The read starts earlier, for the curves' means: only the days counted here say which accounts there are.
+  const first = shiftDay(range.previousFrom, -1);
   for (const creator of creators) {
     for (const line of creator.stats) {
+      if (line.day < first) continue;
       accounts.add(`${creator.creatorId}:${line.platformAccountId}`);
       const ofDay = lines.get(line.day) ?? [];
       ofDay.push(line);
@@ -733,15 +738,15 @@ export function subscribersOf(
   };
 }
 
-/** `day` moved by `days`, in calendar days. */
 /** The hour of the day, 0 to 23, at `at` in `timeZone`. */
-function hourIn(at: Date, timeZone: string): number {
+export function hourIn(at: Date, timeZone: string): number {
   const hour = Number(
     new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(at),
   );
   return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 23;
 }
 
+/** `day` moved by `days`, in calendar days. */
 export function shiftDay(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }

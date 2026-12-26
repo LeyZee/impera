@@ -12,17 +12,40 @@
 }
 .aa-week__label {
   min-width: 13ch;
+  margin: 0;
   text-align: center;
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
+}
+.aa-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-5);
+}
+.aa-card__head,
+.aa-card__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.aa-card__head {
+  justify-content: space-between;
+}
+@media (max-width: 720px) {
+  .aa-card__acts {
+    flex: 1 0 100%;
+  }
+  .aa-card__acts > .nv-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
 }
 
 .aa-notice {
   margin: 0;
-  padding: var(--nv-space-3) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-card);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
   font-size: var(--nv-text-footnote);
-  color: var(--nv-ink);
 }
 
 .aa-empty {

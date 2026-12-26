@@ -368,6 +368,23 @@ describe('GET /v1/dashboard', () => {
     ]);
     expect(todos[1]?.waitingMinutes).toBeGreaterThanOrEqual(39);
 
+    // A real doubt on their age (ADR 0178 § 8): nobody may write to them, so neither his silence nor his failed send
+    // is « à traiter »; a weak signal cuts nobody and keeps its line.
+    const agesOf = (names: readonly string[], disputed: object | null) =>
+      test.admin.db.execute(sql`
+        update fans set flags = ${JSON.stringify(disputed === null ? {} : { ageDisputed: disputed })}::jsonb
+        where creator_id = ${creatorId}::uuid
+          and display_name in (${sql.join(
+            names.map((name) => sql`${name}`),
+            sql`, `,
+          )})`);
+    const doubt = { since: '2026-10-29T10:00:00.000Z', by: 'human' };
+    await agesOf(['Nico', 'Marc'], doubt);
+    expect((await read()).map((t) => t.title)).toEqual(['Leo', 'Sami']);
+    await agesOf(['Nico', 'Marc'], { ...doubt, by: 'policy', weak: true });
+    expect((await read()).map((t) => t.title)).toEqual(['Leo', 'Nico', 'Sami', 'Marc']);
+    await agesOf(['Nico', 'Marc'], null);
+
     // Her hours (P3-14): out of her slots the net is silent, and from her opening it counts again.
     const slotFrom = (minutesAgo: number) => {
       const start = localClock(new Date(Date.now() - minutesAgo * 60_000), 'America/Montreal');
@@ -460,6 +477,56 @@ describe('GET /v1/dashboard', () => {
     ).todos;
     const yann = todos.find((t) => t.title === 'Yann');
     expect(yann?.waitingMinutes).toBeGreaterThanOrEqual(24 * 60 - 1);
+  });
+
+  it('leaves out a fan while her short silence holds, and shows him again once it ends (Charles 23/12/2026)', async () => {
+    const wrote = new Date(Date.now() - 40 * 60_000);
+    // A fan whose message her silence put off until `until` (an invented length).
+    const silenced = async (name: string, until: Date): Promise<ConversationId> => {
+      const { conversationId } = await app.modules.conversations.ingestMessage({
+        creatorId,
+        platformAccountId,
+        platformConversationId: `c-${name}`,
+        platformFanId: `f-${name}`,
+        fanDisplayName: name,
+        message: {
+          ref: { platform: 'reveal', id: `m-${name}` },
+          conversationRef: { platform: 'reveal', id: `c-${name}` },
+          direction: 'inbound',
+          text: 'Allô ?',
+          media: [],
+          priceMinor: null,
+          currency: null,
+          isPaid: false,
+          createdAt: wrote.toISOString(),
+        },
+        correlationId: 'seed',
+      });
+      await test.admin.db.execute(sql`
+        update conversations set state = 'pending', last_inbound_at = ${wrote.toISOString()}::timestamptz,
+               last_outbound_at = null
+        where id = ${conversationId}::uuid`);
+      await test.admin.db.execute(sql`
+        insert into conversation_events (id, creator_id, conversation_id, seq, type, payload, actor, correlation_id)
+        select ${newId(EventIdSchema)}::uuid, ${creatorId}::uuid, ${conversationId}::uuid, max(seq) + 1,
+               'reply_deferred',
+               ${JSON.stringify({ reason: 'short_silence', until: until.toISOString(), since: wrote.toISOString() })}::jsonb,
+               'system', 'seed'
+        from conversation_events where conversation_id = ${conversationId}::uuid`);
+      return conversationId;
+    };
+    const held = await silenced('Zoltan', new Date(Date.now() + 3 * 3_600_000));
+    // Its end passed: he waits again, and the net shows him.
+    const over = await silenced('Xavier', new Date(Date.now() - 60_000));
+    const titles = DashboardSchema.parse(
+      (await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json(),
+    ).todos.map((t) => t.title);
+    expect(titles).not.toContain('Zoltan');
+    expect(titles).toContain('Xavier');
+    for (const id of [held, over])
+      await test.admin.db.execute(
+        sql`update conversations set last_outbound_at = now() where id = ${id}::uuid`,
+      );
   });
 
   it('keeps the grave lines only while she is stopped (choix de Charles, 28/10)', async () => {
@@ -754,6 +821,13 @@ describe('GET /v1/dashboard', () => {
     // A dead session wins, since its last read.
     await account({ pausedUntil: null, sessionState: 'expired' });
     expect(await reveal()).toMatchObject({
+      outage: { reason: 'session_expired', since: readAgain.toISOString() },
+    });
+    // The agency key reads on meanwhile: the last read is the latest of the two, the outage starts where it did.
+    const byKey = new Date(readAgain.getTime() + 3 * 60_000);
+    await account({ keyReadAt: byKey });
+    expect(await reveal()).toMatchObject({
+      lastReadAt: byKey.toISOString(),
       outage: { reason: 'session_expired', since: readAgain.toISOString() },
     });
     await account({ sessionState: 'valid', lastPollAt: new Date() });

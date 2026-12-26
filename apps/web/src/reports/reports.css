@@ -1,44 +1,24 @@
 /* End-of-shift reports (EQ-03): the report panel, the hold island, Aujourd'hui's « Mes rapports », Équipe › Rapports
    and Réglages › Paie. Tokens only; one neon per screen (the panel's send, the page's validate). */
 
-/* ── Statuses: quiet while waiting, green once validated, amber when sent back. Red stays for urgencies. ── */
+/* ── Statuses: a word, never a pill (docs/design/nuit-pro.md). Grey asks nothing, amber something to do; red stays for
+   urgencies. One that opens its report is underlined. ── */
 .rp-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--nv-space-2);
   flex: none;
   min-height: var(--nv-pill-info);
-  padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-full);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 600;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
   white-space: nowrap;
-  /* A tint of ink with an edge, so it holds on the white plate of Jour too (recette #564). */
-  background: var(--nv-fill-soft);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
   color: var(--nv-ink-muted);
 }
-.rp-chip::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--nv-radius-full);
-  background: currentColor;
-  opacity: 0.85;
-}
-.rp-chip--ok {
-  color: var(--nv-success);
-  background: color-mix(in srgb, var(--nv-success) 12%, transparent);
-  box-shadow: none;
+.rp-chip.nv-tap {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .rp-chip--warn {
   color: var(--nv-warning);
-  background: color-mix(in srgb, var(--nv-warning) 12%, transparent);
-  box-shadow: none;
-}
-.rp-chip--neutral::before {
-  display: none;
 }
 .rp-status {
   align-self: flex-start;
@@ -414,30 +394,6 @@
 }
 
 /* ── Aujourd'hui ── */
-.rp-hero__made {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: var(--nv-target-min);
-  margin: 0;
-  padding: 0 var(--nv-space-3) 0 var(--nv-space-2);
-  border: 0;
-  border-radius: var(--nv-radius-full);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-.rp-hero__see {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-}
-.rp-hero__later {
-  align-self: center;
-  padding: 0;
-  color: var(--nv-ink-faint);
-  font-size: var(--nv-text-footnote);
-}
 
 /* A period's head: « Quinzaine » over the period, its arrows on its right, centred on the title; on a phone that has
    no room for both, they go under it, on its left edge (recette #561). */
@@ -478,98 +434,15 @@
   gap: var(--nv-space-4);
   padding: var(--nv-space-1) var(--nv-plate-pad) var(--nv-plate-pad);
 }
+.rp-fold {
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+}
 .rp-mine__empty {
   margin: 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
-/* The period under a card's name, quieter than it. */
-.rp-mine__period {
-  display: block;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-weight: 400;
-  white-space: nowrap;
-}
-.rp-todo {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rp-todo__one {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--nv-space-3);
-  width: 100%;
-  min-height: 60px;
-  margin: 0;
-  padding: var(--nv-space-3) 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.rp-todo__one {
-  text-decoration: none;
-}
-/* Something to do is amber, never red: red stays for the urgencies (D-03). */
-/* One flat list: a hairline between two lines, never a card in the card. */
-.rp-todo > li + li {
-  border-top: 1px solid var(--nv-hairline);
-}
-.rp-todo__mark {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-warning);
-}
-/* A renewal still ahead: said, not pressing. */
-.rp-todo__one[data-tone='quiet'] .rp-todo__mark {
-  background: var(--nv-ink-faint);
-}
-.rp-todo__text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.rp-todo__title {
-  font-weight: 600;
-}
-.rp-todo__sub,
-.rp-todo__note {
-  overflow: hidden;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rp-todo__note {
-  color: var(--nv-warning);
-  white-space: normal;
-}
-.rp-todo__go {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--nv-space-3);
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-fill-soft);
-  box-shadow: var(--nv-ring-hairline);
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.rp-todo__one:hover .rp-todo__go {
-  background: var(--nv-fill-track);
-}
-
 .rp-figures {
   display: flex;
   flex-direction: column;
@@ -608,7 +481,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.rp-figures__value--quiet,
 .rp-figures__value--warn {
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
@@ -627,39 +499,9 @@
   letter-spacing: normal;
   font-weight: 500;
 }
-.rp-mine__pay {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-1);
-  align-self: flex-start;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  text-decoration: none;
-}
-.rp-mine__pay:hover {
-  color: var(--nv-ink);
-}
-.rp-mine__pay svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 /* Came back: it waits for its member, amber like the line that says it. */
 .rp-figures__value--warn {
   color: var(--nv-warning);
-}
-.rp-mine__all {
-  margin: 0 calc(-1 * var(--nv-space-2));
-}
-/* « Tous mes rapports » on the card's text edge, as « Ta commission… » above it: the summary's own padding (14px)
-   goes outside (recette ADR 0073). « Renvoyés aux membres », in Équipe › Rapports, keeps its place. */
-.rp-mine .rp-mine__all {
-  margin: 0 -14px;
 }
 .rp-lines {
   margin: 0;
@@ -699,51 +541,145 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rp-validate__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-4);
+
+/* What waits, group by group: its title, the one gesture it asks for, its rows. */
+.rp-group > .nv-panel__head {
+  align-items: center;
+  padding: 0;
 }
-/* No sale read on the platform yet (ADR 0073 § 7): quiet, under the count, never a warning. */
-.rp-validate__unread {
-  margin: var(--nv-space-2) 0 0;
+.rp-group > .nv-panel__head .nv-panel__title {
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+}
+.rp-group--fold .nv-disclosure__title {
+  flex: 1;
+}
+.rp-group__text {
+  margin: 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   text-wrap: pretty;
 }
-.rp-validate__count {
+.rp-group {
+  display: grid;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
+}
+.rp-group--fold {
+  padding-block: var(--nv-space-1);
+}
+.rp-group .rp-reviews {
+  gap: 0;
+}
+.rp-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--nv-space-2) var(--nv-space-4);
+  margin-inline: calc(-1 * var(--nv-space-3));
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  transition:
+    background-color var(--nv-dur-fast) var(--nv-ease-out),
+    opacity var(--nv-dur-fast) var(--nv-ease-out);
+}
+@media (hover: hover) {
+  .rp-row:hover {
+    background: var(--nv-plate-hover);
+  }
+}
+.rp-row[data-held='true'] {
+  opacity: 0.55;
+}
+.rp-row__face {
+  align-self: start;
+}
+.rp-row__main {
+  display: grid;
+  min-width: 0;
+}
+.rp-row__who {
   display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
   margin: 0;
-}
-.rp-validate__num {
-  font-size: var(--nv-text-hero);
-  line-height: var(--nv-text-hero-leading);
-  letter-spacing: var(--nv-text-hero-tracking);
   font-weight: 600;
 }
-.rp-validate__what {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
-}
-/* Why the page's numbers differ (recette MAN-09): one quiet line under the count. */
-.rp-validate__split {
+.rp-row__where,
+.rp-row__quiet,
+.rp-row__quote {
   margin: 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
+  text-wrap: pretty;
 }
-.rp-validate__sum {
-  margin: 0;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
+.rp-row__quote {
+  color: var(--nv-ink);
+}
+.rp-row__amount {
+  font-size: var(--nv-text-callout);
   font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.rp-row__acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nv-space-1);
+  min-width: 184px;
+}
+/* Declared against read, on one scale for the whole list: the longer bar says which way the gap goes. */
+.rp-gap {
+  display: grid;
+  gap: var(--nv-space-1);
+  width: 260px;
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.rp-gap__line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.rp-gap__line > dt {
   color: var(--nv-ink-muted);
+}
+.rp-gap__line > dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.rp-gap__line > dd > i {
+  height: 8px;
+  min-width: 2px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-ink);
+}
+.rp-gap__line[data-kind='read'] > dd > i {
+  background: var(--nv-mean-team);
+}
+@media (max-width: 900px) {
+  .rp-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .rp-row > .rp-gap,
+  .rp-row > .rp-row__acts,
+  .rp-row > .rp-review__refuse {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .rp-row__acts > .nv-btn {
+    flex: 1;
+  }
 }
 
 /* « N shifts sans rapport » under the count (EQ-14): who, on what, since when, and « Relancer » (EQ-15). */
@@ -793,33 +729,6 @@
   font: inherit;
   font-size: var(--nv-text-footnote);
   resize: none;
-}
-/* « Valider (N) » at the foot of its list, kept in sight while the list scrolls (EQ-26). */
-.rp-validate__bar {
-  position: sticky;
-  bottom: calc(var(--nv-space-3) + env(safe-area-inset-bottom, 0px));
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-3);
-  margin-top: var(--nv-space-3);
-  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-2) var(--nv-space-4);
-  border-radius: var(--nv-radius-full);
-  box-shadow: var(--nv-shadow-lift);
-}
-.rp-validate__all {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--nv-space-3);
-  margin-top: var(--nv-space-3);
-}
-
-.rp-validate__chosen {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
 }
 
 @media (max-width: 640px) {
@@ -954,7 +863,6 @@
   margin: 0;
   font-weight: 600;
 }
-.rp-review__where,
 .rp-review__locked {
   margin: 0;
   color: var(--nv-ink-muted);
@@ -963,12 +871,6 @@
 }
 .rp-review__locked {
   color: var(--nv-ink-faint);
-}
-.rp-review__quote {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-wrap: pretty;
 }
 .rp-review__incident {
   margin: var(--nv-space-1) 0 0;
@@ -985,13 +887,6 @@
 }
 /* What the platform read during the shift (ADR 0073), quiet under where and when. */
 .rp-review__check,
-.rp-review__wait {
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  text-wrap: pretty;
-}
 /* The member's explanation of a gap: their words, set apart like a quote, never tinted like an incident. */
 .rp-review__explain {
   margin: var(--nv-space-1) 0 0;
@@ -1005,10 +900,6 @@
 .rp-review__label {
   margin-right: var(--nv-space-1);
   font-weight: 600;
-}
-/* Until when the gap waits for its member: a warning, so amber, never red. */
-.rp-review__wait {
-  color: var(--nv-warning);
 }
 .rp-review__side {
   display: flex;
@@ -1143,110 +1034,24 @@
   flex-direction: column;
   gap: var(--nv-space-4);
 }
-.rp-rules__lede {
-  margin: 0;
-  max-width: 64ch;
-  color: var(--nv-ink-muted);
-  text-wrap: pretty;
+/* What a line of an account adds under its rules: a VAT to correct, sales checked. */
+.rp-account__gap,
+.rp-account__ready {
+  display: block;
+  margin-top: var(--nv-space-1);
 }
-.rp-rules__cover {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
-  padding: var(--nv-plate-pad);
-  border-radius: var(--nv-radius-card);
+.rp-account__gap {
+  color: var(--nv-warning);
 }
-.rp-accounts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rp-account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  padding: var(--nv-space-4) var(--nv-plate-pad);
-  border-radius: var(--nv-radius-card);
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.rp-account:hover {
-  background: var(--nv-plate-hover);
-}
-.rp-account__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2) var(--nv-space-4);
-}
-.rp-account__who {
-  min-width: 0;
-}
-/* A team-wide setting (minimum, payout delay): its « Changer » stays at the right of the title on a phone, its
-   subtitle wraps under the title instead, so that the two cards line up. */
-.rp-account--setting .rp-account__head {
-  flex-wrap: nowrap;
-}
-.rp-account--setting .rp-account__who {
-  flex: 1 1 auto;
-}
-.rp-account--setting .rp-account__handle {
-  text-wrap: balance;
-}
-.rp-account--setting .rp-account__head > .nv-btn {
-  flex-shrink: 0;
-}
-.rp-account__name {
-  margin: 0;
-}
-.rp-account__handle,
 .rp-account__since {
   margin: 0;
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
-/* An account without rules: the notice above the list says it once, the card stays neutral and its button acts. */
-.rp-account__none {
-  margin: 0;
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}
-.rp-account__now,
-.rp-account__next {
-  display: grid;
-  /* The chips share one column, so that the rules line up whatever the chip says. */
-  grid-template-columns: var(--rp-chip-column, 92px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--nv-space-1) var(--nv-space-3);
-}
-/* « Ventes vérifiées » is the widest chip (ADR 0084): every card of Règles de paie gives its chips that width, so that the
-   rules of the team's cards and of the accounts' start on one line (recette visuelle 16/11, GES-12). */
-.rp-rules {
-  --rp-chip-column: 128px;
-}
-.rp-account__now .rp-account__since,
-.rp-account__next .rp-account__since {
-  grid-column: 2;
-}
-.rp-account__rules {
-  margin: 0;
-  font-weight: 600;
-}
-.rp-account__now .rp-chip,
-.rp-account__next .rp-chip {
-  justify-self: start;
-}
-.rp-account__next .rp-account__rules {
-  color: var(--nv-ink-muted);
-}
 .rp-account__old {
   display: flex;
   flex-direction: column;
-  gap: 1px;
   padding: var(--nv-space-1) 0;
   font-size: var(--nv-text-footnote);
 }
@@ -1407,19 +1212,6 @@ a.sc-sheet__report:focus-visible,
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-  }
-  .rp-account__now,
-  .rp-account__next {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--nv-space-1);
-  }
-  .rp-account__now .rp-chip,
-  .rp-account__next .rp-chip {
-    justify-self: start;
-  }
-  .rp-account__now .rp-account__since,
-  .rp-account__next .rp-account__since {
-    grid-column: auto;
   }
 }
 
@@ -1745,9 +1537,7 @@ a.sc-sheet__report:focus-visible,
   .rp-cat,
   .rp-incident-line,
   .rp-correction,
-  .rp-todo__go,
-  .rp-review,
-  .rp-account {
+  .rp-review {
     transition: none;
   }
 }

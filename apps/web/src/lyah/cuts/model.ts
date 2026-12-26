@@ -64,6 +64,21 @@ export function cutsOf(cuts: readonly LyahCut[], creatorId: string): LyahCut[] {
   return cuts.filter((cut) => cut.creatorId === creatorId);
 }
 
+/** Her cuts by cause, the commonest first: the first of a cut's codes names it, or what the code did when it has none. */
+export function cutGroups(
+  cuts: readonly LyahCut[],
+): readonly { readonly label: string; readonly cuts: readonly LyahCut[] }[] {
+  const groups = new Map<string, LyahCut[]>();
+  for (const cut of cuts) {
+    const [code] = cut.codes;
+    const label = code === undefined ? CUT_KIND_LABELS[cut.kind] : cutCodeLabel(code);
+    groups.set(label, [...(groups.get(label) ?? []), cut]);
+  }
+  return [...groups]
+    .map(([label, of]) => ({ label, cuts: of }))
+    .sort((one, other) => other.cuts.length - one.cuts.length || one.label.localeCompare(other.label, 'fr'));
+}
+
 /** What À relire lists, whatever the period read on Aperçu. */
 const JUDGED_OVER_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -85,9 +100,16 @@ export function creatorToJudge(
   return most?.id ?? null;
 }
 
+/** How many cuts À relire lists still wait for the owner's verdict. */
+export function cutsLeft(cuts: readonly Pick<LyahCut, 'at' | 'verdict'>[], now: Date): number {
+  return cuts.filter((cut) => cut.verdict === null && now.getTime() - Date.parse(cut.at) < JUDGED_OVER_MS)
+    .length;
+}
+
 /**
  * The counts by guard for Lyah › Aperçu: the codes most cut first, the dumb share said where the owner judged some.
- * One code, one line, whatever its kind: a guard reads the same whether it handed over or wrote again.
+ * One code, one line, whatever its kind: a guard reads the same whether it handed over or wrote again. A cut's own kind
+ * listed among its codes (« Passée à un humain ») is no cause: it is said only when no cause of that kind is known.
  */
 export interface CutCodeLine {
   readonly code: string;
@@ -99,7 +121,9 @@ export interface CutCodeLine {
 
 export function cutCodeLines(byCode: readonly LyahCutCount[], max = 8): CutCodeLine[] {
   const merged = new Map<string, CutCodeLine>();
+  const caused = new Set(byCode.filter((one) => one.code !== one.kind).map((one) => one.kind));
   for (const one of byCode) {
+    if (one.code === one.kind && caused.has(one.kind)) continue;
     const label = cutCodeLabel(one.code);
     const known = merged.get(label);
     merged.set(label, {

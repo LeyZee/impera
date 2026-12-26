@@ -128,9 +128,9 @@ describe('railOf, with the screens of today', () => {
     // overflows, keeps it.
     expect(railOf(chatter).phoneMenu).toBe(false);
     expect(railOf(manager).phoneMenu).toBe(true);
-    // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Semaine, Contenu, Chiffres and Moi (navigation du
+    // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Semaine, Contenu, Gains and Moi (navigation du
     // 06/12); never Messages nor the agency's Dashboard, her persona being in Moi.
-    expect(labels(creator)).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Chiffres', 'Moi']);
+    expect(labels(creator)).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Gains', 'Moi']);
     expect(railOf(creator).home).toBe('/aujourdhui');
   });
 
@@ -197,7 +197,7 @@ describe('documentTitle', () => {
   it('titles the screens of Lyah and Diffusion by their sub-tab (recette NAV-01)', () => {
     expect(documentTitle('/lyah/playground', '/lyah')).toBe('Playground · Lyah · Impera');
     expect(documentTitle('/lyah/a-relire', '/lyah')).toBe('À relire · Lyah · Impera');
-    expect(documentTitle('/publications/liens', '/publications')).toBe('Liens · Diffusion · Impera');
+    expect(documentTitle('/publications/liens', '/publications')).toBe('Sources · Diffusion · Impera');
   });
 
   it('titles a creator’s sheet by its tab and her name, the list by Créatrices alone (recette NAV-06)', () => {
@@ -221,6 +221,11 @@ describe('offRailSectionOf', () => {
     },
   );
 
+  it('lights her Semaine on her fans’ orders, and nothing on another rail', () => {
+    expect(offRailSectionOf('/agenda/commandes', railOf(creator))).toBe('/semaine');
+    expect(offRailSectionOf('/agenda/commandes', railOf(chatter))).toBeNull();
+  });
+
   // Recette visuelle 16/11 (T9): the owner has no Moi; his guides hang from Réglages.
   it.each(['/aide/installer', '/aide/extension', '/aide/reveal'])(
     'lights Réglages on %s for the owner',
@@ -228,6 +233,11 @@ describe('offRailSectionOf', () => {
       expect(offRailSectionOf(path, railOf(owner))).toBe('/reglages');
     },
   );
+
+  it('keeps Semaine lit on her fans’ orders, for the creator alone', () => {
+    expect(offRailSectionOf('/agenda/commandes', railOf(creator))).toBe('/semaine');
+    expect(offRailSectionOf('/agenda/commandes', railOf(chatter))).toBeNull();
+  });
 
   it('lights nothing for an account without Moi, nor on other pages', () => {
     expect(offRailSectionOf('/notifications', railOf(owner))).toBeNull();

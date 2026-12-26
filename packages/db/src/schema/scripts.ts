@@ -1,6 +1,9 @@
 import {
   CurrencySchema,
   MEDIA_SLOT_KINDS,
+  OUR_SCRIPT_REF_PREFIX,
+  PREPARED_CREATION_PROBLEMS,
+  PREPARED_CREATION_STATUSES,
   PLATFORM_SCRIPT_MEDIA_ROLES,
   PLATFORM_SCRIPT_NAME_MAX,
   PLATFORM_SCRIPT_REF_MAX,
@@ -692,6 +695,8 @@ export const preparedScripts = pgTable(
       columns: [t.matchedPlatformScriptId, t.creatorId],
       foreignColumns: [platformScripts.id, platformScripts.creatorId],
     }),
+    /** The target of its creations' composite key: a creation's script and creator always go together. */
+    unique('prepared_scripts_id_creator_unique').on(t.id, t.creatorId),
     index('prepared_scripts_creator_idx').on(t.creatorId, t.updatedAt),
     enumCheck('prepared_scripts', t.state, PREPARED_SCRIPT_STATES),
     check('prepared_scripts_revision_check', sql`${t.revision} >= 1`),
@@ -719,3 +724,129 @@ export const preparedScripts = pgTable(
     closedToCreator(),
   ],
 );
+
+/**
+ * The creations of a script in preparation at the platform with the agency's key (ADR 0161 § 13): one row per
+ * attempt, with what was sent (`content`, `PreparedScriptContentSchema`) and the platform's ids it gave back (`refs`,
+ * a branch's key to its script). `impera:<id>` is the script's own number at Impera (`platform_scripts`), so that a
+ * replaced version and the one before never share one. Asked, activated, stopped and taken back by the owner or an
+ * active manager under her RLS; the answers of the platform are written by the service role. Closed to her account,
+ * never deleted.
+ */
+export const preparedScriptCreations = pgTable(
+  'prepared_script_creations',
+  {
+    id: id(),
+    preparedScriptId: uuid('prepared_script_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    platformAccountId: uuid('platform_account_id').notNull(),
+    status: enumText('status').notNull().default('asked'),
+    /** The script as it was sent: what the platform holds, whatever the editor says since. */
+    content: jsonb('content').notNull(),
+    /** The revision sent: a refusal says nothing of a later one. */
+    revision: integer('revision').notNull(),
+    /** Raised by each try: a try whose number moved writes nothing. */
+    attempt: integer('attempt').notNull().default(0),
+    /** The last call whose answer is not known; `null`, nothing can exist there from this row. */
+    sentAt: timestampTz('sent_at'),
+    problem: enumText('problem'),
+    /** Since when it is held up. */
+    problemAt: timestampTz('problem_at'),
+    /** No other try before: the current one's lease, then the wait. */
+    nextTryAt: timestampTz('next_try_at').notNull().defaultNow(),
+    refusedStep: smallint('refused_step'),
+    refusalCode: text('refusal_code'),
+    /** `{ [branchKey]: the platform's script id }`, once created. */
+    refs: jsonb('refs'),
+    askedBy: text('asked_by')
+      .notNull()
+      .references(() => user.id),
+    askedAt: timestampTz('asked_at').notNull().defaultNow(),
+    createdOnPlatformAt: timestampTz('created_on_platform_at'),
+    activatedAt: timestampTz('activated_at'),
+    retiredAt: timestampTz('retired_at'),
+    removedAt: timestampTz('removed_at'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'prepared_script_creations_script_creator_fk',
+      columns: [t.preparedScriptId, t.creatorId],
+      foreignColumns: [preparedScripts.id, preparedScripts.creatorId],
+    }),
+    foreignKey({
+      name: 'prepared_script_creations_account_creator_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    index('prepared_script_creations_script_idx').on(t.preparedScriptId, t.askedAt),
+    index('prepared_script_creations_account_idx').on(t.platformAccountId),
+    index('prepared_script_creations_creator_idx').on(t.creatorId),
+    // Two clicks, two people, or a job and a click: one creation on its way, and one version in place.
+    uniqueIndex('prepared_script_creations_asked_unique')
+      .on(t.preparedScriptId)
+      .where(sql`${t.status} = 'asked'`),
+    uniqueIndex('prepared_script_creations_created_unique')
+      .on(t.preparedScriptId)
+      .where(sql`${t.status} = 'created'`),
+    // What the job looks for.
+    index('prepared_script_creations_due_idx')
+      .on(t.nextTryAt)
+      .where(sql`${t.status} in ('asked', 'retiring')`),
+    enumCheck('prepared_script_creations', t.status, PREPARED_CREATION_STATUSES),
+    enumCheck('prepared_script_creations', t.problem, PREPARED_CREATION_PROBLEMS),
+    check(
+      'prepared_script_creations_problem_since_check',
+      sql`(${t.problem} is null) = (${t.problemAt} is null)`,
+    ),
+    check('prepared_script_creations_numbers_check', sql`${t.revision} >= 1 and ${t.attempt} >= 0`),
+    check('prepared_script_creations_step_check', sql`${t.refusedStep} >= 0`),
+    check(
+      'prepared_script_creations_content_check',
+      sql`jsonb_typeof(${t.content}) = 'object' and jsonb_typeof(${t.content}->'steps') = 'array'`,
+    ),
+    check(
+      'prepared_script_creations_refs_check',
+      sql`(${t.status} in ('created', 'retiring', 'removed')) = (${t.refs} is not null and ${t.createdOnPlatformAt} is not null)
+        and (${t.refs} is null or jsonb_typeof(${t.refs}) = 'object')`,
+    ),
+    check(
+      'prepared_script_creations_end_check',
+      sql`(${t.status} in ('retiring', 'removed')) = (${t.retiredAt} is not null)
+        and (${t.status} = 'removed') = (${t.removedAt} is not null)
+        and (${t.status} = 'refused') = (${t.refusalCode} is not null)`,
+    ),
+    pgPolicy('team_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and ${readsTeam}`,
+    }),
+    pgPolicy('team_ask', {
+      for: 'insert',
+      withCheck: sql`${t.creatorId} = ${currentCreator} and ${readsTeam} and ${t.askedBy} = ${currentUser} and ${t.status} = 'asked'`,
+    }),
+    // A person activates it, stops the tries or takes it back; what the platform answered is the service role's.
+    pgPolicy('team_update', {
+      for: 'update',
+      using: sql`${t.creatorId} = ${currentCreator} and ${readsTeam} and ${t.status} in ('asked', 'created')`,
+      withCheck: sql`${t.creatorId} = ${currentCreator} and ${readsTeam} and ${t.status} in ('asked', 'stopped', 'created', 'retiring')`,
+    }),
+    closedToCreator(),
+  ],
+);
+
+/**
+ * Our scripts a new fan may get at the platform, as `creator_id` and `content` (« Mise en route » and the creators'
+ * overview count them): the active copies an import recognised, and those created with the key (ADR 0161 § 13) once
+ * activated, still there and still saying the same. A `from` item, in the caller's query and RLS.
+ */
+export const scriptsInPlay: SQL = sql`(
+  select ps.creator_id, ps.content from prepared_scripts ps
+    join platform_scripts p on p.id = ps.matched_platform_script_id and p.creator_id = ps.creator_id
+   where ps.state = 'matched' and p.active
+  union all
+  select c.creator_id, c.content from prepared_script_creations c
+    join prepared_scripts ps on ps.id = c.prepared_script_id and ps.content = c.content
+    join platform_scripts p on p.platform_account_id = c.platform_account_id
+      and p.platform_script_ref = ${sql.raw(`'${OUR_SCRIPT_REF_PREFIX}'`)} || c.id::text
+   where c.status = 'created' and c.activated_at is not null and p.active)`;

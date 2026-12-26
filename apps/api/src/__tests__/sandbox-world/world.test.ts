@@ -203,6 +203,20 @@ describe('the control routes', () => {
     expect(state.monde).toContain('rien n’est réel');
   });
 
+  it('give a conversation to the key’s export, and take its access away', async () => {
+    const message = { id: 'm_1', from: 'member', content: 'Coucou', createdAt: '2026-12-01T18:00:00.000Z' };
+    const set = await control('/reveal/conversations', { id: 'c_1', memberId: 'f_1', messages: [message] });
+    expect(set.status).toBe(200);
+    const list = () =>
+      fetch(`${base}/reveal-crm/v1/export/conversations?modelId=model_recette_lina&take=10`, {
+        headers: { 'x-api-key': 'rvl_recette_ok_0001' },
+      });
+    expect(await (await list()).text()).toContain('c_1');
+    await control('/reveal/key', { state: 'no_export' });
+    expect((await list()).status).toBe(403);
+    await control('/reveal/key', { state: 'restored' });
+  });
+
   it('refuse what they do not understand', async () => {
     expect((await control('/services/openai', { mode: 'down' })).status).toBe(400);
     expect((await control('/reveal/sell', { euros: -3 })).status).toBe(400);

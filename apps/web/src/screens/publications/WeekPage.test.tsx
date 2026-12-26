@@ -76,8 +76,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Publications › Semaine', () => {
-  it('lays the week out by network, keeps a line for each network not wired yet, and counts', async () => {
+describe('Diffusion › Calendrier', () => {
+  it('lays the week out by network, says once which ones are not wired yet, and counts', async () => {
     const monday = mondayOf(dayOf(new Date(), readerZone()));
     // Wednesday of this week, at noon UTC: inside the week in any reader's zone.
     const wednesday = Date.parse(`${monday}T12:00:00Z`) + 2 * 86_400_000;
@@ -97,13 +97,13 @@ describe('Publications › Semaine', () => {
     });
     expect(await screen.findByRole('rowheader', { name: /Telegram\s*canal/u })).toBeTruthy();
     expect(asked).toEqual([`/v1/publications/week?week=${monday}`]);
-    for (const name of ['Reveal', 'Instagram', 'X']) {
-      expect(
-        screen.getByRole('rowheader', { name: new RegExp(`^${name}\\s*pas encore relié$`, 'u') }),
-      ).toBeTruthy();
-    }
+    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+    expect(
+      screen.getByText('Instagram et X arrivent ici dès que leur publication est branchée.'),
+    ).toBeTruthy();
     // A post removed in the review is no slot of the week.
     expect(screen.getAllByRole('link')).toHaveLength(2);
-    expect(screen.getByText('publications prévues').textContent).toContain('2');
+    expect(screen.getByText('2 publications')).toBeTruthy();
+    expect(screen.getByText('à relire')).toBeTruthy();
   });
 });

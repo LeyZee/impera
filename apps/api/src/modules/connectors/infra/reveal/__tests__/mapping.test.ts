@@ -365,6 +365,10 @@ describe('snapshotOf and transactionOf (spec § 4)', () => {
       fanDisplayName: 'Prénom01',
       unreadCount: 1,
       lastMessageAt: AT,
+      fanPresence: { blocked: false, lastOnlineAt: null },
+    });
+    expect(snapshotOf({ ...item(undefined, false), memberLastSeenAt: AT })).toMatchObject({
+      fanPresence: { blocked: false, lastOnlineAt: AT },
     });
     expect(snapshotOf(item(undefined, false))).toMatchObject({
       fanDisplayName: 'fan_test_01',
@@ -439,7 +443,10 @@ describe('origin of a message (ADR 0110)', () => {
       automationPattern('Salut %NAME%, ton profil m’a donné envie de te parler'),
       automationPattern('Coucou toi'),
     ].filter((pattern) => pattern !== null),
-    welcome: automationPattern('Bienvenue  chez moi %NAME% !\nÉcris-moi'),
+    welcomes: [
+      automationPattern('Bienvenue  chez moi %NAME% !\nÉcris-moi'),
+      automationPattern('Tu es encore là ?'),
+    ].filter((pattern) => pattern !== null),
     expirationReminder: automationPattern('Ton abonnement se termine bientôt'),
   };
 
@@ -461,6 +468,7 @@ describe('origin of a message (ADR 0110)', () => {
   it('reads her welcome and her reminder, spaces and line breaks aside, never on a message of ours', () => {
     const welcome = message({ content: 'Bienvenue chez moi Max ! Écris-moi' });
     expect(originOf(welcome, 'human', automations)).toBe('welcome');
+    expect(originOf(message({ content: 'Tu es encore là ?' }), 'human', automations)).toBe('welcome');
     expect(originOf(welcome, 'ai', automations)).toBe(undefined);
     expect(originOf(message({ content: 'Ton abonnement se termine bientôt' }), 'human', automations)).toBe(
       'expiration_reminder',

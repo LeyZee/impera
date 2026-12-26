@@ -22,16 +22,25 @@ const failureOf = (outcome: Exclude<Outcome<null>, { kind: 'ok' }>): string =>
  * chose ». What she tells is seen at once by her team on shift; she can take it back, never by mistake: the row asks
  * once before it changes anything for the whole team (recette L04-14).
  */
-export function HerLimits({ today }: { today: string }): JSX.Element | null {
+export function HerLimits({
+  today,
+  only,
+}: {
+  today: string;
+  /** In a window of her phone, which names it: one of the two alone. She came to tell an absence: its form is open. */
+  only?: Exclude<Open, 'none'>;
+}): JSX.Element | null {
   const client = useQueryClient();
   const read = useMyLimits();
-  const [open, setOpen] = useState<Open>('none');
+  const [open, setOpen] = useState<Open>(only === 'absence' ? 'absence' : 'none');
   const [told, setTold] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // The row whose taking back waits on her « Oui »: one at a time.
   const [asking, setAsking] = useState<string | null>(null);
   const limits = read.data;
   if (limits === undefined) return null;
+  const absences = only === 'stop' ? [] : limits.absences;
+  const stops = only === 'absence' ? [] : limits.stops;
 
   const done = async (outcome: Outcome<null>, words: string): Promise<boolean> => {
     if (outcome.kind !== 'ok') {
@@ -47,11 +56,11 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
   };
 
   return (
-    <Fold title="Signaler une absence ou une limite" sum={null}>
+    <Fold title="Signaler une absence ou une limite" sum={null} bare={only !== undefined}>
       <p className="hl-lead">Ton équipe le voit dans la minute.</p>
-      {limits.absences.length + limits.stops.length === 0 ? null : (
+      {absences.length + stops.length === 0 ? null : (
         <ul className="hl-list">
-          {limits.absences.map((absence) => (
+          {absences.map((absence) => (
             <li key={absence.id} className="hl-item">
               <span className="hl-item__text">
                 <b>{absenceWords(absence, limits.today)}</b>
@@ -83,7 +92,7 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
               )}
             </li>
           ))}
-          {limits.stops.map((stop) => (
+          {stops.map((stop) => (
             <li key={stop.id} className="hl-item">
               <span className="hl-item__text">
                 Tu ne fais plus : <b>{stop.what}</b>
@@ -147,26 +156,30 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
         />
       ) : (
         <div className="hl-actions">
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft"
-            onClick={() => {
-              setTold(null);
-              setOpen('absence');
-            }}
-          >
-            Je serai absente
-          </button>
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft"
-            onClick={() => {
-              setTold(null);
-              setOpen('stop');
-            }}
-          >
-            Je ne fais plus quelque chose
-          </button>
+          {only === 'stop' ? null : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--soft"
+              onClick={() => {
+                setTold(null);
+                setOpen('absence');
+              }}
+            >
+              Je serai absente
+            </button>
+          )}
+          {only === 'absence' ? null : (
+            <button
+              type="button"
+              className="nv-btn nv-btn--soft"
+              onClick={() => {
+                setTold(null);
+                setOpen('stop');
+              }}
+            >
+              Je ne fais plus quelque chose
+            </button>
+          )}
         </div>
       )}
     </Fold>

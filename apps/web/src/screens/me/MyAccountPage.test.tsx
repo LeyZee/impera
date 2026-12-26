@@ -82,15 +82,15 @@ describe('Moi › Compte (D-03, names of 06/12)', () => {
     expect(onSignOut).toHaveBeenCalledOnce();
   });
 
-  it('gives those who see her media « Flou des médias » beside the appearance, never a chatter (SC-04 lot c4)', async () => {
+  it('gives those who see her media « Flouter les médias » beside the appearance, never a chatter (SC-04 lot c4)', async () => {
     for (const user of [OWNER, IRIS_ME]) {
       renderPage(vi.fn(), user);
-      expect(await screen.findByRole('switch', { name: 'Flou des médias' })).toBeTruthy();
+      expect(await screen.findByRole('switch', { name: 'Flouter les médias' })).toBeTruthy();
       cleanup();
     }
     renderPage(vi.fn());
     await screen.findByRole('heading', { name: 'Compte', level: 1 });
-    expect(screen.queryByRole('switch', { name: 'Flou des médias' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Flouter les médias' })).toBeNull();
   });
 
   // Recette 11/11 (CRE-29): once the install card was set aside, nothing led back to the guide.
@@ -137,9 +137,7 @@ describe('Moi › Compte (D-03, names of 06/12)', () => {
       return Promise.resolve(new Response(JSON.stringify({ sounds: false }), { status: 200 }));
     });
     renderPage(vi.fn(), NORA_ME);
-    expect(
-      await screen.findByText('Le carillon qui accompagne une médaille ou un trophée gagné.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Quand tu gagnes une médaille ou un trophée')).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: 'Sons : activés' }));
     expect(await screen.findByRole('switch', { name: 'Sons : coupés' })).toBeTruthy();
     // Only the sounds write: the security cards beside them only read (names of 06/12, Compte).

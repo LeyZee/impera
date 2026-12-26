@@ -90,12 +90,12 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
    * selection) is not a card either.
    */
   const LIST_PLATES: ReadonlySet<string> = new Set([
+    'ans-list',
+    'hi-panel',
     'ins-creators',
     'ins-rank',
     'ps-versions',
     'db-fans',
-    'st-queues__who',
-    'st-tile',
     'tm-gone',
     'tm-panel',
     'tr-panel',
@@ -149,7 +149,7 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
 
   it('find the screens’ cards to guard', () => {
     expect(cards.size).toBeGreaterThan(80);
-    for (const name of ['su-card', 'ps-head', 'sc-next', 'ins-lead', 'py-sum']) expect(cards).toContain(name);
+    for (const name of ['su-card', 'ps-head', 'ins-lead', 'py-sum']) expect(cards).toContain(name);
   });
 
   it('round every card at 10 (Nuit pro, ADR 0179), 26 and 18 only until its screen’s lot, never 34', () => {

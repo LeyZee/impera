@@ -19,6 +19,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { AgentResumeDelay } from './AgentResumeDelay';
+import { ChatterWorkSample } from './ChatterWorkSample';
 import { NotTakenDelay } from './NotTakenDelay';
 import { SessionReminder } from './SessionReminder';
 import { VatSample } from './VatSample';
@@ -67,7 +68,9 @@ import { Entries, Field, FormContext, SwitchRow, TextArea, TextInput } from '@/c
 import { creatorsSearch } from '@/creators/search';
 import { distinctNames } from '@/settings/names';
 import { useCreatorSetups } from '@/setup/api';
-import { Failure } from '@/shell/states';
+import { Icon } from '@/shell/Icon';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
+import { Empty, Failure } from '@/shell/states';
 
 /**
  * Réglages › Alertes (P4-01), the owner's alone: the alerts she writes herself (a phrase the brain reads, words the
@@ -114,21 +117,35 @@ export function AlertsSection(): JSX.Element {
   const custom = alerts.data.custom;
   return (
     <section className="ps-page al-page">
-      <header className="nv-plate ps-head nv-enter">
-        <div className="al-head">
-          <div className="al-head__text">
-            {/* The page's title says « Alertes » already (recette visuelle 16/11, GES-03): no second one here. */}
-            <p className="ps-lead">
-              Une alerte surveille ce que les fans écrivent. Quand elle sonne, l’équipe est prévenue si tu le
-              choisis, et Lyah peut se mettre en pause sur ce fan pour passer la main.
-            </p>
-          </div>
+      <SettingCard title="Ce que fait un fan">
+        {SYSTEM_ALERT_CODES.map((code) => {
+          const setting = alerts.data.system.find((line) => line.code === code) ?? {
+            code,
+            locked: isLocked(code),
+            creators: [],
+          };
+          return <SystemLine key={code} setting={setting} creators={all} />;
+        })}
+      </SettingCard>
+
+      <SettingCard title="Ce qui manque à l’équipe">
+        <NotTakenDelay />
+        <AgentResumeDelay />
+        <SessionReminder />
+        <VatSample />
+        <ChatterWorkSample />
+      </SettingCard>
+
+      <section className="nv-plate nv-plate--pad al-own" aria-labelledby="al-own-title">
+        <header className="al-own__head">
+          <h2 id="al-own-title" className="nv-h2">
+            Tes alertes
+          </h2>
           {/* One editor at a time: opening another would drop the changes of the open one (recette du 28/10). */}
-          {editing !== null ? null : (
+          {editing !== null || custom.length === 0 ? null : (
             <button
               type="button"
-              className="nv-btn nv-btn--neon al-head__action"
-              disabled={all.length === 0}
+              className="nv-btn nv-btn--soft nv-btn--sm"
               onClick={() => {
                 setEditing('new');
               }}
@@ -136,37 +153,19 @@ export function AlertsSection(): JSX.Element {
               Nouvelle alerte
             </button>
           )}
-        </div>
-        {all.length === 0 ? (
-          <p className="ps-muted">Ajoute d’abord une créatrice : une alerte surveille ses fans.</p>
+        </header>
+        {editing === 'new' ? (
+          <AlertEditor
+            saved={null}
+            creators={all}
+            onDone={() => {
+              setEditing(null);
+            }}
+          />
         ) : null}
-      </header>
-
-      {editing === 'new' ? (
-        <AlertEditor
-          saved={null}
-          creators={all}
-          onDone={() => {
-            setEditing(null);
-          }}
-        />
-      ) : null}
-
-      <section className="al-group" aria-labelledby="al-own-title">
-        <h3 id="al-own-title" className="nv-eyebrow al-eyebrow">
-          Tes alertes
-        </h3>
-        {custom.length === 0 && editing !== 'new' ? (
-          <div className="nv-plate al-empty nv-enter" style={{ '--nv-i': 1 }}>
-            <p className="al-empty__title">Aucune alerte à toi pour l’instant</p>
-            <p className="ps-muted">
-              Écris ce que tu veux repérer comme tu le dirais à un chatteur («&nbsp;le fan demande une vidéo
-              faite pour lui&nbsp;»), ou donne des mots-clés : le code les cherche sans IA.
-            </p>
-          </div>
-        ) : (
+        {custom.length > 0 ? (
           <ul className="al-list">
-            {custom.map((alert, index) =>
+            {custom.map((alert) =>
               editing === alert.groupId ? (
                 <li key={alert.groupId}>
                   <AlertEditor
@@ -181,7 +180,6 @@ export function AlertsSection(): JSX.Element {
                 <AlertLine
                   key={alert.groupId}
                   alert={alert}
-                  index={index}
                   creators={all}
                   onEdit={
                     editing === null
@@ -194,41 +192,33 @@ export function AlertsSection(): JSX.Element {
               ),
             )}
           </ul>
+        ) : editing === 'new' ? null : all.length === 0 ? (
+          <Empty
+            icon={<Icon name="notifications" size={20} />}
+            title="Ajoute d’abord une créatrice : une alerte surveille ses fans."
+            action={
+              <Link to="/creatrices" className="nv-btn nv-btn--soft">
+                Ouvrir Créatrices
+              </Link>
+            }
+          />
+        ) : (
+          <Empty
+            icon={<Icon name="notifications" size={20} />}
+            title="Écris ce que tu veux repérer, comme à un chatteur."
+            action={
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                onClick={() => {
+                  setEditing('new');
+                }}
+              >
+                Nouvelle alerte
+              </button>
+            }
+          />
         )}
-      </section>
-
-      <section className="al-group" aria-labelledby="al-system-title">
-        <h3 id="al-system-title" className="nv-eyebrow al-eyebrow">
-          Alertes du système
-        </h3>
-        <p className="ps-muted al-group__lede">
-          Le code les lève lui-même. Sauf les mots-clés, chacune se coupe créatrice par créatrice.
-        </p>
-        <ul className="al-list">
-          {SYSTEM_ALERT_CODES.map((code, index) => {
-            const setting = alerts.data.system.find((line) => line.code === code) ?? {
-              code,
-              locked: isLocked(code),
-              creators: [],
-            };
-            return <SystemLine key={code} setting={setting} index={index} creators={all} />;
-          })}
-        </ul>
-      </section>
-
-      <section className="al-group" aria-labelledby="al-steering-title">
-        <h3 id="al-steering-title" className="nv-eyebrow al-eyebrow">
-          Pilotage
-        </h3>
-        <p className="ps-muted al-group__lede">
-          Ce qui manque à l’équipe, pas aux fans. Ces réglages valent pour toute l’agence.
-        </p>
-        <ul className="al-list">
-          <NotTakenDelay index={0} />
-          <AgentResumeDelay index={1} />
-          <SessionReminder index={2} />
-          <VatSample index={3} />
-        </ul>
       </section>
     </section>
   );
@@ -247,12 +237,10 @@ function QuietNote({ line }: { line: string | null }): JSX.Element | null {
 
 function AlertLine({
   alert,
-  index,
   creators,
   onEdit,
 }: {
   alert: CustomAlertGroup;
-  index: number;
   creators: readonly CreatorSummary[];
   /** `null` while another alert is being written: no « Modifier » until it is saved or abandoned. */
   onEdit: (() => void) | null;
@@ -282,12 +270,7 @@ function AlertLine({
   const quiet = active && !open ? quietLine(alert.notify) : null;
 
   return (
-    <li
-      className="nv-plate al-line nv-enter"
-      style={{ '--nv-i': index + 1 }}
-      data-off={active ? undefined : 'true'}
-      aria-labelledby={`${switchId}-name`}
-    >
+    <li className="al-line" data-off={active ? undefined : 'true'} aria-labelledby={`${switchId}-name`}>
       {/* One line by alert, the rest opened on a tap: twelve alerts no longer make a wall (REG-16). */}
       <div className="al-line__top">
         <button
@@ -726,102 +709,117 @@ function AlertTry({
 
 function SystemLine({
   setting,
-  index,
   creators,
 }: {
   setting: SystemAlertSetting;
-  index: number;
   creators: readonly CreatorSummary[];
 }): JSX.Element {
   const queryClient = useQueryClient();
-  const titleId = useId();
-  const [busy, setBusy] = useState<CreatorId | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Her switches, one creator at a time, opened under the line. */
+  const [each, setEach] = useState(false);
+  const eachId = useId();
   const meta = SYSTEM_ALERTS[setting.code];
   const locked = isLocked(setting.code);
 
-  const toggle = async (creatorId: CreatorId, enabled: boolean): Promise<void> => {
-    setBusy(creatorId);
+  const toggle = async (ids: readonly CreatorId[], enabled: boolean): Promise<void> => {
+    setBusy(true);
     setError(null);
     try {
-      await setSystemAlert(setting.code, { creators: [{ creatorId, enabled }] });
+      await setSystemAlert(setting.code, { creators: ids.map((creatorId) => ({ creatorId, enabled })) });
     } catch (reason) {
       setError(ALERTS_ERRORS[alertsErrorKind(reason)]);
     } finally {
-      setBusy(null);
+      setBusy(false);
       await queryClient.invalidateQueries({ queryKey: ALERTS_QUERY_KEY });
     }
   };
 
-  const single = creators.length === 1 ? creators[0] : undefined;
   // Recette navigation 27/11 (G20) : sans persona active, ses mots ne sont pas encore écrits ; le lien le dit.
   const setups = useCreatorSetups(true).data;
   const hasPersona = (creatorId: CreatorId): boolean | undefined =>
     hasActivePersonaOf(setups?.find((one) => one.creatorId === creatorId));
+  const on = creators.some((creator) => systemEnabled(setting, creator.id));
   return (
-    <li
-      className="nv-plate al-line al-system nv-enter"
-      style={{ '--nv-i': index + 1 }}
-      aria-labelledby={titleId}
+    <SettingLine
+      name={meta.title}
+      value={locked ? 'Toujours active' : systemLine(setting, creators)}
+      hint={meta.what}
+      below={
+        setting.code === 'keyword' || each || error !== null ? (
+          <>
+            {/* The words are taken out in the creator's persona: one link each, to the right one (REG-13). */}
+            {setting.code === 'keyword' ? (
+              <p className="al-line__links">
+                {creators.map((creator, at) => (
+                  <span key={creator.id}>
+                    {at === 0 ? null : ' · '}
+                    <Link to="/creatrices" search={creatorsSearch('persona', creator.id)} className="al-link">
+                      {hasPersona(creator.id) === false
+                        ? creators.length === 1
+                          ? 'Pas encore de persona : écrire ses mots'
+                          : `${creator.displayName} : pas encore de persona`
+                        : creators.length === 1
+                          ? 'Modifier les mots dans sa persona'
+                          : `Mots surveillés de ${creator.displayName}`}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            ) : null}
+            {!each ? null : (
+              <div className="ps-switches" id={eachId}>
+                {creators.map((creator) => (
+                  <SwitchRow
+                    key={creator.id}
+                    label={creator.displayName}
+                    checked={systemEnabled(setting, creator.id)}
+                    onChange={(enabled) => void toggle([creator.id], enabled)}
+                  />
+                ))}
+              </div>
+            )}
+            {error === null ? null : (
+              <p className="ps-error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        ) : null
+      }
     >
-      <div className="al-line__top">
-        <div className="al-line__text">
-          <p id={titleId} className="al-line__name">
-            {meta.title}
-          </p>
-          <p className="al-line__meta">{systemLine(setting, creators)}</p>
-        </div>
-        {locked ? (
-          <span className="nv-tag nv-tag--declared al-lock">Toujours active</span>
-        ) : single === undefined ? null : (
-          <input
-            type="checkbox"
-            role="switch"
-            className="nv-switch"
-            checked={systemEnabled(setting, single.id)}
-            disabled={busy !== null}
-            aria-label={`${meta.title} : ${systemEnabled(setting, single.id) ? 'active' : 'coupée'}`}
-            onChange={(event) => void toggle(single.id, event.target.checked)}
-          />
-        )}
-      </div>
-      <p className="al-line__does">{meta.what}</p>
-      {/* The words are taken out in the creator's persona: one link each, to the right one (REG-13). */}
-      {setting.code === 'keyword' ? (
-        <p className="al-line__links">
-          {creators.map((creator, at) => (
-            <span key={creator.id}>
-              {at === 0 ? null : ' · '}
-              <Link to="/creatrices" search={creatorsSearch('persona', creator.id)} className="al-link">
-                {hasPersona(creator.id) === false
-                  ? creators.length === 1
-                    ? 'Pas encore de persona : écrire ses mots'
-                    : `${creator.displayName} : pas encore de persona`
-                  : creators.length === 1
-                    ? 'Modifier les mots dans sa persona'
-                    : `Mots surveillés de ${creator.displayName}`}
-              </Link>
-            </span>
-          ))}
-        </p>
-      ) : null}
-      {locked || single !== undefined ? null : (
-        <div className="ps-switches al-creators">
-          {creators.map((creator) => (
-            <SwitchRow
-              key={creator.id}
-              label={creator.displayName}
-              checked={systemEnabled(setting, creator.id)}
-              onChange={(enabled) => void toggle(creator.id, enabled)}
-            />
-          ))}
-        </div>
+      {locked || creators.length < 2 ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--plain nv-btn--sm"
+          aria-label={`${meta.title}, par créatrice`}
+          aria-expanded={each}
+          aria-controls={each ? eachId : undefined}
+          onClick={() => {
+            setEach((was) => !was);
+          }}
+        >
+          Par créatrice
+          <Icon name="expand" className="ps-each__chev" />
+        </button>
       )}
-      {error === null ? null : (
-        <p className="ps-error" role="alert">
-          {error}
-        </p>
+      {locked || creators.length === 0 ? null : (
+        <input
+          type="checkbox"
+          role="switch"
+          className="nv-switch"
+          checked={on}
+          disabled={busy}
+          aria-label={`${meta.title} : ${on ? 'active' : 'coupée'}`}
+          onChange={(event) =>
+            void toggle(
+              creators.map((creator) => creator.id),
+              event.target.checked,
+            )
+          }
+        />
       )}
-    </li>
+    </SettingLine>
   );
 }

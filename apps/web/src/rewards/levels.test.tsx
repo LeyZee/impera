@@ -182,7 +182,7 @@ describe('MyRankCard (ADR 0104 § 16)', () => {
   it('shows the rank held and the way to the next, and says a rank is honorary', async () => {
     serve(CASE);
     show(<MyRankCard user={THEO_ME} />);
-    expect(await screen.findByText('Étincelle')).toBeTruthy();
+    expect(await screen.findByText('Étincelle', { selector: '.rw-rank__name' })).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('25');
     expect(screen.getByText(/Honorifique/u)).toBeTruthy();
     // ADR 0118 § 5: a rank follows the net, and the card says what may bring it down.
@@ -230,13 +230,14 @@ describe('MemberGameBlock (ADR 0104 § 20)', () => {
     expect(screen.getByText('Première vente')).toBeTruthy();
     expect(screen.queryByText('Record du jour')).toBeNull();
     // The rank comes first, then the two figures, then the trophies, the latest first (Charles, 16/11).
-    const block = document.querySelector('.rw-member');
+    const block = document.querySelector('details');
     const order = ['.rw-member__rank', '.rw-member__facts', '.rw-member__trophies'].map((selector) =>
       [...(block?.querySelectorAll('*') ?? [])].indexOf(block?.querySelector(selector) ?? document.body),
     );
     expect(order).toEqual(order.toSorted((a, b) => a - b));
     expect(order.every((at) => at >= 0)).toBe(true);
-    expect(block?.querySelector('.rw-member__label')?.textContent).toBe('Trophées 2 sur 3');
+    // Counted on the line itself, before it is opened.
+    expect(block?.querySelector('summary')?.textContent).toBe('Ses trophées2 sur 3');
     expect(
       [...(block?.querySelectorAll('.rw-member__trophies li > span') ?? [])].map((one) => one.textContent),
     ).toEqual(['Série de 5', 'Première vente']);

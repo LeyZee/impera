@@ -7,6 +7,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
+import { withOpening } from './src/opening/page';
+
 /**
  * Stamps the build into the copied `sw.js` (`const VERSION = '…'`): the browser offers « Mettre à jour » only when the
  * bytes of /sw.js change, and a hand-bumped VERSION left every deployment invisible to an app already open. The stamp
@@ -40,6 +42,19 @@ function stampServiceWorker(): Plugin {
   };
 }
 
+/** The opening screen, part of the page itself: it paints before the app's stylesheet and code arrive (src/opening). */
+function writeOpening(): Plugin {
+  const read = (file: string): string =>
+    readFileSync(fileURLToPath(new URL(`./src/opening/${file}`, import.meta.url)), 'utf8');
+  return {
+    name: 'impera-opening',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (page) => withOpening(page, { markup: read('opening.html'), css: read('opening.css') }),
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // The address the dev server forwards /v1 to, from `.env.development`. It never reaches the bundle: the app always
   // calls `/v1` on its own origin, and in production the web container's nginx forwards it (nginx.conf.template).
@@ -50,7 +65,7 @@ export default defineConfig(({ mode }) => {
     'VITE_',
   ).VITE_API_PROXY_TARGET;
   return {
-    plugins: [react(), tailwindcss(), stampServiceWorker()],
+    plugins: [react(), tailwindcss(), writeOpening(), stampServiceWorker()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // The API answers under /v1; proxied so that the session cookie stays first-party (same origin).
     server: { port: 5173, proxy: apiTarget === undefined ? undefined : { '/v1': apiTarget } },

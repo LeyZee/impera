@@ -13,7 +13,7 @@ import {
 import { z } from 'zod';
 
 import type { CallOutcome, HedgeRole, LlmCallLog } from './call-log';
-import { costUsd } from './catalog';
+import { costUsd, findModel } from './catalog';
 import type { LlmConfig, LlmRole, LlmRoleConfig, ModelRef, ProviderId } from './config';
 import type { CallTrace, LlmFailure, LlmSuccess } from './gateway-types';
 import type { PromptTemplate } from './prompts';
@@ -270,6 +270,8 @@ export type CallRunner = <T>(
   buildMessages: (ref: ModelRef) => Promise<ModelMessage[] | undefined>,
   schema: z.ZodType<T>,
   trace?: CallTrace,
+  /** The least room this answer needs, when it is longer than the role's usual one. */
+  leastOutputTokens?: number,
 ) => Promise<Result<LlmSuccess<T>, LlmFailure>>;
 
 /** What the runner does with one settled request, once it is journaled. */
@@ -300,6 +302,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     buildMessages: (ref: ModelRef) => Promise<ModelMessage[] | undefined>,
     schema: z.ZodType<T>,
     trace: CallTrace = {},
+    leastOutputTokens = 0,
   ): Promise<Result<LlmSuccess<T>, LlmFailure>> {
     const roleConfig = deps.roleConfig?.(role) ?? deps.config.roles[role];
     const { fallback } = roleConfig;
@@ -307,7 +310,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       {
         ref: roleConfig,
         isFallback: false,
-        maxOutputTokens: roleConfig.maxOutputTokens,
+        maxOutputTokens: Math.max(roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: roleConfig.timeoutMs,
       },
     ];
@@ -316,7 +319,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
       targets.push({
         ref: { provider: fallback.provider, model: fallback.model },
         isFallback: true,
-        maxOutputTokens: fallback.maxOutputTokens ?? roleConfig.maxOutputTokens,
+        maxOutputTokens: Math.max(fallback.maxOutputTokens ?? roleConfig.maxOutputTokens, leastOutputTokens),
         timeoutMs: fallback.timeoutMs ?? roleConfig.timeoutMs,
       });
     const attempts: LlmFailure['attempts'][number][] = [];
@@ -373,10 +376,13 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
             system,
             messages,
             output: Output.object({ schema }),
-            temperature: roleConfig.temperature,
+            // Mistral 5 answers 400 to any temperature but its own (code 3051, 12/2026).
+            ...(findModel(ref)?.ownTemperature !== true && { temperature: roleConfig.temperature }),
             // Mistral refuses greedy sampling (temperature 0) unless top_p is 1, and its SDK never sends it (400 «
             // invalid_request_greedy_sampling », the evals' judge, 20/11): every call of that role would fail.
-            ...(ref.provider === 'mistral' && roleConfig.temperature === 0 && { topP: 1 }),
+            ...(ref.provider === 'mistral' &&
+              findModel(ref)?.ownTemperature !== true &&
+              roleConfig.temperature === 0 && { topP: 1 }),
             maxOutputTokens,
             maxRetries: 0,
             abortSignal: AbortSignal.timeout(timeoutMs),
@@ -411,7 +417,10 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         try {
           if ('error' in settled) throw settled.error;
           const result = settled.answer;
-          const cost = costUsd(ref, result.usage);
+          const cost = costUsd(ref, result.usage, {
+            at: now(),
+            providerMetadata: result.finalStep.providerMetadata,
+          });
           // Gemini blocks a media by stopping with no text (finish « other ») as often as with « content-filter »:
           // both are a refusal, and asking again with the same media would only be refused again.
           const isBlocked =
@@ -461,7 +470,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
           const classified = classify(error);
           const { outcome, message, usage, refusedStatus, isEmpty, errorCode } = classified;
           if (refusedStatus !== undefined) deps.reportRefusal(ref.provider, refusedStatus);
-          const cost = usage === undefined ? undefined : costUsd(ref, usage);
+          const cost = usage === undefined ? undefined : costUsd(ref, usage, { at: now() });
           if (isEmpty === true && mayRetryEmpty) {
             note('invalid_output', latencyMs, {
               errorMessage: 'empty answer',

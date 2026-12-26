@@ -162,11 +162,14 @@ export const PROBE_HINT: Readonly<Record<ProviderProbeOutcome, string | null>> =
   not_answering: 'Le service ne répond pas normalement. Réessaie dans un instant.',
 };
 
-/** What one « Essai réel » costs, said on its button: the owner agreed to pay it per click (« ok essai IA »). */
-export const PROBE_COST: Readonly<Record<DashboardProvider, string>> = {
-  xai: 'Un tout petit appel réel, moins d’un centime, inclus si tu es sur l’abonnement',
-  google: 'Un tout petit appel réel, moins d’un centime',
-  mistral: 'Un tout petit appel réel, moins d’un centime',
+/**
+ * What one « Essai réel » costs where it is not the « moins d'un centime » said once over the list: the owner agreed to
+ * pay it per click (« ok essai IA »).
+ */
+export const PROBE_COST: Readonly<Record<DashboardProvider, string | null>> = {
+  xai: null,
+  google: null,
+  mistral: null,
   elevenlabs: 'Un «\u00a0ok\u00a0» prononcé : deux caractères de ton mois',
 };
 
@@ -272,7 +275,8 @@ export function healthStats(
   if (standsInFor !== undefined && (provider === 'mistral' || activity.asFallback > 0)) {
     stats.push({
       label: `En relais de ${standsInFor}`,
-      value: activity.asFallback === 0 ? 'pas sollicité' : plural(activity.asFallback, 'fois'),
+      value:
+        activity.asFallback === 0 ? 'pas sollicité' : `${activity.asFallback.toLocaleString('fr-FR')} fois`,
       tone: null,
     });
   }

@@ -65,7 +65,7 @@ export function PasskeyOffer({ page, onDone }: { page: string; onDone: () => voi
         Plus tard
       </button>
       <p className="text-center text-sm text-[var(--nv-ink-faint)]">
-        Tu pourras l’ajouter à tout moment dans Sécurité.
+        Tu pourras l’ajouter à tout moment dans les réglages de ton compte.
       </p>
     </section>
   );

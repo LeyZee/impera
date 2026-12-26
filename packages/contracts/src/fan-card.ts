@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { FactCategory } from './enums';
+import { KycSlotSchema } from './fans';
 import { FanIdSchema, MessageIdSchema, UserIdSchema } from './ids';
 
 /**
@@ -65,6 +66,14 @@ export const FanCardFieldSchema = z.enum([
   'lead',
 ]);
 export type FanCardField = z.infer<typeof FanCardFieldSchema>;
+
+/**
+ * What the copilot panel may write with an extension link: every field but his age, which weighs on what the agent
+ * allows itself and stays a gesture of the CRM, under a session (Sécurité, 25/12; ADR 0086).
+ */
+export const PanelFanCardFieldSchema = FanCardFieldSchema.exclude(['age']);
+/** A field refused through the extension link. */
+export const FAN_CARD_FIELD_FORBIDDEN = 'fan_card_field_forbidden';
 
 /** A field of the card: its label from his point of view, the category its fact is written in, its shape. */
 export interface FanCardFieldSpec {
@@ -372,6 +381,30 @@ export type SetFanCardFieldBody = z.infer<typeof SetFanCardFieldBodySchema>;
  */
 export const RetractFanCardOtherBodySchema = z.object({ factId: z.uuid() }).strict();
 export type RetractFanCardOtherBody = z.infer<typeof RetractFanCardOtherBodySchema>;
+
+/** The longest note the team writes on a fan, one line. */
+export const FAN_NOTE_MAX = 1_000;
+
+/**
+ * `POST /v1/fans/:id/card/notes?creatorId=` (écran Messages, 24/12): a note the team leaves on him, which the agent
+ * reads too, kept in « Autres » in the name of who wrote it. Answers the card.
+ */
+export const AddFanNoteBodySchema = z.object({ note: z.string().trim().min(1).max(FAN_NOTE_MAX) }).strict();
+export type AddFanNoteBody = z.infer<typeof AddFanNoteBodySchema>;
+
+/**
+ * `GET /v1/fans/:id/platform-note?creatorId=` (ADR 0018, avenant du 25/12/2026): what the team wrote on him on the
+ * platform, as his sheet shows it, for the readers of his card. Its own route: the card is `strict`, an extension of
+ * before would refuse a card that says more.
+ */
+export const FanPlatformNoteViewSchema = z.strictObject({
+  fanId: FanIdSchema,
+  /** The canvas lines nobody settled yet (« Métier : infirmier »). */
+  canvas: z.array(z.strictObject({ slot: KycSlotSchema, value: z.string().min(1).max(FAN_CARD_VALUE_MAX) })),
+  /** Every other line, word for word. */
+  others: z.array(z.string().min(1)),
+});
+export type FanPlatformNoteView = z.infer<typeof FanPlatformNoteViewSchema>;
 
 /** The line to retract is not one of his active « Autres » (404). */
 export const FAN_CARD_OTHER_NOT_FOUND = 'fan_card_other_not_found';

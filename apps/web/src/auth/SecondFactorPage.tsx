@@ -345,7 +345,7 @@ export function BackupCodes({
           <p>
             Tu avais quitté cette page avant de dire que tu les avais notés. Ils restent affichés{' '}
             <strong>jusqu’à {HOUR.format(shownUntil)}</strong>&nbsp;; ensuite, il faudra en créer de nouveaux
-            dans Sécurité.
+            dans les réglages de ton compte.
           </p>
         </div>
       )}

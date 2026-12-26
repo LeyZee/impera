@@ -25,6 +25,7 @@ const URL_KEY = '/v1/settings/link-service/key';
 const readerOf = (key: string): LinkServiceReader => ({
   ping: () => (key === GOOD_KEY ? Promise.resolve() : Promise.reject(new LinkServiceError('unauthorized'))),
   listLinks: () => Promise.resolve([]),
+  listTrails: () => Promise.resolve([]),
   readHours: () => Promise.resolve([]),
   readRobotHours: () => Promise.resolve([]),
 });

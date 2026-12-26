@@ -112,20 +112,58 @@ function confirmInPrompt(within_: HTMLElement): void {
 const REAUTH = { status: 403, code: 'reauthentication_forbidden' } as const;
 
 describe('Moi › Dossier', () => {
+  it('counts where to pay him first when it is missing, and leads to it', async () => {
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      input.endsWith('/payout-destination')
+        ? Promise.resolve(
+            new Response(JSON.stringify({ memberId: THEO.id, method: null, changedAt: null, details: null })),
+          )
+        : answer(input, init),
+    );
+    renderPage();
+    const needs = await screen.findByRole('list', { name: 'Ce qui manque' });
+    await waitFor(() => {
+      expect(within(needs).getAllByRole('listitem')[0]?.textContent).toContain('Où te verser');
+    });
+    expect(document.getElementById('dossier-payout')).not.toBeNull();
+  });
+
+  it('leads only to what is his to do, and lights one button: where he is paid comes first', async () => {
+    server.file = fileOf({ profile: null, regimes: [] });
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      input.endsWith('/payout-destination')
+        ? Promise.resolve(
+            new Response(JSON.stringify({ memberId: THEO.id, method: null, changedAt: null, details: null })),
+          )
+        : answer(input, init),
+    );
+    renderPage();
+    const needs = await screen.findByRole('list', { name: 'Ce qui manque' });
+    await within(needs).findByRole('button', { name: /Où te verser/u });
+    expect(within(needs).getByRole('button', { name: /Identité/u })).toBeDefined();
+    expect(within(needs).getByText('Régime de facturation')).toBeDefined();
+    expect(within(needs).queryByRole('button', { name: /par le propriétaire/u })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remplir mon dossier' }).className).not.toContain(
+      'nv-btn--neon',
+    );
+  });
+
   it('asks an empty file to be filled, with the fields of his country, and sends it', async () => {
     server.file = fileOf({ profile: null, regimes: [] });
     renderPage();
-    await screen.findByText('Ton dossier est vide.');
+    await screen.findByText('Ton nom, ton adresse et tes numéros, tels que tes factures les imprimeront.');
     // A chatter's Moi holds one screen: no sub-tabs.
     expect(screen.queryByRole('link', { name: 'Factures' })).toBeNull();
     // At the panel's inset, never against its rounded edge (recette 05/11, CHAT-16).
     expect(
-      within(panelOf('Tes pièces'))
+      within(panelOf('Pièces'))
         .getByText(/Aucun régime de facturation pour l’instant/u)
         .closest('.rp-sec'),
     ).not.toBeNull();
     expect(
-      within(panelOf('Tes textes')).getByText('Contrat de prestation').closest('.rp-sec'),
+      within(panelOf('Contrat et mandat')).getByText('Contrat de prestation').closest('.rp-sec'),
     ).not.toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remplir mon dossier' }));
@@ -163,8 +201,8 @@ describe('Moi › Dossier', () => {
   it('shows his identity as his invoices print it, waiting for the owner’s check', async () => {
     server.file = fileOf({ profile: profileOf({ verifiedAt: null }) });
     renderPage();
-    const identity = await waitFor(() => panelOf('Ton dossier'));
-    expect(within(identity).getByText('En attente de vérification').className).toBe('rp-chip rp-chip--wait');
+    const identity = await waitFor(() => panelOf('Identité'));
+    expect(within(identity).getByText('En attente de vérification').getAttribute('data-tone')).toBe('quiet');
     expect(within(identity).getByText('Théo Exemple')).toBeTruthy();
     expect(within(identity).getByText('Rue 12, quartier Exemple, Cotonou')).toBeTruthy();
     expect(within(identity).getByText('THEO')).toBeTruthy();
@@ -183,15 +221,15 @@ describe('Moi › Dossier', () => {
       ],
     });
     renderPage();
-    const texts = await waitFor(() => panelOf('Tes textes'));
+    const texts = await waitFor(() => panelOf('Contrat et mandat'));
     const contract = await waitFor(() => itemOf(texts, 'Contrat de prestation'));
     expect(contract.textContent).toContain('Version 1, acceptée le 30 octobre 2026');
-    expect(within(contract).getByText('Accepté').className).toBe('rp-chip rp-chip--ok');
+    expect(within(contract).getByText('Accepté').getAttribute('data-tone')).toBe('quiet');
     const mandate = itemOf(texts, 'Mandat de facturation');
     expect(mandate.textContent.replace(NBSP, ' ')).toContain(
       'Version 2, nouvelle : tu avais accepté la version 1 le 30 octobre 2026.',
     );
-    expect(within(mandate).getByText('À accepter').className).toBe('rp-chip rp-chip--warn');
+    expect(within(mandate).getByText('À accepter').getAttribute('data-tone')).toBe('warn');
 
     fireEvent.click(within(mandate).getByRole('button', { name: 'Lire et accepter' }));
     expect(within(dialog()).getByLabelText('Texte').textContent).toContain('version 2');
@@ -210,9 +248,9 @@ describe('Moi › Dossier', () => {
 
   it('files the document his regime asks for, the same key on a retry of the same file', async () => {
     renderPage();
-    const documents = await waitFor(() => panelOf('Tes pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
-    expect(within(certificate).getByText('À envoyer').className).toBe('rp-chip rp-chip--warn');
+    expect(within(certificate).getByText('À envoyer').getAttribute('data-tone')).toBe('warn');
     // The guide of Benin, under his certificate.
     expect(within(certificate).getByText('Comment obtenir ton attestation')).toBeTruthy();
 
@@ -246,7 +284,7 @@ describe('Moi › Dossier', () => {
 
   it('says a day that does not exist once its field is left, and a missing file to a screen reader', async () => {
     renderPage();
-    const documents = await waitFor(() => panelOf('Tes pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
     fireEvent.click(within(certificate).getByRole('button', { name: 'Déposer' }));
     const issued = within(dialog()).getByLabelText('Délivrée le');
@@ -279,14 +317,14 @@ describe('Moi › Dossier', () => {
       ],
     });
     renderPage();
-    const documents = await waitFor(() => panelOf('Tes pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
     // Said in amber words under it, never a coloured edge on the row (Charles: pastilles only).
     expect(certificate.querySelector('.tm-warn.cf-remind')).not.toBeNull();
     expect(
       within(certificate).getByText(/^Ton attestation se termine le 31 décembre/u).textContent,
     ).toContain('Sans celle de 2027');
-    expect(within(certificate).getByText('Acceptée').className).toBe('rp-chip rp-chip--ok');
+    expect(within(certificate).getByText('Acceptée').getAttribute('data-tone')).toBe('quiet');
     expect(within(certificate).getByRole('button', { name: 'Déposer une nouvelle' })).toBeTruthy();
     // The refused one stays kept under it, its reason said, its file erased.
     const older = within(certificate).getByText('Une pièce précédente').closest('details');
@@ -298,9 +336,9 @@ describe('Moi › Dossier', () => {
   it('says a certificate past its year expired in amber, and what it blocks now', async () => {
     server.file = fileOf({ today: '2027-01-04', documents: [documentOf(1)] });
     renderPage();
-    const documents = await waitFor(() => panelOf('Tes pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
-    expect(within(certificate).getByText('Échue').className).toBe('rp-chip rp-chip--warn');
+    expect(within(certificate).getByText('Échue').getAttribute('data-tone')).toBe('warn');
     expect(within(certificate).queryByText('Acceptée')).toBeNull();
     expect(certificate.textContent).toContain('Acceptée, échue le 31 décembre 2026');
     // Said in amber words under it, never a coloured edge on the row (Charles: pastilles only).
@@ -321,7 +359,7 @@ describe('Moi › Dossier', () => {
       documents: [documentOf(1)],
     });
     renderPage();
-    const documents = await waitFor(() => panelOf('Tes pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
     expect(
       within(certificate).getByText(
@@ -343,9 +381,9 @@ describe('Moi › Dossier', () => {
     });
     server.regimes = [FRANCE_REGIME, BENIN_REGIME];
     renderPage(IRIS_ME);
-    await screen.findByText('Ton dossier est vide.');
+    await screen.findByText('Ton nom, ton adresse et tes numéros, tels que tes factures les imprimeront.');
     expect(screen.getByRole('link', { name: 'Mes factures' }).getAttribute('href')).toBe('/moi/factures');
-    const vigilance = await waitFor(() => itemOf(panelOf('Tes pièces'), 'Attestation de vigilance'));
+    const vigilance = await waitFor(() => itemOf(panelOf('Pièces'), 'Attestation de vigilance'));
     expect(within(vigilance).queryByText('Comment obtenir ton attestation')).toBeNull();
   });
 
@@ -367,7 +405,7 @@ describe('Moi › Dossier asks for the password and the code before a write (EQ-
     });
     confirmIdentity.mockResolvedValue('ok');
     renderPage();
-    const texts = await waitFor(() => panelOf('Tes textes'));
+    const texts = await waitFor(() => panelOf('Contrat et mandat'));
     const mandate = await waitFor(() => itemOf(texts, 'Mandat de facturation'));
     fireEvent.click(within(mandate).getByRole('button', { name: 'Lire et accepter' }));
     server.refusal = REAUTH;
@@ -417,7 +455,7 @@ describe('Moi › Dossier asks for the password and the code before a write (EQ-
   it('asks them before a document filed, then files the same one under the same key', async () => {
     confirmIdentity.mockResolvedValue('ok');
     renderPage();
-    const documents = await waitFor(() => panelOf('Tes pièces'));
+    const documents = await waitFor(() => panelOf('Pièces'));
     const certificate = await waitFor(() => itemOf(documents, 'Attestation de résidence fiscale'));
     fireEvent.click(within(certificate).getByRole('button', { name: 'Déposer' }));
     const file = new File(['%PDF-1.7 invented'], 'attestation.pdf', { type: 'application/pdf' });

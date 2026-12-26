@@ -11,17 +11,23 @@ import { useState, type JSX } from 'react';
 
 import { GoalDialog, TiersDialog } from './GoalForms';
 import { PayNav } from './PayNav';
-import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod, usePayNames, useShownPeriod } from './data';
-import { Gauge, GoalTicks, Loading, PeriodArrows, Unreachable } from './parts';
+import {
+  useAgencySettingsDown,
+  useAgencyToday,
+  useCurrentPeriod,
+  usePayNames,
+  useShownPeriod,
+  type PayNames,
+} from './data';
+import { Loading, PeriodArrows, Unreachable } from './parts';
 
 import { usePayPeriod } from '@/payroll/api';
 import {
   bonusTiersInOrder,
-  gaugePercent,
-  goalSpanBps,
   goalTiersInOrder,
   momentAt,
   rulePeriods,
+  tickAmountText,
   tierAt,
   whoName,
 } from '@/payroll/model';
@@ -40,6 +46,8 @@ import '@/scheduling/scheduling.css';
 import { longDay } from '@/scheduling/time';
 import '@/screens/team/team.css';
 import { Icon } from '@/shell/Icon';
+import { Meter } from '@/shell/figures/figures';
+import { NeonRing } from '@/shell/figures/neon/Neon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Empty } from '@/shell/states';
 
@@ -47,9 +55,9 @@ import { Empty } from '@/shell/states';
 const TIER_PERIODS = 4;
 
 /**
- * Paie › Objectifs (EQ-05, ADR 0024): the period's collective goal — its target, its tiers on the gauge, where the
- * team is and where it heads — then the individual tiers in force and the period they started with. The owner changes
- * them for a period not validated yet; a manager reads them. The gauge is the screen's one neon.
+ * Paie › Objectifs (EQ-05, ADR 0024): the period's collective goal — its target, how far the team
+ * is and where it heads, its tiers — then the individual tiers in force and the period they started with. The owner changes
+ * them for a period not validated yet; a manager reads them.
  */
 export function GoalsPage({
   user,
@@ -87,7 +95,6 @@ export function GoalsPage({
     <PageHeader
       eyebrow="Paie"
       title="Objectifs"
-      lead="Ce que l’équipe vise ensemble, et ce que chacun débloque seul."
       tabs={<PayNav user={user} period={period} />}
       {...(period === null
         ? {}
@@ -125,7 +132,7 @@ export function GoalsPage({
       <Page className="py-page">
         {head}
         <div className="py-board">
-          <Panel eyebrow="Objectif collectif">
+          <Panel title="Objectif collectif">
             <Unreachable
               what="la quinzaine"
               onRetry={() => {
@@ -145,17 +152,9 @@ export function GoalsPage({
   return (
     <Page className="py-page">
       {head}
-      <div className="py-board">
+      <div className="py-board py-goals">
         {/* Without a goal, the card is named after its subject and says it once (GES-18). */}
-        <Panel
-          className="nv-enter"
-          {...(goal === null ? {} : { eyebrow: 'Objectif collectif' })}
-          title={
-            goal === null
-              ? 'Objectif collectif'
-              : `${amountText(goal.targetMinor, 'EUR')} de net pour l’équipe`
-          }
-        >
+        <Panel className="nv-enter" title="Objectif collectif">
           <div className="rp-sec">
             {goal === null ? (
               <Empty
@@ -183,7 +182,7 @@ export function GoalsPage({
                     })}
               />
             ) : (
-              <GoalGauge data={data} goal={goal} />
+              <GoalRing data={data} goal={goal} />
             )}
             {goal === null ? null : (
               <p className="py-quiet">
@@ -255,6 +254,7 @@ export function GoalsPage({
           set={data.bonusTiers}
           later={next?.bonusTiers ?? null}
           laterPeriod={next?.period ?? null}
+          each={eachToTier(data, names)}
           current={current}
           owner={owner && tierPeriods.length > 0}
           onChange={() => {
@@ -298,51 +298,98 @@ function goalTiersLine(goal: CollectiveGoal): string {
     : `${String(tiers.length)} paliers, de ${percentText(first.reachedBps)} à ${percentText(last.reachedBps)}`;
 }
 
-/** Where the team is on its goal, and while the period runs, where it heads; each tier on the gauge. */
-function GoalGauge({ data, goal }: { data: PayrollPeriod; goal: CollectiveGoal }): JSX.Element {
+/** Where the team is on its goal, what is left to it, and while the period runs, where it heads; then its tiers. */
+function GoalRing({ data, goal }: { data: PayrollPeriod; goal: CollectiveGoal }): JSX.Element {
   // The net, the share reached and where both head are the server's (ADR 0047 § 2).
   const net = data.summary.netMinor;
   const reached = data.pace.goal?.reachedBps ?? 0;
-  const span = goalSpanBps(goal);
   const forecast = data.ended ? null : data.pace.forecastNetMinor;
   const forecastBps = forecast === null ? null : (data.pace.goal?.forecastReachedBps ?? null);
-  const tier = tierAt(goal.tiers, reached);
   const ahead = forecastBps === null ? null : tierAt(goal.tiers, forecastBps);
-  const lastDay = payPeriodLastDay(data.period);
+  const left = goal.targetMinor - net;
+  const share = percentText(Math.floor(reached / 100) * 100);
   return (
     <div className="py-goal">
-      <div className="py-goal__top">
+      <NeonRing
+        className="py-goal__ring"
+        share={reached / 10_000}
+        // A period that ended short of it is a miss: the light stays off (nuit-pro.md, « Le néon »).
+        glow={data.ended && reached < 10_000 ? 'never' : 'always'}
+        label={`${share} de l’objectif ${data.ended ? 'atteint' : 'à ce jour'}`}
+      >
+        {share}
+      </NeonRing>
+      <div className="py-goal__say">
         <p className="py-goal__value nv-num">
-          {amountText(net, 'EUR')}{' '}
-          <small>
-            {percentText(Math.floor(reached / 100) * 100)} {data.ended ? 'atteint' : 'à ce jour'}
-          </small>
+          {left <= 0
+            ? 'Objectif atteint'
+            : data.ended
+              ? `${amountText(left, 'EUR')} ont manqué`
+              : `Encore ${amountText(left, 'EUR')}`}
         </p>
         <p className="py-quiet nv-num">
-          {forecast === null || forecastBps === null
-            ? tier === null
-              ? 'aucun palier atteint'
-              : `palier ${percentText(tier.reachedBps)} : ${signedAmountText(tier.bonusMinor, 'EUR')} par chatteur`
-            : `prévu le ${longDay(lastDay)} : ${amountText(forecast, 'EUR')}, ${percentText(Math.floor(forecastBps / 100) * 100)}${
-                ahead === null ? '' : `, ${signedAmountText(ahead.bonusMinor, 'EUR')} par chatteur`
-              }`}
+          {amountText(net, 'EUR')} de net sur {amountText(goal.targetMinor, 'EUR')}
         </p>
+        {forecast === null || forecastBps === null ? null : (
+          <p className="py-quiet nv-num">
+            {`prévu le ${longDay(payPeriodLastDay(data.period))}\u00a0: ${amountText(forecast, 'EUR')}, ${percentText(Math.floor(forecastBps / 100) * 100)}${
+              ahead === null ? '' : `, ${signedAmountText(ahead.bonusMinor, 'EUR')} par chatteur`
+            }`}
+          </p>
+        )}
+        <ul className="py-goal__tiers nv-num" aria-label="Paliers">
+          {goalTiersInOrder(goal.tiers).map((one) => (
+            <li
+              key={one.reachedBps}
+              data-reached={reached >= one.reachedBps ? 'true' : undefined}
+              title={`À ${percentText(one.reachedBps)} de ${amountText(goal.targetMinor, 'EUR')}, soit ${amountText(Math.ceil((goal.targetMinor * one.reachedBps) / 10_000), 'EUR')} de net : ${signedAmountText(one.bonusMinor, 'EUR')} par chatteur`}
+            >
+              {percentText(one.reachedBps)}
+              <span>{tickAmountText(one.bonusMinor)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <Gauge
-        neon
-        value={gaugePercent(reached, span)}
-        mark={forecastBps === null ? null : gaugePercent(forecastBps, span)}
-      />
-      <GoalTicks
-        tiers={goal.tiers}
-        span={span}
-        reached={reached}
-        title={(one) =>
-          `À ${percentText(one.reachedBps)} de ${amountText(goal.targetMinor, 'EUR')}, soit ${amountText(Math.ceil((goal.targetMinor * one.reachedBps) / 10_000), 'EUR')} de net : ${signedAmountText(one.bonusMinor, 'EUR')} par chatteur`
-        }
-      />
     </div>
   );
+}
+
+/** A chatter on the individual tiers: his net on one scale for all, from nothing to the top tier, and what is left. */
+interface ToTier {
+  readonly memberId: string;
+  readonly name: string;
+  readonly netMinor: number;
+  readonly percent: number;
+  readonly says: string;
+}
+
+/**
+ * Each chatter's way up the tiers, the highest net first; one at the last tier says so. Managers have none (ADR 0024),
+ * and without a tier in force there is no way to draw.
+ */
+function eachToTier(data: PayrollPeriod, names: PayNames): ToTier[] {
+  const tiers = data.bonusTiers === null ? [] : bonusTiersInOrder(data.bonusTiers.tiers);
+  const top = tiers.at(-1);
+  if (top === undefined) return [];
+  return data.statements
+    .filter((one) => one.teamShare === null && !names.member(one.memberId).manager)
+    .map((one): ToTier => {
+      const next = tiers.find((tier) => tier.thresholdMinor > one.netMinor);
+      const { name } = names.member(one.memberId);
+      const at = {
+        memberId: one.memberId,
+        name,
+        netMinor: one.netMinor,
+        percent: (Math.max(0, one.netMinor) / top.thresholdMinor) * 100,
+      };
+      if (next === undefined) return { ...at, says: `${top.label} atteint` };
+      const left = amountText(next.thresholdMinor - one.netMinor, 'EUR');
+      return {
+        ...at,
+        says: data.ended ? `${next.label} manqué de ${left}` : `encore ${left} pour ${next.label}`,
+      };
+    })
+    .toSorted((a, b) => b.netMinor - a.netMinor);
 }
 
 /** The individual tiers in force for the period, and those that come after it when the owner changed them. */
@@ -350,6 +397,7 @@ function TiersPanel({
   set,
   later,
   laterPeriod,
+  each,
   current,
   owner,
   onChange,
@@ -357,22 +405,20 @@ function TiersPanel({
   set: BonusTierSet | null;
   later: BonusTierSet | null;
   laterPeriod: PayPeriod | null;
+  /** Where each chatter stands on them, the highest net first. */
+  each: readonly ToTier[];
   /** The period under way: a set in force since another year says its year. */
   current: PayPeriod | null;
   owner: boolean;
   onChange: () => void;
 }): JSX.Element {
   const tiers = set === null ? [] : bonusTiersInOrder(set.tiers);
+  const topMinor = tiers.at(-1)?.thresholdMinor ?? 1;
   const changes = laterPeriod !== null && (later?.id ?? null) !== (set?.id ?? null);
   return (
     <Panel
       className="nv-enter"
-      {...(set === null || tiers.length === 0 ? {} : { eyebrow: 'Paliers individuels' })}
-      title={
-        set === null || tiers.length === 0
-          ? 'Paliers individuels'
-          : `En vigueur depuis la quinzaine ${periodLineFrom(set.fromPeriod, current)}`
-      }
+      title="Paliers individuels"
       actions={
         owner ? (
           <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onChange}>
@@ -400,6 +446,21 @@ function TiersPanel({
             ))}
           </ul>
         )}
+        {each.length === 0 ? null : (
+          <ul className="py-each" aria-label="Où en est chacun">
+            {each.map((one) => (
+              <li key={one.memberId}>
+                <span className="py-each__who">{one.name}</span>
+                <span className="py-each__left nv-num">{one.says}</span>
+                <Meter
+                  percent={one.percent}
+                  colour="var(--nv-ink-muted)"
+                  mark={tiers.map((tier) => (tier.thresholdMinor / topMinor) * 100)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
         {changes ? (
           <div className="rp-notice">
             <p className="rp-notice__text">
@@ -416,6 +477,9 @@ function TiersPanel({
           </div>
         ) : null}
         <p className="py-quiet">
+          {set === null || tiers.length === 0
+            ? null
+            : `En vigueur depuis la quinzaine ${periodLineFrom(set.fromPeriod, current)}. `}
           Le plus haut palier atteint compte, seuil compris. Les managers n’en ont pas : leur part d’équipe en
           tient lieu.
         </p>

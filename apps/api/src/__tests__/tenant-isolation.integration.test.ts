@@ -72,6 +72,7 @@ const bodiesFor = (
   },
   'PUT /v1/fans/:id/flags': { flag: 'doNotContact', set: true, reason: 'Raison inventée pour le test' },
   'PUT /v1/fans/:id/card/:field': { items: ['Prénom inventé'] },
+  'POST /v1/fans/:id/card/notes': { note: 'Note inventée' },
   'POST /v1/fans/:id/card/others/retract': { factId: '00000000-0000-4000-8000-000000000000' },
   'POST /v1/creators/:creatorId/drops/:id/descriptions/validate': {
     descriptionIds: ['00000000-0000-4000-8000-000000000000'],
@@ -201,8 +202,13 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'DELETE /v1/inbox/snoozes/:key':
     'a label of the signed-in account in « À toi », no creator’s row: own_rows under withMember, inbox tests (ADR 0188 § 4)',
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
-  'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
-  'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/remarks/:remarkId/contest':
+    'a chatter’s own remark, another’s not found: chatter-remarks tests',
+  'POST /v1/team/review/remarks/:remarkId/ruling':
+    'a contest of a creator he manages, never his own: chatter-remarks and review store tests',
+  'POST /v1/team/review/pending/:remarkId/decision':
+    'a remark seen on the creator in the body, the owner’s only: chatter-remarks tests',
+  'PUT /v1/team/review/faults/:faultCode': 'the agency’s faults, the owner’s only: chatter-remarks tests',
   'POST /v1/team/review/periods/:reviewId/answers':
     'a review of a period, his own only, none before lots 3 to 6: period-review service tests',
   'POST /v1/team/review/periods/:reviewId/takeaways':
@@ -234,6 +240,10 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'DELETE /v1/trends/extension-links/:id': 'the person’s own extension link',
   'POST /v1/fans/extension/:id/age-doubt':
     'a fan, read through the creator in the query as the CRM’s doubt route: extension-age-routes tests',
+  'PUT /v1/fans/extension/:id/card/:field':
+    'a fan, read through the creator in the query as the CRM’s card route: extension-card-routes and copilot tests',
+  'POST /v1/fans/extension/:id/card/notes':
+    'a fan, read through the creator in the query as the CRM’s card route: extension-card-routes and copilot tests',
   'DELETE /v1/settings/mcp-grants/:id': 'an agent access, agency-level and owner only: mcp-grants tests',
   'DELETE /v1/settings/ai-usage/credits/:id': 'the agency’s AI credits ledger, owner only: ai-usage tests',
   'GET /v1/copilot/conversations/:platformConversationId/draft':
@@ -250,8 +260,20 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     "creator space: custom-order-answers tests, another creator's order reads not found",
   'POST /v1/creator-space/custom-orders/:orderId/cam-outcome':
     "creator space: custom-order-answers tests, another creator's order reads not found",
+  'POST /v1/creator-space/custom-orders/:orderId/info':
+    "creator space: custom-tickets tests, another creator's ticket reads not found",
+  'POST /v1/creator-space/custom-orders/:orderId/away':
+    "creator space: custom-tickets tests, another creator's order reads not found",
   'POST /v1/creator-space/custom-orders/:orderId/late':
     "creator space: custom-order-answers tests, another creator's order reads not found",
+  'POST /v1/creator-space/questions/:id/answer':
+    "creator space: creator-questions tests, another creator's question reads not found",
+  'POST /v1/creator-space/questions/:id/refuse':
+    "creator space: creator-questions tests, another creator's question reads not found",
+  'POST /v1/creator-space/questions/:id/reopen':
+    "creator space: creator-questions tests, another creator's question reads not found",
+  'POST /v1/creator-space/questions/:id/later':
+    "creator space: creator-questions tests, another creator's question reads not found",
   'PATCH /v1/creator-space/tasks/:id': 'creator space: creator-tasks tests',
   'DELETE /v1/creator-space/tasks/:id': 'creator space: creator-tasks tests',
   'DELETE /v1/creator-space/tasks/:id/ticks/:day': 'creator space: creator-tasks tests',
@@ -262,6 +284,10 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     'creator space: creator-decisions tests (another creator gets 404)',
   'POST /v1/creator-space/decisions/:id/other-ideas':
     'creator space: creator-decisions tests (another creator gets 404)',
+  'POST /v1/creator-space/releases/:id/parts/:part/withdraw':
+    'creator space: releases tests (another creator gets 404)',
+  'POST /v1/creator-space/releases/:id/parts/:part/words':
+    'creator space: releases tests (another creator gets 404)',
   'DELETE /v1/creator-space/drops/:id': 'creator space: content-drops tests',
   'POST /v1/creator-space/stops/:id/withdraw':
     'creator space: creator-limits tests (another creator’s line stays)',

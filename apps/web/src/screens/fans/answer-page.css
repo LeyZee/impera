@@ -1,0 +1,30 @@
+/* All the fans of one creator: the list, and one conversation open beside. */
+.ans-list {
+  gap: var(--nv-space-4);
+  padding: var(--nv-space-3) var(--nv-space-2);
+}
+.ans-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ans-rows > li + li {
+  border-top: 0;
+}
+.ans-row {
+  padding: var(--nv-space-2) var(--nv-space-3);
+}
+.ans-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ans-row__side {
+  display: grid;
+  justify-items: end;
+}
+@media (min-width: 1240px) {
+  .ans-layout {
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(280px, 320px);
+  }
+}

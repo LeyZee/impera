@@ -182,6 +182,8 @@ export const ScenarioEventSchema = z.discriminatedUnion('type', [
     atMs: AtSchema,
     scriptId: z.string(),
     priceCents: z.number().int().min(0),
+    /** The media the step sells from now on (empty: all taken out); absent, they stay as they are. */
+    mediaIds: z.array(z.string()).optional(),
     /** A « Tarif réduit » put on the step (`null` takes it off); absent, the discount stays as it is. */
     discount: z
       .object({ priceCents: z.number().int().min(0), minutes: z.number().int().min(0) })
@@ -367,6 +369,7 @@ class FakeRevealWorld {
         const script = this.state.scripts.find((s) => s.id === event.scriptId);
         if (script !== undefined) {
           script.priceCents = event.priceCents;
+          if (event.mediaIds !== undefined) script.mediaIds = event.mediaIds;
           if (event.discount !== undefined) script.discount = event.discount;
         }
         return;
@@ -1081,19 +1084,19 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
 
   /* ------------------------------------------------ Model and scripts ------------------------------------------- */
 
-  // The openers Reveal offers a new fan (ADR 0110), their kinds in Reveal's order; automatic reply off.
+  // The openers Reveal offers a new fan (ADR 0110), their kinds in Reveal's order; the same automatic reply to each when the world has one.
   app.get('/models/:id/say-hello', (request) => {
     world.checkModel(IdParams.parse(request.params).id);
     const hooks = world.state.model.hooks ?? [];
     const kinds = ['flirt', 'friendly', 'personal'];
     return out('models.sayHello', {
       enabled: hooks.length > 0,
-      autoReplyEnabled: false,
+      autoReplyEnabled: world.state.model.hookReply !== undefined,
       autoReplyDelaySeconds: null,
       openers: hooks.map((fanText, index) => ({
         kind: kinds[index % kinds.length] ?? 'personal',
         fanText,
-        replyText: null,
+        replyText: world.state.model.hookReply ?? null,
       })),
     });
   });

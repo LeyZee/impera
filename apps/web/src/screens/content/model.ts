@@ -13,6 +13,7 @@ import {
   type ContentDropFile,
   type ContentRequest,
   type DropCategory,
+  type StockDropCategory,
   type DropMediaKind,
   type DropMime,
   type DropState,
@@ -21,34 +22,12 @@ import {
 
 import type { MediaFacts } from './media-length';
 
-import { MOMENT_EMOJIS, MOMENT_LABELS } from '@/creators/scripts/model';
+import { MOMENT_LABELS } from '@/creators/scripts/model';
 
 /*
  * Contenu, the creator's (CR-06 d, ADR 0055 § 8): what she is asked for, what she drops, where it is. Pure rules here,
  * so that the screen only lays them out and the tests read them without a browser.
  */
-
-/**
- * One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. 🎬 is the
- * agenda's « Tournage » only: one emoji never says two things (recette L04-05). ✨ is Lyah's, so the
- * Reveal story has the ring of a story (⭕); 🎙️ is her real voice, the beep's message is the answering machine's 📞
- * (audit des icônes, Charles 10/12).
- */
-export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
-  feed_shoot: '📸',
-  feed_video: '🎥',
-  script: '📜',
-  mass_dm: '💌',
-  reveal_story: '⭕',
-  instagram_story: '📱',
-  instagram_reel: '🎞️',
-  instagram_post: '🖼️',
-  telegram_post: '📣',
-  whale_gift: '🎁',
-  voice_beep: '📞',
-  voice_real: '🎙️',
-  sale_video: '🔒',
-};
 
 /** What she puts in each category, in her words (ADR 0055 § 1, « Ce qu'elle y met »). */
 export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
@@ -63,9 +42,10 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
   instagram_post: 'Une ou plusieurs photos',
   telegram_post: 'Une vidéo ou une photo',
   whale_gift: 'Une photo ou une courte vidéo inédite, jamais nue',
-  voice_beep: 'Un vocal de 30 s au plus : « laisse-moi un message après le bip »',
+  voice_beep: 'Un vocal de 30 s au plus : «\u00a0laisse-moi un message après le bip\u00a0»',
   voice_real: 'Un ou deux vocaux de 30 s au plus : la preuve que tu es bien réelle',
   sale_video: 'Une vidéo de 10 min au plus, hors scripts, vendue à part',
+  custom_order: 'Ce qu’un fan t’a commandé, pour lui seul',
 };
 
 /**
@@ -75,7 +55,7 @@ export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
  */
 export const DROP_OUTPUTS: readonly {
   readonly name: string;
-  readonly categories: readonly DropCategory[];
+  readonly categories: readonly StockDropCategory[];
 }[] = [
   {
     name: 'Reveal',
@@ -316,9 +296,12 @@ export function published(drops: readonly ContentDrop[]): ContentDrop[] {
   return drops.filter((drop) => drop.state !== 'withdrawn' && isOut(drop));
 }
 
-/** « Script S014 » for her sent script, by the number its folder and cards carry; else the category's name. */
-export function dropName(drop: ContentDrop): string {
-  const label = DROP_CATEGORY_LABELS[drop.category];
+/** « Script S014 » for her sent script, by the number its folder and cards carry; else the category's name, `names`'. */
+export function dropName(
+  drop: ContentDrop,
+  names: Readonly<Record<DropCategory, string>> = DROP_CATEGORY_LABELS,
+): string {
+  const label = names[drop.category];
   return drop.category === 'script' && drop.scriptNumber !== null
     ? `${label} ${scriptDropCode(drop.scriptNumber)}`
     : label;
@@ -350,6 +333,7 @@ const OUT_WHERE: Readonly<Record<ContentDrop['category'], string>> = {
   voice_beep: 'dans Reveal',
   voice_real: 'dans Reveal',
   sale_video: 'dans Reveal',
+  custom_order: 'envoyé au fan',
 };
 
 /** How a drop's state reads (ADR 0055 § 6). */
@@ -451,7 +435,7 @@ export function remainingOf(seconds: number): string {
  */
 export function shotMomentOf(request: ContentRequest): string | null {
   if (request.category !== 'script' || request.moment === null) return null;
-  return `${MOMENT_EMOJIS[request.moment]} ${MOMENT_LABELS[request.moment]}`;
+  return MOMENT_LABELS[request.moment];
 }
 
 /**
@@ -486,7 +470,8 @@ export function linesOf(drop: ContentDrop): ContentDropFile[] {
   );
 }
 
-const ACCEPT_BY_KIND: Readonly<Record<DropMediaKind, string>> = {
+/** What a picker offers for one kind; `audio/*` opens a phone's files, never its gallery. */
+export const ACCEPT_BY_KIND: Readonly<Record<DropMediaKind, string>> = {
   image: 'image/*,.heic,.heif',
   video: 'video/*,.mov,.m4v,.3gp,.mkv,.webm,.avi',
   audio: 'audio/*,.m4a,.mp3,.aac',
@@ -647,10 +632,6 @@ export function droppedOn(createdAt: string, today: string, zone: string): strin
   }
   return `${String(date.getUTCDate())} ${MONTHS[date.getUTCMonth()] ?? ''}`;
 }
-
-/** A category's name, with its emoji. */
-export const categoryName = (category: DropCategory): string =>
-  `${CATEGORY_EMOJIS[category]} ${DROP_CATEGORY_LABELS[category]}`;
 
 /** The kind of a type, re-exported for the sheet. */
 export { kindOfMime };

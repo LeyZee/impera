@@ -49,11 +49,18 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   // Her memories of a fan go with his facts, a year after his last contact (ADR 0198 § 8).
   fan_memories: ['delete'],
   fan_threads: ['delete'],
+  // The team's note about him on the platform too (ADR 0018, avenant du 25/12/2026).
+  fan_platform_notes: ['delete'],
+  fan_platform_presence: ['delete'],
   invitation_links: ['insert', 'update'],
   invoice_counters: ['insert', 'update'],
   invoice_events: ['insert'],
   invoice_lines: ['insert'],
   invoice_pdf_copies: ['insert'],
+  // Her Instagram account read only (ADR 0120 § 1): the Meta application, the sealed tokens, one consent at a time.
+  instagram_accounts: ['insert', 'update', 'delete'],
+  instagram_apps: ['insert', 'update'],
+  instagram_connect_states: ['insert', 'delete'],
   invoice_pdfs: ['insert'],
   invoices: ['insert'],
   // The owner's gesture keeps, replaces or removes the agency's key of the redirect service (ADR 0120 § 3).
@@ -67,6 +74,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   password_reset_links: ['insert', 'update'],
   pay_period_blocks: ['insert', 'update', 'delete'],
   pay_periods: ['insert'],
+  /* The periods of a chatter over every creator, written with the reading's cursor (ADR 0092, avenant du 24/12/2026). */
+  platform_chatter_periods: ['insert', 'update'],
   platform_script_step_media: ['insert', 'delete'],
   // The import keeps the platform's totals of a step each day, the same day written over (ADR 0129 § 12).
   platform_script_step_daily: ['insert', 'update'],
@@ -75,6 +84,8 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   // The recognition passes the agency's order and conditions to the native script a copy became (ADR 0112 § 23).
   platform_script_branches: ['insert'],
   platform_scripts: ['insert', 'update'],
+  // What the platform answered to a creation asked by a person (ADR 0161 § 13): never creates nor deletes one.
+  prepared_script_creations: ['update'],
   // The import marks a script in preparation it recognised (ADR 0112 § 23): never creates nor deletes one.
   prepared_scripts: ['update'],
   provider_credentials: ['insert', 'update', 'delete'],
@@ -100,10 +111,12 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   shift_templates: ['update'],
   shifts: ['insert'],
   team_members: ['update'],
+  telegram_arrivals: ['insert', 'update'],
   telegram_bots: ['insert', 'update'],
   telegram_channels: ['insert', 'update'],
   telegram_chats: ['insert', 'update', 'delete'],
   telegram_deliveries: ['insert', 'update'],
+  telegram_invites: ['insert'],
   telegram_link_codes: ['insert', 'delete'],
   telegram_private_links: ['insert', 'update', 'delete'],
   telegram_routes: ['insert', 'delete'],
@@ -116,6 +129,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   view_as_sessions: ['insert'],
   view_as_settings: ['insert'],
   worker_heartbeats: ['insert', 'update', 'delete'],
+  // The owner's gestures, and the renewal of the tokens by the job that posts (ADR 0177 § 1).
+  x_accounts: ['insert', 'update', 'delete'],
+  x_apps: ['insert', 'update'],
+  x_connect_states: ['insert', 'delete'],
 };
 
 /**
@@ -129,21 +146,39 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * aside in « À toi » (ADR 0188 § 4) is his alone, read by no job.
  * What the owner opens (ADR 0201) is his alone too.
  * So is his « point du matin » (ADR 0202): the job that rings reads it under his own context.
+ * What he notes beside a creator's tracking links (ADR 0206) is his steering, read by no job.
  * The gestures of a connected agent (ADR 0105) are written and read under the person of its access, by no job.
+ * What her team asks her and what she answers (ADR 0210) are read and written under a person's context, one creator at a
+ * time: the job that rings at her moments included.
+ * Her releases (ADR 0205) are prepared under the app role, one creator at a time, and moved by people.
  */
 const CLOSED: readonly string[] = [
+  'chatter_remarks',
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
+  'creator_question_asks',
+  'creator_question_moments',
+  'creator_question_settings',
+  'creator_question_uses',
+  'creator_questions',
   'creator_revenue_objectives',
   'cut_verdicts',
+  'fan_boosts',
   'fan_sim_daily_usage',
+  'fan_source_hours',
+  'fan_source_settings',
   'inbox_snoozes',
   'mcp_gestures',
   'morning_brief_settings',
+  'notification_choices',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
   'owner_weekly_reviews',
   'payout_destinations',
+  'release_attempts',
+  'release_parts',
+  'release_settings',
+  'releases',
   'screen_opens',
   'screen_usage_settings',
   'sender_label_links',

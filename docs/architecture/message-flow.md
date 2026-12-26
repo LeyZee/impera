@@ -16,14 +16,14 @@ Plateforme ──(poll toutes les N s, ou WebSocket)──▶ Connector.listConv
                                      • si inbound et pas rattrapé (P2-02 : message de moins de 6 h, ou signalé par
                                        le filet de sécurité) : addJob('fans.read_card') et addJob('conversation.respond', { conversationId },
                                          { queueName: 'conv:'+id, jobKey: 'respond:'+id, jobKeyMode: 'replace',
-                                           runAt: now + debounceFor(conversation, persona) })
+                                           runAt: respondAt(...) })   ← 15 s de silence, écrit pendant l'attente
                                      • la relance en attente ne partira pas : son ancre (son dernier message) a bougé
                                      • si outbound d'un humain ou d'un automatisme de la plateforme pendant qu'il attend
                                        l'agent (ADR 0110 § 2) : brouillon ouvert expiré, conversation au repos
                                        (`answersFan`), sauf signe du filet de sécurité ou soin ouvert
 ```
 
-Le debounce (30 à 90 s, selon la persona et l'heure) fait qu'un fan qui envoie trois messages d'affilée obtient une seule réponse qui les prend tous en compte. Le `queueName` garantit qu'aucun autre job ne touche la conversation en même temps. Passé 60 réponses à un même fan dans l'heure, la réponse suivante n'est écrite que 3 minutes après la précédente (`respondAt`) : le rythme ralentit, la conversation continue.
+Le debounce (30 à 90 s, selon la persona et l'heure) fait qu'un fan qui envoie trois messages d'affilée obtient une seule réponse qui les prend tous en compte. Elle l'écrit pendant cette attente (Charles, 23/12/2026) : le job part après 15 s de silence (`PREPARE_AFTER_SECONDS`), garde sa réponse jusqu'à la fin de l'attente habituelle (`waitLeftMs`), et l'abandonne dès qu'il réécrit (`composeAhead` regarde toutes les 3 s) : aucun nouvel appel à l'IA pour elle, et le job suivant part sans l'attendre. Le `queueName` garantit qu'aucun autre job ne touche la conversation en même temps. Passé 60 réponses à un même fan dans l'heure, la réponse suivante n'est écrite que 3 minutes après la précédente (`respondAt`) : le rythme ralentit, la conversation continue.
 
 ## 2. Le job `conversation.respond`
 
@@ -138,6 +138,8 @@ Chaque changement écrit sa ligne `kill_switches`, son événement `kill_switch_
 ## 7. Réconciliation
 
 Job `connector.reconcile` toutes les 10 min : relit la liste des conversations et les N derniers messages de celles actives, compare avec la base, ingère ce qui manque (idempotent), marque les envois non retrouvés comme `send_failed` si plus vieux que 5 min. C'est le filet de sécurité contre les messages perdus et les envois fantômes.
+
+Session expirée : `connector.read_by_key` (chaque minute, sur la file du compte) lit les messages avec la clé de l'agence et les ingère comme une relève (ADR 0050, avenant du 24/12/2026 au soir). `respond` n'écrit alors un brouillon qu'en Copilote, et rien ne part. Au « Synchroniser » suivant, `conversation.reopen` répond aux fans qui ont écrit entre-temps et attendent encore.
 
 ## 8. Invariants (testés)
 
