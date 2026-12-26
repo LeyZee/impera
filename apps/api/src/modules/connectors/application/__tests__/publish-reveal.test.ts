@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createFakeCrm, FAKE_CRM_BASE_URL, FAKE_CRM_KEY } from '../../../../__tests__/fake-reveal/crm';
 import {
   isProgrammable,
+  type MassDmAudience,
   type RevealProgress,
   type RevealPublication,
   type RevealPublicationKind,
@@ -223,8 +224,7 @@ describe('removeFromReveal', () => {
 
 describe('isProgrammable', () => {
   it('never lets an empty choice of lists become every subscriber', () => {
-    const to = (audience: Extract<RevealPublication, { kind: 'mass_dm' }>['audience']) =>
-      isProgrammable({ ...MASS_DM, audience });
+    const to = (audience: MassDmAudience) => isProgrammable({ ...MASS_DM, audience });
     expect(to({ to: 'lists', include: ['list_test'], exclude: [] })).toBe(true);
     expect(to({ to: 'lists', include: [], exclude: ['list_never'] })).toBe(false);
     expect(to({ to: 'lists', include: ['list_test'], exclude: ['list_test'] })).toBe(false);
