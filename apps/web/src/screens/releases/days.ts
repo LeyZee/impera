@@ -1,4 +1,9 @@
-import type { ReleaseDays, ReleaseSettings } from '@impera/contracts';
+import {
+  RELEASE_QUIET_DAYS_MAX,
+  RELEASE_REVIEW_DAYS_MAX,
+  type ReleaseDays,
+  type ReleaseSettings,
+} from '@impera/contracts';
 
 import { addDays, clockOf, dayOf, daysFrom, longDay, weekdayOf } from '@/scheduling/time';
 
@@ -107,7 +112,14 @@ export type SettingsDraft = {
 };
 
 export const draftOf = (settings: ReleaseSettings | null): SettingsDraft =>
-  settings ?? { days: [], storyMinute: null, postMinute: null, massDmMinute: null };
+  settings ?? {
+    days: [],
+    storyMinute: null,
+    postMinute: null,
+    massDmMinute: null,
+    reviewDays: null,
+    quietDays: null,
+  };
 
 export interface DraftVerdict {
   readonly text: string;
@@ -116,17 +128,30 @@ export interface DraftVerdict {
   readonly settings: ReleaseSettings | null;
 }
 
+const outside = (days: number | null, most: number): boolean => days !== null && (days < 1 || days > most);
+
 /** What the days and hours typed would do, said under the fields before saving. */
 export function verdictOf(draft: SettingsDraft, creator: ReleaseDays, unreadable: boolean): DraftVerdict {
-  const { days, storyMinute, postMinute, massDmMinute } = draft;
+  const { days, storyMinute, postMinute, massDmMinute, reviewDays, quietDays } = draft;
   const no = (text: string, wrong = false): DraftVerdict => ({ text, wrong, settings: null });
   const had = chosenDays(creator).length > 0;
   if (unreadable) return no('Une heure comme 21 h 30', true);
   if (postMinute !== null && massDmMinute !== null && massDmMinute <= postMinute)
     return no('Le Mass DM annonce le post : mets-le après', true);
+  if (outside(reviewDays, RELEASE_REVIEW_DAYS_MAX))
+    return no(`Le bilan arrive après 1 à ${String(RELEASE_REVIEW_DAYS_MAX)} jours`, true);
+  if (outside(quietDays, RELEASE_QUIET_DAYS_MAX))
+    return no(`Un fan ne parle plus après 1 à ${String(RELEASE_QUIET_DAYS_MAX)} jours`, true);
   if (days.length === 0 && !had) return no('Choisis au moins un jour');
   if (storyMinute === null || postMinute === null || massDmMinute === null) return no('Il manque une heure');
-  const settings = { days: days.toSorted((a, b) => a - b), storyMinute, postMinute, massDmMinute };
+  const settings = {
+    days: days.toSorted((a, b) => a - b),
+    storyMinute,
+    postMinute,
+    massDmMinute,
+    reviewDays,
+    quietDays,
+  };
   const changed = JSON.stringify(settings) !== JSON.stringify(creator.settings);
   const kept = creator.prepared && changed ? '. Ce qui est déjà préparé garde son heure' : '';
   const outcome =

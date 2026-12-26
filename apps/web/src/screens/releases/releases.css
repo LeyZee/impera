@@ -324,6 +324,19 @@
   width: 100%;
   text-align: center;
 }
+.rl-count {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  margin-top: var(--nv-space-2);
+}
+.rl-count > :first-child {
+  flex: 1;
+}
+.rl-count > input {
+  width: 64px;
+  text-align: center;
+}
 .rl-verdict {
   margin: 0 0 var(--nv-space-1);
 }
