@@ -96,7 +96,7 @@ export const awaitsDrop = (order: CreatorCustomOrder): boolean =>
   order.step === 'todo' && order.drop === null && order.cam === null && !isLive(order);
 
 /** Hers is done: what she dropped has arrived, the agency sends it. One still going up is hers until it is there. */
-export const withAgency = (order: Pick<CreatorCustomOrder, 'step' | 'drop'>): boolean =>
+const withAgency = (order: Pick<CreatorCustomOrder, 'step' | 'drop'>): boolean =>
   order.step === 'todo' && order.drop?.ready === true;
 
 /** A made order past its time to deliver, nothing of it dropped yet. */
@@ -211,6 +211,17 @@ export function groupsOf(orders: readonly CreatorCustomOrder[], zone: string, no
         return first - second || one - other;
       });
   return { hers: looks('full'), theirs: looks('soft'), over: looks('off') };
+}
+
+/** How many of « À toi » wait on her answer, and how many are hers to do: what the ways to the page say of it. */
+export function hersCount(
+  orders: readonly CreatorCustomOrder[],
+  zone: string,
+  now: Date,
+): { readonly decide: number; readonly todo: number } {
+  const { hers } = groupsOf(orders, zone, now);
+  const decide = hers.filter((order) => order.step === 'decide').length;
+  return { decide, todo: hers.length - decide };
 }
 
 /* ---- Her share ---- */
