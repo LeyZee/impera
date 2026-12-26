@@ -1,5 +1,5 @@
 {
-  "id": "100ec1b5-de2c-4528-a623-fbb93cdd4a72",
+  "id": "907ab646-4a47-463a-b1e6-c01d6095d7bb",
   "prevId": "7af09378-c5fe-448e-b3ad-3bd1a0d666c7",
   "version": "7",
   "dialect": "postgresql",
@@ -13929,84 +13929,6 @@
           "value": "char_length(\"fan_platform_notes\".\"text\") <= 4000"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.fan_platform_presence": {
-      "name": "fan_platform_presence",
-      "schema": "",
-      "columns": {
-        "fan_id": {
-          "name": "fan_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked": {
-          "name": "blocked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_online_at": {
-          "name": "last_online_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "fan_platform_presence_creator_id_creators_id_fk": {
-          "name": "fan_platform_presence_creator_id_creators_id_fk",
-          "tableFrom": "fan_platform_presence",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fan_platform_presence_fan_fk": {
-          "name": "fan_platform_presence_fan_fk",
-          "tableFrom": "fan_platform_presence",
-          "tableTo": "fans",
-          "columnsFrom": ["fan_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "\"fan_platform_presence\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "\"fan_platform_presence\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "creator_closed": {
-          "name": "creator_closed",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
-        }
-      },
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.fan_summaries": {
@@ -35598,6 +35520,208 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.x_accounts": {
+      "name": "x_accounts",
+      "schema": "",
+      "columns": {
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_ref": {
+          "name": "account_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tokens_ciphertext": {
+          "name": "tokens_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_expires_at": {
+          "name": "access_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connected_at": {
+          "name": "connected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "renewing_until": {
+          "name": "renewing_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lost_at": {
+          "name": "lost_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "x_accounts_creator_id_creators_id_fk": {
+          "name": "x_accounts_creator_id_creators_id_fk",
+          "tableFrom": "x_accounts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "x_accounts_account_ref_unique": {
+          "name": "x_accounts_account_ref_unique",
+          "nullsNotDistinct": false,
+          "columns": ["account_ref"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "x_accounts_account_ref_check": {
+          "name": "x_accounts_account_ref_check",
+          "value": "\"x_accounts\".\"account_ref\" ~ '^[0-9]{1,19}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.x_apps": {
+      "name": "x_apps",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_ciphertext": {
+          "name": "secret_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "x_apps_singleton_check": {
+          "name": "x_apps_singleton_check",
+          "value": "\"x_apps\".\"singleton\""
+        },
+        "x_apps_client_id_check": {
+          "name": "x_apps_client_id_check",
+          "value": "\"x_apps\".\"client_id\" ~ '^[A-Za-z0-9_-]{10,100}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.x_connect_states": {
+      "name": "x_connect_states",
+      "schema": "",
+      "columns": {
+        "state_hash": {
+          "name": "state_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verifier_ciphertext": {
+          "name": "verifier_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "x_connect_states_creator_id_creators_id_fk": {
+          "name": "x_connect_states_creator_id_creators_id_fk",
+          "tableFrom": "x_connect_states",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
     }
   },
   "enums": {},
