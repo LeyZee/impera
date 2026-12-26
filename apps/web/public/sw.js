@@ -16,7 +16,7 @@
 // so the browser always sees a new version. The build stamps VERSION with a digest of the bundle (vite.config.ts),
 // so each deployment that changes the code brings a new worker; bump the base when this file changes.
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 /** Every script and stylesheet of this build, written by it (vite.config.ts): empty in the source. */
 const FILES = [];
 const SHELL = `impera-shell-${VERSION}`;
@@ -27,7 +27,14 @@ const MAX_OTHER_ASSETS = 120;
 const FETCHED_AT_ONCE = 4;
 /** The prefixes of this app's copies: before the rename they were `nirvana-*`, still dropped (ADR 0062). */
 const PREFIXES = ['impera-', 'nirvana-']; // ADR 0062
-const SHELL_FILES = ['/', '/appearance.js', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const SHELL_FILES = [
+  '/',
+  '/appearance.js',
+  '/favicon.svg',
+  '/impera-mark.svg',
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,10 +46,12 @@ self.addEventListener('install', (event) => {
   );
 });
 
-/** Copies the build's files not kept yet. One that fails is left to the next request: it never stops the install. */
-async function keepFiles() {
-  const cache = await caches.open(ASSETS);
-  const waiting = [...FILES];
+/** Copies the build's files not kept yet. */
+const keepFiles = async () => fill(await caches.open(ASSETS), FILES);
+
+/** Copies the files a cache lacks. One that fails is left to the next request: it never stops the install. */
+async function fill(cache, paths) {
+  const waiting = [...paths];
   const next = async () => {
     for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
       try {
@@ -75,8 +84,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'apply-update') self.skipWaiting();
   // The page empties every copy at sign-out (src/pwa/device.ts): signed in again, it asks for the files back.
-  if (event.data && event.data.type === 'keep-files') event.waitUntil(keepFiles());
+  if (event.data && event.data.type === 'keep-files') event.waitUntil(keepAll());
 });
+
+/** The page first: without it the app does not open without a network, whatever else is kept. */
+async function keepAll() {
+  await fill(await caches.open(SHELL), SHELL_FILES);
+  await keepFiles();
+}
 
 // Web Push (CR-01 lot b). The server sends `{ title, body, url, tag, silent, badge }` and never a fan's name nor a message
 // (ADR 0020): what rings on a locked screen is read by anyone near the phone.
