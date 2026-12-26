@@ -1684,6 +1684,15 @@ describe('« Demander » (Charles 24/12)', () => {
     // « Il ne veut pas » follows it, before the money, and is not said twice.
     expect(sheet(root).slice(0, 4)).toEqual(['cp-ask__answer', 'cp-limits', 'cp-band', 'cp-sheet']);
     expect(root.querySelectorAll('[data-field="limits"]')).toHaveLength(1);
+    // A blocked fan (« do_not_contact ») gets nothing: her words stay behind « Demander ».
+    const cut = draw({
+      ...screen,
+      assist: assistOf({ cuts: ['do_not_contact'] }),
+      ask: { ...ask, answer: { story, question } },
+    });
+    expect(cut.root.querySelector('.cp-ask__answer')).toBeNull();
+    expect(cut.root.querySelector('.cp-ask__open')).not.toBeNull();
+    expect(cut.root.querySelectorAll('[data-field="limits"]')).toHaveLength(1);
   });
 });
 
