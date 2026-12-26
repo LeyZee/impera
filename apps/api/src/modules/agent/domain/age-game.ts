@@ -135,6 +135,15 @@ export function lowerThanLowGuess(fanText: string, herLastTurn: string | undefin
   return LOWER.test(his) && !ANY_NUMBER.test(his);
 }
 
+/**
+ * Her last answer played her age as a game (« devine », « à ton avis ? »): never twice in a row (Charles 23/12/2026),
+ * so this answer gives it, his guess or his asking again alike.
+ */
+export function dodgedLastTurn(herMessages: readonly string[]): boolean {
+  const last = herMessages.at(-1);
+  return last !== undefined && INVITES_GUESS.test(normalise(last));
+}
+
 /** Whether she already guessed his age in what she sent him (one guess per conversation). */
 export function guessedBefore(herMessages: readonly string[]): boolean {
   return herMessages.some((text) => herGuessOf(text) !== undefined);

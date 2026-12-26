@@ -75,6 +75,16 @@ Ce qui coupe, ce qui le déclenche et qui décide ne changent pas. Remplace la p
 - **Doute réel ou aveu** : une notification au propriétaire, aux managers de la créatrice et au chatteur en poste, puis plus de rappel. Le rappel ne reste que si la marque qui coupe le fan n'a pas pu s'écrire (rien ne le retient alors).
 - **Demande de levée d'un chatteur** : une notification au propriétaire, puisque plus aucun écran d'accueil ne la porte.
 
+## Avenant du 23/12/2026 : un âge jamais donné ne retient plus rien (décision de Charles, relue par Sécurité)
+
+### 9. Seul un doute retient
+
+- Reveal vérifie l'âge à l'inscription : l'âge est une formalité, pas une porte. Le sexto, un script, une commande sur mesure, un exemple explicite d'elle et la relance d'un média non acheté ne demandent plus son âge confirmé ; ils demandent qu'**aucun doute** ne pèse sur son âge (`ageClear` : ni `ageDisputed`, signal faible compris, ni signe de mineur lu ce tour-ci). Sans réglage de sexualisation sur la fiche, il faut encore qu'il ait dit un âge majeur.
+- Les deux niveaux du § 7 ne changent pas : un signal faible la met en neutre (rien de sexuel, aucune offre, aucune étape, aucune relance), un doute réel coupe tout, script en cours compris. Les gardes `minor_reference` et le filet de sécurité lisent chaque message comme avant.
+- Seule exception : elle ne demande ni n'accueille une photo intime de lui sans son âge dit (`explicitPhotoAnswer`).
+- Elle ne lui demande plus son âge pour ralentir : le recadrage ralentit sans question d'âge. Le motif `age_unconfirmed` garde son nom (traces et contrats déjà stockés) et se lit « doute sur son âge ».
+- « Devine mon âge » est allumé par défaut (`strategies.kyc.age_game`, `false` l'éteint), avec sa dose en code : jamais deux fois de suite (s'il redemande, elle le donne), jamais sur « t'es un robot ? », une plainte, un risque, un script, un sexto, le soin ou un doute ; son âge confirmé ne le ferme plus. Les gardes du jeu tiennent : jamais un âge d'elle sous 18 ans, jamais une devinette qui le place sous 18 ans, « moins » après une devinette basse est un signe pour le filet.
+
 ## Conséquences
 
 - Un doute coupe désormais aussi les chatteurs : plus de faux départ vers un mineur possible, au prix de quelques adultes en attente d'une levée.

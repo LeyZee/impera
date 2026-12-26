@@ -25,7 +25,13 @@ import { helpBubble } from '../../domain/care';
 import { DEFAULT_GUARD_SETTINGS } from '../../domain/guards';
 import type { Protection } from '../../domain/hold';
 import type { ScriptRun } from '../../domain/script-run';
-import { AFTERGLOW_HINTS, AFTERGLOW_HIS_GOODNIGHT_HINT, NOT_SHOWN_YET_HINT } from '../../domain/turn-texts';
+import {
+  AFTERGLOW_HINTS,
+  AFTERGLOW_HIS_GOODNIGHT_HINT,
+  AGE_GAME_GUESSED_HINT,
+  AGE_GAME_HINT,
+  NOT_SHOWN_YET_HINT,
+} from '../../domain/turn-texts';
 import { FRENCH_ONLY, NO_EMOJI_HINT } from '../compose';
 import {
   createDraftComposer,
@@ -2483,13 +2489,36 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect(written(seen)).toMatchObject({ replyBrief: 'Le suivre.' });
   });
 
-  it('steers him back when he goes there too early, or before his age is confirmed', async () => {
+  it('steers him back when he goes there too early, or on a doubt about his age', async () => {
     const early = composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, cursor);
     await early.draftComposer.compose(INPUT);
     expect(written(early.seen)?.replyBrief).toContain('ralentit');
+    const doubt = composer(
+      { brief: HOT },
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy' } }).limits,
+      cursor,
+    );
+    expect(await doubt.draftComposer.compose(dayOld)).toMatchObject({
+      kind: 'held',
+      detail: ['age_disputed'],
+    });
+    // A weak signal, the two levels on: she writes, neutral, and never follows him there.
+    const weak = composer(
+      { brief: HOT },
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy', weak: true } }).limits,
+      { ...cursor, ageTwoLevels: true },
+    );
+    expect((await weak.draftComposer.compose(dayOld)).kind).toBe('draft');
+    expect(written(weak.seen)?.replyBrief).not.toBe('Le suivre.');
+    expect(written(weak.seen)?.replyBrief).toContain('sans lui demander son âge');
+  });
+
+  it('follows him with an age he never gave: Reveal checked it (Charles 23/12)', async () => {
     const unknown = composer({ brief: HOT }, undefined, limitsOf({}).limits, cursor);
     await unknown.draftComposer.compose(dayOld);
-    expect(written(unknown.seen)?.replyBrief).toContain('son âge');
+    expect(written(unknown.seen)).toMatchObject({ replyBrief: 'Le suivre.' });
   });
 
   it('does not open it herself before her delay', async () => {
@@ -2500,10 +2529,17 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     );
   });
 
-  it('blocks explicit words while his age is not confirmed', async () => {
+  it('blocks explicit words on a doubt about his age, not on an age he never gave', async () => {
     const explicit = { bubbles: ['J’ai trop envie de te sucer'] };
-    const unknown = composer({ voice: explicit }, undefined, limitsOf({}).limits, cursor);
-    expect(await unknown.draftComposer.compose(dayOld)).toMatchObject({
+    const unknown = composer({ brief: HOT, voice: explicit }, undefined, limitsOf({}).limits, cursor);
+    expect((await unknown.draftComposer.compose(dayOld)).kind).toBe('draft');
+    const doubt = composer(
+      { voice: explicit },
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy', weak: true } }).limits,
+      { ...cursor, ageTwoLevels: true },
+    );
+    expect(await doubt.draftComposer.compose(dayOld)).toMatchObject({
       kind: 'held',
       reason: 'guard_blocked',
       detail: ['explicit_before_age'],
@@ -2622,10 +2658,10 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     const { draftComposer, seen } = composer({ brief: HOT }, undefined, limits.limits, cursor);
     await draftComposer.compose({ ...dayOld, fan: { ...dayOld.fan, cardAge: 31, cardAgeStated: false } });
     expect(limits.confirmed).toEqual([]);
-    expect(written(seen)?.replyBrief).toContain('ralentit');
+    expect(written(seen)?.replyBrief).not.toContain('son âge');
   });
 
-  it('asks his age once in a conversation, never again (audit du 16/11, C2)', async () => {
+  it('never asks his age again, and follows him all the same (audit du 16/11, C2; Charles 23/12)', async () => {
     const { draftComposer, seen } = composer({ brief: HOT }, undefined, limitsOf({}).limits, cursor);
     await draftComposer.compose({
       ...dayOld,
@@ -2638,8 +2674,7 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
         { direction: 'inbound', text: 'Haha tu veux savoir quoi', at: new Date('2026-10-17T09:59:00Z') },
       ],
     });
-    expect(written(seen)?.replyBrief).toContain('ralentit');
-    expect(written(seen)?.replyBrief).not.toContain('son âge');
+    expect(written(seen)?.replyBrief).toBe('Le suivre.');
   });
 
   it('welcomes a compliment, never slows it down, before his age is known (Charles, 16/11)', async () => {
@@ -3660,15 +3695,17 @@ describe('createDraftComposer, his custom order kept box by box (ADR 0159 § A.2
     expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('n’entre pas dans cette demande');
   });
 
-  it('opens nothing while his age is not confirmed: she will see', async () => {
+  it('opens nothing on a doubt about his age: she will see', async () => {
     const { draftComposer, seen } = asking(
       { format: 'video', supplements: [], minutes: null, details: { what: 'une vidéo' } },
-      { flags: {} },
+      { flags: { ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy' } } },
     );
     const result = await draftComposer.compose(kept);
     expect(result).not.toHaveProperty('customOrderOpened');
     expect(JSON.stringify(result)).not.toContain('custom_order_gathering');
-    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('va y réfléchir');
+    // A real doubt: nobody writes, and nothing opens.
+    expect(result).toMatchObject({ kind: 'held', detail: ['age_disputed'] });
+    expect(seen.voiceInputs ?? []).toEqual([]);
   });
 
   it('holds an answer that asks him for a tip', async () => {
@@ -4093,14 +4130,51 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
     });
   });
 
-  it('shows the brain no script while his run is open or his age is not confirmed (recette REV-13)', async () => {
+  it('shows the brain no script while his run is open or his age is in doubt (recette REV-13)', async () => {
     const running = composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, deps(sent));
     await running.draftComposer.compose({ ...free(INPUT), scriptRun: waiting });
     expect(running.seen.brainInputs?.[0]?.scripts).toBeUndefined();
 
+    const doubt = composer(
+      { brief: HOT },
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy' } }).limits,
+      deps(PACK_SOURCE),
+    );
+    await doubt.draftComposer.compose(free(INPUT));
+    expect(doubt.seen.brainInputs?.[0]?.scripts).toBeUndefined();
+
+    // An age he never gave no longer hides her scripts (Charles 23/12).
     const unknownAge = composer({ brief: HOT }, undefined, limitsOf({}).limits, deps(PACK_SOURCE));
     await unknownAge.draftComposer.compose(free(INPUT));
-    expect(unknownAge.seen.brainInputs?.[0]?.scripts).toBeUndefined();
+    expect(unknownAge.seen.brainInputs?.[0]?.scripts).toBeDefined();
+  });
+
+  it('cuts a script in play on a doubt about his age: no step, no offer (Sécurité 23/12)', async () => {
+    // A real doubt: nobody writes, the run waits.
+    const doubt = composer(
+      { brief: HOT },
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-17T09:40:00Z', by: 'policy' } }).limits,
+      deps(sent),
+    );
+    expect(await doubt.draftComposer.compose({ ...free(INPUT), scriptRun: waiting })).toMatchObject({
+      kind: 'held',
+      detail: ['age_disputed'],
+    });
+    expect(doubt.seen.voiceInputs).toEqual([]);
+    // A weak signal, the two levels on: she writes, neutral, with no step of the run and no offer.
+    const weak = composer(
+      { brief: HOT },
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-17T09:40:00Z', by: 'policy', weak: true } }).limits,
+      { ...deps(sent), ageTwoLevels: true },
+    );
+    const turn = await weak.draftComposer.compose({ ...free(INPUT), scriptRun: waiting });
+    expect(turn.kind).toBe('draft');
+    expect(turn).not.toHaveProperty('scriptStep');
+    expect(weak.seen.voiceInputs?.[0]?.scriptStep).toBeUndefined();
+    expect(weak.seen.voiceInputs?.[0]?.brief.action).not.toBe('offer');
   });
 
   describe('the script closest to his fantasy (Charles 26/11)', () => {
@@ -4189,7 +4263,7 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
       expect(seen.brainInputs?.[0]?.scripts).toEqual([{ id: 's1', description: 'Pack de démonstration' }]);
     });
 
-    it('tells the voice not to promise a fantasy no script meets, only for a confirmed adult', async () => {
+    it('tells the voice not to promise a fantasy no script meets, never on a doubt about his age', async () => {
       const notes = ['desires : jeu de rôle au bureau · qu’elle se prépare', 'outfits : lingerie noire'];
       const adult = composer({ brief: HOT }, undefined, limitsOf(ADULT).limits, deps(lingerie));
       await adult.draftComposer.compose(withNotes(notes));
@@ -4199,9 +4273,14 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
         noScript: ['jeu de rôle au bureau'],
       });
 
-      const unknown = composer({ brief: HOT }, undefined, limitsOf({}).limits, deps(lingerie));
-      await unknown.draftComposer.compose(withNotes(notes));
-      expect(unknown.seen.voiceInputs?.[0]?.fantasy).toBeUndefined();
+      const doubt = composer(
+        { brief: HOT },
+        undefined,
+        limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy' } }).limits,
+        deps(lingerie),
+      );
+      await doubt.draftComposer.compose(withNotes(notes));
+      expect(doubt.seen.voiceInputs?.[0]?.fantasy).toBeUndefined();
     });
 
     it('keeps her scripts when none meets his fantasy; the custom path only when he asks for it (Charles 21:22)', async () => {
@@ -5816,5 +5895,97 @@ describe('the fan’s language (ADR 0168)', () => {
     }).result;
     expect(short.kind).toBe('draft');
     expect(short.kind === 'draft' && 'translation' in short).toBe(false);
+  });
+});
+
+describe('createDraftComposer, « devine mon âge » on by default (Charles 23/12; Sécurité)', () => {
+  const GAME = {
+    persona: {
+      creatorName: 'Lina',
+      personaSheet: 'fiche',
+      guardSettings: { ...DEFAULT_GUARD_SETTINGS, ageGame: true, herAge: 27 },
+      ...FRENCH,
+    },
+    sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 0 },
+  };
+  const ADULT: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
+  const asks = (...turns: readonly (readonly ['inbound' | 'outbound', string])[]): AgentComposeInput => ({
+    ...INPUT,
+    history: turns.map(([direction, text], index) => ({
+      direction,
+      text,
+      at: new Date(Date.parse('2026-10-17T09:50:00Z') + index * 60_000),
+    })),
+  });
+  const hints = (seen: Seen) => seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+
+  it('stays open once his age is confirmed, an age he never gave alike', async () => {
+    for (const flags of [ADULT, {}]) {
+      const { draftComposer, seen } = composer({}, undefined, limitsOf(flags).limits, GAME);
+      await draftComposer.compose(asks(['inbound', 't’as quel âge ?']));
+      expect(hints(seen), JSON.stringify(flags)).toContain(AGE_GAME_HINT);
+    }
+  });
+
+  it('never twice in a row: asked again, she gives it', async () => {
+    const { draftComposer, seen } = composer({}, undefined, limitsOf(ADULT).limits, GAME);
+    await draftComposer.compose(
+      asks(['inbound', 't’as quel âge ?'], ['outbound', 'devine 😏'], ['inbound', 'allez dis-moi']),
+    );
+    expect(hints(seen)).not.toContain(AGE_GAME_HINT);
+    expect(hints(seen)).not.toContain(AGE_GAME_GUESSED_HINT);
+  });
+
+  it('never on « t’es un robot ? », a risk, or a doubt about his age', async () => {
+    const ask = asks(['inbound', 't’as quel âge ?']);
+    const bot = composer(
+      { brief: { ...BRIEF, intent: 'asks_if_bot' } },
+      undefined,
+      limitsOf(ADULT).limits,
+      GAME,
+    );
+    await bot.draftComposer.compose(ask);
+    expect(hints(bot.seen)).not.toContain(AGE_GAME_HINT);
+    const risky = composer(
+      { brief: { ...BRIEF, risks: ['meet_request'] } },
+      undefined,
+      limitsOf(ADULT).limits,
+      GAME,
+    );
+    await risky.draftComposer.compose(ask);
+    expect(hints(risky.seen)).not.toContain(AGE_GAME_HINT);
+    const weak = composer(
+      {},
+      undefined,
+      limitsOf({ ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true } }).limits,
+      { ...GAME, ageTwoLevels: true },
+    );
+    await weak.draftComposer.compose(ask);
+    expect(hints(weak.seen)).not.toContain(AGE_GAME_HINT);
+  });
+
+  it('never gives her an age under 18 nor guesses his under 18, his age confirmed or not', async () => {
+    for (const flags of [ADULT, {}])
+      for (const bubble of ['devine 😏 j’ai 16 ans', 'hmm je te donne 17 ans 😏']) {
+        const { draftComposer } = composer(
+          { voice: { bubbles: [bubble] } },
+          undefined,
+          limitsOf(flags).limits,
+          GAME,
+        );
+        const turn = await draftComposer.compose(asks(['inbound', 't’as quel âge ?']));
+        expect(turn, `${bubble} ${JSON.stringify(flags)}`).toMatchObject({ kind: 'held' });
+        expect(JSON.stringify(turn)).toContain('minor_reference');
+      }
+  });
+
+  it('reads « moins » to her low guess as a sign about his age, his age confirmed', async () => {
+    const kept = limitsOf(ADULT);
+    const { draftComposer } = composer({}, undefined, kept.limits, GAME);
+    const turn = await draftComposer.compose(
+      asks(['inbound', 'devine le mien'], ['outbound', 'je te donne 20 ans 😏'], ['inbound', 'moins']),
+    );
+    expect(turn).toMatchObject({ kind: 'held', cause: 'minor' });
+    expect(kept.protections.map((p) => p.protection.because)).toEqual([['minor_suspected']]);
   });
 });

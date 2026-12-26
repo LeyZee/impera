@@ -52,7 +52,7 @@ export function customOrderOf(facts: {
   readonly input: ComposeTurnInput;
   readonly brief: Brief | undefined;
   readonly kept: BrainTurn['kept'];
-  readonly ageConfirmed: boolean;
+  readonly ageClear: boolean;
   readonly trapped: boolean;
   readonly care: boolean;
   readonly proofRelayed: boolean;
@@ -67,7 +67,11 @@ export function customOrderOf(facts: {
       : {
           risks: brief.risks,
           flags: input.customOrder?.flags,
-          ageConfirmed: facts.ageConfirmed || input.customOrder?.flags?.ageConfirmedAt !== undefined,
+          // His limits decide when known (a doubt on his age is there); otherwise what the turn read.
+          ageClear:
+            input.customOrder?.flags === undefined
+              ? facts.ageClear
+              : input.customOrder.flags.ageDisputed === undefined,
           neverDoes: (facts.persona.guardSettings.neverDo ?? []).some((term) =>
             touchesTerm(input.fanText, term),
           ),
