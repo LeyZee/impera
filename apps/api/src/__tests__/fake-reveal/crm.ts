@@ -194,6 +194,19 @@ export function revealSignature(secret: string, t: number, body: string): string
     .digest('hex')}`;
 }
 
+/** Standard Webhooks (documentation of 26/12/2026): the headers of one delivery, signed at `t`. */
+export function standardSignature(
+  secret: string,
+  id: string,
+  t: number,
+  body: string,
+): Record<string, string> {
+  const signature = createHmac('sha256', Buffer.from(secret.replace(/^whsec_/, ''), 'base64'))
+    .update(`${id}.${String(t)}.${body}`)
+    .digest('base64');
+  return { 'webhook-id': id, 'webhook-timestamp': String(t), 'webhook-signature': `v1,${signature}` };
+}
+
 /** A model of `/v1/models`; subscribers and prices are invented, Impera reads neither. */
 export interface FakeModel {
   readonly modelId: string;
@@ -1126,12 +1139,12 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       events: [...body.data.events],
       modelId: modelId ?? null,
       isActive: true,
-      secret: `whsec_test_${String(counter)}`,
+      secret: `whsec_${Buffer.from(`test secret ${String(counter)}`).toString('base64')}`,
       createdAt: now().toISOString(),
       key: keyOf(request.headers),
     };
     webhooks.set(id, webhook);
-    return reply.code(201).send({ ...publicWebhook(webhook), secret: webhook.secret });
+    return reply.code(201).send({ endpoint: publicWebhook(webhook), secret: webhook.secret });
   });
 
   app.get('/v1/webhooks', (request) => ({
@@ -1209,12 +1222,17 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const deliveryBody = (line: RegisterLine, id: string): string =>
     JSON.stringify({ id, event: line.event, createdAt: now().toISOString(), data: wire(line) });
 
-  const signedHeaders = (secret: string, event: string, body: string): Record<string, string> => ({
+  const signedHeaders = (
+    secret: string,
+    id: string,
+    event: string,
+    body: string,
+  ): Record<string, string> => ({
     'content-type': 'application/json',
     'x-reveal-event': event,
     // Signed at the real time, as the receiver checks `t` against its own clock: the world's clock, moved forward by
     // the sandbox, schedules the attempts only.
-    'x-reveal-signature': revealSignature(secret, Math.floor(Date.now() / 1000), body),
+    ...standardSignature(secret, id, Math.floor(Date.now() / 1000), body),
   });
 
   const attempt = async (delivery: FakeDelivery): Promise<void> => {
@@ -1232,7 +1250,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       state.failures -= 1;
     } else {
       const body = deliveryBody(line, delivery.id);
-      const headers = signedHeaders(webhook.secret, line.event, body);
+      const headers = signedHeaders(webhook.secret, delivery.id, line.event, body);
       const send = options.deliver;
       const timed = (): Promise<number> =>
         Promise.race([
@@ -1397,8 +1415,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
         options.webhookId === undefined ? [...webhooks.values()].at(-1) : webhooks.get(options.webhookId);
       const secret = options.secret ?? webhook?.secret;
       if (secret === undefined) throw new Error('no webhook registered');
+      const id = options.id ?? `delivery_${position}`;
       const body = JSON.stringify({
-        id: options.id ?? `delivery_${position}`,
+        id,
         event: line.event,
         createdAt: line.occurredAt,
         data: wire(line),
@@ -1409,7 +1428,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
         headers: {
           'content-type': 'application/json',
           'x-reveal-event': line.event,
-          'x-reveal-signature': revealSignature(secret, t, body),
+          ...standardSignature(secret, id, t, body),
         },
       };
     },

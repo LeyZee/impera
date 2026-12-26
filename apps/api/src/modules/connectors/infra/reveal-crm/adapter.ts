@@ -368,8 +368,10 @@ export function createRevealSalesFeed(options: RevealCrmOptions): PlatformSalesF
         if (only !== undefined && others.length === 0) created = await register(only.modelId);
       }
       if (!created.ok) return created;
-      const webhook = 'data' in created.value ? created.value.data : created.value;
-      return { ok: true, value: { platformWebhookId: webhook.id, secret: webhook.secret } };
+      return {
+        ok: true,
+        value: { platformWebhookId: created.value.id, secret: created.value.secret },
+      };
     },
 
     async deleteWebhook(platformWebhookId) {
