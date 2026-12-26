@@ -196,6 +196,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // The API is never cached, never answered from here: the network or nothing.
   if (url.pathname === '/v1' || url.pathname.startsWith('/v1/')) return;
+  // A text file, not a page of the app: kept as the page, it would open in its place offline.
+  if (url.pathname === '/licences.txt') return;
   if (request.mode === 'navigate') {
     event.respondWith(page(request));
     return;

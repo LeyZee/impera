@@ -183,6 +183,11 @@ describe('service worker', () => {
     expect(await (await offline)?.text()).toBe('page https://crm.test/suivi');
   });
 
+  it('leaves the licenses to the browser, so that they never replace the page offline', () => {
+    const worker = loadWorker((url) => Promise.resolve(ok(url)));
+    expect(worker.fire('fetch', { request: get('/licences.txt', 'navigate') }).answered).toBeNull();
+  });
+
   it('serves a hashed file from its copy once fetched', async () => {
     const network = vi.fn((url: string) => Promise.resolve(ok(url)));
     const worker = loadWorker(network);
