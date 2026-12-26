@@ -22,9 +22,6 @@ export interface Actor {
 /** She is away on `at`'s day: nothing is asked of her (`creator-limits`). */
 export type AwayRead = (creatorId: CreatorId, at: Date) => Promise<boolean>;
 
-/** How many tickets for one fan wait on her until her next moment (`custom-orders`). */
-export type TicketsWaiting = (creatorId: CreatorId) => Promise<number>;
-
 /** The lines of her sheet as her team reads them that day (`persona`, `creator-limits`). */
 export type SheetLines = (creatorId: CreatorId, at: Date) => Promise<readonly string[]>;
 
@@ -91,8 +88,8 @@ export interface AgencyQuestionStore {
 
 /** What one run of the job finds for one creator. */
 interface QuestionRound {
-  /** How many wait on her at this moment, and the moment to ring for; `null` between two moments. */
-  readonly ring: { readonly moment: string; readonly count: number } | null;
+  /** The moment to ring for, and when each question that waits on her now reached her; `null` between two moments. */
+  readonly ring: { readonly moment: string; readonly questions: readonly Date[] } | null;
   /** Late, and the agency has not heard of them yet. */
   readonly late: readonly string[];
 }
@@ -115,5 +112,16 @@ export interface QuestionPhones {
   agency(creatorId: CreatorId): Promise<{ readonly creatorName: string; readonly phones: readonly Phone[] }>;
   hers(creatorId: CreatorId): Promise<readonly Phone[]>;
 }
+
+/** Rings « Ton moment » (`notifications`): her questions with all else that waits on her. Whether her phone rang. */
+export type RingMoment = (
+  of: {
+    readonly creatorId: CreatorId;
+    readonly key: string;
+    readonly questions: readonly Date[];
+    readonly phones: readonly Phone[];
+  },
+  at: Date,
+) => Promise<boolean>;
 
 export type Notify = (request: NotificationRequest, at: Date) => Promise<NotificationOutcome>;

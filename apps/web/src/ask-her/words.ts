@@ -1,6 +1,6 @@
 import { QUESTION_REFUSED_FR } from '@impera/contracts';
 
-import { addDays, clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
+import { addDays, clockAt, clockOf, dayOf, longDay, readerZone } from '@/scheduling/time';
 import type { Outcome } from '@/screens/agenda/api';
 import { NOT_SENT } from '@/screens/agenda/api';
 
@@ -42,3 +42,10 @@ export const LASTS_WORDS = { always: 'Tout le temps', week: 'Cette semaine' } as
 /** Somebody's words between quotes: neither the closing one nor a « ? » ever starts a line alone. */
 export const quoted = (text: string): string =>
   `«\u00a0${text.trim().replace(/\s+(?=[?!:;»])/gu, '\u00a0')}\u00a0»`;
+
+/** « 12 h et 19 h ». */
+export const momentsWords = (moments: readonly number[]): string =>
+  moments
+    .map(clockOf)
+    .join(', ')
+    .replace(/, ([^,]*)$/u, ' et $1');

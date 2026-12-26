@@ -111,7 +111,7 @@ export type RingHer = (
   creatorId: CreatorId,
   of: {
     readonly orderId: CustomOrderId;
-    readonly about: { readonly answers: number } | { readonly hour: string };
+    readonly about: { readonly answers: number; readonly tonight: boolean } | { readonly hour: string };
   },
   at: Date,
 ) => Promise<void>;
@@ -222,24 +222,6 @@ export async function openSlots(
     async (at) => (await agenda.absence(creatorId, at)) !== null,
   );
   return { set: true, days, timeZone };
-}
-
-/** The tickets that wait on her and rang nobody yet; one she asked something about waits on the team. */
-export async function ticketsWaiting(tx: Transaction, creatorId: CreatorId): Promise<number> {
-  const rows = await tx
-    .select({ ticket: customOrders.ticket })
-    .from(customOrders)
-    .where(
-      and(
-        eq(customOrders.creatorId, creatorId),
-        eq(customOrders.state, 'awaiting_creator'),
-        sql`${customOrders.ticket} is not null`,
-      ),
-    );
-  return rows.filter((row) => {
-    const ticket = ticketOf(row.ticket);
-    return ticket !== null && !ticket.urgent && infoWanted(ticket) === null;
-  }).length;
 }
 
 export function createTicketStore({
@@ -503,7 +485,8 @@ export function createTicketStore({
         return viewOrThrow(row, userId, readAt, { flags, delays: null });
       });
       // Every other ticket waits for the moments she chose; while she chose none, it rings like Lyah's orders.
-      if (sent.readAt === null) await ringHer(creatorId, { orderId: sent.id, about: { answers: 0 } }, now);
+      if (sent.readAt === null)
+        await ringHer(creatorId, { orderId: sent.id, about: { answers: 0, tonight: urgent } }, now);
       return sent;
     },
 
@@ -530,7 +513,11 @@ export function createTicketStore({
       });
       // She asked, he answered: what rang for the ticket rings for the answer too.
       if (view.readAt === null)
-        await ringHer(creatorId, { orderId, about: { answers: view.ticket.infos.length } }, now);
+        await ringHer(
+          creatorId,
+          { orderId, about: { answers: view.ticket.infos.length, tonight: view.ticket.urgent } },
+          now,
+        );
       return view;
     },
 

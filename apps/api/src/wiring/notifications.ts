@@ -1,9 +1,10 @@
-import { calendarDayAt, JOB_PAYLOADS } from '@impera/contracts';
+import { calendarDayAt, JOB_PAYLOADS, type CreatorId } from '@impera/contracts';
 import { parseEncryptionKeys } from '@impera/db';
 
 import { secretOrNull } from '../config';
 import { defineTask } from '../jobs';
 import { createCreatorSalesRange, salesFeedTimeZone } from '../modules/connectors';
+import type { CreatorLimitsModule } from '../modules/creator-limits';
 import { createNotificationsModule, type NotificationsModule } from '../modules/notifications';
 
 import type { Routes, Shared, TasksOf } from './shared';
@@ -17,7 +18,11 @@ export interface WiredNotifications {
 /** Push notifications (CR-01): off, with a 503, while CREDENTIALS_ENCRYPTION_KEYS is unset. */
 export function wireNotifications(
   shared: Shared,
-  deps: { readonly agencyTimeZone: () => Promise<string> },
+  deps: {
+    readonly agencyTimeZone: () => Promise<string>;
+    readonly creatorLimits: CreatorLimitsModule;
+    readonly momentAfter: (creatorId: CreatorId, at: Date) => Promise<Date | null>;
+  },
 ): WiredNotifications {
   const keys = secretOrNull(shared.config.CREDENTIALS_ENCRYPTION_KEYS);
   const salesOf = createCreatorSalesRange(shared.db);
@@ -39,6 +44,8 @@ export function wireNotifications(
       };
     },
     agencyTimeZone: deps.agencyTimeZone,
+    away: async (creatorId, at) => (await deps.creatorLimits.reads.creatorAbsence(creatorId, at)) !== null,
+    momentAfter: deps.momentAfter,
   });
   return {
     module,

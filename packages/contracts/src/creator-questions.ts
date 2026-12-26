@@ -267,7 +267,10 @@ export const HerQuestionsSchema = z.strictObject({
   toAnswer: z.array(HerQuestionSchema),
   known: z.array(HerAnswerSchema),
   closed: z.array(z.strictObject({ id: QuestionIdSchema, question: z.string() })),
-  /** Minutes of her day, in her zone, in order; empty: her phone never rings for a question. */
+  /**
+   * When her phone rings for all that can wait, in minutes of her day, in order: what she chose, or the end of the
+   * afternoon while she has chosen nothing; empty, never.
+   */
   moments: z.array(MinuteOfDaySchema).max(QUESTION_MOMENTS_MAX),
   /** How many times her answers served this month, without asking her again. */
   served: z.number().int().nonnegative(),

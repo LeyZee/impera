@@ -40,7 +40,12 @@ async function pauseCams(adminDb: Database, db: Database, now: Date, correlation
   const orders = schema.customOrders;
   const coming = await withAdmin(adminDb, (tx) =>
     tx
-      .select({ id: orders.id, creatorId: orders.creatorId, flags: schema.fans.flags })
+      .select({
+        id: orders.id,
+        creatorId: orders.creatorId,
+        startsAt: orders.camStartsAt,
+        flags: schema.fans.flags,
+      })
       .from(orders)
       .innerJoin(schema.fans, eq(schema.fans.id, orders.fanId))
       .where(
@@ -71,6 +76,7 @@ async function pauseCams(adminDb: Database, db: Database, now: Date, correlation
         payload: EVENT_PAYLOADS.custom_order_held.parse({
           orderId: CustomOrderIdSchema.parse(cam.id),
           why: 'paused',
+          ...(cam.startsAt !== null && { startsAt: cam.startsAt.toISOString() }),
         }),
         actor: 'system',
         correlationId,

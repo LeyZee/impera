@@ -60,6 +60,8 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/morning-brief': 1,
   // +1 (trou 9 du 21/11): what the agency asked of each creator (requests, propositions, weeks validated) and her own
   // accounts, across creators, a half-hour window, read only.
+  // Same door (avenant du 25/12/2026, ADR 0042 § 7): how many things wait on a creator at her moment, and of a paid order
+  // its price, for her share alone; never a word of a fan nor who sold.
   // +1 (EQ-12, audit du 24/12/2026): what the team did in the last half hour and who is told of it, across creators and
   // members, read only: who, when and what kind, never a word anyone wrote nor an amount.
   'modules/notifications': 5,

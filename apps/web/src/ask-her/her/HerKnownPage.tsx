@@ -19,14 +19,13 @@ import {
   sayOfHerself,
   useHerQuestions,
 } from '../api';
-import { AUDIENCE_WORDS, failureWords, quoted } from '../words';
+import { AUDIENCE_WORDS, failureWords, quoted, momentsWords } from '../words';
 
 import { WhoAndHowLong } from './WhoAndHowLong';
 import '../ask-her.css';
 
 import { useGrowingArea } from '@/lib/growing-area';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
-import { clockOf } from '@/scheduling/time';
 import type { Outcome } from '@/screens/agenda/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
@@ -39,13 +38,6 @@ type Window =
   | { readonly kind: 'moments' }
   | { readonly kind: 'close' }
   | { readonly kind: 'reopen'; readonly id: string; readonly subject: string };
-
-/** « 12 h et 19 h ». */
-export const momentsWords = (moments: readonly number[]): string =>
-  moments
-    .map(clockOf)
-    .join(', ')
-    .replace(/, ([^,]*)$/u, ' et $1');
 
 /** « Ce que ton équipe sait de toi »: hers to read, change and close whenever she wants (maquette validée le 24/12). */
 export function HerKnownPage(): JSX.Element {
@@ -146,7 +138,7 @@ function Known({ hers, onOpen }: { hers: HerQuestions; onOpen: (window: Window) 
               <small>
                 {hers.moments.length === 0
                   ? 'Ton téléphone ne sonne pas, elles t’attendent ici'
-                  : 'Ton téléphone sonne là, une seule fois, s’il y a une question'}
+                  : 'Ton téléphone sonne là, une seule fois, s’il y a du nouveau'}
               </small>
             </span>
             <b className="nv-num ah-row__end">
@@ -407,8 +399,8 @@ function MomentsForm({
   return (
     <div className="tm-dialog__body">
       <p className="ah-muted">
-        Ton téléphone sonne à ces heures-là, une seule fois, et seulement s’il y a une question. Absente, tu
-        ne reçois rien.
+        Ton téléphone sonne à ces heures-là, une seule fois, et seulement s’il y a du nouveau pour toi.
+        Absente, tu ne reçois rien.
       </p>
       {slots.map((slot, index) => (
         <div key={slot.key} className="ah-moment">
