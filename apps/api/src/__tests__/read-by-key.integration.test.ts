@@ -1,10 +1,12 @@
 import {
   ConversationIdSchema,
   CreatorIdSchema,
+  DraftIdSchema,
   FanIdSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  UserIdSchema,
 } from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
@@ -44,6 +46,8 @@ describe('reading by the agency key', () => {
   /** What each app gave her brain, last: `FAN_PLATFORM_NOTE` off, as by default, then on. */
   const received = { off: '', on: '' };
   let noted: App;
+  /** The server where `REVEAL_KEY_SENDS` is on. */
+  let writing: App;
   let now = new Date(LAST_POLL.getTime() + 60 * MINUTE);
   const sink = new LogSink();
 
@@ -122,19 +126,24 @@ describe('reading by the agency key', () => {
       CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
     });
     logger = createLogger(config, sink);
-    const appWith = (note: 'off' | 'on') =>
-      createApp({ ...config, FAN_PLATFORM_NOTE: note }, logger, {
-        composer: {
-          compose: (request) => {
-            received[note] = JSON.stringify(request);
-            return fixedComposer.compose(request);
+    const appWith = (note: 'off' | 'on', keySends: 'off' | 'on' = 'off') =>
+      createApp(
+        { ...config, FAN_PLATFORM_NOTE: note, REVEAL_KEY_SENDS: keySends, REVEAL_KEY_SENDS_PER_DAY: 50 },
+        logger,
+        {
+          composer: {
+            compose: (request) => {
+              received[note] = JSON.stringify(request);
+              return fixedComposer.compose(request);
+            },
           },
+          salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
+          connectorsClock: () => now,
         },
-        salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
-        connectorsClock: () => now,
-      });
+      );
     app = await appWith('off');
     noted = await appWith('on');
+    writing = await appWith('off', 'on');
     server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
     await createOwner(app.auth, app.db.db, OWNER);
     const connected = await server.inject({
@@ -150,6 +159,7 @@ describe('reading by the agency key', () => {
     await server.close();
     await app.shutdown();
     await noted.shutdown();
+    await writing.shutdown();
     await crm.app.close();
     await test.close();
   });
@@ -417,6 +427,57 @@ describe('reading by the agency key', () => {
     await readAt(new Date());
     await respond();
     expect(await drafts()).toBe(1);
+  });
+
+  it('sends an approved text with the key where the switch is on, and nothing where it is off', async () => {
+    await activateDemoPersona(app, creatorId);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, accountId));
+    now = new Date();
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    await run();
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, logger);
+    const [draft] = await test.admin.db
+      .select()
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    if (draft === undefined) throw new Error('no draft');
+    const { id: draftId } = draft;
+    const [owner] = await test.admin.db.select({ id: schema.user.id }).from(schema.user);
+    const approval = { ...job, draftId: DraftIdSchema.parse(draftId), userId: UserIdSchema.parse(owner?.id) };
+    const bubbles = ['Coucou toi, je pense à toi'];
+    await expect(app.modules.conversations.approveDraft({ ...approval, bubbles })).rejects.toMatchObject({
+      code: 'session_expired_conflict',
+    });
+    // Off, no path reaches the platform's writing address: the sender itself, asked straight, calls nothing there.
+    const [fanRow] = await test.admin.db
+      .select()
+      .from(schema.fans)
+      .where(eq(schema.fans.creatorId, creatorId));
+    const key = {
+      id: conversationId,
+      creatorId,
+      platformAccountId: accountId,
+      fanId: FanIdSchema.parse(fanRow?.id),
+      platformConversationId: 'conv_1',
+    };
+    await expect(app.modules.connectors.outboundSender.sendText(key, 'Coucou', 'k')).rejects.toMatchObject({
+      code: 'connector_session_expired',
+    });
+    expect(crm.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+    expect(crm.conversations.sent).toEqual([]);
+    await writing.modules.conversations.approveDraft({ ...approval, bubbles });
+    await writing.modules.conversations.jobs.send(approval, logger, 1);
+    expect(crm.conversations.sent.map((one) => one.body)).toEqual([{ message: { content: bubbles[0] } }]);
+    expect((await stored()).at(-1)).toMatchObject({ platformMessageId: 'sent_1', direction: 'outbound' });
+    // Read back by the key: the same message, not a second one.
+    const count = (await ids()).length;
+    await run(1);
+    expect(await ids()).toHaveLength(count);
+    expect(JSON.stringify(sink.lines)).not.toContain('je pense à toi');
   });
 
   it('gives Lyah the team’s note the key read only once the switch is on', async () => {

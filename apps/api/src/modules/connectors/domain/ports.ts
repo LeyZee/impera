@@ -45,6 +45,8 @@ export interface ConnectorSend {
   readonly fingerprint: string;
   /** The platform's step, for a script step: what the fingerprint was computed with. */
   readonly scriptRef: string | null;
+  /** By the captured session or the agency key (ADR 0213 § 7). */
+  readonly via: 'session' | 'key';
   /** When the first attempt started, by our clock. */
   readonly startedAt: Date;
   /** `null` while the outcome is unknown (`pending`). */
@@ -59,6 +61,8 @@ export interface SendJournal {
   begin(send: Omit<ConnectorSend, 'platformMessageId' | 'sentAt'>): Promise<ConnectorSend>;
   /** The platform took it: its message id, once. */
   settle(idempotencyKey: string, platformMessageId: string, sentAt: Date): Promise<void>;
+  /** How many sends of this account were asked with the agency key since then, taken or not. */
+  countByKey(since: Date): Promise<number>;
   /** Which of these platform message ids are sends of ours, in this conversation. */
   ownIds(platformConversationId: string, platformMessageIds: readonly string[]): Promise<ReadonlySet<string>>;
 }

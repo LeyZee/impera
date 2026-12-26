@@ -38,6 +38,7 @@ import { tellingSessionDeaths } from './application/read-health';
 import { createReconcileJob } from './application/reconcile';
 import { createConnectorResolver } from './application/resolver';
 import { createSalesFeeds, type SalesFeedDeps } from './application/sales-feed';
+import { createSendByKey } from './application/send-by-key';
 import { createConnectorSessions, type ConnectorSessions } from './application/sessions';
 import {
   createAskVaultSync,
@@ -111,6 +112,7 @@ import {
   createInstagramReader,
   type InstagramFetch,
 } from './infra/instagram/instagram-api';
+import { fingerprintOf } from './infra/reveal/sends';
 import { revealSessionShape } from './infra/reveal/session';
 import { createRevealSalesFeed, isPlausibleRevealKey } from './infra/reveal-crm/adapter';
 import type { SalesFeedFetch } from './infra/reveal-crm/client';
@@ -122,6 +124,7 @@ import {
   type SaleToFind,
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
+import { createRevealMessages } from './infra/reveal-crm/messages';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
@@ -247,6 +250,7 @@ export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesF
         fetch,
         ...(baseUrl === undefined ? {} : { baseUrl }),
       }),
+    messages: (key) => createRevealMessages({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     isPlausibleKey: isPlausibleRevealKey,
     readDelivery: readRevealDelivery,
   };
@@ -480,6 +484,11 @@ export interface ConnectorsDeps {
     signal: ConnectionSignal,
     correlationId: string,
   ) => Promise<unknown>;
+  /**
+   * `REVEAL_KEY_SENDS` on: her texts leave with the agency key while the session is dead, `perDay` at most by account;
+   * `null` or absent, never.
+   */
+  readonly keySends?: { readonly perDay: number } | null;
   readonly clock?: Clock;
   readonly random?: () => number;
   /**
@@ -597,7 +606,25 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       }),
     );
   };
+  const sendByKey =
+    deps.keySends == null
+      ? null
+      : createSendByKey({
+          perDay: deps.keySends.perDay,
+          store: keyReads,
+          readerOf: keyReaderOf,
+          keyOf: async ({ platform }) => {
+            const messages = deps.salesFeeds[platform]?.messages;
+            const kept = (await salesFeedKeys?.find(platform)) ?? null;
+            if (messages === undefined || kept?.key == null || kept.state !== 'connected') return null;
+            return { sender: messages(kept.key), since: kept.verifiedAt };
+          },
+          sends: (account) => createSendJournal(deps.db, account),
+          fingerprintOf: (text) => fingerprintOf({ text, scriptRef: null, mediaIds: [] }),
+          clock,
+        });
   const sender = createOutboundSender({
+    ...(sendByKey !== null && { sendByKey }),
     accounts,
     resolver,
     clock,

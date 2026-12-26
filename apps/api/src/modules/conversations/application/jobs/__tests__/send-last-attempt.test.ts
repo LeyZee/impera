@@ -141,6 +141,7 @@ function world(
       blockedReason,
       lastVisit: () => Promise.resolve(null),
       isReadByKey: () => Promise.resolve(false),
+      canSendByKey: () => Promise.resolve(false),
       fanFlags: () => Promise.resolve(flags),
     },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },

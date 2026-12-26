@@ -1,6 +1,6 @@
 # 0213. La clé d'agence : ce qu'elle encaisse seule, et comment elle enverra
 
-Statut : §§ 1 à 6 accepted (demande de Charles, 26/12/2026 : « que le système soit vraiment fluide, robuste et fiable ») ; §§ 7 à 9 proposed, à relire quand Reveal aura donné sa documentation
+Statut : §§ 1 à 6 accepted (demande de Charles, 26/12/2026 : « que le système soit vraiment fluide, robuste et fiable ») ; §§ 7 à 9 proposed ; §§ 10 à 14 accepted (avenant du 26/12 au soir), éteints jusqu'au mot écrit de Charles
 Date : 2026-12-26
 Précise : l'ADR 0050 (§§ 1, 4, 7 et l'avenant du 24/12 au soir) et l'ADR 0008 (l'envoi).
 
@@ -39,3 +39,19 @@ Reveal propose maintenant à une clé d'agence des accès de bot : lire, envoyer
 
 - **Écrire l'envoi d'après une autre plateforme ou en essayant des adresses** : une route devinée peut écrire à un vrai fan.
 - **Conclure « pas parti » de l'absence dans l'export** : il peut être en retard, le fan recevrait le message deux fois.
+
+## Avenant du 26/12/2026 au soir : la documentation du bot est arrivée, la clé prend le relais pour répondre
+
+Reveal a donné la documentation de son API de bot. Elle répond à la première question du tableau : un message porte un `Idempotency-Key`, gardé 7 jours et propre à la clé ; la même requête rend le message d'origine.
+
+10. **La clé répond seulement quand la session est morte**, comme elle lit déjà (ADR 0050, avenant du 24/12). Session vivante, rien ne change : la session dit et fait plus (scripts, vocaux, notes).
+11. **Seulement un texte, en Copilote, approuvé par une personne.** Une étape de script attend la session ; en Automatique, rien ne part. Il faut aussi que la clé lise le compte depuis moins de dix minutes, et que ses numéros de messages aient été prouvés les mêmes que ceux de la session.
+12. **Les mêmes gardes qu'avant** : droit d'écriture du compte, arrêts, blocage, âge, limites, garde des textes, journal des envois, 20 envois par minute au plus, et un plafond par compte sur 24 heures (`REVEAL_KEY_SENDS_PER_DAY`) que Charles saisit. Vide, rien ne part.
+13. **Un envoi sans réponse est d'abord cherché dans la conversation.** Pas trouvé, il est redemandé seulement si Reveal rendrait le message déjà fait : même clé d'agence, moins de six jours. Sinon personne ne peut le dire, et rien ne part. `connector_sends.via` garde par où chaque envoi est passé.
+14. **Interrupteur du serveur `REVEAL_KEY_SENDS`, éteint au départ.** Il s'allume en production sur le mot écrit de Charles, après un premier message d'essai à un compte qu'il choisit.
+
+La réponse de Reveal à un envoi n'est pas décrite : l'identifiant est pris dans la conversation relue, et celui de la réponse ne sert que si elle ne le montre pas encore.
+
+**Condition avant d'allumer** (relecture Sécurité du 26/12) : deux clés chez Reveal, une de lecture sans droit d'envoi et une d'envoi, scellée à part sous sa propre étiquette (§ 8). C'est le geste et le choix de Charles. En attendant, le code utilise la clé déjà scellée.
+
+Restent à faire : les scripts et médias payants, l'annonce d'un nouveau message (`message_received`), et ce que disent les écrans quand la session est morte mais que la clé répond.

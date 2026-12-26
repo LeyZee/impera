@@ -179,6 +179,22 @@ export class ConnectorError extends Error {
   }
 }
 
+/** The platform's moderation refuses these words (a link, another network, a payment outside): never retried as they are. */
+export class MessageTextRefused extends ConnectorError {
+  constructor() {
+    super('fatal', 'message_text_refused');
+    this.name = 'MessageTextRefused';
+  }
+}
+
+/** The day's ceiling of the agency key's sends (ADR 0213 § 7): nothing was asked of the platform. */
+export class KeySendsCeilingReached extends ConnectorError {
+  constructor() {
+    super('fatal', 'key_sends_ceiling');
+    this.name = 'KeySendsCeilingReached';
+  }
+}
+
 /**
  * A definitive refusal from the platform's own history (ADR 0018 § 5): the step was already sent in this conversation,
  * so it never goes again. `fatal`, never retried; the guarded writer turns it into a `SendRefused`.

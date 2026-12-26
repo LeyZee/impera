@@ -1004,7 +1004,10 @@ export class RevealApiConnector implements PlatformConnector {
     const found = items
       .slice(0, VERIFY_DEPTH)
       .reverse()
-      .find((item) => isSendOf(item, send, { claimed, botDisplayName: this.botDisplayName }));
+      .find((item) =>
+        // The key writes under a name of its own, which Reveal does not document: the « bot » member's says nothing of it.
+        isSendOf(item, send, { claimed, botDisplayName: send.via === 'key' ? null : this.botDisplayName }),
+      );
     if (found === undefined) return null;
     const sentAt = new Date(found.message.createdAt);
     await journal.settle(send.idempotencyKey, found.message.id, sentAt);
@@ -1035,6 +1038,7 @@ export class RevealApiConnector implements PlatformConnector {
       platformConversationId: conversationRef.id,
       fingerprint,
       scriptRef: content.scriptRef,
+      via: 'session',
       startedAt: this.now(),
     });
     const answer = await client.write(

@@ -6,6 +6,10 @@ import { z } from 'zod';
  * answers on 2026-12-24: names and kinds of fields only, every value here is made up. Chosen here because the
  * documentation does not say it: `activeSince` keeps the conversations whose last message is that recent, the list
  * comes from the latest to the oldest, 404 for a conversation of another model.
+ *
+ * And the message sent with the key (`POST /v1/conversations/:id/messages`, its documentation of 26/12/2026): the
+ * `Idempotency-Key` that gives the first message back, the refusal of links. The body of its answer is not documented:
+ * `{ message: { id } }` here, or nothing (`sending.answer`).
  */
 export interface FakeExportMessage {
   readonly id: string;
@@ -40,7 +44,22 @@ export interface FakeConversations {
   /** The conversation of this id as it stands now (a second call replaces it). */
   set(conversation: FakeExportConversation): void;
   clear(): void;
+  /** What comes next of the messages sent: see each field. */
+  readonly sending: {
+    /** The body of an answer to a message taken. */
+    answer: 'message' | 'empty';
+    /** So many messages taken whose answer never reaches us. */
+    lose: number;
+    /** So many requests refused as still in progress. */
+    busy: number;
+    /** The export does not list yet what was sent. */
+    unlisted: boolean;
+  };
+  /** Each request to send, taken or not. */
+  readonly sent: { readonly idempotencyKey: string; readonly body: unknown }[];
 }
+
+const MessageBody = z.strictObject({ message: z.strictObject({ content: z.string().min(1).max(10_000) }) });
 
 const Query = z.object({
   modelId: z.string().min(1),
@@ -52,7 +71,7 @@ const MessagesQuery = Query.extend({ take: Query.shape.take.max(500), since: z.i
 
 export function createFakeConversations(
   app: FastifyInstance,
-  world: { readonly inScope: (modelId: string) => boolean },
+  world: { readonly inScope: (modelId: string) => boolean; readonly now: () => Date },
 ): FakeConversations {
   const conversations = new Map<string, FakeExportConversation>();
   const lastOf = (one: FakeExportConversation): string => one.messages.at(-1)?.createdAt ?? '';
@@ -102,6 +121,7 @@ export function createFakeConversations(
     if (one?.modelId !== query.data.modelId) return refuse(reply, 404, 'not_found');
     const { since } = query.data;
     const items = one.messages
+      .filter((message) => !sending.unlisted || !message.id.startsWith('sent_'))
       .filter((message) => since === undefined || message.createdAt >= since)
       .map((message) => ({
         id: message.id,
@@ -135,12 +155,57 @@ export function createFakeConversations(
     return page(items, query.data);
   });
 
+  const sending: FakeConversations['sending'] = { answer: 'message', lose: 0, busy: 0, unlisted: false };
+  const sent: { idempotencyKey: string; body: unknown }[] = [];
+  /** The message each `Idempotency-Key` made: the whole agency key's, not a conversation's. */
+  const made = new Map<string, string>();
+  const refusal = (reply: FastifyReply, status: number, code: string) =>
+    reply.code(status).send({ code, message: 'refusé' });
+
+  app.post<{ Params: { id: string } }>('/v1/conversations/:id/messages', (request, reply) => {
+    const idempotencyKey = z.uuid().safeParse(request.headers['idempotency-key']);
+    const body = MessageBody.safeParse(request.body);
+    const one = conversations.get(request.params.id);
+    if (one === undefined || !world.inScope(one.modelId))
+      return refusal(reply, 403, 'generic/not-authorized');
+    if (!body.success || !idempotencyKey.success) return refusal(reply, 400, 'generic/invalid-body');
+    sent.push({ idempotencyKey: idempotencyKey.data, body: body.data });
+    if (sending.busy > 0) {
+      sending.busy -= 1;
+      return refusal(reply, 400, 'idempotency/key-in-progress');
+    }
+    const { content } = body.data.message;
+    if (/https?:/u.test(content)) return refusal(reply, 400, 'content/forbidden-external');
+    let id = made.get(idempotencyKey.data);
+    if (id === undefined) {
+      id = `sent_${String(made.size + 1)}`;
+      made.set(idempotencyKey.data, id);
+      const message: FakeExportMessage = {
+        id,
+        from: 'agencyMember',
+        content,
+        createdAt: world.now().toISOString(),
+      };
+      conversations.set(one.id, { ...one, messages: [...one.messages, message] });
+    }
+    if (sending.lose > 0) {
+      sending.lose -= 1;
+      return reply.code(502).send();
+    }
+    return reply.code(201).send(sending.answer === 'empty' ? {} : { message: { id } });
+  });
+
   return {
+    sending,
+    sent,
     set: (conversation) => {
       conversations.set(conversation.id, conversation);
     },
     clear: () => {
       conversations.clear();
+      made.clear();
+      sent.length = 0;
+      Object.assign(sending, { answer: 'message', lose: 0, busy: 0, unlisted: false });
     },
   };
 }

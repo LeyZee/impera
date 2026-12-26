@@ -206,6 +206,8 @@ export interface ConversationsDeps {
    * false, only an age under 18 written there is read.
    */
   readonly fanPlatformNote?: boolean;
+  /** `REVEAL_KEY_SENDS`: an approved text may leave while the session is dead; absent, never. */
+  readonly keySends?: boolean;
   /**
    * Her alert words read while the agent does not answer him (agent module's adapter); without it, they are read only
    * in the agent's own turn.
@@ -259,6 +261,7 @@ const systemClock: Clock = { now: () => new Date() };
 export function createConversationsModule(deps: ConversationsDeps): ConversationsModule {
   const uow = createDrizzleUnitOfWork(deps.db, {
     ...(deps.customOrders !== undefined && { customOrders: deps.customOrders }),
+    keySends: deps.keySends === true,
   });
   const clock = deps.clock ?? systemClock;
   const notedFans = withTeamNote(deps.fans, deps.fanPlatformNote === true);

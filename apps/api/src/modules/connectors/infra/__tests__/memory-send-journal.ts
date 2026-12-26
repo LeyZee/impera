@@ -25,6 +25,11 @@ export class MemorySendJournal implements SendJournal {
     return Promise.resolve();
   }
 
+  countByKey(since: Date): Promise<number> {
+    const asked = [...this.rows.values()].filter((row) => row.via === 'key' && row.startedAt >= since);
+    return Promise.resolve(asked.length);
+  }
+
   ownIds(conversationId: string, ids: readonly string[]): Promise<ReadonlySet<string>> {
     const own = [...this.rows.values()]
       .filter((row) => row.platformConversationId === conversationId)

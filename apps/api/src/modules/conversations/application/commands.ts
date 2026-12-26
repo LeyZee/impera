@@ -71,6 +71,7 @@ import { MAX_SEND_ATTEMPTS, nextState } from '../domain/state-machine';
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
 import { endTakeover } from './release';
+import { sendBlockedBy } from './send-gate';
 
 /**
  * Automatique switched on by a person (ADR 0046 § 8): its line of `audit_log`, then the security alert the urgent
@@ -661,7 +662,7 @@ export function createConversationCommands({
         const status = isEdited ? 'edited' : 'approved';
         const draft = await lockDraftFor(tx, conversation, input.draftId, status);
         // Nothing is approved while nothing may leave: the draft stays pending (message-flow.md §6).
-        const blocked = await tx.gate.blockedReason(conversation);
+        const blocked = await sendBlockedBy(tx, conversation, draft, clock.now());
         if (blocked !== null) throw new SendBlocked(blocked);
         // His age in doubt: no one writes to him, a chatter's words no more than the agent's (ADR 0178 § 2).
         if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();

@@ -249,6 +249,7 @@ describe('RevealApiConnector: sending (spec § 5)', () => {
       find: (key) => journal.find(key),
       begin: (send) => journal.begin(send),
       settle: () => Promise.reject(new Error('killed')),
+      countByKey: (since) => journal.countByKey(since),
       ownIds: (conversationId, ids) => journal.ownIds(conversationId, ids),
     };
     await expect(

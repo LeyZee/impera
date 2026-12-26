@@ -91,7 +91,11 @@ function openingWords(until: string, written: string, timeZone: string): string 
 
 /** The codes a send keeps: a refusal of the write guard, no connector, or the connector's own failure. */
 type SendFailureCode =
-  'connector_writes_disabled' | 'connector_unavailable' | `connector_${ConnectorErrorCode}`;
+  | 'connector_writes_disabled'
+  | 'connector_unavailable'
+  | 'platform_text_refused'
+  | 'key_sends_ceiling'
+  | `connector_${ConnectorErrorCode}`;
 
 /**
  * Why a send failed for good, from the code the send job keeps (`send_failed.payload.error`): what a person can act
@@ -100,6 +104,8 @@ type SendFailureCode =
 const SEND_FAILURES: Readonly<Record<SendFailureCode, string>> = {
   connector_writes_disabled: 'l’envoi est désactivé pour ce compte Reveal',
   connector_unavailable: 'aucun connecteur n’est branché pour cette plateforme',
+  key_sends_ceiling: 'le plafond d’envois par la clé Reveal est atteint pour aujourd’hui',
+  platform_text_refused: 'Reveal refuse ce texte (lien, réseau ou paiement externe)',
   connector_session_expired: 'la session Reveal a expiré',
   connector_rate_limited: 'Reveal a limité les envois',
   connector_not_found: 'Reveal ne trouve plus cette conversation',

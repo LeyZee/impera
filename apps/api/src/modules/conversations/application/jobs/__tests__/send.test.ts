@@ -147,6 +147,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       blockedReason: () => Promise.resolve(null),
       lastVisit: () => Promise.resolve(null),
       isReadByKey: () => Promise.resolve(false),
+      canSendByKey: () => Promise.resolve(false),
       fanFlags: () => Promise.resolve(flags),
     },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },

@@ -36,6 +36,7 @@ import {
 import { MAX_SEND_ATTEMPTS } from '../../domain/state-machine';
 import { scheduleFollowUp } from '../follow-ups';
 import { appendEvent, lockConversation, setDraftStatus } from '../journal';
+import { sendBlockedBy } from '../send-gate';
 
 export interface SendDeps {
   readonly uow: UnitOfWork;
@@ -94,7 +95,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       conversationState: conversation.state,
       lastInboundAt: conversation.lastInboundAt,
     };
-    const blocked = beforeSending ? await tx.gate.blockedReason(conversation) : null;
+    const blocked = beforeSending ? await sendBlockedBy(tx, conversation, draft, clock.now()) : null;
     // His age in doubt: nothing leaves, whoever approved it (ADR 0178 § 2); a person decides, the agent does not resume.
     const muted = beforeSending && blocked === null && ageMuted(await tx.gate.fanFlags(conversation));
     if (blocked === null && !muted && canSend(check)) return { conversation, draft };

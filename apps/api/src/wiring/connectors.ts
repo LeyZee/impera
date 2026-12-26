@@ -1,7 +1,7 @@
 import { JOB_PAYLOADS } from '@impera/contracts';
 import { parseEncryptionKeys, withAdmin } from '@impera/db';
 
-import { linkServiceOriginOf, mediaBucket, secretOrNull } from '../config';
+import { keySendsOf, linkServiceOriginOf, mediaBucket, secretOrNull } from '../config';
 import { createConnectionStatePublisher } from '../connection-state';
 import { defineTask } from '../jobs';
 import {
@@ -104,6 +104,7 @@ export function wireConnectors(
     },
     sessionKeys: sessionKeys === null ? null : parseEncryptionKeys(sessionKeys, 'SESSION_ENCRYPTION_KEYS'),
     linkUser: deps.linkUser,
+    keySends: keySendsOf(config),
     // The AI keys' encryption (ADR 0050 § 4): without it no sales feed key is kept, nothing is read.
     credentialKeys:
       credentialKeys === null ? null : parseEncryptionKeys(credentialKeys, 'CREDENTIALS_ENCRYPTION_KEYS'),

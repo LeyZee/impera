@@ -501,6 +501,8 @@ interface RespondGate {
   blockedReason(conversation: ConversationKey): Promise<BlockedReason | null>;
   /** The account is read with the agency key and up to date at `now`: a draft written now knows his last words. */
   isReadByKey(conversation: ConversationKey, now: Date): Promise<boolean>;
+  /** The same, and a text may leave with that key too (`REVEAL_KEY_SENDS`, ADR 0213 § 7). */
+  canSendByKey(conversation: ConversationKey, now: Date): Promise<boolean>;
   /** His limits as they are now (`fans.flags`), read in the transaction; `null` when they cannot be read. */
   fanFlags(conversation: ConversationKey): Promise<FanFlags | null>;
 }

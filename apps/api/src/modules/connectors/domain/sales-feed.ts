@@ -22,6 +22,7 @@ import type {
 } from '@impera/contracts';
 
 import type { KeyConversationReader, KeyReadContext } from './key-reading';
+import type { KeyMessageSender } from './key-sending';
 import type { ImportableCreator } from './model-import';
 import type { ModelSighting, SightingChanges } from './model-sightings';
 import type { PlatformScriptsWriter } from './platform-scripts-writer';
@@ -122,6 +123,8 @@ export interface SalesFeedFactory {
   readonly scripts?: (key: string) => PlatformScriptsWriter;
   /** Her conversations read there with the key (ADR 0050); absent for a platform whose key reads none. */
   readonly conversations?: (key: string, modelId: string, context: KeyReadContext) => KeyConversationReader;
+  /** Her words sent there with the key (ADR 0213 § 7); absent for a platform whose key sends none. */
+  readonly messages?: (key: string) => KeyMessageSender;
 }
 
 /** One factory per platform that has a sales feed (Reveal's CRM API only, today). */

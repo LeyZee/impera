@@ -64,9 +64,17 @@ const SwitchStateRowsSchema = z.array(
 const biggestOf = (minor: number | null): number | null => (minor === null || minor <= 0 ? null : minor);
 
 /** The repositories of one tenant transaction (`withTenant`: RLS scopes every statement to the creator). */
-function bind(tx: DbTransaction, creatorId: string): Transaction {
+function bind(tx: DbTransaction, creatorId: string, keySends: boolean): Transaction {
   // Her active persona, read inside the statement that needs it: part of the version Automatique is proved on (ADR 0022).
   const activePersona = sql`(select id from persona_versions where creator_id = ${creatorId} and is_active)`;
+  const isReadByKey: Transaction['gate']['isReadByKey'] = async (conversation, now) => {
+    const [account] = await tx
+      .select({ keyReadAt: schema.platformAccounts.keyReadAt })
+      .from(schema.platformAccounts)
+      .where(eq(schema.platformAccounts.id, conversation.platformAccountId));
+    const readAt = account?.keyReadAt ?? null;
+    return readAt !== null && now.getTime() - readAt.getTime() <= KEY_READ_FRESH_MS;
+  };
   /** Every message of the conversation with words, in the platform's order, without their texts (ADR 0085 § 7). */
   const cardRows = async (conversationId: string): Promise<CardReadRow<MessageId>[]> => {
     const rows = await tx
@@ -976,14 +984,8 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           ? null
           : { lastOnlineAt: presence.lastOnlineAt, readAt: presence.readAt };
       },
-      async isReadByKey(conversation, now) {
-        const [account] = await tx
-          .select({ keyReadAt: schema.platformAccounts.keyReadAt })
-          .from(schema.platformAccounts)
-          .where(eq(schema.platformAccounts.id, conversation.platformAccountId));
-        const readAt = account?.keyReadAt ?? null;
-        return readAt !== null && now.getTime() - readAt.getTime() <= KEY_READ_FRESH_MS;
-      },
+      isReadByKey,
+      canSendByKey: async (conversation, now) => keySends && (await isReadByKey(conversation, now)),
       async fanFlags(conversation) {
         const [fan] = await tx
           .select({ flags: schema.fans.flags })
@@ -1054,16 +1056,19 @@ const bindCustomOrders = (
 
 export function createDrizzleUnitOfWork(
   db: Database,
-  options: { readonly customOrders?: CustomOrderStorePort } = {},
+  options: { readonly customOrders?: CustomOrderStorePort; readonly keySends?: boolean } = {},
 ): UnitOfWork {
-  const { customOrders } = options;
+  const { customOrders, keySends = false } = options;
   return {
     inTenant: (creatorId, work) =>
       withTenant(db, creatorId, (tx) =>
         work(
           customOrders === undefined
-            ? bind(tx, creatorId)
-            : { ...bind(tx, creatorId), customOrders: bindCustomOrders(customOrders, tx, creatorId) },
+            ? bind(tx, creatorId, keySends)
+            : {
+                ...bind(tx, creatorId, keySends),
+                customOrders: bindCustomOrders(customOrders, tx, creatorId),
+              },
         ),
       ),
   };

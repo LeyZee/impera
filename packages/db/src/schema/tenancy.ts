@@ -145,6 +145,9 @@ export const platformAccounts = pgTable(
 /** States of a `connector_sends` row: the outcome is unknown until the platform's message id is known. */
 const CONNECTOR_SEND_STATES = ['pending', 'sent'] as const;
 
+/** The ways a send leaves by: the captured session, or the agency key (ADR 0213 § 7). */
+const CONNECTOR_SEND_WAYS = ['session', 'key'] as const;
+
 /**
  * The connector's own sends (reveal-connector-spec.md § 5, P2-03): a platform without a nonce (Reveal) makes two
  * messages of two sends, so each attempt is recorded before the call, under its idempotency key, and given the
@@ -167,6 +170,8 @@ export const connectorSends = pgTable(
     /** The platform's script step of a step send, with which the fingerprint was computed; `null` otherwise. */
     scriptRef: text('script_ref'),
     state: enumText('state').notNull().default('pending'),
+    /** Which way it was asked: a pending attempt of the agency key may be asked again under its own idempotency key. */
+    via: enumText('via').notNull().default('session'),
     attemptStartedAt: timestampTz('attempt_started_at').notNull(),
     platformMessageId: text('platform_message_id'),
     sentAt: timestampTz('sent_at'),
@@ -174,6 +179,7 @@ export const connectorSends = pgTable(
   },
   (t) => [
     enumCheck('connector_sends', t.state, CONNECTOR_SEND_STATES),
+    enumCheck('connector_sends', t.via, CONNECTOR_SEND_WAYS),
     check('connector_sends_fingerprint_check', sql`${t.fingerprint} ~ '^[0-9a-f]{64}$'`),
     check(
       'connector_sends_sent_check',

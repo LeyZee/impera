@@ -1,5 +1,5 @@
 import { newId } from '@impera/contracts';
-import { and, eq, inArray, schema, withTenant, type Database } from '@impera/db';
+import { and, eq, inArray, schema, sql, withTenant, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import type { ConnectorAccount, ConnectorSend, SendJournal } from '../../domain/ports';
@@ -7,6 +7,7 @@ import type { ConnectorAccount, ConnectorSend, SendJournal } from '../../domain/
 const sends = schema.connectorSends;
 /** A row's own id: nobody outside this table names it. */
 const SendRowIdSchema = z.uuid();
+const ViaSchema = z.enum(['session', 'key']);
 
 function toSend(row: typeof sends.$inferSelect): ConnectorSend {
   return {
@@ -14,6 +15,7 @@ function toSend(row: typeof sends.$inferSelect): ConnectorSend {
     platformConversationId: row.platformConversationId,
     fingerprint: row.fingerprint,
     scriptRef: row.scriptRef,
+    via: ViaSchema.parse(row.via),
     startedAt: row.attemptStartedAt,
     platformMessageId: row.platformMessageId,
     sentAt: row.sentAt,
@@ -48,6 +50,7 @@ export function createSendJournal(db: Database, account: ConnectorAccount): Send
             platformConversationId: send.platformConversationId,
             fingerprint: send.fingerprint,
             scriptRef: send.scriptRef,
+            via: send.via,
             attemptStartedAt: send.startedAt,
           })
           .onConflictDoNothing();
@@ -64,6 +67,18 @@ export function createSendJournal(db: Database, account: ConnectorAccount): Send
           .set({ state: 'sent', platformMessageId, sentAt })
           .where(and(ofKey(key), eq(sends.state, 'pending')));
       }),
+
+    countByKey: (since) =>
+      inTenant((tx) =>
+        tx.$count(
+          sends,
+          and(
+            eq(sends.platformAccountId, account.id),
+            eq(sends.via, 'key'),
+            sql`${sends.attemptStartedAt} >= ${since.toISOString()}::timestamptz`,
+          ),
+        ),
+      ),
 
     ownIds: async (conversationId, ids) => {
       if (ids.length === 0) return new Set();

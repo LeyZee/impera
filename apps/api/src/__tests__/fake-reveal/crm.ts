@@ -185,7 +185,7 @@ export interface FakeCrm {
   ): { readonly body: string; readonly headers: Record<string, string> };
 }
 
-type Access = 'stats' | 'sales' | 'webhooks' | 'export' | 'scripts:read' | 'scripts:write';
+type Access = 'stats' | 'sales' | 'webhooks' | 'export' | 'chatting:write' | 'scripts:read' | 'scripts:write';
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
@@ -628,7 +628,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
             : 'scripts:write'
           : path.startsWith('/v1/export')
             ? 'export'
-            : 'stats';
+            : path.startsWith('/v1/conversations')
+              ? 'chatting:write'
+              : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
@@ -1213,7 +1215,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   });
 
   const scripts = createFakeScripts(app, { inScope, now });
-  const conversations = createFakeConversations(app, { inScope });
+  const conversations = createFakeConversations(app, { inScope, now });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 

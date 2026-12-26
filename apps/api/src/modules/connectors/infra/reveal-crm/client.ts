@@ -61,6 +61,8 @@ interface RevealCrmClient {
     path: string,
     query: Record<string, string | undefined>,
     payload?: object,
+    /** Beside the key's: `Idempotency-Key` on a message. */
+    headers?: Readonly<Record<string, string>>,
   ) => Promise<RevealAnswer>;
   /** The same, its JSON read against a schema; a POST too, when its answer matters as a read's does. */
   readonly get: <S extends z.ZodType>(
@@ -82,6 +84,7 @@ export function createRevealCrmClient(options: RevealCrmOptions): RevealCrmClien
     path: string,
     query: Record<string, string | undefined>,
     payload?: object,
+    headers: Readonly<Record<string, string>> = {},
   ): Promise<RevealAnswer> {
     const search = new URLSearchParams();
     for (const [name, value] of Object.entries(query)) if (value !== undefined) search.set(name, value);
@@ -90,6 +93,7 @@ export function createRevealCrmClient(options: RevealCrmOptions): RevealCrmClien
       const response = await options.fetch(url, {
         method,
         headers: {
+          ...headers,
           'x-api-key': options.key,
           accept: 'application/json',
           ...(payload === undefined ? {} : { 'content-type': 'application/json' }),

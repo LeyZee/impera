@@ -73,6 +73,7 @@ async function world(
       mediaIds: attempt.mediaIds ?? [],
     }),
     scriptRef,
+    via: 'session',
     startedAt: STARTED,
   });
   const dead = new FakeConnector({ now: () => STARTED });
