@@ -484,7 +484,9 @@ export class RevealApiConnector implements PlatformConnector {
     const step = script?.steps.find((each) => each.ref.id === stepRef.id);
     if (step === undefined) throw new ConnectorError('not_found', 'scripts.list: no such script step');
     const history = sentStepsOf(await this.scriptPages([['conversationId', conversationRef.id]]));
-    if (history.some((sent) => sent.stepRef.id === step.ref.id)) throw new ScriptStepAlreadySent();
+    const byKey = await this.stepsByKey(conversationRef.id);
+    if ([...history, ...byKey].some((sent) => sent.stepRef.id === step.ref.id))
+      throw new ScriptStepAlreadySent();
     if (step.priceMinor !== expectedPrice.amountMinor || step.currency !== expectedPrice.currency) {
       throw new ScriptStepPriceChanged();
     }
@@ -725,7 +727,21 @@ export class RevealApiConnector implements PlatformConnector {
   /** The steps already sent in the fan's conversation: Reveal is the only source (ADR 0018 § 5). */
   async getScriptHistory(fanRef: ExternalRef): Promise<SentScriptStep[]> {
     const conversationId = await this.conversationOf(fanRef);
-    return sentStepsOf(await this.scriptPages([['conversationId', conversationId]]));
+    const listed = sentStepsOf(await this.scriptPages([['conversationId', conversationId]]));
+    const known = new Set(listed.map((sent) => sent.stepRef.id));
+    const byKey = (await this.stepsByKey(conversationId)).filter((sent) => !known.has(sent.stepRef.id));
+    return [...listed, ...byKey];
+  }
+
+  /**
+   * The steps sent with the agency key: Reveal knows them as plain messages, so its scripts never list them. One whose
+   * outcome nobody knows counts as sent: he is not offered twice what he may have.
+   */
+  private async stepsByKey(conversationId: string): Promise<SentScriptStep[]> {
+    const steps = (await this.sends?.stepsIn(conversationId)) ?? [];
+    return steps
+      .filter((step) => step.via === 'key')
+      .map((step) => ({ stepRef: { platform: 'reveal', id: step.stepRef }, purchased: step.isPaid }));
   }
 
   /** The folders, then each folder's media; without a folder, the media at the vault's root too. */

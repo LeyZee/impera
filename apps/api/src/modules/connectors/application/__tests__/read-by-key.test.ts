@@ -68,11 +68,13 @@ function world(count: number) {
     },
     fansPage: () => Promise.resolve({ ok: true, value: { fans: [], next: null } }),
     findSend: () => Promise.resolve({ ok: true, value: null }),
+    offers: () => Promise.resolve({ ok: true, value: [] }),
   };
   const job = createReadByKeyJob({
     store: {
       linked: () => Promise.resolve(account),
       readable: () => Promise.resolve(account),
+      conversationOf: () => Promise.resolve(null),
       storedConversations: () => Promise.resolve([]),
       recordProof: () => Promise.resolve(),
       recordRead: (_account, at) => {

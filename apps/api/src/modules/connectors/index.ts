@@ -23,6 +23,7 @@ import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media
 import { createReadFanNotesJob } from './application/fan-notes';
 import { createInstagramConnection } from './application/instagram-connection';
 import { createReadInstagramJob } from './application/instagram-reading';
+import { createKeyOffers } from './application/key-offers';
 import { createKeySendCheck } from './application/key-send-check';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
@@ -620,7 +621,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
             return { sender: messages(kept.key), since: kept.verifiedAt };
           },
           sends: (account) => createSendJournal(deps.db, account),
-          fingerprintOf: (text) => fingerprintOf({ text, scriptRef: null, mediaIds: [] }),
+          fingerprintOf,
           clock,
         });
   const sender = createOutboundSender({
@@ -774,7 +775,18 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         preview: createVaultPreview({ accounts, resolver, store: vaultStore, clock }),
       }),
     vault: vaultReads,
-    platformReads: createPlatformReads({ accounts, resolver, clock }),
+    platformReads: createPlatformReads({
+      accounts,
+      resolver,
+      clock,
+      ...(sendByKey !== null && {
+        byKey: createKeyOffers({
+          store: keyReads,
+          readerOf: keyReaderOf,
+          sends: (account) => createSendJournal(deps.db, account),
+        }),
+      }),
+    }),
     profileBioOf: (creatorId) => accounts.profileBioOf(creatorId),
     vaultFiles: createVaultFiles({ accounts, resolver, clock }),
     fanMediaFiles: createFanMediaFiles({ accounts, resolver, clock }),

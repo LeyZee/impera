@@ -113,6 +113,15 @@ const SEND_FAILURES: Readonly<Record<SendFailureCode, string>> = {
   connector_fatal: 'Reveal a refusé le message',
 };
 
+/** A step of her script the platform must not get as it stands: the bubbles before it may have left. */
+const STEP_REFUSALS: ReadonlyMap<string, string> = new Map([
+  ['script_step_already_sent', 'ce fan l’a déjà reçue'],
+  ['script_price_changed', 'son prix a changé dans Reveal'],
+  ['script_step_discounted', 'elle a un prix réduit dans Reveal'],
+  ['script_step_media_missing', 'elle n’a plus de média dans Reveal'],
+  ['script_step_by_hand', 'elle a un GIF, elle s’envoie depuis Reveal'],
+]);
+
 /** The platform may have the message: a person looks there before writing it again. */
 const UNSURE_CODE = 'send_outcome_unknown';
 export const SEND_UNSURE = 'On ne sait pas si le message est parti';
@@ -146,6 +155,8 @@ function noteOf(event: ConversationEventView, timeZone: string): string | null {
   if (event.type === 'draft_expired') return withReason('Brouillon abandonné', event.payload.reason);
   if (event.type === 'send_failed' && event.payload.isFinal === true) {
     if (event.payload.error === UNSURE_CODE) return SEND_UNSURE;
+    const step = STEP_REFUSALS.get(event.payload.error ?? '');
+    if (step !== undefined) return withReason('L’étape du script n’est pas partie', step);
     return withReason(
       'L’envoi a échoué, rien n’est parti',
       event.payload.error === undefined || !isSendFailureCode(event.payload.error)

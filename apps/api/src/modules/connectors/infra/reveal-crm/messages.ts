@@ -20,6 +20,27 @@ const SentSchema = z.union([
   IdSchema.transform(({ id }) => id),
 ]);
 
+/** `GET /v1/scripts/:id`, alone or under `data`: its documentation names the fields, not what holds them. */
+const StepSchema = z
+  .object({
+    content: z.string().nullish(),
+    price: z.number().int().nonnegative(),
+    discountedPrice: z.number().nullish(),
+    discountPercent: z.number().nullish(),
+    mediaIds: z.array(z.string().min(1)),
+    teasingMediaIds: z.array(z.string().min(1)).nullish(),
+    gif: z.unknown(),
+  })
+  .transform((step) => ({
+    text: step.content ?? '',
+    priceMinor: step.price,
+    mediaIds: step.mediaIds,
+    teasingMediaIds: step.teasingMediaIds ?? [],
+    isDiscounted: step.discountedPrice != null || step.discountPercent != null,
+    hasGif: step.gif != null,
+  }));
+const StepAnswerSchema = z.union([z.object({ data: StepSchema }).transform(({ data }) => data), StepSchema]);
+
 function messageIdOf(body: string): string | null {
   try {
     return SentSchema.safeParse(JSON.parse(body)).data ?? null;
@@ -30,20 +51,50 @@ function messageIdOf(body: string): string | null {
 
 /** `POST /v1/conversations/:id/messages` with the agency key (ADR 0213 § 7). */
 export function createRevealMessages(options: RevealCrmOptions): KeyMessageSender {
-  const { call } = createRevealCrmClient(options);
+  const { call, get } = createRevealCrmClient(options);
+  const messagesOf = (conversationId: string, what: 'messages' | 'typing'): string =>
+    `/v1/conversations/${encodeURIComponent(conversationId)}/${what}`;
   return {
-    async sendText(platformConversationId, text, idempotencyKey) {
+    async send(platformConversationId, { text, bundle }, idempotencyKey) {
       const answer = await call(
         'POST',
-        `/v1/conversations/${encodeURIComponent(platformConversationId)}/messages`,
+        messagesOf(platformConversationId, 'messages'),
         {},
-        { message: { content: text } },
+        {
+          message: { content: text },
+          ...(bundle !== null && {
+            bundle: {
+              type: 'media',
+              price: bundle.priceMinor,
+              mediaIds: bundle.mediaIds,
+              teasingMediaIds: bundle.teasingMediaIds,
+            },
+          }),
+        },
         { 'Idempotency-Key': idempotencyKey },
       );
       if (answer.ok) return { kind: 'taken', messageId: messageIdOf(answer.value.body) };
       if (answer.body?.includes(IN_PROGRESS) === true) return { kind: 'in_progress' };
       if (answer.body?.includes(FORBIDDEN_TEXT) === true) return { kind: 'text_refused' };
       return { kind: 'failed', failure: answer.failure };
+    },
+
+    async readStep(platformModelId, stepRef) {
+      const read = await get(
+        { template: '/v1/scripts/:id', id: stepRef },
+        { modelId: platformModelId },
+        StepAnswerSchema,
+      );
+      if (read.ok) return read;
+      const { failure } = read;
+      return failure.kind === 'unexpected_answer' && failure.detail === 'HTTP 404'
+        ? { ok: true, value: null }
+        : read;
+    },
+
+    async showTyping(platformConversationId) {
+      const answer = await call('POST', messagesOf(platformConversationId, 'typing'), {});
+      return answer.ok ? { ok: true, value: null } : { ok: false, failure: answer.failure };
     },
   };
 }

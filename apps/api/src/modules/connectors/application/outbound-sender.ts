@@ -8,6 +8,7 @@ import {
   MessageTextRefused,
   SendOutcomeUnknown,
   ScriptStepAlreadySent,
+  ScriptStepByHand,
   ScriptStepDiscounted,
   ScriptStepMediaMissing,
   ScriptStepPriceChanged,
@@ -86,7 +87,7 @@ export function createOutboundSender(deps: {
   readonly clock: Clock;
   /** Asked once the session is dead and cannot say what became of a send. */
   readonly checkByKey?: KeySendCheck;
-  /** Her words with the agency key once the session is dead (ADR 0213 § 7); absent, nothing leaves without it. */
+  /** Her messages with the agency key once the session is dead (ADR 0213 § 7); absent, nothing leaves without it. */
   readonly sendByKey?: SendByKey;
 }): OutboundSender & ConnectorWrites {
   async function run<T>(
@@ -133,6 +134,9 @@ export function createOutboundSender(deps: {
           'L’étape payante n’a plus de média sur la plateforme : rien n’est parti',
         );
       }
+      if (error instanceof ScriptStepByHand) {
+        throw new SendRefused('script_step_by_hand', 'L’étape a un GIF : elle s’envoie depuis la plateforme');
+      }
       if (error instanceof KeySendsCeilingReached) {
         throw new SendRefused('key_sends_ceiling', 'Plafond d’envois par la clé atteint sur 24 heures');
       }
@@ -161,7 +165,8 @@ export function createOutboundSender(deps: {
         (c, ref) => c.sendText(ref, text, key),
         true,
         (account) =>
-          deps.sendByKey?.(account, conversation.platformConversationId, text, key) ?? Promise.resolve(null),
+          deps.sendByKey?.text(account, conversation.platformConversationId, text, key) ??
+          Promise.resolve(null),
       ),
     sendMedia: (conversation, media, key) =>
       run(conversation, (c, ref) => c.sendMedia(ref, media, key), true),
@@ -197,6 +202,14 @@ export function createOutboundSender(deps: {
             ),
           ),
         true,
+        (account) =>
+          deps.sendByKey?.step(
+            account,
+            conversation.platformConversationId,
+            step.stepRef,
+            expectedPrice,
+            key,
+          ) ?? Promise.resolve(null),
       ),
     sendScriptStep: (conversation, scriptRef, stepRef, expectedPrice, key) =>
       run(

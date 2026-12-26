@@ -8,6 +8,8 @@ const sends = schema.connectorSends;
 /** A row's own id: nobody outside this table names it. */
 const SendRowIdSchema = z.uuid();
 const ViaSchema = z.enum(['session', 'key']);
+/** Refused, it never left: nothing of ours to find, nor a step he had. */
+const notRefused = sql`${sends.state} <> 'refused'`;
 
 function toSend(row: typeof sends.$inferSelect): ConnectorSend {
   return {
@@ -34,7 +36,10 @@ export function createSendJournal(db: Database, account: ConnectorAccount): Send
   return {
     find: (key) =>
       inTenant(async (tx) => {
-        const [row] = await tx.select().from(sends).where(ofKey(key));
+        const [row] = await tx
+          .select()
+          .from(sends)
+          .where(and(ofKey(key), notRefused));
         return row === undefined ? null : toSend(row);
       }),
 
@@ -53,7 +58,16 @@ export function createSendJournal(db: Database, account: ConnectorAccount): Send
             via: send.via,
             attemptStartedAt: send.startedAt,
           })
-          .onConflictDoNothing();
+          .onConflictDoUpdate({
+            target: [sends.platformAccountId, sends.idempotencyKey],
+            set: {
+              fingerprint: send.fingerprint,
+              state: 'pending',
+              via: send.via,
+              attemptStartedAt: send.startedAt,
+            },
+            setWhere: eq(sends.state, 'refused'),
+          });
         const [row] = await tx.select().from(sends).where(ofKey(send.idempotencyKey));
         if (row === undefined) throw new Error('connector_sends: the attempt was not recorded');
         return toSend(row);
@@ -66,6 +80,45 @@ export function createSendJournal(db: Database, account: ConnectorAccount): Send
           .update(sends)
           .set({ state: 'sent', platformMessageId, sentAt })
           .where(and(ofKey(key), eq(sends.state, 'pending')));
+      }),
+
+    refuse: (key) =>
+      inTenant(async (tx) => {
+        await tx
+          .update(sends)
+          .set({ state: 'refused' })
+          .where(and(ofKey(key), eq(sends.state, 'pending')));
+      }),
+
+    stepsIn: (conversationId) =>
+      inTenant(async (tx) => {
+        const rows = await tx
+          .select({
+            idempotencyKey: sends.idempotencyKey,
+            platformMessageId: sends.platformMessageId,
+            via: sends.via,
+            stepRef: sends.scriptRef,
+            isPaid: schema.messages.isPaid,
+          })
+          .from(sends)
+          .leftJoin(
+            schema.messages,
+            and(
+              eq(schema.messages.platformAccountId, sends.platformAccountId),
+              eq(schema.messages.platformMessageId, sends.platformMessageId),
+            ),
+          )
+          .where(
+            and(
+              eq(sends.platformAccountId, account.id),
+              eq(sends.platformConversationId, conversationId),
+              notRefused,
+              sql`${sends.scriptRef} is not null`,
+            ),
+          );
+        return rows.flatMap(({ stepRef, isPaid, via, ...row }) =>
+          stepRef === null ? [] : [{ ...row, stepRef, isPaid: isPaid === true, via: ViaSchema.parse(via) }],
+        );
       }),
 
     countByKey: (since) =>

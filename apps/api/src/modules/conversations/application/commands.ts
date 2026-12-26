@@ -662,7 +662,7 @@ export function createConversationCommands({
         const status = isEdited ? 'edited' : 'approved';
         const draft = await lockDraftFor(tx, conversation, input.draftId, status);
         // Nothing is approved while nothing may leave: the draft stays pending (message-flow.md §6).
-        const blocked = await sendBlockedBy(tx, conversation, draft, clock.now());
+        const blocked = await sendBlockedBy(tx, conversation, clock.now());
         if (blocked !== null) throw new SendBlocked(blocked);
         // His age in doubt: no one writes to him, a chatter's words no more than the agent's (ADR 0178 § 2).
         if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();

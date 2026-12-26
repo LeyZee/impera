@@ -45,7 +45,7 @@ Reveal propose maintenant à une clé d'agence des accès de bot : lire, envoyer
 Reveal a donné la documentation de son API de bot. Elle répond à la première question du tableau : un message porte un `Idempotency-Key`, gardé 7 jours et propre à la clé ; la même requête rend le message d'origine.
 
 10. **La clé répond seulement quand la session est morte**, comme elle lit déjà (ADR 0050, avenant du 24/12). Session vivante, rien ne change : la session dit et fait plus (scripts, vocaux, notes).
-11. **Seulement un texte, en Copilote, approuvé par une personne.** Une étape de script attend la session ; en Automatique, rien ne part. Il faut aussi que la clé lise le compte depuis moins de dix minutes, et que ses numéros de messages aient été prouvés les mêmes que ceux de la session.
+11. **Seulement un texte, en Copilote, approuvé par une personne.** L'étape d'un script suit depuis le § 15 ; en Automatique, rien ne part. Il faut aussi que la clé lise le compte depuis moins de dix minutes, et que ses numéros de messages aient été prouvés les mêmes que ceux de la session.
 12. **Les mêmes gardes qu'avant** : droit d'écriture du compte, arrêts, blocage, âge, limites, garde des textes, journal des envois, 20 envois par minute au plus, et un plafond par compte sur 24 heures (`REVEAL_KEY_SENDS_PER_DAY`) que Charles saisit. Vide, rien ne part.
 13. **Un envoi sans réponse est d'abord cherché dans la conversation.** Pas trouvé, il est redemandé seulement si Reveal rendrait le message déjà fait : même clé d'agence, moins de six jours. Sinon personne ne peut le dire, et rien ne part : le Suivi dit « On ne sait pas si le message est parti » et envoie regarder dans Reveal, jamais recopier d'abord. `connector_sends.via` garde par où chaque envoi est passé.
 14. **Interrupteur du serveur `REVEAL_KEY_SENDS`, éteint au départ.** Il s'allume en production sur le mot écrit de Charles, après un premier message d'essai à un compte qu'il choisit. Cet essai demande deux fois le même message sous la même clé d'idempotence, et un seul doit arriver chez le fan : avant cette preuve, la mémoire de Reveal n'est qu'une promesse de sa documentation.
@@ -54,4 +54,9 @@ La réponse de Reveal à un envoi n'est pas décrite : l'identifiant est pris da
 
 **Condition avant d'allumer** (relecture Sécurité du 26/12) : deux clés chez Reveal, une de lecture sans droit d'envoi et une d'envoi, scellée à part sous sa propre étiquette (§ 8). C'est le geste et le choix de Charles. En attendant, le code utilise la clé déjà scellée.
 
-Restent à faire : les scripts et médias payants, l'annonce d'un nouveau message (`message_received`), et ce que disent les écrans quand la session est morte mais que la clé répond.
+15. **L'étape d'un script part aussi par la clé**, sous les mêmes conditions qu'un texte. Impera relit l'étape chez Reveal juste avant : texte, médias et prix sont ceux de Reveal, jamais inventés. Rien ne part si l'étape est déjà partie à ce fan (journal, historique de Reveal, ou mêmes médias), si son prix a changé, si elle porte un prix réduit, si ses médias manquent ou si elle a un GIF, dont la forme n'est pas décrite. Au retour de la session, une étape partie par la clé compte comme partie. Tant que la session est morte, l'historique des étapes et des achats se lit par la clé.
+16. **Un refus net de Reveal ferme la tentative.** `connector_sends.state` prend la valeur `refused` : la même demande peut être refaite plus tard, et un refus ne compte pas comme un envoi incertain.
+
+La documentation n'a pas de champ pour dire de quel script vient un message. À qui Reveal attribue cette vente reste à lui demander, avant d'allumer.
+
+Restent à faire : l'annonce d'un nouveau message (`message_received`), et ce que disent les écrans quand la session est morte mais que la clé répond.

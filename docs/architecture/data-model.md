@@ -25,7 +25,7 @@ platform_accounts   id, creator_id, platform (reveal|onlyfans|instagram|impera),
                     plateforme : une identité de plateforme n'appartient qu'à un compte, migration 0212, SEC-12),
                     last_poll_at, consecutive_errors, paused_until (coupe-circuit), connector_config jsonb (ConnectorConfigSchema)
 connector_sends     id, creator_id, platform_account_id (FK composite vers platform_accounts (id, creator_id)), idempotency_key
-                    (unique par compte), platform_conversation_id, fingerprint (SHA-256 hex), script_ref, state (pending|sent),
+                    (unique par compte), platform_conversation_id, fingerprint (SHA-256 hex), script_ref, state (pending|sent|refused),
                     via (session|key, migration 0383, ADR 0213),
                     attempt_started_at, platform_message_id (unique par compte, connu une fois envoyé), sent_at, created_at
                     (migration 0189, P2-03 : les envois du connecteur, gardés avant l'appel ; RLS forcée, fermée au compte de

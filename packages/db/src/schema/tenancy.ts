@@ -142,8 +142,11 @@ export const platformAccounts = pgTable(
   ],
 );
 
-/** States of a `connector_sends` row: the outcome is unknown until the platform's message id is known. */
-const CONNECTOR_SEND_STATES = ['pending', 'sent'] as const;
+/**
+ * States of a `connector_sends` row: the outcome is unknown until the platform's message id is known; `refused`, the
+ * platform said no to an attempt made with the agency key, and nothing left.
+ */
+const CONNECTOR_SEND_STATES = ['pending', 'sent', 'refused'] as const;
 
 /** The ways a send leaves by: the captured session, or the agency key (ADR 0213 § 7). */
 const CONNECTOR_SEND_WAYS = ['session', 'key'] as const;

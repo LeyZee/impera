@@ -57,9 +57,27 @@ export interface FakeConversations {
   };
   /** Each request to send, taken or not. */
   readonly sent: { readonly idempotencyKey: string; readonly body: unknown }[];
+  /** The conversations where « en train d'écrire » was shown, one per call. */
+  readonly typing: string[];
 }
 
-const MessageBody = z.strictObject({ message: z.strictObject({ content: z.string().min(1).max(10_000) }) });
+/** A bundle is of the vault's media, at 0 or 3 € at least; the text may be left empty beside one. */
+const MessageBody = z
+  .strictObject({
+    message: z.strictObject({ content: z.string().max(10_000) }),
+    bundle: z
+      .strictObject({
+        type: z.literal('media'),
+        price: z
+          .number()
+          .int()
+          .refine((price) => price === 0 || price >= 300),
+        mediaIds: z.array(z.string().min(1)).min(1),
+        teasingMediaIds: z.array(z.string().min(1)),
+      })
+      .optional(),
+  })
+  .refine(({ message, bundle }) => message.content !== '' || bundle !== undefined);
 
 const Query = z.object({
   modelId: z.string().min(1),
@@ -185,6 +203,10 @@ export function createFakeConversations(
         from: 'agencyMember',
         content,
         createdAt: world.now().toISOString(),
+        // The step it came from is not kept: the message has no field to say it.
+        ...(body.data.bundle !== undefined && {
+          bundle: { price: body.data.bundle.price, isPaid: null, mediaIds: body.data.bundle.mediaIds },
+        }),
       };
       conversations.set(one.id, { ...one, messages: [...one.messages, message] });
     }
@@ -195,9 +217,19 @@ export function createFakeConversations(
     return reply.code(201).send(sending.answer === 'empty' ? {} : { message: { id } });
   });
 
+  const typing: string[] = [];
+  app.post<{ Params: { id: string } }>('/v1/conversations/:id/typing', (request, reply) => {
+    const one = conversations.get(request.params.id);
+    if (one === undefined || !world.inScope(one.modelId))
+      return refusal(reply, 403, 'generic/not-authorized');
+    typing.push(one.id);
+    return reply.code(204).send();
+  });
+
   return {
     sending,
     sent,
+    typing,
     set: (conversation) => {
       conversations.set(conversation.id, conversation);
     },
@@ -205,6 +237,7 @@ export function createFakeConversations(
       conversations.clear();
       made.clear();
       sent.length = 0;
+      typing.length = 0;
       Object.assign(sending, { answer: 'message', lose: 0, busy: 0, unlisted: false });
     },
   };

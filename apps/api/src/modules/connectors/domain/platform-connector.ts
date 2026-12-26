@@ -179,6 +179,14 @@ export class ConnectorError extends Error {
   }
 }
 
+/** The step carries something the agency key cannot send (a GIF): a person sends it from the platform. */
+export class ScriptStepByHand extends ConnectorError {
+  constructor() {
+    super('fatal', 'script_step_by_hand');
+    this.name = 'ScriptStepByHand';
+  }
+}
+
 /** The platform's moderation refuses these words (a link, another network, a payment outside): never retried as they are. */
 export class MessageTextRefused extends ConnectorError {
   constructor() {

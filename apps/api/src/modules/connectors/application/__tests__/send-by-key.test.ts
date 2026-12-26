@@ -14,6 +14,8 @@ import {
   FAKE_CRM_KEY,
   type FakeCrm,
 } from '../../../../__tests__/fake-reveal/crm';
+import type { FakeExportMessage } from '../../../../__tests__/fake-reveal/crm-conversations';
+import type { FakeScript } from '../../../../__tests__/fake-reveal/crm-scripts';
 import type { KeyReadAccount } from '../../domain/key-reading';
 import { REPLAY_WINDOW_MS } from '../../domain/key-sending';
 import { MemorySendJournal } from '../../infra/__tests__/memory-send-journal';
@@ -27,6 +29,9 @@ import { createSendByKey, idempotencyUuid } from '../send-by-key';
 const START = new Date('2026-12-26T18:00:00.000Z');
 const MODEL = 'model_test_01';
 const TEXT = 'Coucou toi';
+/** Invented, above the platform's floor. */
+const PRICE = 1234;
+const BUNDLE = { price: PRICE, isPaid: null, mediaIds: ['media_1', 'media_2'] };
 
 const account: KeyReadAccount = {
   id: PlatformAccountIdSchema.parse('0199f2a0-0000-7000-8000-0000000000aa'),
@@ -101,7 +106,7 @@ function world(held: Partial<KeyReadAccount> = {}, perDay = 1_000) {
           }),
         ),
       sends: () => journal,
-      fingerprintOf: (text) => fingerprintOf({ text, scriptRef: null, mediaIds: [] }),
+      fingerprintOf,
       clock,
     }),
   });
@@ -115,6 +120,13 @@ function world(held: Partial<KeyReadAccount> = {}, perDay = 1_000) {
       clock.at = new Date(clock.at.getTime() + ms);
     },
     send: (text = TEXT, idempotencyKey = 'draft:0') => sender.sendText(conversation, text, idempotencyKey),
+    step: (stepRef: string, amountMinor = PRICE, idempotencyKey = 'step:0') =>
+      sender.sendStep(
+        conversation,
+        { scriptRef: 'sequence_1', stepRef },
+        { amountMinor, currency: 'EUR' },
+        idempotencyKey,
+      ),
   };
 }
 
@@ -259,5 +271,115 @@ describe('a text sent with the agency key, the session dead', () => {
     const one = idempotencyUuid(account.id, 'k');
     expect(z.uuid().safeParse(one).success).toBe(true);
     expect(idempotencyUuid('another', 'k')).not.toBe(one);
+  });
+});
+
+describe('a step of her script sent with the agency key, the session dead', () => {
+  const paid = (crm: FakeCrm, to: Partial<FakeScript> = {}) =>
+    crm.scripts.add({
+      name: 'Étape',
+      content: 'Pour toi',
+      mediaIds: ['media_1', 'media_2'],
+      price: PRICE,
+      ...to,
+    }).id;
+
+  it('sells its media at the price approved, once, whatever draft asks for it', async () => {
+    const { crm, journal, step } = world();
+    const id = paid(crm, { teasingMediaIds: ['media_3'] });
+    expect(await step(id)).toMatchObject({ messageRef: { id: 'sent_1' } });
+    expect(crm.conversations.sent).toEqual([
+      {
+        idempotencyKey: idempotencyUuid(account.id, 'step:0'),
+        body: {
+          message: { content: 'Pour toi' },
+          bundle: {
+            type: 'media',
+            price: PRICE,
+            mediaIds: ['media_1', 'media_2'],
+            teasingMediaIds: ['media_3'],
+          },
+        },
+      },
+    ]);
+    expect(journal.rows.get('step:0')).toMatchObject({
+      scriptRef: id,
+      via: 'key',
+      platformMessageId: 'sent_1',
+    });
+    expect(await step(id)).toMatchObject({ messageRef: { id: 'sent_1' } });
+    await expect(step(id, PRICE, 'step:1')).rejects.toMatchObject({ code: 'script_step_already_sent' });
+    expect(crm.conversations.sent).toHaveLength(1);
+  });
+
+  it.each<[string, Partial<FakeExportMessage>]>([
+    ['by the session', { scriptId: 'STEP' }],
+    ['by hand, deleted since', { deletedAt: START.toISOString(), bundle: BUNDLE }],
+    ['by hand, its media in another order', { bundle: { ...BUNDLE, mediaIds: ['media_2', 'media_1'] } }],
+  ])('never sells him again what he was sent %s', async (_how, message) => {
+    const { crm, step } = world();
+    const id = paid(crm);
+    crm.conversations.set({
+      id: 'conv_1',
+      modelId: MODEL,
+      memberId: 'fan_1',
+      messages: [
+        {
+          id: 'm_1',
+          from: 'agencyMember',
+          content: '',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          ...message,
+          ...(message.scriptId !== undefined && { scriptId: id }),
+        },
+      ],
+    });
+    await expect(step(id)).rejects.toMatchObject({ code: 'script_step_already_sent' });
+    expect(crm.conversations.sent).toEqual([]);
+  });
+
+  it.each<[string, Partial<FakeScript>]>([
+    ['script_price_changed', { price: PRICE + 1 }],
+    ['script_step_discounted', { discountedPrice: 500 }],
+    ['script_step_media_missing', { mediaIds: [] }],
+    ['script_step_by_hand', { gif: { id: 'gif_1' } }],
+  ])('says %s and sends nothing', async (code, to) => {
+    const { crm, step } = world();
+    await expect(step(paid(crm, to))).rejects.toMatchObject({ code });
+    expect(crm.conversations.sent).toEqual([]);
+  });
+
+  it('sells nothing when the scripts or his history cannot be read, or the step is gone', async () => {
+    const { crm, step } = world();
+    const id = paid(crm);
+    await expect(step('script_gone')).rejects.toMatchObject({ code: 'connector_not_found' });
+    crm.withhold('scripts:read');
+    await expect(step(id)).rejects.toMatchObject({ code: 'connector_fatal' });
+    crm.withhold('export');
+    await expect(step(id)).rejects.toMatchObject({ code: 'connector_fatal' });
+    expect(crm.conversations.sent).toEqual([]);
+  });
+
+  it('finds a step whose answer was lost, and says nobody knows when it changed since', async () => {
+    const { crm, step } = world();
+    crm.conversations.sending.lose = 1;
+    const id = paid(crm);
+    await expect(step(id)).rejects.toMatchObject({ code: 'send_outcome_unknown' });
+    expect(await step(id)).toMatchObject({ messageRef: { id: 'sent_1' } });
+    const other = paid(crm, { mediaIds: ['media_9'] });
+    Object.assign(crm.conversations.sending, { lose: 1, unlisted: true });
+    await expect(step(other, PRICE, 'step:1')).rejects.toMatchObject({ code: 'send_outcome_unknown' });
+    crm.scripts.change(other, { price: PRICE + 1 });
+    await expect(step(other, PRICE, 'step:1')).rejects.toMatchObject({ code: 'send_outcome_unknown' });
+    expect(crm.conversations.sent).toHaveLength(2);
+  });
+
+  it('may be sent later when the platform refused it: he never had it', async () => {
+    const { crm, journal, step } = world();
+    const id = paid(crm, { content: 'https://exemple.test' });
+    await expect(step(id)).rejects.toMatchObject({ code: 'platform_text_refused' });
+    expect(await journal.stepsIn('conv_1')).toEqual([]);
+    crm.scripts.change(id, { content: 'Pour toi' });
+    expect(await step(id, PRICE, 'step:1')).toMatchObject({ messageRef: { id: 'sent_1' } });
   });
 });

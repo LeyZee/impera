@@ -227,6 +227,28 @@ export function createRevealConversations(
       };
     },
 
+    async offers(platformConversationId) {
+      const read = await pages(
+        { template: `${CONVERSATIONS}/:id/messages`, id: platformConversationId },
+        { take: MESSAGES_TAKE },
+        MessageSchema,
+      );
+      if (!read.ok) return read;
+      return {
+        ok: true,
+        value: read.value
+          .filter((message) => message.scriptId != null || message.bundle !== null)
+          .map((message) => ({
+            messageId: message.id,
+            stepRef: message.scriptId ?? null,
+            priceMinor: message.bundle?.price ?? 0,
+            isPaid: message.bundle?.isPaid === true,
+            mediaIds: message.bundle?.mediaIds ?? [],
+            sentAt: new Date(message.createdAt),
+          })),
+      };
+    },
+
     async readMessages(conversation, since) {
       const read = await pages(
         { template: `${CONVERSATIONS}/:id/messages`, id: conversation.id },

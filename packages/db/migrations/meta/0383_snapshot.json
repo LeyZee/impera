@@ -1,5 +1,5 @@
 {
-  "id": "2db0160d-377a-4b82-b8e6-cac8231c5444",
+  "id": "cac4cae6-a4f4-405d-af14-a88311ec3276",
   "prevId": "310d387c-d7bd-4e42-a302-feb9bb5cd6c4",
   "version": "7",
   "dialect": "postgresql",
@@ -34229,7 +34229,7 @@
       "checkConstraints": {
         "connector_sends_state_check": {
           "name": "connector_sends_state_check",
-          "value": "\"connector_sends\".\"state\" in ('pending', 'sent')"
+          "value": "\"connector_sends\".\"state\" in ('pending', 'sent', 'refused')"
         },
         "connector_sends_via_check": {
           "name": "connector_sends_via_check",

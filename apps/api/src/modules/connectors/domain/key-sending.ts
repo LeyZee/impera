@@ -1,4 +1,4 @@
-import type { SalesFeedFailure } from './sales-feed';
+import type { SalesFeedFailure, SalesFeedResult } from './sales-feed';
 
 /**
  * How long the platform remembers a message's key (seven days for Reveal), a day kept aside: past it, the same request
@@ -16,8 +16,34 @@ type KeySendAnswer =
   | { readonly kind: 'text_refused' }
   | { readonly kind: 'failed'; readonly failure: SalesFeedFailure };
 
-/** Her words sent with the agency key (ADR 0213 § 7). */
+/** One message as it leaves with the key: her words, and the media sold or offered with them. */
+export interface KeyOutgoing {
+  readonly text: string;
+  readonly bundle: {
+    /** In euro cents; 0 offers the media. */
+    readonly priceMinor: number;
+    readonly mediaIds: readonly string[];
+    readonly teasingMediaIds: readonly string[];
+  } | null;
+}
+
+/** A script step as the platform holds it now. */
+export interface KeyStep {
+  readonly text: string;
+  readonly priceMinor: number;
+  readonly mediaIds: readonly string[];
+  readonly teasingMediaIds: readonly string[];
+  readonly isDiscounted: boolean;
+  /** A GIF goes with it, which a message sent with the key cannot carry. */
+  readonly hasGif: boolean;
+}
+
+/** Her messages sent with the agency key (ADR 0213 § 7). */
 export interface KeyMessageSender {
   /** The same `idempotencyKey` (a UUID) never makes two messages while the platform remembers it. */
-  sendText(platformConversationId: string, text: string, idempotencyKey: string): Promise<KeySendAnswer>;
+  send(platformConversationId: string, message: KeyOutgoing, idempotencyKey: string): Promise<KeySendAnswer>;
+  /** The step of one of her scripts; `null` when the platform holds it no more. */
+  readStep(platformModelId: string, stepRef: string): Promise<SalesFeedResult<KeyStep | null>>;
+  /** « En train d'écrire », a few seconds long. */
+  showTyping(platformConversationId: string): Promise<SalesFeedResult<null>>;
 }

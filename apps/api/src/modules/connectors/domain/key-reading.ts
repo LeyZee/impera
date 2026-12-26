@@ -42,6 +42,21 @@ export interface KeyConversationReader {
   findSend(
     attempt: Pick<ConnectorSend, 'platformConversationId' | 'fingerprint' | 'scriptRef' | 'startedAt'>,
   ): Promise<SalesFeedResult<{ readonly ref: ExternalMessage['ref']; readonly sentAt: Date } | null>>;
+  /** Every script step and bundle he was sent since the conversation began, deleted ones too: he may have seen them. */
+  offers(platformConversationId: string): Promise<SalesFeedResult<readonly KeyOffer[]>>;
+}
+
+/** What was put before him in his conversation from her side: a step of a script, a media sold. */
+export interface KeyOffer {
+  readonly messageId: string;
+  /** The step it was sent from; `null` when the platform names none, as for every message sent with the key. */
+  readonly stepRef: string | null;
+  /** 0 when nothing was sold. */
+  readonly priceMinor: number;
+  readonly isPaid: boolean;
+  /** The media of its bundle. */
+  readonly mediaIds: readonly string[];
+  readonly sentAt: Date;
 }
 
 export interface KeyMessage extends ExternalMessage {

@@ -30,6 +30,8 @@ export interface KeyReadStore {
   readable(
     payload: Pick<JobPayload<'connector.read_by_key'>, 'creatorId' | 'platformAccountId'>,
   ): Promise<KeyReadAccount | null>;
+  /** The platform's id of his conversation on this account; `null` when Impera never saw it. */
+  conversationOf(account: KeyReadAccount, platformFanId: string): Promise<string | null>;
   /** The conversations the session read last, each with its latest messages. */
   storedConversations(account: KeyReadAccount): Promise<readonly StoredConversation[]>;
   recordProof(account: KeyReadAccount, at: Date): Promise<void>;

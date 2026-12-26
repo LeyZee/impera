@@ -480,6 +480,57 @@ describe('reading by the agency key', () => {
     expect(JSON.stringify(sink.lines)).not.toContain('je pense à toi');
   });
 
+  it('sends the paid step of her script with the key after its bubble, once, at its price', async () => {
+    await activateDemoPersona(app, creatorId);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, accountId));
+    now = new Date();
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    await run();
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, logger);
+    const step = crm.scripts.add({ name: 'Étape', content: 'Regarde', price: 700, mediaIds: ['media_1'] });
+    const [draft] = await test.admin.db
+      .update(schema.drafts)
+      .set({
+        policyTrace: {
+          scriptStep: {
+            scriptRef: 'sequence_1',
+            stepIndex: 0,
+            stepRef: step.id,
+            priceMinor: 700,
+            hasMedia: true,
+            idempotencyKey: `step:${conversationId}:0`,
+          },
+        },
+      })
+      .where(eq(schema.drafts.conversationId, conversationId))
+      .returning();
+    const [owner] = await test.admin.db.select({ id: schema.user.id }).from(schema.user);
+    const approval = {
+      ...job,
+      draftId: DraftIdSchema.parse(draft?.id),
+      userId: UserIdSchema.parse(owner?.id),
+    };
+    const before = crm.conversations.sent.length;
+    await writing.modules.conversations.approveDraft({ ...approval, bubbles: ['Coucou toi'] });
+    await writing.modules.conversations.jobs.send(approval, logger, 1);
+    await writing.modules.conversations.jobs.send(approval, logger, 2);
+    expect(crm.conversations.sent.slice(before).map((one) => one.body)).toEqual([
+      { message: { content: 'Coucou toi' } },
+      {
+        message: { content: 'Regarde' },
+        bundle: { type: 'media', price: 700, mediaIds: ['media_1'], teasingMediaIds: [] },
+      },
+    ]);
+    expect((await stored()).at(-1)).toMatchObject({ direction: 'outbound', priceMinor: 700, isPaid: false });
+    const count = (await ids()).length;
+    await run(1);
+    expect(await ids()).toHaveLength(count);
+  });
+
   it('gives Lyah the team’s note the key read only once the switch is on', async () => {
     await activateDemoPersona(app, creatorId);
     now = new Date();
