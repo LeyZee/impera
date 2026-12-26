@@ -51,6 +51,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   fan_threads: ['delete'],
   // The team's note about him on the platform too (ADR 0018, avenant du 25/12/2026).
   fan_platform_notes: ['delete'],
+  fan_platform_presence: ['delete'],
   invitation_links: ['insert', 'update'],
   invoice_counters: ['insert', 'update'],
   invoice_events: ['insert'],

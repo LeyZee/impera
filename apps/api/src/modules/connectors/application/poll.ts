@@ -27,7 +27,7 @@ import { CATCH_UP_AFTER_HOURS, isPaused, POLL_OVERLAP_SECONDS } from '../domain/
 import { seniorityReading } from '../domain/seniority';
 
 import { recordConnectorFailure } from './failures';
-import { keepNotes } from './fan-notes';
+import { keepFans } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
 import type { ConnectorResolver } from './resolver';
 
@@ -299,7 +299,7 @@ export function createPollJob(deps: AccountJobDeps) {
             seniorityBudget,
           );
       }
-      await keepNotes(deps.fanNotes, account, snapshots);
+      await keepFans(deps.fanNotes, account, snapshots);
       const issues = connector.takeReadIssues?.() ?? { unknownFields: [], unreadable: [] };
       const allUnreadable = [...issues.unreadable, ...unreadable];
       // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07), with no

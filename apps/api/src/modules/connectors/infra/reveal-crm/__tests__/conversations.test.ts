@@ -57,6 +57,17 @@ describe('Reveal’s conversation export', () => {
       ok: true,
       value: [{ ref: { id: 'conv_1' }, fanDisplayName: 'pseudo_1' }],
     });
+    // Where he stands, when the export says it; odd, it is left out and the rest is still read.
+    const active = { ...conversation, lastMessageAt: since.toISOString(), isBlockedByModel: true };
+    expect(await list({ ...active, memberLastSeenAt: '2026-12-02T08:00:00+01:00' })).toMatchObject({
+      value: [{ fanPresence: { blocked: true, lastOnlineAt: '2026-12-02T07:00:00.000Z' } }],
+    });
+    expect(await list({ ...active, memberLastSeenAt: 'hier' })).toMatchObject({
+      value: [{ fanPresence: { blocked: true, lastOnlineAt: null } }],
+    });
+    const odd = await list({ ...active, isBlockedByModel: 'oui' });
+    expect(odd).toMatchObject({ ok: true, value: [{ ref: { id: 'conv_1' } }] });
+    expect(JSON.stringify(odd)).not.toContain('fanPresence');
     const message = {
       id: 'm_1',
       content: null,

@@ -66,7 +66,7 @@ function world(count: number) {
       state.opened.push(conversation.id);
       return Promise.resolve({ ok: true, value: state.messages });
     },
-    notesPage: () => Promise.resolve({ ok: true, value: { notes: [], next: null } }),
+    fansPage: () => Promise.resolve({ ok: true, value: { fans: [], next: null } }),
   };
   const job = createReadByKeyJob({
     store: {
