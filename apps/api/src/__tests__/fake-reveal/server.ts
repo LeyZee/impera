@@ -170,6 +170,8 @@ export const ScenarioEventSchema = z.discriminatedUnion('type', [
    * answer never comes back (504 from the gateway, as a cut connection would leave the client): the outcome is unknown.
    */
   z.object({ type: z.literal('send_answer_lost'), times: z.number().int().min(1) }),
+  /** The platform can still list messages and accept text while script sends are unavailable. */
+  z.object({ type: z.literal('script_send_unavailable'), active: z.boolean() }),
   /**
    * « Message listé en retard » (P2-03): from now on, `messages.list` leaves out a message sent from the creator's side
    * until it is `ms` old by FakeReveal's clock (0 lists it at once again), as Reveal may list a message just taken late.
@@ -237,6 +239,7 @@ class FakeRevealWorld {
     rateLimited: 0,
     retryAfterSeconds: 0,
     serverErrors: 0,
+    scriptSendUnavailable: false,
     serverStatus: 500,
     challenges: 0,
     latencyMs: 0,
@@ -284,6 +287,9 @@ class FakeRevealWorld {
         return;
       case 'send_answer_lost':
         this.faults.lostSendAnswers += event.times;
+        return;
+      case 'script_send_unavailable':
+        this.faults.scriptSendUnavailable = event.active;
         return;
       case 'send_listed_late':
         this.faults.listedLateMs = event.ms;
@@ -934,6 +940,7 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
   app.post('/conversations/:id/messages', (request) => {
     const { id } = IdParams.parse(request.params);
     const body = SendBody.parse(request.body);
+    if (body.scriptId !== undefined && world.faults.scriptSendUnavailable) throw new HttpFault(503, 'Error');
     const conversation = world.conversation(id);
     const fan = world.fan(conversation.fanId);
     const fromFiles = (files: readonly z.infer<typeof FileRef>[]): string[] =>
