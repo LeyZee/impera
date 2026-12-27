@@ -30,16 +30,18 @@
 }
 .au-answer > .nv-gauge {
   margin-top: var(--nv-space-2);
-}
-.au-answer > .nv-gauge {
   margin-bottom: var(--nv-space-1);
 }
 .au-expanded {
   display: contents;
 }
-.au-settings[open] {
-  display: grid;
-  gap: var(--nv-space-4);
+.au-safety {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.au-settings .au-safety {
+  margin-top: var(--nv-space-3);
 }
 .au-answer__big {
   font-size: var(--nv-text-title-1);

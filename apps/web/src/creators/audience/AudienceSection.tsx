@@ -72,7 +72,7 @@ export function AudienceSection({
   const setup =
     firstRead(read.data) && agent === null && read.data.stopAfter === null && read.data.excluded.length === 0;
   const settings = (
-    <>
+    <div className="au-safety">
       <StopCard
         creatorId={creatorId}
         creatorName={creatorName}
@@ -80,7 +80,7 @@ export function AudienceSection({
         agent={agent}
       />
       <NeverThem creatorId={creatorId} timezone={timezone} excluded={read.data.excluded} />
-    </>
+    </div>
   );
   return (
     <>
@@ -187,8 +187,12 @@ function WhoCard({
       await client.invalidateQueries({ queryKey: audienceKey(creatorId) });
   }
 
+  const [reading, setReading] = useState(false);
   const reread = async (): Promise<void> => {
+    if (reading) return;
+    setReading(true);
     const outcome = await askRead(creatorId);
+    setReading(false);
     if (outcome.kind === 'ok') client.setQueryData(audienceKey(creatorId), outcome.view);
     else setNotice({ text: 'La lecture n’a pas été demandée : réessaie dans un instant.', bad: true });
   };
@@ -231,8 +235,14 @@ function WhoCard({
                 Lecture demandée, une minute ou deux.
               </p>
             ) : (
-              <button type="button" className="nv-btn nv-btn--neon" onClick={() => void reread()}>
-                Lire mes listes Reveal
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                disabled={reading}
+                aria-busy={reading}
+                onClick={() => void reread()}
+              >
+                {reading ? 'Demande en cours…' : 'Lire mes listes Reveal'}
               </button>
             )}
           </>

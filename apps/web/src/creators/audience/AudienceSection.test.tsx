@@ -297,7 +297,10 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     view = { ...VIEW, readAt: null, lists: [], held: 0, total: 0 };
     show();
     expect(await screen.findByText('Choisis les fans de Lyah')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Lire mes listes Reveal' }));
+    const read = screen.getByRole('button', { name: 'Lire mes listes Reveal' });
+    fireEvent.click(read);
+    expect(read).toHaveProperty('disabled', true);
+    fireEvent.click(read);
     await waitFor(() => {
       expect(writes).toEqual([{ path: '/read', body: null }]);
     });
