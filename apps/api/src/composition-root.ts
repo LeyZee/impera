@@ -436,7 +436,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     // The team's note about each fan on the platform, copied beside him (ADR 0018, avenant du 25/12/2026).
     fanNotes: fans.module,
     // How many of her fans are online, a number each quarter of an hour (`fans-online`).
-    onlineCounts: fansOnline.module,
+    ...(config.REVEAL_FANS_ONLINE === 'on' && { onlineCounts: fansOnline.module }),
     // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
     welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).

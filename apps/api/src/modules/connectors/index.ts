@@ -437,6 +437,7 @@ export interface ConnectorsDeps {
   /** `fans`' copy of the team's notes on the platform (ADR 0018, avenant du 25/12/2026); absent, never kept. */
   readonly fanNotes?: FanNoteStore;
   /** `fans-online`'s counts, wired by the composition root; absent, nobody is counted. */
+  /** Absent while `REVEAL_FANS_ONLINE` is off: the platform is never asked. */
   readonly onlineCounts?: OnlineCountStore;
   /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
   readonly handOffUnreadable?: HandOffUnreadable;

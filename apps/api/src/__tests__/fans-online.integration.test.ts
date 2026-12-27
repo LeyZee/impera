@@ -10,7 +10,7 @@ import {
 } from '@impera/contracts';
 import { eq, schema, withCreatorAccount } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it, vi } from 'vitest';
 
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
@@ -42,6 +42,7 @@ describe('her fans online', () => {
   let server: Server;
   let crm: FakeCrm;
   let logger: ReturnType<typeof createLogger>;
+  let config: ReturnType<typeof testConfig>;
   const sink = new LogSink();
   let now = MONDAY;
   const nora: CreatorId = newId(CreatorIdSchema);
@@ -99,10 +100,11 @@ describe('her fans online', () => {
   beforeAll(async () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
     crm = createFakeCrm();
-    const config = testConfig({
+    config = testConfig({
       DATABASE_URL: test.appUrl,
       DATABASE_SERVICE_URL: test.serviceUrl,
       CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
+      REVEAL_FANS_ONLINE: 'on',
     });
     logger = createLogger(config, sink);
     app = await createApp(config, logger, {
@@ -187,6 +189,19 @@ describe('her fans online', () => {
     });
     // Never who.
     expect(JSON.stringify(sink.lines)).not.toContain('member_test_');
+  });
+
+  it('asks Reveal nothing until the switch is on', async () => {
+    const asked = vi.fn(crm.fetch);
+    const off = await createApp({ ...config, REVEAL_FANS_ONLINE: 'off' }, logger, {
+      salesFeeds: { reveal: revealSalesFeed(asked, FAKE_CRM_BASE_URL) },
+      connectorsClock: () => now,
+    });
+    await off.modules.connectors.jobs.countOnlineFans(logger);
+    await off.shutdown();
+    expect(asked).not.toHaveBeenCalled();
+    expect(await rows()).toEqual([]);
+    expect(testConfig({ DATABASE_URL: test.appUrl }).REVEAL_FANS_ONLINE).toBe('off');
   });
 
   it('says the key is refused, until it counts again', async () => {

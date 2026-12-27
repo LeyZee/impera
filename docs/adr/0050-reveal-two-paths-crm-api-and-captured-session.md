@@ -133,4 +133,5 @@ Demandé par Charles le 26/12/2026 (« on peut continuer sur tout ce qui reste �
 2. **Une lecture par quart d'heure et par compte relié**, sans reprise. Une limite d'appels atteinte ou une panne laisse un trou, que la moyenne n'invente pas. Une clé refusée se voit sur la page.
 3. **La moyenne se fait par jour de la semaine et par heure**, à l'horloge de la créatrice, sur les quatre dernières semaines complètes. L'heure qui suit un Mass DM connu d'Impera est mise à part.
 4. **Impera propose, une personne décide** : ni l'heure d'un Mass DM ni un shift ne changent seuls.
-5. **Pas essayé sur le vrai Reveal** : l'adresse et sa forme viennent de la documentation du 26/12/2026.
+5. **Un interrupteur du serveur, éteint au départ** : `REVEAL_FANS_ONLINE`. Éteint, rien n'est demandé à Reveal ; il s'allume sur le mot de Charles.
+6. **Pas essayé sur le vrai Reveal** : l'adresse et sa forme viennent de la documentation du 26/12/2026.
