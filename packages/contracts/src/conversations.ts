@@ -12,7 +12,7 @@ import {
 } from './enums';
 import { EventBodySchema } from './events';
 import { GuardCodeSchema } from './guards';
-import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema, UserIdSchema } from './ids';
+import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema } from './ids';
 import { CurrencySchema } from './money';
 import { FanStandingSchema } from './to-talk';
 
@@ -227,7 +227,8 @@ export type MessageMediaView = z.infer<typeof MessageMediaViewSchema>;
 export const MessageWithdrawalSchema = z.object({
   state: z.enum(['asked', 'withdrawn']),
   at: z.iso.datetime(),
-  by: z.object({ userId: UserIdSchema, name: z.string() }),
+  /** Whoever took it back; `isYou` to the person who reads. */
+  by: z.object({ name: z.string(), isYou: z.boolean() }),
 });
 export type MessageWithdrawal = z.infer<typeof MessageWithdrawalSchema>;
 

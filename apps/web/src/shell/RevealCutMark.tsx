@@ -9,12 +9,12 @@ import { useAgentMode } from '@/agent/useAgentMode';
 export function RevealCutMark(): JSX.Element | null {
   const view = useAgentMode();
   if (view.source !== 'live' || view.mode === 'stop') return null;
-  if (view.reveal !== 'cut' && view.reveal !== 'expired') return null;
+  if (view.reveal !== 'cut' && view.reveal !== 'expired' && view.reveal !== 'relayed') return null;
   return (
     <span
-      className="nv-rail__cut nv-dot nv-tone--bad"
+      className={`nv-rail__cut nv-dot nv-tone--${view.reveal === 'relayed' ? 'warn' : 'bad'}`}
       role="img"
-      aria-label={view.reveal === 'expired' ? 'Session Reveal expirée' : 'Lecture de Reveal coupée'}
+      aria-label={view.reveal === 'cut' ? 'Lecture de Reveal coupée' : 'Session Reveal expirée'}
     />
   );
 }

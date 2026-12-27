@@ -1,6 +1,6 @@
 import { fanChecksCount, fanSheetOf, responderOf, TICKET_SAID_MAX, type Responder } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { Icon } from '../../shell/Icon';
 
@@ -11,6 +11,14 @@ import { useFanFlags } from './FanLimits';
 import { spentWords } from './FanList';
 import { FanSheet } from './FanSheet';
 import { MediaType } from './MediaType';
+import {
+  LookInReveal,
+  WithdrawButton,
+  WithdrawConfirm,
+  useWithdraw,
+  type Unknown,
+  type Withdrawing,
+} from './Withdraw';
 import { AgeDecision } from './age/AgeDecision';
 import { AgeStop, isAgeMuted } from './age/AgeStop';
 import { AlertContext } from './age/AlertContext';
@@ -33,7 +41,9 @@ import { ageStateOf } from './flags-model';
 import {
   draftsOf,
   SEND_UNSURE,
+  type ThreadItem,
   endsRun,
+  isUnsureSend,
   graveHandoffOf,
   heldByRefusal,
   messageTime,
@@ -43,7 +53,7 @@ import {
 } from './reader-model';
 import { bringIntoView, useEndInView } from './scroll';
 import { useThreeColumns } from './useThreeColumns';
-import { fanWaits as conversationWaits, situationOf, STOP_SITUATION, withCare } from './view';
+import { fanWaits as conversationWaits, MAYBE_SENT, situationOf, STOP_SITUATION, withCare } from './view';
 
 import { useAskHer } from '@/ask-her/team/useAskHer';
 import { useCreatorsOverview } from '@/creators/overview/api';
@@ -266,6 +276,7 @@ function Loaded({
   const stopAhead = useQuery(sendingStopQuery(creatorId)).data === true;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
   const drafts = draftsOf(read);
+  const unsure = drafts.failure === 'unsure';
   const isHuman = drafts.state === 'human';
   // His own hand is said to him (EQ-13): routed to him, or his takeover not given back.
   const mine = detail.heldBy === 'you';
@@ -291,6 +302,7 @@ function Loaded({
               heldBy: detail.heldBy,
               touched: detail.touched,
               blocked: detail.blocked,
+              isSendUnsure: drafts.failure === 'unsure',
             },
             selfScope,
             outage,
@@ -464,6 +476,27 @@ function Loaded({
     return null;
   };
 
+  // Hers to take back, the last one always offering it (ADR 0213 § 25); never to whoever only reads.
+  const taking = useWithdraw({ creatorId, conversationId: detail.id, decided });
+  const items = threadOf(
+    // The bubble of a send nobody can tell about says it: no note above it.
+    unsure ? { ...read, events: read.events.filter((event) => !isUnsureSend(event)) } : read,
+  );
+  const lastOurs = items.findLast((item) => item.kind === 'message' && item.from === 'creator')?.id;
+  const canTake = canDecide && detail.canWithdraw;
+  const [touchedId, setTouchedId] = useState<string | null>(null);
+  // What only Reveal can say comes before anything else: a message asked back, then a send that may have left.
+  const askedBack = items.find(
+    (item) =>
+      item.kind === 'message' && item.withdrawal?.state === 'asked' && taking.stepOf(item.id) !== 'sending',
+  );
+  const unknown: Unknown | null =
+    askedBack !== undefined
+      ? { kind: 'withdrawal', messageId: askedBack.id }
+      : unsure && drafts.failed !== null && !isHuman
+        ? { kind: 'send', draftId: drafts.failed.id }
+        : null;
+
   // Like any messenger, the reader opens on the end of the thread: the draft waiting for a decision, else the last
   // message. A new draft brings it into view again only if the end of the thread was in view: a person reading higher
   // up is not pulled down. From 900 px the thread scrolls on its own, so the list beside it never moves.
@@ -567,7 +600,6 @@ function Loaded({
   // His age waits on a person: nobody writes to him, his banner above says what to do.
   const silent = muted || detail.ageMuted;
   const whose = holderName ?? 'Un humain';
-  const unsure = drafts.failure === 'unsure';
   /** What did not leave, by who wrote it: said once, the same in the conversation and in his sheet. */
   const failedTitle =
     drafts.failed === null
@@ -577,7 +609,16 @@ function Loaded({
         : drafts.failed.finalBubbles === null
           ? 'La réponse de Lyah n’est pas partie'
           : 'La réponse n’est pas partie';
-  const foot = blocked ? null : pending !== null ? (
+  const foot = blocked ? null : unknown !== null && canDecide && !silent ? (
+    <LookInReveal
+      key={unknown.kind === 'send' ? unknown.draftId : unknown.messageId}
+      unknown={unknown}
+      creatorId={creatorId}
+      conversationId={detail.id}
+      decided={decided}
+      quiet={her.drawer !== null}
+    />
+  ) : pending !== null ? (
     <>
       {isHuman && !muted ? handFoot() : null}
       <DraftPanel
@@ -599,20 +640,13 @@ function Loaded({
     <Foot
       title={failedTitle}
       says={
-        unsure
-          ? 'Regarde dans Reveal avant de le renvoyer.'
-          : drafts.failure === 'text_refused'
-            ? 'Reveal refuse ce texte. Change-le avant de l’envoyer.'
-            : 'Copie le texte et envoie-le depuis Reveal.'
+        drafts.failure === 'text_refused'
+          ? 'Reveal refuse ce texte. Change-le avant de l’envoyer.'
+          : 'Copie le texte et envoie-le depuis Reveal.'
       }
     >
-      {/* It may be there already: looking comes before copying. */}
-      {unsure ? <OpenReveal lit={her.drawer === null} /> : null}
-      <CopyText
-        bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles}
-        quiet={unsure || her.drawer !== null}
-      />
-      {unsure ? null : <OpenReveal />}
+      <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} quiet={her.drawer !== null} />
+      <OpenReveal />
       {handButton}
     </Foot>
   ) : fanWaits || touched ? (
@@ -790,6 +824,11 @@ function Loaded({
           {hand.error}
         </p>
       )}
+      {taking.error === null ? null : (
+        <p className="tr-warn tr-line" role="alert">
+          {taking.error}
+        </p>
+      )}
       {outdated === null ? null : (
         <p className="tr-warn tr-line" role="status">
           {outdated}
@@ -848,51 +887,24 @@ function Loaded({
           <p className="tr-more">Seuls les derniers messages sont affichés ; le reste se lit dans Reveal.</p>
         ) : null}
         <div className="nv-thread tr-thread">
-          {threadOf(read).map((item, index, items) =>
+          {items.map((item, index) =>
             item.kind === 'note' ? (
               <p key={item.id} className={item.strong ? 'tr-note tr-note--strong' : 'tr-note'}>
                 {item.text}
               </p>
             ) : (
-              <Fragment key={item.id}>
-                <div
-                  className={`nv-bubble nv-bubble--${item.from}`}
-                  data-author={item.author}
-                  title={messageTime(item.at, now)}
-                >
-                  {item.text === '' ? (
-                    item.media.length === 0 ? (
-                      'Média'
-                    ) : null
-                  ) : (
-                    <span className="tr-text">{frenchSpaces(item.text)}</span>
-                  )}
-                  {item.media.map((media, index) => (
-                    <span key={index} className="tr-media">
-                      <MediaType kind={media.kind}>{media.label}</MediaType>
-                      {media.description === null ? null : ` · ${media.description}`}
-                    </span>
-                  ))}
-                  {item.ppv === null ? null : (
-                    <span className="tr-ppv">
-                      Média payant · {item.ppv.price} · {item.ppv.isPaid ? 'acheté' : 'pas encore acheté'}
-                    </span>
-                  )}
-                  {item.touched ? <span className="tr-ppv">Phrase toute faite, touchée</span> : null}
-                </div>
-                {endsRun(items, index) ? (
-                  <p className={`tr-time tr-time--${item.from}`}>
-                    {item.author === 'ai' ? (
-                      <>
-                        Écrit par <LyahName />,{' '}
-                      </>
-                    ) : item.author === 'human' ? (
-                      'Écrit par un humain, '
-                    ) : null}
-                    <time dateTime={item.at}>{messageTime(item.at, now)}</time>
-                  </p>
-                ) : null}
-              </Fragment>
+              <Message
+                key={item.id}
+                item={item}
+                now={now}
+                endsRun={endsRun(items, index)}
+                taking={canTake && item.isOurs ? taking : null}
+                isLast={item.id === lastOurs}
+                isTouched={touchedId === item.id}
+                onTouch={() => {
+                  setTouchedId((current) => (current === item.id ? null : item.id));
+                }}
+              />
             ),
           )}
           {drafts.sending.map((draft) => (
@@ -906,7 +918,7 @@ function Loaded({
             </div>
           ))}
           {drafts.failed === null ? null : (
-            <div className="tr-draft-sending tr-draft-failed">
+            <div className={`tr-draft-sending ${unsure ? 'tr-draft-unsure' : 'tr-draft-failed'}`}>
               {(drafts.failed.finalBubbles ?? drafts.failed.bubbles).map((bubble, i) => (
                 <div key={i} className="nv-bubble nv-bubble--draft">
                   {bubble}
@@ -915,7 +927,7 @@ function Loaded({
               {/* Nobody writes to a fan whose age waits on a person (ADR 0178): nothing to send in Reveal either. */}
               <p className="tr-time tr-time--creator">
                 {unsure
-                  ? 'Peut-être parti'
+                  ? `${MAYBE_SENT}${drafts.failedAt === null ? '' : `, ${messageTime(drafts.failedAt, now)}`}`
                   : silent
                     ? 'N’est pas parti, et ne part pas : son âge est en doute'
                     : 'N’est pas parti'}
@@ -998,6 +1010,111 @@ const fanLinesOf = ({ messages }: ConversationRead): { readonly id: string; read
     .toSorted((a, b) => Date.parse(a.platformCreatedAt) - Date.parse(b.platformCreatedAt))
     .slice(-TICKET_SAID_MAX)
     .map(({ id, text }) => ({ id, text }));
+
+type ThreadMessage = Extract<ThreadItem, { readonly kind: 'message' }>;
+
+/**
+ * One message, its hour under the last of a run. Hers can be taken back: « Retirer » always on the last one she sent,
+ * and on the others under the pointer, with the keyboard, or once the bubble is touched.
+ */
+function Message({
+  item,
+  now,
+  endsRun: isEnd,
+  taking,
+  isLast,
+  isTouched,
+  onTouch,
+}: {
+  item: ThreadMessage;
+  now: Date;
+  endsRun: boolean;
+  /** `null` when this message cannot be taken back, or this person may not. */
+  taking: Withdrawing | null;
+  isLast: boolean;
+  isTouched: boolean;
+  onTouch: () => void;
+}): JSX.Element {
+  const step = taking?.stepOf(item.id) ?? null;
+  const gone = item.withdrawal?.state === 'withdrawn' ? item.withdrawal : null;
+  const offered = taking !== null && (step === null || step === 'refused');
+  const take =
+    taking === null ? null : (
+      <WithdrawButton
+        onAsk={() => {
+          taking.ask(item.id);
+        }}
+      />
+    );
+  return (
+    <div
+      className="tr-msg"
+      data-shown={isLast || isTouched || step === 'refused' ? 'true' : undefined}
+      onClick={offered ? onTouch : undefined}
+    >
+      <div
+        className={`nv-bubble nv-bubble--${item.from}`}
+        data-author={item.author}
+        data-gone={gone === null ? undefined : 'true'}
+        title={messageTime(item.at, now)}
+      >
+        {item.text === '' ? (
+          item.media.length === 0 ? (
+            'Média'
+          ) : null
+        ) : (
+          <span className="tr-text">{frenchSpaces(item.text)}</span>
+        )}
+        {item.media.map((media, index) => (
+          <span key={index} className="tr-media">
+            <MediaType kind={media.kind}>{media.label}</MediaType>
+            {media.description === null ? null : ` · ${media.description}`}
+          </span>
+        ))}
+        {item.ppv === null ? null : (
+          <span className="tr-ppv">
+            Média payant · {item.ppv.price} · {item.ppv.isPaid ? 'acheté' : 'pas encore acheté'}
+          </span>
+        )}
+        {item.touched ? <span className="tr-ppv">Phrase toute faite, touchée</span> : null}
+        {offered && !isEnd ? <span className="tr-take__beside">{take}</span> : null}
+      </div>
+      {gone !== null ? (
+        <p className={`tr-time tr-time--${item.from}`}>
+          {`Retiré par ${gone.by.isYou ? 'toi' : gone.by.name} à ${messageTime(gone.at, now)}, il ne le voit plus`}
+        </p>
+      ) : isEnd ? (
+        <p className={`tr-time tr-time--${item.from}`}>
+          {item.author === 'ai' ? (
+            <>
+              Écrit par <LyahName />,{' '}
+            </>
+          ) : item.author === 'human' ? (
+            'Écrit par un humain, '
+          ) : null}
+          <time dateTime={item.at}>{messageTime(item.at, now)}</time>
+          {offered ? <span className="tr-take__after"> · {take}</span> : null}
+        </p>
+      ) : null}
+      {taking !== null && (step === 'ask' || step === 'sending') ? (
+        <WithdrawConfirm
+          sending={step === 'sending'}
+          onKeep={taking.keep}
+          onTake={() => {
+            taking.take(item.id);
+          }}
+        />
+      ) : null}
+      {step === 'refused' || item.withdrawal?.state === 'asked' ? (
+        <p className="tr-time tr-time--creator tr-warn" role="alert">
+          {step === 'refused'
+            ? 'Reveal a refusé, le message est toujours là.'
+            : 'Peut-être retiré. Regarde dans Reveal.'}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /** What to do now, in one shape: what it is, a sentence when it adds something, the gestures. */
 function Foot({

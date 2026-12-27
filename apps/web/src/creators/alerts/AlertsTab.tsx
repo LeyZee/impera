@@ -13,6 +13,7 @@ import { ALERTS_ERRORS, alertsErrorKind, alertsQueryKey, saveCreatorAlert, useCr
 import {
   ALERT_TEXT,
   FAMILY_TITLES,
+  SESSION_RELAYED,
   MODE_LABELS,
   MODE_SENTENCES,
   ROLE_LABELS,
@@ -22,6 +23,7 @@ import {
   withMode,
 } from './model';
 
+import { useCreatorsOverview } from '@/creators/overview/api';
 import { Fold } from '@/shell/Fold';
 import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
@@ -49,6 +51,8 @@ export function AlertsTab({
 }): JSX.Element {
   const read = useCreatorAlerts(creatorId);
   const client = useQueryClient();
+  const relayed =
+    useCreatorsOverview().data?.find((card) => card.creatorId === creatorId)?.keyAnswers === true;
   const [status, setStatus] = useState<LineStatus | null>(null);
   const view = read.data;
 
@@ -118,6 +122,7 @@ export function AlertsTab({
               <AlertRow
                 key={line.code}
                 line={line}
+                relayed={relayed}
                 status={status?.code === line.code ? status : null}
                 onChange={(role, mode) => {
                   void change(line, role, mode);
@@ -133,14 +138,18 @@ export function AlertsTab({
 
 function AlertRow({
   line,
+  relayed,
   status,
   onChange,
 }: {
   line: CreatorAlertLine;
+  /** Her session expired and the sending key takes over (ADR 0213 § 27). */
+  relayed: boolean;
   status: LineStatus | null;
   onChange: (role: CreatorAlertRole, mode: CreatorAlertMode) => void;
 }): JSX.Element {
   const text = ALERT_TEXT[line.code];
+  const sentence = line.code === 'session_expired' && relayed ? SESSION_RELAYED : text.sentence;
   const nobody = !line.locked && reachesNobody(line.routes);
   return (
     <li>
@@ -150,7 +159,7 @@ function AlertRow({
         sum={nobody ? <span className="ca-nobody">Personne ne reçoit cette alerte.</span> : reachWords(line)}
       >
         <div className="ca-line">
-          <p className="ca-line__sentence">{text.sentence}</p>
+          <p className="ca-line__sentence">{sentence}</p>
           {line.locked ? (
             <p className="ca-line__always">
               <LockIcon />

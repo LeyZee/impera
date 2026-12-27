@@ -11,12 +11,13 @@ import { sql, withTenant, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
 import { ageMutedSql, blockedSql } from '../../../fans';
-import { SEND_UNSURE_WHY, unansweredSince } from '../../domain/dashboard';
+import { unansweredSince } from '../../domain/dashboard';
 import type { DashboardFacts, DashboardReader, DashboardWindow } from '../../domain/dashboard-ports';
 import { rankFans, usdToEurMinor, type UsdRate } from '../../domain/fan-ranking';
 import { FRAGILE_PROPOSAL, fragileProposal, fragileWhy } from '../../domain/fragile';
 
 import { herHours } from './her-hours';
+import { keyAnswers } from './key-answers';
 
 /**
  * The Dashboard's SQL views (docs/architecture/modules.md: read only, aggregates, the documented exception to
@@ -232,9 +233,11 @@ async function facts(
       session_updated_at: timestamp.nullable(),
       paused_until: timestamp.nullable(),
       connector_config: z.unknown(),
+      key_answers: z.boolean(),
     }),
     // The session's read or, while it is expired, the agency key's (ADR 0050): the latest is the last read.
-    sql`select session_state, last_poll_at, greatest(last_poll_at, key_read_at) as last_read_at, session_updated_at, paused_until, connector_config from platform_accounts
+    sql`select session_state, last_poll_at, greatest(last_poll_at, key_read_at) as last_read_at, session_updated_at, paused_until, connector_config,
+               ${keyAnswers(new Date(now))} as key_answers from platform_accounts
         where platform = 'reveal' order by created_at limit 1`,
   );
   // The read cut (27/11/2026): the breaker's events since the last good read, the first one says since when.
@@ -486,6 +489,7 @@ async function facts(
                   : 'unreachable',
                 since: breakerErrors[0].created_at,
               },
+      keyAnswers: account?.key_answers ?? false,
       conversations: counts.total,
     },
     voice: { medianWriteMs: voice.median_ms, outageHoursLast7d: voice.outage_hours },
@@ -525,7 +529,7 @@ async function facts(
         fanId: f.fan_id,
         fanName: f.fan_name,
         kind: 'send_failed' as const,
-        ...(f.unsure && { why: SEND_UNSURE_WHY }),
+        isUnsure: f.unsure,
         since: f.since,
         fanWaitingSince: f.fan_waiting_since,
       })),

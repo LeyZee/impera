@@ -21,6 +21,9 @@ export const STATE_LABELS: Readonly<Record<ConversationState, string>> = {
   error: 'Pas parti',
 };
 
+/** The platform never said whether the message arrived: a person looks there before anything else. */
+export const MAYBE_SENT = 'Peut-être parti';
+
 /** The reader's pill has room for the whole sentence: what to do about a send that failed (CHAT-12). */
 export const READER_STATE_LABELS: Readonly<Record<ConversationState, string>> = {
   ...STATE_LABELS,
@@ -91,7 +94,7 @@ export interface Situation {
  */
 export function situationOf(
   conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
-    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched' | 'blocked'>>,
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched' | 'blocked' | 'isSendUnsure'>>,
   selfScope = false,
   /** No model answers: a message she would have answered waits for a person. */
   outage = false,
@@ -119,7 +122,10 @@ export function situationOf(
     const theirs = selfScope;
     return { hand: theirs ? 'quiet' : 'yours', label: STATE_LABELS[state], pill };
   }
-  if (state === 'error') return { hand: 'yours', label: 'Pas parti', pill };
+  if (state === 'error')
+    return conversation.isSendUnsure === true
+      ? { hand: 'yours', label: MAYBE_SENT, pill: statusClass('awaiting_approval') }
+      : { hand: 'yours', label: 'Pas parti', pill };
   if ((state === 'idle' || state === 'paused') && fanWaits(conversation))
     return { hand: 'yours', label: 'Sans réponse', pill: statusClass('awaiting_approval') };
   if (outage && (state === 'pending' || state === 'drafting'))
@@ -329,10 +335,12 @@ export function orderLines<T extends { readonly conversation: ConversationSummar
  * What is to be done with a fan (« ok maquette », 24/12), in the order one takes it: the groups of a chatter's list and
  * of « À répondre ». `theirs`: another person has the hand.
  */
-export type Task = 'failed' | 'ready' | 'mine' | 'touched' | 'nobody' | 'lyah' | 'care' | 'theirs' | 'quiet';
+export type Task =
+  'failed' | 'unsure' | 'ready' | 'mine' | 'touched' | 'nobody' | 'lyah' | 'care' | 'theirs' | 'quiet';
 
 export const TASKS: readonly { readonly task: Task; readonly title: string }[] = [
   { task: 'failed', title: 'Pas parti' },
+  { task: 'unsure', title: MAYBE_SENT },
   { task: 'ready', title: 'Une réponse est prête' },
   { task: 'mine', title: 'Tu as la main' },
   { task: 'nobody', title: 'Personne ne répond' },
@@ -343,9 +351,26 @@ export const TASKS: readonly { readonly task: Task; readonly title: string }[] =
   { task: 'quiet', title: 'Rien à faire' },
 ];
 
+/** What to do about a send, in place of his words: its group already says whether it left. */
+export const SEND_TODO: Readonly<Record<'failed' | 'unsure', string>> = {
+  failed: 'À envoyer dans Reveal',
+  unsure: 'À vérifier dans Reveal',
+};
+
+/** Red for what he never got, amber while nobody knows. */
+export const SEND_TONE: Readonly<Record<'failed' | 'unsure', 'danger' | 'warn'>> = {
+  failed: 'danger',
+  unsure: 'warn',
+};
+
 /** What a person has to do now, whoever they are: the rest waits for the fan or for Lyah. */
 export const isTodo = (task: Task): boolean =>
-  task === 'failed' || task === 'ready' || task === 'mine' || task === 'nobody' || task === 'touched';
+  task === 'failed' ||
+  task === 'unsure' ||
+  task === 'ready' ||
+  task === 'mine' ||
+  task === 'nobody' ||
+  task === 'touched';
 
 export function taskOf(conversation: ConversationSummary, outage = false): Task {
   // A weak signal alone cuts nobody (ADR 0178 § 7): his answer waits like any other's, and his line says his age.
@@ -364,7 +389,7 @@ export function taskOf(conversation: ConversationSummary, outage = false): Task 
       !conversation.blocked
       ? 'theirs'
       : 'quiet';
-  if (conversation.state === 'error') return 'failed';
+  if (conversation.state === 'error') return conversation.isSendUnsure ? 'unsure' : 'failed';
   if (conversation.state === 'awaiting_approval') return 'ready';
   return conversation.state === 'human' && conversation.heldBy === 'you' ? 'mine' : 'nobody';
 }

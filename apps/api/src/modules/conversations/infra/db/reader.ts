@@ -422,6 +422,7 @@ export function createDrizzleConversationReader(
   const withdrawalsOf = async (
     creatorId: CreatorId,
     rows: readonly (typeof schema.messages.$inferSelect)[],
+    readerId: UserId,
   ): Promise<ReadonlyMap<string, MessageWithdrawal>> => {
     const taken = rows.flatMap(({ id, withdrawal, withdrawnAt, withdrawnBy }) =>
       withdrawal === null || withdrawnAt === null || withdrawnBy === null
@@ -446,7 +447,7 @@ export function createDrizzleConversationReader(
         MessageWithdrawalSchema.parse({
           state,
           at: at.toISOString(),
-          by: { userId: by, name: people.find((one) => one.id === by)?.name ?? '' },
+          by: { name: people.find((one) => one.id === by)?.name ?? '', isYou: by === readerId },
         }),
       ]),
     );
@@ -456,12 +457,13 @@ export function createDrizzleConversationReader(
   const views = async (
     creatorId: CreatorId,
     rows: readonly (typeof schema.messages.$inferSelect)[],
+    readerId: UserId,
   ): Promise<MessageView[]> => {
     // Outside the read: the `media` module reads its own table, in its own transaction.
     const stored = rows.flatMap((row) => row.mediaIds.map((m) => MediaAssetIdSchema.parse(m)));
     const descriptions =
       stored.length === 0 ? new Map<string, string>() : await mediaDescriptions.of(creatorId, stored);
-    const withdrawals = await withdrawalsOf(creatorId, rows);
+    const withdrawals = await withdrawalsOf(creatorId, rows, readerId);
     return rows.map((row) => ({
       id: MessageIdSchema.parse(row.id),
       direction: MessageDirectionSchema.parse(row.direction),
@@ -753,7 +755,7 @@ export function createDrizzleConversationReader(
         SNAPSHOT_READ,
       ),
 
-    messages: async (creatorId, id, page) => {
+    messages: async (creatorId, id, page, userId) => {
       const read = await withTenant(db, creatorId, async (tx) => {
         if (!(await exists(tx, id))) return null;
         const after = decodeCursor(page.cursor);
@@ -777,12 +779,13 @@ export function createDrizzleConversationReader(
         items: await views(
           creatorId,
           read.items.map(({ row }) => row),
+          userId,
         ),
         nextCursor: read.nextCursor,
       };
     },
 
-    messagesAround: async (creatorId, id, at, span) => {
+    messagesAround: async (creatorId, id, at, span, userId) => {
       const rows = await withTenant(db, creatorId, async (tx) => {
         if (!(await exists(tx, id))) return null;
         const [before, after] = await Promise.all([
@@ -805,7 +808,7 @@ export function createDrizzleConversationReader(
         ]);
         return [...after.reverse(), ...before];
       });
-      return rows === null ? null : views(creatorId, rows);
+      return rows === null ? null : views(creatorId, rows, userId);
     },
 
     events: (creatorId, id, page) =>

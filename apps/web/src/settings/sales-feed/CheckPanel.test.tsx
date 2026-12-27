@@ -76,6 +76,8 @@ const OVERVIEW: SalesFeedOverview = {
   listError: null,
   candidates: [],
   dismissed: [],
+  keyRights: null,
+  sendingKey: null,
 };
 
 const totals = (net: number): SalesFeedCheckReport['total']['register'] => ({

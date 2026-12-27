@@ -68,6 +68,7 @@ export function creatorOverview(input: {
     hasActivePersona: facts.hasActivePersona,
     // Every reader is told: nothing is read or sent there until the session is captured again (recette REV-05).
     expiredSessions: [...facts.expiredSessions],
+    keyAnswers: facts.keyAnswers,
     revealSession: facts.revealSession,
     // What runs, said once for her header, her card and the menu's pill (recette 27/11, G18).
     agentStatus: creatorAgentStatus(facts),

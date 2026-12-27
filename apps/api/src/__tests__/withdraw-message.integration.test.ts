@@ -48,7 +48,6 @@ describe('a message taken back, or nobody knows whether it left', () => {
   let server: Server;
   let crm: FakeCrm;
   let cookie = '';
-  let ownerId = '';
   let creatorId = newId(CreatorIdSchema);
   let accountId = newId(PlatformAccountIdSchema);
   let conversationId = newId(ConversationIdSchema);
@@ -79,7 +78,7 @@ describe('a message taken back, or nobody knows whether it left', () => {
             id: z.string(),
             text: z.string(),
             withdrawal: z
-              .object({ state: z.string(), by: z.object({ userId: z.string(), name: z.string() }) })
+              .object({ state: z.string(), by: z.object({ name: z.string(), isYou: z.boolean() }) })
               .nullable(),
           }),
         ),
@@ -119,8 +118,7 @@ describe('a message taken back, or nobody knows whether it left', () => {
       salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
     });
     server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
-    const owner = await createOwner(app.auth, app.db.db, OWNER);
-    ownerId = owner.userId;
+    await createOwner(app.auth, app.db.db, OWNER);
     cookie = await signIn(server, OWNER.email, OWNER.password);
     for (const [path, key] of [
       ['key', FAKE_CRM_KEY],
@@ -245,7 +243,7 @@ describe('a message taken back, or nobody knows whether it left', () => {
     expect(atReveal()).toEqual(['m_bought', 'm_first', 'm_fan']);
     expect(await withdrawalOf(ids.last)).toMatchObject({
       text: 'Je pars marcher',
-      withdrawal: { state: 'withdrawn', by: { userId: ownerId, name: 'Owner' } },
+      withdrawal: { state: 'withdrawn', by: { name: 'Owner', isYou: true } },
     });
     const now = await detail();
     expect(now).toMatchObject({ state: 'idle', lastMessage: { text: 'Oui, et toi ?' } });

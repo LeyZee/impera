@@ -39,6 +39,8 @@ export interface CreatorSetupFacts {
    * owner; without a live one the agent reads and writes nothing for her (audit des workflows du 06/12, A2).
    */
   readonly agentSession: 'valid' | 'warning' | 'expired' | 'none';
+  /** Expired, the answers a person approves still leave with the sending key. */
+  readonly keyAnswers: boolean;
   /** An alert of hers in force (Alertes) or keywords in her active persona: what hands a fan to a human. */
   readonly hasAlertKeywords: boolean;
   /** A folder or a media of her vault ticked into the CRM (ADR 0145 § 5). */
@@ -101,7 +103,7 @@ export function creatorSetup(facts: CreatorSetupFacts): CreatorSetupStep[] {
       'agent_session',
       doneIf(facts.agentSession === 'valid' || facts.agentSession === 'warning'),
       facts.agentSession === 'warning' || facts.agentSession === 'expired'
-        ? { kind: 'agent_session', session: facts.agentSession }
+        ? { kind: 'agent_session', session: facts.agentSession, keyAnswers: facts.keyAnswers }
         : null,
     ),
     step('persona', doneIf(facts.hasActivePersona)),

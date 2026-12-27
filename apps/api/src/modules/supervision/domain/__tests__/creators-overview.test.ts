@@ -27,6 +27,7 @@ const facts = (patch: Partial<CreatorOverviewFacts> = {}): CreatorOverviewFacts 
   autoConversations: 0,
   hasActivePersona: true,
   expiredSessions: [],
+  keyAnswers: false,
   revealSession: 'valid',
   scripts: { day: 1, night: 1 },
   requests: [],
@@ -114,6 +115,7 @@ describe('the cards of the list of Créatrices', () => {
     expect(at({}).expiredSessions).toEqual([]);
     expect(at({ expiredSessions: ['reveal'] }).expiredSessions).toEqual(['reveal']);
     expect(at({ scope: 'self', expiredSessions: ['reveal'] }).expiredSessions).toEqual(['reveal']);
+    expect(at({ expiredSessions: ['reveal'], keyAnswers: true }).keyAnswers).toBe(true);
   });
 
   it('says a Reveal session never linked as such, and the gravest state over her accounts (audit du 21/12)', () => {
@@ -216,6 +218,7 @@ describe('the cards of the list of Créatrices', () => {
       resumesAs: 'copilot',
       hasActivePersona: true,
       expiredSessions: [],
+      keyAnswers: false,
       revealSession: 'valid',
       agentStatus: 'stopped',
       sales: null,

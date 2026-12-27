@@ -95,6 +95,9 @@ export function AgentHero({
               part.lit ? <em key={part.text}>{part.text}</em> : part.text,
             )}
           </h2>
+          {hero.promise === undefined ? null : (
+            <p className="db-hero__lead db-hero__lead--promise">{hero.promise}</p>
+          )}
           {hero.lead === '' ? null : <p className="db-hero__lead">{hero.lead}</p>}
         </div>
         {hero.action !== undefined && hero.actionTo !== undefined && !stopped ? (

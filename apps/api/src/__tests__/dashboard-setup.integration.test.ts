@@ -342,7 +342,7 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
     expect(steps.find((s) => s.key === 'agent_session')).toEqual({
       key: 'agent_session',
       state: 'done',
-      note: { kind: 'agent_session', session: 'warning' },
+      note: { kind: 'agent_session', session: 'warning', keyAnswers: false },
     });
     expect(steps.find((s) => s.key === 'rhythm')?.state).toBe('done');
     expect(steps.find((s) => s.key === 'burned_fans')?.state).toBe('done');

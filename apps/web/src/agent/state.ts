@@ -36,6 +36,8 @@ export interface AgentStateInput {
    * the extension, so « IA active » would be false. Empty from a server that does not say it yet.
    */
   readonly expiredSessions?: readonly string[] | undefined;
+  /** Expired, the answers a person approves still leave with the sending key (ADR 0213 § 27). */
+  readonly keyAnswers?: boolean | undefined;
   /**
    * What runs, as the server decided it from her persona, her scripts, her drafts and her mode (recette 27/11, G18):
    * it wins over the fields above. Absent or `null` (the Dashboard, an older server): the state is read from them.
@@ -47,6 +49,9 @@ export interface AgentStateInput {
    */
   readonly aiOutage?: { readonly since: string | null; readonly zone: string } | null | undefined;
 }
+
+/** Her session expired and the sending key takes over: the same words in the menu, her switch and her card. */
+export const RELAYED_LABEL = 'Session expirée, clé active';
 
 export type AgentStateKind =
   'on' | 'out' | 'idle' | 'expired' | 'paused' | 'off' | 'global' | 'no_scripts' | 'outage';
@@ -131,6 +136,13 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
     case 'stopped':
       return { kind: 'off', label: 'Lyah coupée', detail: 'jusqu’à ce qu’on la rallume', tone: 'warn' };
     case 'session_expired':
+      if (input.keyAnswers === true)
+        return {
+          kind: 'expired',
+          label: RELAYED_LABEL,
+          detail: 'tes réponses validées partent, Lyah n’envoie plus seule',
+          tone: 'warn',
+        };
       return {
         kind: 'expired',
         label: 'Session Reveal expirée',

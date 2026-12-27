@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 import { pillOf } from '@/agent/mode';
 import { useCreatorScope } from '@/agent/scope';
-import { pillStatusLabel } from '@/agent/state';
+import { pillStatusLabel, RELAYED_LABEL } from '@/agent/state';
 import { useAgentMode } from '@/agent/useAgentMode';
 import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
@@ -87,22 +87,24 @@ function useLyahState(): {
   } =
     reveal === 'cut' || reveal === 'expired'
       ? { label: reveal === 'cut' ? 'Reveal coupé' : 'Session expirée', tone: 'bad', live: false }
-      : aiOutage !== null
-        ? // Her face (or the dot) already says who: the bar says the state alone (Design 10/12, one grammar for the
-          // bar). Under a creator's name, the cause, never a word that would read as the creator's own state.
-          { label: live !== null && several ? 'IA en panne' : 'Indisponible', tone: 'bad', live: false }
-        : reveal === 'late'
-          ? { label: 'Reveal en retard', tone: 'warn', live: false }
-          : said === null
-            ? modePill
-            : {
-                label: said,
-                tone:
-                  status === 'no_persona' || status === 'no_scripts' || status === 'session_expired'
-                    ? 'warn'
-                    : 'unknown',
-                live: false,
-              };
+      : reveal === 'relayed'
+        ? { label: RELAYED_LABEL, tone: 'warn', live: false }
+        : aiOutage !== null
+          ? // Her face (or the dot) already says who: the bar says the state alone (Design 10/12, one grammar for the
+            // bar). Under a creator's name, the cause, never a word that would read as the creator's own state.
+            { label: live !== null && several ? 'IA en panne' : 'Indisponible', tone: 'bad', live: false }
+          : reveal === 'late'
+            ? { label: 'Reveal en retard', tone: 'warn', live: false }
+            : said === null
+              ? modePill
+              : {
+                  label: said,
+                  tone:
+                    status === 'no_persona' || status === 'no_scripts' || status === 'session_expired'
+                      ? 'warn'
+                      : 'unknown',
+                  live: false,
+                };
   // Her face beside the dot, when this browser asked for it (Charles, 04/12/2026): a read of Reveal makes her think
   // a few seconds, a new sale of today makes her smile; what needs someone always wins (`moodOf`).
   const withFace = useLyahMascot();
@@ -125,13 +127,15 @@ function useLyahState(): {
           ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne répond plus aux fans. Ouvrir le détail.`
           : reveal === 'expired'
             ? `Lyah : ${modeName}. Session Reveal expirée : Lyah ne répond plus aux fans. Ouvrir le détail.`
-            : aiOutage !== null
-              ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)}. Ouvrir le détail.`
-              : reveal === 'late'
-                ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
-                : stalled !== null && live?.mode !== 'stop'
-                  ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Ouvrir le détail.`
-                  : `Lyah : ${label}. Ouvrir pour le changer.`;
+            : reveal === 'relayed'
+              ? `Lyah : ${modeName}. Session Reveal expirée : les réponses validées partent par la clé, Lyah n’envoie plus seule. Ouvrir le détail.`
+              : aiOutage !== null
+                ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)}. Ouvrir le détail.`
+                : reveal === 'late'
+                  ? `Lyah : ${modeName}. Reveal est lu avec du retard. Ouvrir le détail.`
+                  : stalled !== null && live?.mode !== 'stop'
+                    ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Ouvrir le détail.`
+                    : `Lyah : ${label}. Ouvrir pour le changer.`;
   return {
     shown,
     pill,

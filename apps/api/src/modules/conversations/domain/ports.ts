@@ -1515,7 +1515,12 @@ export interface ConversationReader {
   /** As the reader `userId` sees it: whether he holds it is his own. */
   get(creatorId: CreatorId, id: ConversationId, userId: UserId): Promise<ConversationDetail | null>;
   /** `null` when the creator has no such conversation, as for `get`: never an empty page that hides it. */
-  messages(creatorId: CreatorId, id: ConversationId, page: PageRequest): Promise<Page<MessageView> | null>;
+  messages(
+    creatorId: CreatorId,
+    id: ConversationId,
+    page: PageRequest,
+    userId: UserId,
+  ): Promise<Page<MessageView> | null>;
   /**
    * The messages around a date, newest first: `span` up to it (it included) and `span` after it, for the card of a
    * fan whose age is in doubt to open on the message that raised it (ADR 0178 § 2). `null` as for `messages`.
@@ -1525,6 +1530,7 @@ export interface ConversationReader {
     id: ConversationId,
     at: Date,
     span: number,
+    userId: UserId,
   ): Promise<MessageView[] | null>;
   events(
     creatorId: CreatorId,

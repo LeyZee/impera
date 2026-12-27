@@ -515,6 +515,90 @@
   color: var(--nv-danger);
 }
 
+/* Nobody knows whether it left: amber, look before writing it again. */
+.tr-draft-unsure .nv-bubble {
+  background: none;
+  outline: 1px solid var(--nv-warning);
+}
+.tr-draft-unsure .tr-time {
+  color: var(--nv-warning);
+}
+
+/* « Retirer »: a word beside the hour, shown on the last message sent; on the others when asked for. */
+.tr-msg {
+  display: contents;
+}
+.tr-take {
+  padding: 12px 0;
+  margin: -12px 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-caption);
+  line-height: 20px;
+  text-decoration: underline;
+  text-decoration-color: var(--nv-hairline);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tr-take:hover {
+  color: var(--nv-ink);
+}
+.tr-take:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.tr-thread .nv-bubble--creator {
+  position: relative;
+}
+.tr-take__beside {
+  position: absolute;
+  right: 100%;
+  bottom: var(--nv-space-2);
+  margin-right: var(--nv-space-2);
+}
+.tr-msg:not([data-shown], :hover, :focus-within) :is(.tr-take__beside, .tr-take__after) {
+  opacity: 0;
+  pointer-events: none;
+}
+.tr-msg:not([data-shown], :hover, :focus-within) .tr-take__after {
+  position: absolute;
+}
+.tr-take__ask {
+  align-self: flex-end;
+  width: min(100%, 420px);
+  margin-bottom: var(--nv-space-3);
+}
+.tr-take__ask p {
+  margin: 0;
+}
+.tr-time.tr-warn {
+  color: var(--nv-warning);
+}
+/* Taken back: still readable here, plainly no longer there. */
+.tr-thread .nv-bubble[data-gone] {
+  background: none;
+  outline: 1px dashed var(--nv-hairline);
+  color: var(--nv-ink-muted);
+}
+.nv-bubble[data-gone] .tr-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+/* No room beside a bubble on a phone: the word goes under its text, once touched. */
+@media (max-width: 720px) {
+  .tr-take__beside {
+    position: static;
+    display: block;
+    margin: 0;
+  }
+  .tr-msg:not([data-shown]) .tr-take__beside {
+    display: none;
+  }
+}
+
 /* What to do now, at the foot of the conversation: what it is, why, the gestures. */
 .tr-act {
   --lyah-name: 18px;

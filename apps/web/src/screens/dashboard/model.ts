@@ -67,6 +67,8 @@ export interface AgentState {
   /** The state sentence; the part between ** is lit in the tone. */
   readonly headline: string;
   readonly lead: string;
+  /** What still holds in a trouble, said first and in full ink. */
+  readonly promise?: string;
   /** The one action of the screen, when there is one (« Voir l'urgence »). */
   readonly action?: string;
   /** Nothing is written, in a tone that is not red (its key is missing): its sentence still leads the hero. */

@@ -11,6 +11,8 @@ import {
   SalesFeedOverviewSchema,
   SalesFeedRefusalBodySchema,
   SalesFeedStatusSchema,
+  SendingKeyRefusalBodySchema,
+  SendingKeyViewSchema,
   TEAM_MEMBER_ERROR_CODES,
   TeamImportCountsSchema,
   TeamImportInvitationResultSchema,
@@ -28,6 +30,8 @@ import {
   type SalesFeedOverview,
   type SalesFeedRefusal,
   type SalesFeedStatus,
+  type SendingKeyRefusalKind,
+  type SendingKeyView,
   type TeamImportCounts,
   type TeamImportInvitationBody,
   type TeamImportLinksBody,
@@ -85,7 +89,7 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
       .clone()
       .json()
       .catch(() => null);
-    if (SalesFeedRefusalBodySchema.safeParse(body).success) return response;
+    if (SendingKeyRefusalBodySchema.safeParse(body).success) return response;
     const error = ApiErrorSchema.safeParse(body);
     if (error.success && SalesFeedErrorCodeSchema.safeParse(error.data.error.code).success) {
       throw new SalesFeedRefused(error.data.error.message);
@@ -190,6 +194,31 @@ async function statusOrRefusal(response: Response): Promise<FeedResult> {
 export async function connectKey(platform: Platform, key: string): Promise<FeedResult> {
   return statusOrRefusal(
     await call(`/${platform}/key`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ key }) }),
+  );
+}
+
+export type SendingKeyResult =
+  | { ok: true; status: SendingKeyView }
+  | { ok: false; refusal: { kind: SendingKeyRefusalKind; message: string } };
+
+/** The second key, kept only if it writes to fans and does nothing else (ADR 0213 § 24). */
+export async function connectSendingKey(platform: Platform, key: string): Promise<SendingKeyResult> {
+  const response = await call(`/${platform}/sending-key`, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ key }),
+  });
+  return parsed(response, (body): SendingKeyResult =>
+    response.status === 422
+      ? { ok: false, refusal: refusalOf(SendingKeyRefusalBodySchema.parse(body)) }
+      : { ok: true, status: SendingKeyViewSchema.parse(body) },
+  );
+}
+
+/** Nothing leaves with a key any more; the reading key stays. */
+export async function disconnectSendingKey(platform: Platform): Promise<SendingKeyView> {
+  return parsed(await call(`/${platform}/sending-key`, { method: 'DELETE' }), (body) =>
+    SendingKeyViewSchema.parse(body),
   );
 }
 

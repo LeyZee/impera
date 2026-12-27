@@ -33,7 +33,11 @@ const KIND_LABEL: Readonly<Record<DashboardTodo['kind'], string>> = {
 
 /** A line's name; an outage over says so (IA-07): never « IA indisponible » above « L’IA répond de nouveau ». */
 const kindLabelOf = (todo: DashboardTodo): string =>
-  todo.kind === 'llm_unavailable' && todo.voiceBack === true ? 'Lyah de retour' : KIND_LABEL[todo.kind];
+  todo.kind === 'llm_unavailable' && todo.voiceBack === true
+    ? 'Lyah de retour'
+    : todo.kind === 'send_failed' && todo.isUnsure === true
+      ? 'Peut-être parti'
+      : KIND_LABEL[todo.kind];
 
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n > 1 ? many : one}`;
 
@@ -125,7 +129,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   // The session holds but nobody reads it any more: never green, the last read says since when.
   const late = reading === 'late';
   const cut = reading === 'cut';
-  const expired = reading === 'expired';
+  const relayed = reading === 'relayed';
+  const expired = reading === 'expired' || relayed;
   const relays = GUARD_CAUSES.reduce((sum, cause) => sum + guards.today[cause], 0);
   // « 64,5 % validés sans retouche, objectif 80 % »: the rate with what it aims at (DASH-16).
   const rateText =
@@ -158,7 +163,7 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   const cards: AgentState['cards'] = [
     {
       id: 'reveal',
-      tone: cut || expired ? 'bad' : late ? 'warn' : unlinked ? 'idle' : 'ok',
+      tone: relayed ? 'warn' : cut || expired ? 'bad' : late ? 'warn' : unlinked ? 'idle' : 'ok',
       title: 'Connexion à Reveal',
       value: cut
         ? 'Lecture coupée'
@@ -313,7 +318,7 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   ].join(' · ');
   const base = {
     beat: {
-      tone: cut || expired ? 'bad' : late ? 'warn' : 'ok',
+      tone: relayed ? 'warn' : cut || expired ? 'bad' : late ? 'warn' : 'ok',
       lastReadAt: reveal.lastReadAt,
       cutSince: reveal.outage?.since ?? null,
     } as const,
@@ -362,7 +367,20 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   // An agent in trouble says so before anything that waits: Reveal first, it is what everything reads.
   // The read of Reveal cut (27/11/2026): the cause in plain words, the last read, the gesture when there is one.
   const lastClock = reveal.lastReadAt === null ? '' : ` Dernière lecture à ${clockOf(reveal.lastReadAt)}.`;
-  if (expired) {
+  if (reading === 'relayed') {
+    return {
+      ...base,
+      tone: 'warn',
+      headline: 'Session **expirée**, la clé prend le relais',
+      promise: 'Tes réponses validées partent quand même.',
+      lead: `Lyah n’envoie plus seule et ne voit plus les photos.${alsoVoice}`,
+      action: 'Reconnecter Reveal',
+      actionTo: '/aide/reveal',
+      foldTitle: 'La clé d’envoi prend le relais',
+      stalled: true,
+    };
+  }
+  if (reading === 'expired') {
     return {
       ...base,
       tone: 'bad',

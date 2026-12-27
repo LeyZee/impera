@@ -70,7 +70,8 @@ La réponse de Reveal à un envoi n'est pas décrite : l'identifiant est pris da
 
 25. **« Retirer » un message** (protection acceptée par Charles le 26/12, maquette validée le même jour) : une personne qui peut répondre à ce fan reprend un message d'elle chez Reveal, par la clé d'envoi, session vivante ou morte. Jamais un message du fan ni un média acheté. La demande est écrite avant l'appel ; un refus la referme (« le message est toujours là ») ; sans réponse, ou si Reveal ne trouve plus le message, personne ne peut dire et c'est la personne qui regarde (« Il est retiré », « Il est toujours là »). Retiré, son texte reste lisible chez nous, barré, avec qui et quand ; Lyah ne le lit plus, le fan attend de nouveau et elle n'écrit qu'à son prochain message ; l'étape de script retirée arrête le script.
 26. **« Peut-être parti » se règle par une personne, une fois** : « Il est parti » ou « Il n'est pas parti » est gardé dans le journal (`send_settled`), donc vu de tous les appareils. Le message lu ensuite chez Reveal règle la question tout seul.
+27. **Session morte, clé active : dit en ambre** (maquette validée par Charles le 26/12 à 23 h 08 UTC). `keyAnswers` est vrai quand la session est expirée et que les réponses validées partent encore par la clé (mêmes faits que l'envoi). Le Dashboard, l'interrupteur de Lyah, la fiche, la mise en route et l'onglet Alertes disent alors ce qui part encore et ce qui s'arrête ; sinon ils restent en rouge, comme avant. L'avertissement envoyé sur le téléphone ne change pas. Pas encore repris : la ligne de la liste « À traiter » (sessions IA).
 
 La documentation n'a pas de champ pour dire de quel script vient un message. À qui Reveal attribue cette vente reste à lui demander, avant d'allumer.
 
-Restent à faire : l'annonce d'un nouveau message (`message_received`), et ce que disent les écrans quand la session est morte mais que la clé répond.
+Restent à faire : l'annonce d'un nouveau message (`message_received`).

@@ -1511,8 +1511,8 @@ describe('the reader of Suivi', () => {
   it.each([
     {
       error: 'send_outcome_unknown',
-      title: 'On ne sait pas si le message est parti',
-      says: 'Regarde dans Reveal avant de le renvoyer.',
+      title: 'Regarde s’il est parti',
+      says: 'Reveal n’a pas confirmé. Ne le renvoie pas avant d’avoir regardé.',
       bubble: 'Peut-être parti',
       note: null,
       first: 'Ouvrir Reveal',
@@ -1571,11 +1571,13 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     expect(await screen.findByRole('heading', { name: title })).toBeDefined();
     expect(screen.getByText(says)).toBeDefined();
-    expect(screen.getByText(bubble)).toBeDefined();
+    expect(screen.getAllByText(new RegExp(`^${bubble}`, 'u')).length).toBeGreaterThan(0);
     if (note === null) expect(screen.queryByText(/rien n’est parti/u)).toBeNull();
     else expect(screen.getByText(note)).toBeDefined();
-    const copy = screen.getByRole('button', { name: 'Copier le texte' });
-    const foot = copy.closest('.tr-reader__foot');
+    // Nobody copies nor sends a text that may have left: Reveal is looked at first (ADR 0213 § 26).
+    if (error === 'send_outcome_unknown')
+      expect(screen.queryByRole('button', { name: 'Copier le texte' })).toBeNull();
+    const foot = screen.getByRole('heading', { name: title }).closest('.tr-reader__foot');
     if (!(foot instanceof HTMLElement)) throw new Error('no foot');
     expect(foot.querySelector('a, button')?.textContent).toContain(first);
   });

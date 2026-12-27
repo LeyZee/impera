@@ -1,8 +1,6 @@
-import type { Platform, SalesFeedStatus } from '@impera/contracts';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { connectKey } from './api';
-import { platformName, shownOf } from './shown';
+import { shownOf } from './shown';
 
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { RevealKey } from '@/settings/services/RevealKey';
@@ -14,22 +12,36 @@ const PASTE_AGAIN = 'Colle la clé une nouvelle fois.';
 
 type Phase = { kind: 'edit'; error: ShownError | null } | { kind: 'busy' } | { kind: 'reauth'; key: string };
 
+/** The key kept, as the server says it now, or why it was not. */
+type Connected<T> =
+  | { readonly ok: true; readonly status: T }
+  | { readonly ok: false; readonly refusal: { readonly message: string } };
+
 /**
- * The key field of a sales feed (ADR 0050 § 4): checked at the platform before it is kept, a key it refuses is never
+ * The field of an agency key (ADR 0050 § 4), the one that reads or the one that writes (ADR 0213 § 24): checked at the platform before it is kept, a key it refuses is never
  * saved and its reason is said under the field. A paste is checked at once, as on the Services page.
  */
-export function KeyForm({
-  platform,
-  isReplace,
+export function KeyForm<T>({
+  name,
+  label,
+  lead,
+  steps,
+  connect,
   onSaved,
   onCancel,
 }: {
-  platform: Platform;
-  isReplace: boolean;
-  onSaved: (status: SalesFeedStatus) => void;
+  /** The platform, as it is called. */
+  name: string;
+  /** The field, for a screen reader. */
+  label: string;
+  /** Before the password and the code. */
+  lead: string;
+  /** What to do there, then here. */
+  steps: readonly ReactNode[];
+  connect: (key: string) => Promise<Connected<T>>;
+  onSaved: (status: T) => void;
   onCancel: () => void;
 }): JSX.Element {
-  const name = platformName(platform);
   const input = useRef<HTMLInputElement>(null);
   const [shown, setShown] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'edit', error: null });
@@ -49,7 +61,7 @@ export function KeyForm({
     });
     setPhase({ kind: 'busy' });
     try {
-      const result = await connectKey(platform, key);
+      const result = await connect(key);
       if (!result.ok) {
         setPhase(failed({ message: result.refusal.message, isSessionExpired: false }));
         return;
@@ -65,7 +77,7 @@ export function KeyForm({
     return (
       <div className="nv-confirm sv-confirm">
         <PasswordPrompt
-          lead={`Pour ${isReplace ? 'remplacer' : 'connecter'} la clé de ${name}, confirme ton mot de passe et ton code.`}
+          lead={lead}
           onConfirmed={() => void submit(phase.key, true)}
           onCancel={() => {
             setPhase({ kind: 'edit', error: null });
@@ -79,13 +91,9 @@ export function KeyForm({
   return (
     <div className="sf-form">
       <ol className="sf-steps">
-        <li>
-          Dans {name}, ouvre <b>Paramètres › CRM / API</b> et crée une clé.
-        </li>
-        <li>
-          Coche <b>Statistiques</b> et <b>Ventes une par une</b>.
-        </li>
-        <li>Colle-la ici : elle commence par «&nbsp;rvl_&nbsp;» et Impera la vérifie toute seule.</li>
+        {steps.map((step, index) => (
+          <li key={index}>{step}</li>
+        ))}
       </ol>
       <form
         className="sv-key"
@@ -113,7 +121,7 @@ export function KeyForm({
           data-lpignore="true"
           data-form-type="other"
           data-bwignore=""
-          aria-label={`Clé de l’API CRM de ${name}`}
+          aria-label={label}
           aria-invalid={error !== null}
           aria-describedby="sf-key-msg"
           placeholder="rvl_…"

@@ -4,8 +4,9 @@ Fait aussi : l'étape d'un script, média payant compris, part par la clé sous 
 Fait aussi : relecture de la conversation avant chaque envoi, Lyah s'arrête derrière un chatteur et se retire en Automatique (§ 17) ; un refus de Reveal ferme l'envoi au premier essai, un texte refusé n'est plus redemandé (§ 18).
 Fait aussi : « En train d'écrire » (§ 19, `REVEAL_TYPING`) et la story à laquelle il répond, vue par Lyah (§ 20, `REVEAL_STORY_SIGHT`), éteints tous les deux ; les appels de la clé partagés, réponses aux fans d'abord (§ 21).
 Fait aussi : les droits de la clé relus chaque jour (§ 23) et une clé d'envoi séparée, fermée au moindre doute (§ 24).
-Pas fait : annonce des nouveaux messages.
+Fait aussi : « Retirer » un message, « Peut-être parti » réglé par une personne (§§ 25 et 26), la clé d'envoi dans Réglages, la session expirée relayée par la clé dite en ambre (§ 27).
+Pas fait : annonce des nouveaux messages ; ligne « sessions IA » de « À traiter » ; captures et relecture Design des nouveaux écrans.
 Décisions : avenant du 26/12 au soir à l'ADR 0213.
-Découvertes : les écrans disent « Lyah ne répond plus » dès que la session expire ; à revoir (maquette) avant d'allumer l'interrupteur ; la liste des conversations dit « Pas parti » même quand on ne sait pas (elle ne lit que l'état).
+Découvertes : aucune.
 Candidats à suppression : aucun.
 Vérifié : contre FakeReveal et Postgres de test ; rien essayé sur le vrai Reveal.
