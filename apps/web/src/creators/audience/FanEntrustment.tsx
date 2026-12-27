@@ -65,8 +65,8 @@ export function FanEntrustment({
   const turn = () => void set(entrusted);
   if (atFoot)
     return (
-      <div className="fs-foot au-assignment" aria-live="polite">
-        <div className="fs-foot__words">
+      <div className="fs-foot au-assignment au-assignment--foot" aria-live="polite">
+        <div className="fs-foot__words au-assignment__words">
           <strong>{title}</strong>
           <span className="fs-quiet">{says}</span>
           {refusal}
@@ -88,7 +88,7 @@ export function FanEntrustment({
     );
   return (
     <section className="fs-part au-assignment" aria-live="polite" aria-labelledby="fs-entrust">
-      <div className="fs-head">
+      <div className="fs-head au-assignment__head">
         <h3 className="nv-h3 fs-title" id="fs-entrust">
           {title}
         </h3>

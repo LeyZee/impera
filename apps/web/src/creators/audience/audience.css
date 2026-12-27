@@ -191,13 +191,13 @@
   max-width: 160px;
 }
 .au-options,
-.fs-foot.au-assignment,
-.au-assignment .fs-head {
+.au-assignment.au-assignment--foot,
+.au-assignment .au-assignment__head {
   display: flex;
   flex-wrap: wrap;
   gap: var(--nv-space-3);
 }
-.au-assignment .fs-foot__words {
+.au-assignment .au-assignment__words {
   flex: 1 1 220px;
   min-width: 0;
   overflow-wrap: anywhere;
