@@ -44,6 +44,7 @@ import './creators/persona/persona.css';
 import './stock/stock.css';
 import './agent/switch.css';
 import './creators/lyah/lyah.css';
+import './creators/media-sight/media-sight.css';
 import './creators/copilot/copilot.css';
 import './creators/hours/hours.css';
 import './creators/meeting-tiers/meeting-tiers.css';
