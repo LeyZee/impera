@@ -150,3 +150,4 @@ export * from './voice-form';
 export * from './owner-weekly-review';
 export * from './owner-week-ahead';
 export * from './owner-weekly-snapshot';
+export * from './x-connect';

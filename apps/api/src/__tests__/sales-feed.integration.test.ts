@@ -9,7 +9,7 @@ import {
 } from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createOwner } from '../auth';
@@ -25,6 +25,8 @@ import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
+/** The key that takes the place of the first one, for the same agency. */
+const NEXT_CRM_KEY = `${FAKE_CRM_KEY}_next`;
 const NO_LOG = { info: () => undefined, warn: () => undefined };
 
 const CountSchema = z.array(z.object({ n: z.number() }));
@@ -92,7 +94,7 @@ describe('sales feed (CRM-01)', () => {
 
   beforeAll(async () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
-    crm = createFakeCrm();
+    crm = createFakeCrm({ acceptKey: (key) => key === FAKE_CRM_KEY || key === NEXT_CRM_KEY });
     const config = testConfig({
       LOG_LEVEL: 'trace',
       DATABASE_URL: test.appUrl,
@@ -464,6 +466,53 @@ describe('sales feed (CRM-01)', () => {
     expect(again.json()).toMatchObject({ webhook: { lastRejectedAt: null } });
   });
 
+  it('a sale the webhook never announced puts the minute reading back, until a delivery comes', async () => {
+    const hourAgo = () =>
+      test.admin.db.update(schema.salesFeedCursors).set({ readAt: new Date(Date.now() - 2 * 3_600_000) });
+    await read();
+    crm.sell({ id: 'sale_unannounced' });
+    await minuteRead();
+    expect(await ledgerLines('sale_unannounced')).toBe(0);
+    await hourAgo();
+    await minuteRead();
+    expect(await ledgerLines('sale_unannounced')).toBe(1);
+
+    crm.sell({ id: 'sale_next_minute' });
+    await minuteRead();
+    expect(await ledgerLines('sale_next_minute')).toBe(1);
+
+    const position = crm.sell({ id: 'sale_announced' });
+    expect((await deliver(crm.delivery(position))).statusCode).toBe(204);
+    await read();
+    crm.sell({ id: 'sale_left_to_the_webhook' });
+    await minuteRead();
+    expect(await ledgerLines('sale_announced')).toBe(1);
+    expect(await ledgerLines('sale_left_to_the_webhook')).toBe(0);
+  });
+
+  it('a new key takes the webhook over; when it cannot, the screen offers it again', async () => {
+    const putKey = (key: string) => api('PUT', '/v1/settings/sales-feeds/reveal/key', { key });
+    const [before] = [...crm.webhooks.values()];
+    expect((await putKey(NEXT_CRM_KEY)).statusCode).toBe(200);
+    const [after] = [...crm.webhooks.values()];
+    expect(crm.webhooks.size).toBe(1);
+    expect(after).toMatchObject({ key: NEXT_CRM_KEY });
+    expect(after?.id).not.toBe(before?.id);
+    const position = crm.sell({ id: 'sale_new_key' });
+    expect((await deliver(crm.delivery(position))).statusCode).toBe(204);
+
+    // The same key pasted again changes nothing at Reveal.
+    expect((await putKey(NEXT_CRM_KEY)).statusCode).toBe(200);
+    expect([...crm.webhooks.keys()]).toEqual([after?.id]);
+
+    crm.withhold('webhooks');
+    expect((await putKey(FAKE_CRM_KEY)).statusCode).toBe(200);
+    const status = await api('GET', '/v1/settings/sales-feeds');
+    expect(status.json()).toMatchObject({ feeds: [{ state: 'connected', webhook: null }] });
+    crm.restore();
+    expect((await api('PUT', '/v1/settings/sales-feeds/reveal/webhook')).statusCode).toBe(200);
+  });
+
   it('waits out a 429 and stops on a revoked key until it is connected again', async () => {
     const callsBefore = crm.calls.length;
     crm.rateLimit(1, 120);
@@ -484,6 +533,33 @@ describe('sales feed (CRM-01)', () => {
     const calls = crm.calls.length;
     await read();
     expect(crm.calls.length).toBe(calls);
+  });
+
+  it('tries a refused key again on its own, an hour later then less and less often', async () => {
+    const start = Date.now();
+    const at = (hours: number) => vi.setSystemTime(start + hours * 3_600_000 + 60_000);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const calls = crm.calls.length;
+      at(1);
+      await read();
+      expect(crm.calls.length).toBe(calls + 1);
+      at(2);
+      await read();
+      expect(crm.calls.length).toBe(calls + 1);
+
+      crm.restore();
+      crm.sell({ id: 'sale_after_refusal' });
+      at(4);
+      await read();
+      expect(await ledgerLines('sale_after_refusal')).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    const status = await api('GET', '/v1/settings/sales-feeds');
+    expect(status.json()).toMatchObject({ feeds: [{ state: 'connected', lastErrorKind: null }] });
+    // Said back once, and the alert was raised once.
+    expect(await signals('needs_reconnect')).toBe(1);
   });
 
   it('never writes a fan’s pseudo or id to the logs', () => {

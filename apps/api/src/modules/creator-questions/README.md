@@ -7,8 +7,10 @@ savoir, ou ferme le sujet.
 - `domain/` : quand elle est interrogée (`rounds.ts` : ses moments, le maximum du jour, le plus demandé d'abord, le retard),
   qui lit (`reader.ts`, comme sa fiche chatteur, ADR 0153), les mots des
   notifications (`notice.ts`), les ports, les erreurs.
-- `application/tick.ts` : la tâche `creator_questions.tick`, toutes les cinq minutes. Le téléphone de la modèle à ses
-  moments, celui de l'agence une fois quand une question traîne.
+- `application/tick.ts` : la tâche `creator_questions.tick`, toutes les cinq minutes. À ses moments, la tâche
+  appelle `ringMoment`, branché à la racine sur `notifications` (« Ton moment », ADR 0042 § 7), qui dit en une fois tout ce qui
+  l'attend ; sans choix, une seule heure vaut (`DEFAULT_MOMENTS`). Le téléphone de l'agence, une fois quand une question
+  traîne.
 - `infra/db/` : une porte par lecteur. `team-store` (`withTenantMember`), `her-store` (`withCreatorAccount`),
   `agency-store` (le propriétaire, un manager de sa liste en lecture, et la tâche par `withTenantJob`).
 - `infra/http/` : `/v1/creators/:creatorId/questions` (l'équipe), `/v1/creator-space/questions` (elle),

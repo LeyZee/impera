@@ -81,7 +81,7 @@ const WireConversationSchema = z.strictObject({
   memberIsUnread: unread(z.boolean()),
   /** Absent on most conversations since 2026-11-15. */
   memberLastReadAt: iso.nullable().optional(),
-  isBlockedByModel: unread(z.boolean()),
+  isBlockedByModel: z.boolean().optional().catch(undefined),
   isPinned: unread(z.boolean()),
   pinnedAt: iso.nullable().optional(),
   isExcludedFromMassDM: unread(z.boolean()),
@@ -170,7 +170,7 @@ const WireConversationItemSchema = z.strictObject({
   member: WireMemberSchema,
   model: unread(WireModelSummarySchema),
   memberTotalSpent: unread(z.number().int().min(0)),
-  memberLastSeenAt: unread(iso.nullable()),
+  memberLastSeenAt: iso.nullable().optional().catch(undefined),
   /** « Note du modèle », one per model, copied into every item. */
   modelCreatorNote: unread(z.string()),
   isExcludedFromMassDM: unread(z.boolean()),
@@ -410,6 +410,7 @@ export const REVEAL_ENDPOINTS = {
       welcomeMessageDelaySeconds: unread(z.number().int()),
       welcomeSkipIfFanWritesFirst: unread(z.boolean()),
       agencyId: unread(id),
+      agencyMassDmAutoDeleteEnabled: unread(z.boolean()),
       userId: unread(id),
       userName: unread(z.string()),
       status: unread(z.string()),

@@ -8,6 +8,8 @@ const REVEAL_CRM_BASE_URL = 'https://api.reveal.me';
 const CALL_TIMEOUT_MS = 15_000;
 /** A 429 without a readable `Retry-After`: one minute, the job's own pace. */
 const DEFAULT_RETRY_AFTER_MS = 60_000;
+/** However long the header says: past an hour, asking once more tells whether it still holds. */
+const MAX_RETRY_AFTER_MS = 3_600_000;
 
 /** `fetch`, narrowed to what the adapter uses, so a test can hand FakeReveal over. */
 export type SalesFeedFetch = (
@@ -16,6 +18,8 @@ export type SalesFeedFetch = (
     readonly method?: 'GET' | 'POST' | 'DELETE';
     readonly headers: Record<string, string>;
     readonly body?: string;
+    /** Never followed: `x-api-key` is not a header `fetch` takes off when the answer leads to another host. */
+    readonly redirect: 'error';
     readonly signal: AbortSignal;
   },
 ) => Promise<{
@@ -40,9 +44,12 @@ type RevealAnswer =
 function retryAfterMs(header: string | null, now: Date): number {
   if (header === null) return DEFAULT_RETRY_AFTER_MS;
   const seconds = Number(header);
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1000);
+  if (Number.isFinite(seconds) && seconds >= 0)
+    return Math.min(Math.ceil(seconds * 1000), MAX_RETRY_AFTER_MS);
   const at = Date.parse(header);
-  return Number.isNaN(at) ? DEFAULT_RETRY_AFTER_MS : Math.max(0, at - now.getTime());
+  return Number.isNaN(at)
+    ? DEFAULT_RETRY_AFTER_MS
+    : Math.min(Math.max(0, at - now.getTime()), MAX_RETRY_AFTER_MS);
 }
 
 /** A route, or one with an id in it: `template` holds `:id`, and is all a failure ever names (it goes to the logs). */
@@ -88,6 +95,7 @@ export function createRevealCrmClient(options: RevealCrmOptions): RevealCrmClien
           ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
         },
         ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+        redirect: 'error',
         signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
       });
       const body = await response.text();

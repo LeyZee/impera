@@ -3,11 +3,14 @@ import './sidepanel.css';
 
 import {
   CRM_RAILS,
+  fanCardAfter,
+  fanCardWithNote,
   type CopilotAssist,
   type CopilotDraftView,
   type CopilotVerdictBody,
   type DraftId,
   type FanFlags,
+  type FanSheetCard,
   type RejectReason,
 } from '@impera/contracts';
 import { browser } from 'wxt/browser';
@@ -72,7 +75,9 @@ let origin = '';
 let windowId: number | undefined;
 let conversationId: string | null = null;
 let fan: SheetFan | null = null;
-let card: CardRead | null = null;
+/** His card as shown, its note included, or why there is none to show. */
+let card:
+  { readonly kind: 'card'; readonly card: FanSheetCard } | Exclude<CardRead, { kind: 'card' }> | null = null;
 let cardReadAt = 0;
 let standing: Standing | null = null;
 /** His limits as read, for what his sheet says of his age and what to ask him; null while they are not. */
@@ -158,6 +163,9 @@ function setGesture(next: Gesture): void {
   redraw();
 }
 
+/** His card as read, with the note written on the platform; null when there is none to show. */
+const shownCard = (): FanSheetCard | null => (card?.kind === 'card' ? card.card : null);
+
 /** His sheet (25/12): what he opens, keeps, corrects or notes; written by the service worker, which holds the link. */
 const desk = sheetDesk({
   send: async (ask) => {
@@ -165,10 +173,10 @@ const desk = sheetDesk({
     const written = CardWrittenSchema.safeParse(answer);
     return written.success ? written.data : CARD_UNREACHABLE;
   },
-  card: () => (card?.kind === 'card' ? card.card : null),
+  card: () => shownCard(),
   masked: () => isMasked(standing, assistNow()),
-  onCard: (written) => {
-    card = { kind: 'card', card: written };
+  onCard: (written, field) => {
+    card = { kind: 'card', card: fanCardAfter(shownCard() ?? undefined, written, field) };
     cardReadAt = Date.now();
     // What he just wrote is not news to him.
     newSince = newestOf(written.fields) ?? newSince;
@@ -500,7 +508,7 @@ function cardScreen(cardOn: boolean): PanelScreen {
     standing,
     cardOn,
     opensCreators: opensCreators === true,
-    card: card === null ? null : card.kind === 'card' ? card.card : card.kind,
+    card: card === null || card.kind === 'card' ? shownCard() : card.kind,
     flags,
     sheet: desk.state(),
     newSince,
@@ -622,7 +630,10 @@ async function refresh(): Promise<void> {
     if (mine !== turn) return;
     if (newSince === null && answer.kind === 'card')
       newSince = newestOf(answer.card.fields) ?? new Date().toISOString();
-    card = answer;
+    card =
+      answer.kind === 'card'
+        ? { kind: 'card', card: fanCardWithNote(answer.card, answer.note, shownCard() ?? undefined) }
+        : answer;
     cardReadAt = Date.now();
   }
   show(cardScreen(true));

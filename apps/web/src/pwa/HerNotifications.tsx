@@ -2,11 +2,10 @@ import {
   BIG_SALE_MAX_MINOR,
   type NotificationChoices,
   type NotificationChoicesRead,
-  type NotificationKind,
   type NotificationPreferences,
   type SaleRing,
 } from '@impera/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type JSX } from 'react';
 
@@ -25,12 +24,16 @@ import type { PushState } from './push';
 import { useThisDevice, type ThisDevice } from './this-device';
 import './her-notifications.css';
 
+import { readHersAgain, saveMoments, useHerQuestions } from '@/ask-her/api';
+import { failureWords, momentsWords } from '@/ask-her/words';
 import { useMorningSettings, useSaveMorningSettings } from '@/her-morning/api';
+import { cn } from '@/lib/utils';
 import { amountInput, parseAmount } from '@/reports/model';
 import { ViewChoice } from '@/scheduling/ViewChoice';
-import { addDays, clockAt, clockOf, dayOf, longDay, readerZone } from '@/scheduling/time';
+import { addDays, clockAt, clockOf, dayOf, lengthOf, longDay, readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { hourLabel } from '@/screens/dashboard/agency/view';
+import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import { Switch } from '@/shell/Switch';
 import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
@@ -41,6 +44,15 @@ import { markNotificationsSeen } from '@/shell/unseen-notifications';
  * then what came, or what rings. Each choice saves at once, and the agency sees none of them.
  */
 type View = 'received' | 'rings';
+
+/** Turned on without hours to give back, her moment is at the end of the afternoon. */
+const FIRST_MOMENTS: readonly number[] = [18 * 60];
+
+interface KeptMoments {
+  readonly kept: readonly number[];
+  readonly onKeep: (moments: readonly number[]) => void;
+}
+
 const VIEWS = [
   { id: 'received', label: 'Reçues' },
   { id: 'rings', label: 'Ce qui sonne' },
@@ -49,6 +61,8 @@ const VIEWS = [
 export function HerNotifications(): JSX.Element {
   const [view, setView] = useState<View>('received');
   const device = useThisDevice();
+  // The hours she turned off here, given back if she changes her mind before leaving the page.
+  const [kept, setKept] = useState<readonly number[]>(FIRST_MOMENTS);
   // Opened, her list is read: the number on the app's icon goes, on every device at its next notification.
   useEffect(() => {
     void markInboxSeen();
@@ -72,11 +86,11 @@ export function HerNotifications(): JSX.Element {
             <Pause />
             <Sales />
           </div>
-          <div className="hnt__side">
-            <Morning />
-            <Kinds />
-            <Discretion device={device} />
+          <div className="hnt__side hnt__side--end">
+            <Moments kept={kept} onKeep={setKept} />
+            <AtOnce />
           </div>
+          <Discretion device={device} />
         </div>
       )}
     </div>
@@ -292,11 +306,13 @@ function Sales(): JSX.Element {
   );
 }
 
-const choicesOf = ({ sales, bigSaleMinor, discreet }: NotificationChoicesRead): NotificationChoices => ({
+/** What she set, without the pause, which is its own gesture. */
+const choicesOf = ({
   sales,
   bigSaleMinor,
   discreet,
-});
+  camReminderMinutes,
+}: NotificationChoicesRead): NotificationChoices => ({ sales, bigSaleMinor, discreet, camReminderMinutes });
 
 /** « Une grosse vente, dès »: her part, typed; empty, only the first of the day rings. Saved on leaving the field. */
 function BigSale({
@@ -351,89 +367,177 @@ function BigSale({
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: hourLabel(hour) }));
 
-/** « Ton matin »: her hour, and whether it rings; the card stays in Aujourd'hui either way. */
-function Morning(): JSX.Element {
-  const settings = useMorningSettings();
-  const save = useSaveMorningSettings();
-  const data = settings.data;
+/** « Ton matin » and « Ton moment »: the two hours her phone rings for all that can wait. */
+function Moments(props: KeptMoments): JSX.Element {
+  const several = (useHerQuestions().data?.moments.length ?? 0) > 1;
   return (
-    <SettingCard title="Ton matin">
-      {data === undefined ? (
-        <Reading name="Ton bilan d’hier" query={settings} />
-      ) : (
-        <SettingLine
-          name="Ton bilan d’hier"
-          value={data.enabled ? 'Hier, en un coup d’œil' : 'Éteint, tu le retrouves dans Aujourd’hui'}
-          below={<Refused error={save.error} />}
-        >
-          <div className="hnt__both">
-            <Select
-              className="hnt__hour"
-              ariaLabel="Heure de ton bilan"
-              value={String(data.hour)}
-              options={HOURS}
-              search="never"
-              onChange={(hour) => {
-                save.mutate({ enabled: data.enabled, hour: Number(hour) });
-              }}
-            />
-            <Switch
-              checked={data.enabled}
-              label="Ton bilan d’hier"
-              onChange={(enabled) => {
-                save.mutate({ enabled, hour: data.hour });
-              }}
-            />
-          </div>
-        </SettingLine>
-      )}
+    <SettingCard title={several ? 'Tes moments' : 'Tes deux moments'}>
+      <Morning />
+      <HerMoment {...props} />
     </SettingCard>
   );
 }
 
-/** Her other sorts (ADR 0150 § 16 ter): one switch for all the server rings under each (creator-notices.ts, remind.ts). */
-const KIND_WORDS = [
-  {
-    kind: 'agency_request',
-    title: 'Demandes et rappels',
-    hint: 'Un contenu demandé, un moment proposé, un rappel avant une tâche',
-  },
-  {
-    kind: 'week_to_validate',
-    title: 'Ta semaine à valider',
-    hint: 'Quand elle est prête à relire',
-  },
-] as const satisfies readonly {
-  readonly kind: NotificationKind;
-  readonly title: string;
-  readonly hint: string;
-}[];
+const IN_HER_DAY = 'Éteint, tu retrouves tout dans Aujourd’hui';
 
-function Kinds(): JSX.Element {
-  const kinds = useQuery(kindsQuery);
-  const save = useSaveKinds();
-  const data = kinds.data;
+/** Her hour, and whether it rings; the card stays in Aujourd'hui either way. */
+function Morning(): JSX.Element {
+  const settings = useMorningSettings();
+  const save = useSaveMorningSettings();
+  const data = settings.data;
+  if (data === undefined) return <Reading name="Ton matin" query={settings} />;
   return (
-    <SettingCard title="Ce que l’agence t’envoie">
-      {data === undefined ? (
-        <Reading name="Ce que tu reçois" query={kinds} />
+    <SettingLine
+      name="Ton matin"
+      value={data.enabled ? 'Hier, en un coup d’œil' : IN_HER_DAY}
+      below={<Refused error={save.error} />}
+    >
+      <div className="hnt__both">
+        <Select
+          className="hnt__hour"
+          ariaLabel="Heure de ton matin"
+          value={String(data.hour)}
+          options={HOURS}
+          search="never"
+          onChange={(hour) => {
+            save.mutate({ enabled: data.enabled, hour: Number(hour) });
+          }}
+        />
+        <Switch
+          checked={data.enabled}
+          label="Ton matin"
+          onChange={(enabled) => {
+            save.mutate({ enabled, hour: data.hour });
+          }}
+        />
+      </div>
+    </SettingLine>
+  );
+}
+
+/** The same hours as « Tes moments » of her team's questions: one setting, which she may cut in several there. */
+function HerMoment({ kept, onKeep }: KeptMoments): JSX.Element {
+  const client = useQueryClient();
+  const hers = useHerQuestions();
+  const save = useMutation({
+    mutationFn: async (moments: readonly number[]) => {
+      const outcome = await saveMoments(moments);
+      if (outcome.kind !== 'ok') throw new Error(failureWords(outcome));
+      await readHersAgain(client);
+    },
+  });
+  const moments = hers.data?.moments;
+  if (moments === undefined) return <Reading name="Ton moment" query={hers} />;
+  const [first] = moments;
+  return (
+    <SettingLine
+      name="Ton moment"
+      value={
+        first === undefined
+          ? IN_HER_DAY
+          : moments.length > 1
+            ? 'Tout ce qu’on te demande, à ces heures-là'
+            : 'Tout ce qu’on te demande, en une fois'
+      }
+      below={<Refused error={save.error} />}
+    >
+      <div className="hnt__both">
+        {first === undefined ? null : moments.length > 1 ? (
+          <Link to="/aujourdhui/ce-que-ton-equipe-sait" className="hnt__hours nv-num">
+            {momentsWords(moments)}
+            <Icon name="next" />
+          </Link>
+        ) : (
+          <Select
+            className={cn('hnt__hour', first % 60 !== 0 && 'hnt__hour--long')}
+            ariaLabel="Heure de ton moment"
+            value={String(first)}
+            options={hoursFor(first)}
+            search="never"
+            onChange={(minute) => {
+              save.mutate([Number(minute)]);
+            }}
+          />
+        )}
+        <Switch
+          checked={first !== undefined}
+          label="Ton moment"
+          onChange={(on) => {
+            if (!on) onKeep(moments);
+            save.mutate(on ? kept : []);
+          }}
+        />
+      </div>
+    </SettingLine>
+  );
+}
+
+const REMINDERS = [15, 30, 60, 120] as const;
+/** The choice that leaves it to her team. */
+const BY_TEAM = 'team';
+
+/** « Ce qui ne peut pas attendre » (creator-notices.ts, remind.ts): one switch, and how long before an appointment. */
+function AtOnce(): JSX.Element {
+  const kinds = useQuery(kindsQuery);
+  const choices = useQuery(choicesQuery);
+  const saveKinds = useSaveKinds();
+  const saveChoices = useSaveChoices();
+  const [on, chosen] = [kinds.data?.agency_request, choices.data];
+  return (
+    <SettingCard title="Ce qui ne peut pas attendre">
+      {kinds.data === undefined || on === undefined ? (
+        <Reading name="Tout de suite" query={kinds} />
       ) : (
-        KIND_WORDS.map(({ kind, title, hint }, index) => (
-          <SettingLine
-            key={kind}
-            name={title}
-            value={data[kind] ? hint : 'Éteint, tu les retrouves dans Aujourd’hui'}
-            below={index === KIND_WORDS.length - 1 ? <Refused error={save.error} /> : null}
-          >
-            <Switch
-              checked={data[kind]}
-              label={title}
-              onChange={(on) => {
-                save.mutate({ ...data, [kind]: on });
-              }}
-            />
-          </SettingLine>
-        ))
+        <SettingLine
+          name="Tout de suite"
+          value={
+            on
+              ? 'Commandes, rendez-vous, tâches, et contenus à rendre le jour même'
+              : 'Éteint, tu les retrouves dans Aujourd’hui'
+          }
+          below={<Refused error={saveKinds.error} />}
+        >
+          <Switch
+            checked={on}
+            label="Tout de suite"
+            onChange={(next) => {
+              saveKinds.mutate({ ...kinds.data, agency_request: next });
+            }}
+          />
+        </SettingLine>
+      )}
+      {on === false ? null : chosen === undefined ? (
+        <Reading name="Ton rappel avant un rendez-vous" query={choices} />
+      ) : (
+        <SettingLine
+          name="Ton rappel avant un rendez-vous"
+          value={
+            chosen.camReminderMinutes === null
+              ? 'Réglé par ton équipe'
+              : 'Le temps de te préparer, même la nuit'
+          }
+          below={<Refused error={saveChoices.error} />}
+        >
+          <Select
+            className="hnt__hour hnt__hour--long"
+            ariaLabel="Combien de temps avant un rendez-vous"
+            value={chosen.camReminderMinutes === null ? BY_TEAM : String(chosen.camReminderMinutes)}
+            options={[
+              { value: BY_TEAM, label: 'Auto' },
+              ...REMINDERS.map((minutes) => ({
+                value: String(minutes),
+                label: lengthOf(minutes * 60_000),
+              })),
+            ]}
+            search="never"
+            onChange={(value) => {
+              saveChoices.mutate({
+                ...choicesOf(chosen),
+                camReminderMinutes: value === BY_TEAM ? null : Number(value),
+              });
+            }}
+          />
+        </SettingLine>
       )}
     </SettingCard>
   );
@@ -509,7 +613,7 @@ const NIGHT = { startMinute: 22 * 60, endMinute: 8 * 60 } as const;
 const OFF = { startMinute: 0, endMinute: 0 } as const;
 
 /** Every hour, and hers when she had typed another one before; never the hour at the other end, a silence of nothing. */
-const hoursFor = (minute: number, other: number): { readonly value: string; readonly label: string }[] =>
+const hoursFor = (minute: number, other?: number): { readonly value: string; readonly label: string }[] =>
   [...new Set([...Array.from({ length: 24 }, (_, hour) => hour * 60), minute])]
     .filter((one) => one !== other)
     .sort((one, next) => one - next)
@@ -526,7 +630,11 @@ function Silence({ saved }: { saved: NotificationPreferences }): JSX.Element {
   return (
     <SettingLine
       name="Silence"
-      value={on ? 'Seuls tes rendez-vous et ton matin sonnent' : 'Tout sonne à toute heure'}
+      value={
+        on
+          ? 'Seuls tes moments, tes rendez-vous et ce qui est pour le soir même sonnent'
+          : 'Tout sonne à toute heure'
+      }
       below={
         on || save.error !== null ? (
           <>

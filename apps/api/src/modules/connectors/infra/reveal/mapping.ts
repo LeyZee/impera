@@ -59,6 +59,14 @@ export function snapshotOf(item: ConversationItem): ConversationSnapshot {
     // When the conversation started on Reveal: before Impera's first read, people followed him first (« fan repris »).
     startedAt: conversation.createdAt,
     ...(conversation.note === undefined ? {} : { note: conversation.note }),
+    ...(conversation.isBlockedByModel === undefined
+      ? {}
+      : {
+          fanPresence: {
+            blocked: conversation.isBlockedByModel,
+            lastOnlineAt: item.memberLastSeenAt ?? null,
+          },
+        }),
     ...(lastMessage === null || lastMessage === undefined ? {} : { lastMessagePreview: lastMessage.content }),
   };
 }

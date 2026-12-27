@@ -10,9 +10,10 @@ import { useId, useState, type JSX } from 'react';
 
 import { quoted } from '../words';
 
+import { SlotDays } from './SlotDays';
 import { TicketBrief } from './TicketBrief';
-import { answerInfo, readTicketsAgain, withdrawTicket } from './api';
-import { briefLines, payWords, slotSaid, stageOf, stageWords, ticketTitle } from './model';
+import { answerInfo, readTicketsAgain, rebookTicket, useTicketSlots, withdrawTicket } from './api';
+import { briefLines, limitWords, payWords, slotSaid, stageOf, stageWords, ticketTitle } from './model';
 import './ticket.css';
 
 import { euros } from '@/creators/custom-prices/model';
@@ -28,6 +29,7 @@ export const ticketHeading = (one: TeamTicket, name: string): string =>
     info: 'Une précision',
     yes: one.ticket.herStartsAt === null ? `${name} dit oui` : 'Une autre heure',
     no: `${name} dit non`,
+    hour: 'Une autre heure',
     paid: 'C’est payé',
     closed: 'C’est fini',
   })[stageOf(one)];
@@ -51,20 +53,23 @@ export function TicketView({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const stage = stageOf(one);
-  const title = ticketTitle(one.ticket, zone, now);
+  const title = ticketTitle(one.ticket, zone, now, one.needsHour);
   const wanted = infoWanted(one.ticket);
   if (stage === 'info' && wanted !== null)
     return <Info creatorId={creatorId} creatorName={creatorName} one={one} question={wanted} title={title} />;
+  if (stage === 'hour')
+    return <Hour creatorId={creatorId} creatorName={creatorName} one={one} zone={zone} now={now} />;
   const next = {
     waits: `${stageWords(one, creatorName, zone, now, readerZone())}.${one.ticket.urgent ? ' L’agence est prévenue aussi.' : ''}`,
     info: '',
     yes: '',
+    hour: '',
     no: 'Dis-lui avec tes mots que ce ne sera pas possible. Tu peux lui proposer autre chose.',
     paid:
       one.ticket.content.kind !== 'cam'
         ? `C’est dans ce que ${creatorName} a à faire.`
         : one.cam === null
-          ? 'Son heure n’est plus libre : l’agence en cale une autre avec elle.'
+          ? 'L’heure n’est pas encore calée.'
           : `${stageWords(one, creatorName, zone, now, readerZone())}.`,
     closed: `${stageWords(one, creatorName, zone, now, readerZone())}.`,
   }[stage];
@@ -106,6 +111,11 @@ export function TicketView({
               {content.kind === 'cam' ? (
                 <p className="ah-muted">L’heure est à lui une fois qu’il a payé.</p>
               ) : null}
+              {one.payBy === null ? null : (
+                <p className="ah-muted">
+                  Il a jusqu’à {limitWords(one.payBy, zone, now)}. Après, la demande se ferme toute seule.
+                </p>
+              )}
             </>
           ) : (
             <p className="ah-muted">{next}</p>
@@ -157,6 +167,90 @@ export function TicketView({
           </button>
         </footer>
       ) : null}
+    </>
+  );
+}
+
+/** He has paid and his cam has no hour any more: another one, among hers, agreed with him first. */
+function Hour({
+  creatorId,
+  creatorName,
+  one,
+  zone,
+  now,
+}: {
+  creatorId: CreatorId;
+  creatorName: string;
+  one: TeamTicket;
+  zone: string;
+  now: Date;
+}): JSX.Element {
+  const client = useQueryClient();
+  const { content } = one.ticket;
+  const slots = useTicketSlots(creatorId, content.kind === 'cam' ? content.minutes : undefined);
+  const [hour, setHour] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const book = async (startsAt: string): Promise<void> => {
+    setBusy(true);
+    setFailed(null);
+    const outcome = await rebookTicket(creatorId, one.id, startsAt);
+    if (!outcome.ok) {
+      setFailed(outcome.words);
+      setHour(null);
+    }
+    await readTicketsAgain(client);
+    setBusy(false);
+  };
+  return (
+    <>
+      <div className="ah__body">
+        <section>
+          <p className="ah-big">Trouve une autre heure avec lui</p>
+          <p className="ah-muted">
+            Il a déjà payé sa cam. Voici les heures libres de {creatorName}&nbsp;: demande-lui laquelle lui
+            va, puis choisis-la ici.
+          </p>
+        </section>
+        {slots.data === undefined ? (
+          <p className="ah-muted" role="status">
+            {slots.isError ? 'Ses créneaux ne s’ouvrent pas. Réessaie dans un moment.' : 'On regarde…'}
+          </p>
+        ) : slots.data.days.length === 0 ? (
+          <p className="ah-muted">
+            {creatorName} n’a pas d’heure libre assez longue pour l’instant. L’agence est prévenue.
+          </p>
+        ) : (
+          <SlotDays
+            days={slots.data.days}
+            value={hour ?? undefined}
+            zone={zone}
+            now={now}
+            onChange={(startsAt) => {
+              setHour(startsAt);
+              setFailed(null);
+            }}
+          />
+        )}
+      </div>
+      <footer className="ah__foot">
+        {failed === null ? null : (
+          <p className="ah-failed" role="alert">
+            {failed}
+          </p>
+        )}
+        <button
+          type="button"
+          className="nv-btn nv-btn--neon ah-wide"
+          disabled={busy || hour === null}
+          aria-busy={busy}
+          onClick={() => {
+            if (hour !== null) void book(hour);
+          }}
+        >
+          {hour === null ? 'Choisis une heure' : `Caler ${slotSaid(hour, zone, now)}`}
+        </button>
+      </footer>
     </>
   );
 }

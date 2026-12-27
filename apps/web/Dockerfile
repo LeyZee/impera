@@ -2,12 +2,9 @@
 # Dashboard image (ADR 0027, docs/runbooks/deploy.md): the built SPA served by nginx, which also forwards /v1 to
 # the API so that the session cookie stays first-party (same origin, as the Vite proxy does in development).
 # Build from the repository root: docker build -f apps/web/Dockerfile .
-# Same Node as .nvmrc. Pinned by digest (security.md §5): the tag names it, the digest is what is pulled; Dependabot
-# moves both.
-ARG NODE_IMAGE=node:22.22.0-alpine3.23@sha256:e4bf2a82ad0a4037d28035ae71529873c069b13eb0455466ae0bc13363826e34
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
-
-FROM ${NODE_IMAGE} AS build
+# Same Node as .nvmrc. Pinned by digest (security.md §5): the tag names it, the digest is what is pulled. Written in
+# the FROM itself, never through an ARG, which Dependabot does not read (`scripts/check-repo.mjs` checks both).
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1
 RUN corepack enable
 WORKDIR /repo
@@ -35,13 +32,21 @@ RUN EXTENSION_CRM_ORIGIN="$EXTENSION_CRM_ORIGIN" WEB_ORIGIN="$WEB_ORIGIN" pnpm -
  && node -e "process.stdout.write(JSON.stringify({version: require('./apps/extension/package.json').version}))" \
     > apps/web/dist/extension/version.json
 
-FROM ${NGINX_IMAGE} AS runtime
+# nginx's own image, its stable branch: the unprivileged variant follows its security releases weeks late. The lines
+# below are what that variant does: the pid and the temporary files under /tmp, and a config its user may render.
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS runtime
+RUN sed -i -e '/^user /d' -e 's,^pid .*,pid /tmp/nginx.pid;,' \
+      -e '/^http {/a \    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path /tmp/proxy_temp;\n    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n    scgi_temp_path /tmp/scgi_temp;' \
+      /etc/nginx/nginx.conf \
+  && rm /etc/nginx/conf.d/default.conf \
+  && chown -R nginx:nginx /etc/nginx/conf.d
 # Where nginx forwards /v1: the API service on the deployment's private network.
 ENV API_UPSTREAM=api:3000
 # The media bucket's origin (S3_ENDPOINT), the only other one her phone talks to (CR-06 b); empty without a bucket.
 ENV MEDIA_ORIGIN=""
 COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
+USER nginx
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

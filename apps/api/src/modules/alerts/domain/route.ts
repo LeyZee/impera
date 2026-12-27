@@ -103,6 +103,8 @@ const HELD_BODIES: Readonly<Record<HeldWhy, string>> = {
   no_show: 'Le fan n’est pas venu à sa cam : place-lui un autre créneau, sans remboursement.',
   lost: 'Le fan a manqué sa cam au-delà de ses reports : elle est perdue, sans remboursement.',
   no_slot: 'Le fan a payé sa cam, mais son heure n’est plus possible : trouve une autre heure avec lui.',
+  her_away: 'Elle a un empêchement pour une cam payée : trouve une autre heure avec le fan.',
+  unsaid: 'Une cam payée est finie et elle n’a pas dit comment ça s’est passé : vois avec elle.',
 };
 
 /** A tip taken as a deposit, then refunded: the order stays where it is, a person decides (ADR 0159 § 5). */

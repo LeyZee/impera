@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeGateway, type GatewaySeen } from '../../../../__tests__/support/llm';
 import { DEFAULT_GUARD_SETTINGS, FRENCH_ONLY } from '../../../agent/index';
+import { adultInNotes } from '../kept-of-him';
 import { createPlaygroundSession, type PlaygroundDeps } from '../session';
 
 /** What the playground keeps of him between two messages, as production does (audit du 25/12). Every value is invented. */
@@ -137,5 +138,32 @@ describe('what the playground keeps of him', () => {
     expect(JSON.stringify(seen.brainInputs?.at(-1))).toContain('le 5');
     expect(JSON.stringify(seen.voiceInputs?.at(-1)?.fanNotes)).toContain('Julien');
     expect(JSON.stringify(seen.voiceInputs?.at(-1)?.fanNotes)).not.toContain('le 5');
+  });
+
+  it('starts again from a rated message as it stood: his clock, his limits, his notes (ADR 0103 § 4)', async () => {
+    const limits = { offerLimits: { cooldownHours: 10, minDesire: 0 } };
+    const { session } = play([PLAIN, { risks: ['money_trouble'] }, { action: 'offer' }], limits);
+    session.confirmAge(NOW);
+    session.setFanNotes(['Prénom : Julien']);
+    await session.handleFanMessage('Coucou');
+    await session.handleFanMessage('J’ai plus une thune');
+    await session.handleFanMessage('Et sinon ta journée');
+    const rated = session.lastExchange?.moment;
+    if (rated === undefined) throw new Error('nothing rated');
+
+    const again = play([{ action: 'offer' }], limits).session;
+    // As the table gives it back: its dates are written, then read.
+    const his = again.resume({ ...rated, before: JSON.parse(JSON.stringify(rated.before)) });
+    expect(his).toEqual({ text: 'Et sinon ta journée', media: [] });
+    expect(again.history.at(-1)?.from).toBe('creator');
+    expect(again.fanNotes).toContain('Prénom : Julien');
+    expect((await again.handleFanMessage(his?.text ?? '')).offerRefused).toBe('no_budget');
+  });
+
+  it('knows an adult from his notes in the ratings that kept nothing of him', () => {
+    expect(adultInNotes(['Prénom : Thomas', 'Âge : 34'])).toBe(true);
+    expect(adultInNotes(['identité / âge : 41 (dit par lui)'])).toBe(true);
+    expect(adultInNotes(['Âge : 16'])).toBe(false);
+    expect(adultInNotes(['Métier : kiné', 'Ménage : 34'])).toBe(false);
   });
 });

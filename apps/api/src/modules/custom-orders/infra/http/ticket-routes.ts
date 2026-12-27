@@ -7,6 +7,7 @@ import {
   TeamTicketsParamsSchema,
   TeamTicketsQuerySchema,
   TeamTicketsSchema,
+  TicketHourBodySchema,
   TicketInfoAnswerBodySchema,
   TicketQuoteQuerySchema,
   TicketQuoteSchema,
@@ -138,6 +139,22 @@ export function createTicketRoutes(
         const { creatorId, orderId } = request.params;
         const { userId } = askerOf(request, creatorId);
         return store.inform(creatorId, userId, orderId, request.body.answer, clock());
+      },
+    );
+
+    app.post(
+      '/creators/:creatorId/tickets/:orderId/hour',
+      {
+        ...team,
+        schema: {
+          params: TeamTicketParamsSchema,
+          body: TicketHourBodySchema,
+          response: { 200: TeamTicketSchema },
+        },
+      },
+      (request) => {
+        const { creatorId, orderId } = request.params;
+        return store.rebook(creatorId, askerOf(request, creatorId), orderId, request.body.startsAt, clock());
       },
     );
 

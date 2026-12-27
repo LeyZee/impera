@@ -10,9 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   answerGroupOf,
   boughtWords,
-  capsuleOf,
   answerOrder,
-  lockWhy,
   paidLines,
   shortWhen,
   shownStates,
@@ -69,6 +67,7 @@ describe('a fan whose age stops everyone (ADR 0178 § 8)', () => {
     const line = { waitingSince: null, holder: 'human', hold: null, touched: false } as const;
     expect(waitOf({ ...line, states: ['age_disputed'] }, NOW)).toEqual({ text: 'À l’arrêt', tone: 'calm' });
     expect(waitOf({ ...line, states: ['age_doubt'] }, NOW).text).toBe('À l’arrêt');
+    expect(waitOf({ ...line, states: ['blocked'] }, NOW)).toEqual({ text: 'À l’arrêt', tone: 'calm' });
     expect(waitOf({ ...line, states: [] }, NOW).text).toBe('Répondu');
     const hint = { waitingSince: ago(12), holder: 'agent', hold: null, touched: false } as const;
     expect(waitOf({ ...hint, states: ['age_hint'] }, NOW)).toEqual({ text: '12\u00a0min', tone: 'warn' });
@@ -178,23 +177,9 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     ).toBe('Dernier achat : 25 € · il y a 2 j, 1 script acheté sur 2');
   });
 
-  it('locks the capsule when the code cut the agent, or his age is in doubt', () => {
-    expect(capsuleOf(base)).toBe('on');
-    expect(capsuleOf({ ...base, holder: 'human', hold: { by: 'member', since: ago(1), away: false } })).toBe(
-      'off',
-    );
-    expect(capsuleOf({ ...base, holder: 'human', hold: { by: 'code', since: ago(1), away: false } })).toBe(
-      'locked',
-    );
-    expect(capsuleOf({ ...base, holder: 'human', states: ['age_disputed'] })).toBe('locked');
-    expect(capsuleOf({ ...base, holder: 'none', conversationId: null })).toBe('none');
-  });
-
-  it('says a fan not entrusted to Lyah is the chatters’, his switch locked with where it is set', () => {
+  it('says a fan not entrusted to Lyah is the chatters’', () => {
     const chatters = { ...base, holder: 'chatters', waitingSince: ago(5) } as const;
     expect(whoLine(chatters, NOW).text).toBe('Pas confié à Lyah');
-    expect(capsuleOf(chatters)).toBe('locked');
-    expect(lockWhy(chatters)).toContain('Avec qui elle parle');
     expect(waitOf(chatters, NOW).tone).toBe('bad');
     expect(answerGroupOf(chatters, NOW)).toBe('nobody');
     expect(answerGroupOf(chatters, NOW, { todo: 'awaiting_approval' })).toBe('ready');

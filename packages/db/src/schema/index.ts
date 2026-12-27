@@ -51,3 +51,4 @@ export * from './telegram';
 export * from './tenancy';
 export * from './trends';
 export * from './view-as';
+export * from './x-accounts';

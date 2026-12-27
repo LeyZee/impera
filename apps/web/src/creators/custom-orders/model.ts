@@ -27,7 +27,7 @@ export const STATE_LABELS: Readonly<Record<CustomOrderState, string>> = {
   creator_no: 'Elle a refusé',
   deposit_paid: 'Acompte reçu',
   delivered: 'Envoyée',
-  expired: 'Expirée',
+  expired: 'Pas payée à temps',
   cancelled: 'Annulée',
 };
 
@@ -89,7 +89,7 @@ export function stepsOf(order: CustomOrderView): OrderStep[] {
     gathering: 0,
     awaiting_creator: 1,
     creator_no: 1,
-    expired: 1,
+    expired: order.priceMinor === null ? 1 : 2,
     cancelled: order.priceMinor === null ? 1 : 2,
     creator_yes: 2,
     deposit_paid: 3,
@@ -173,9 +173,14 @@ export type OrderAction =
 const notItsPayment = (order: CustomOrderView): string =>
   order.depositMinor === order.priceMinor ? 'Ce n’était pas son paiement' : 'Ce n’était pas l’acompte';
 
-/** What the owner can do next on it; nothing on a closed order. */
+/** What the owner can do next on it; on a closed one, only that he paid after all. */
 export function actionsOf(order: CustomOrderView): OrderAction[] {
   const cancel = { kind: 'advance', to: 'cancelled', label: 'Annuler' } as const;
+  const paid = {
+    kind: 'advance',
+    to: 'deposit_paid',
+    label: order.depositMinor === order.priceMinor ? 'Paiement reçu' : 'Acompte reçu',
+  } as const;
   const deliver = {
     kind: 'advance',
     to: 'delivered',
@@ -186,26 +191,18 @@ export function actionsOf(order: CustomOrderView): OrderAction[] {
     case 'awaiting_creator':
       return [{ kind: 'decide' }];
     case 'creator_yes':
-      return order.depositMinor === null
-        ? [deliver, cancel]
-        : [
-            {
-              kind: 'advance',
-              to: 'deposit_paid',
-              label: order.depositMinor === order.priceMinor ? 'Paiement reçu' : 'Acompte reçu',
-            },
-            deliver,
-            cancel,
-          ];
+      return order.depositMinor === null ? [deliver, cancel] : [paid, deliver, cancel];
     case 'deposit_paid':
       return [
         deliver,
         ...(order.depositByTip ? [{ kind: 'undo', label: notItsPayment(order) } as const] : []),
         cancel,
       ];
+    // Closed by itself, he pays after all: a person says so.
+    case 'expired':
+      return order.depositMinor === null ? [] : [paid];
     case 'creator_no':
     case 'delivered':
-    case 'expired':
     case 'cancelled':
       return [];
   }

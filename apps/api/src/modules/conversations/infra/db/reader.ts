@@ -51,7 +51,7 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
-import { touchedOnlySql } from '../../../fans';
+import { blockedSql, touchedOnlySql } from '../../../fans';
 import type {
   Clock,
   ConversationReader,
@@ -61,6 +61,7 @@ import type {
 } from '../../domain/ports';
 import type { ToTalkCandidate } from '../../domain/to-talk';
 
+import { presenceOf } from './fan-presence';
 import { fanStandings, paidTables, spentOf, tiersAndRate } from './fan-standing';
 import { heldBy, holderFor } from './holds';
 import { openedLately, writeOpening } from './openings';
@@ -83,6 +84,7 @@ const ToTalkRowsSchema = z.array(
     draft_ready: z.boolean(),
     fan_id: z.string(),
     display_name: z.string(),
+    blocked: z.boolean(),
     first_seen_at: when.pipe(z.date()),
     flags: z.unknown(),
     last_inbound_at: when,
@@ -195,7 +197,8 @@ async function summaries(
         conversationId: sql`${schema.conversations.id}`,
         state: shownState(sql`${schema.conversations.state}`, sql`${schema.conversations.fanId}`),
         flags: sql`${schema.fans.flags}`,
-      })}`,
+      })} and not ${blockedSql(sql`${schema.fans.id}`)}`,
+      blocked: sql<boolean>`${blockedSql(sql`${schema.fans.id}`)}`,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -236,6 +239,7 @@ async function summaries(
       standing: standings.get(FanIdSchema.parse(row.fanId)) ?? null,
       lastMessage: latest.get(ConversationIdSchema.parse(row.id)) ?? null,
       touched: row.touched,
+      blocked: row.blocked,
     },
   }));
 }
@@ -475,6 +479,7 @@ export function createDrizzleConversationReader(
                  exists (select 1 from drafts d where d.conversation_id = conversations.id
                    and d.status = 'pending') as draft_ready,
                  conversations.fan_id, f.display_name, f.first_seen_at, f.flags,
+                 ${blockedSql(sql`f.id`)} as blocked,
                  -- On the platform's clock as the list reads it; Impera's own time before a message is kept.
                  coalesce((select max(m.platform_created_at) from messages m
                    where m.conversation_id = conversations.id and m.direction = 'inbound'),
@@ -517,6 +522,7 @@ export function createDrizzleConversationReader(
             // A flag that no longer reads holds him as a doubt would: never listed by mistake.
             ageDisputed: !flags.success || f.ageDisputed !== undefined,
             doNotContact: f.doNotContact === true,
+            blocked: row.blocked,
             noFollowUp: f.salesFrozen !== undefined || f.fragile === true,
             inSilence: row.in_silence,
           };
@@ -673,6 +679,7 @@ export function createDrizzleConversationReader(
             openDrafts: drafts.map((draft) => draftView(draft, names)),
             failedDraft: stillUnsent ? draftView(failed, names) : null,
             sendable: guard.success && guard.data.writes,
+            lastOnlineAt: (await presenceOf(tx, summary.fanId))?.lastOnlineAt?.toISOString() ?? null,
           };
         },
         SNAPSHOT_READ,

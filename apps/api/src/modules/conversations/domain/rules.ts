@@ -6,6 +6,8 @@ import type {
   FanFlags,
 } from '@impera/contracts';
 
+import type { LastVisit } from './ports';
+
 /** Default wait after the last fan message before answering, so that three messages get one answer. */
 export const DEFAULT_DEBOUNCE_SECONDS = 45;
 const MIN_DEBOUNCE_SECONDS = 30;
@@ -224,6 +226,35 @@ export function afterMediaRuns(
       : [{ trigger: 'just_after' as const, runAt: at(setting.justAfterSeconds) }]),
     ...(paid && nudges.length > 0 ? [{ trigger: 'nudge' as const, runAt: at(Math.min(...nudges)) }] : []),
   ];
+}
+
+/**
+ * The platform says « last seen » a little late: seen this shortly before her message, he may well have read it live.
+ */
+const LAST_VISIT_SLACK_MS = 10 * 60_000;
+/** A follow-up waiting for his return is looked at again after as long as he has been away, within these bounds. */
+const RETURN_CHECK_MIN_MS = 6 * HOUR_MS;
+const RETURN_CHECK_MAX_MS = 24 * HOUR_MS;
+/** Away this long, he is no longer waited for: the follow-up is dropped. */
+const RETURN_WAIT_MAX_MS = 30 * 24 * HOUR_MS;
+
+/**
+ * A follow-up to a fan who has not come back since her last message would only pile up under it (Charles 25/12/2026):
+ * it waits for his return. `null`: he came back, or the platform does not say; a time: when to look again; `gone`: too
+ * long. What the platform said is true up to `readAt` only: read before her message, it says nothing.
+ */
+export function awaitsReturn(
+  visit: LastVisit | null,
+  lastOutboundAt: Date | null,
+  now: Date,
+): Date | 'gone' | null {
+  if (visit === null || lastOutboundAt === null) return null;
+  const sent = lastOutboundAt.getTime();
+  if (visit.readAt.getTime() <= sent) return null;
+  if (visit.lastOnlineAt.getTime() >= sent - LAST_VISIT_SLACK_MS) return null;
+  const away = now.getTime() - sent;
+  if (away >= RETURN_WAIT_MAX_MS) return 'gone';
+  return new Date(now.getTime() + Math.min(RETURN_CHECK_MAX_MS, Math.max(RETURN_CHECK_MIN_MS, away)));
 }
 
 const MINUTE_MS = 60_000;

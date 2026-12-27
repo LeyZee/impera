@@ -107,7 +107,11 @@
   background: none;
   color: var(--nv-ink-muted);
 }
-.ah-quiet.nv-iconbtn:hover {
+.ah-quiet.nv-iconbtn:disabled {
+  background: none;
+  color: var(--nv-ink-faint);
+}
+.ah-quiet.nv-iconbtn:hover:not(:disabled) {
   background: var(--nv-fill-soft);
   color: var(--nv-ink);
   filter: none;
@@ -671,6 +675,16 @@ button.ah-row {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+.ah-mine__title {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+}
+.ah-mine > div + div {
+  margin-top: var(--nv-space-4);
 }
 .ah-mine__list {
   margin: 0;

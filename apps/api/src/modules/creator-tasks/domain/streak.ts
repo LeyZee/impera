@@ -66,26 +66,46 @@ export interface Streak {
  * an essential not done yet only puts it at risk. Walking back from yesterday, each « réussie » counts, an `empty`
  * day is passed over, the first `missed` one spends the joker and the second ends the run.
  */
-export function streakOf(records: readonly DayRecord[], today: string): Streak {
+export const streakOf = (records: readonly DayRecord[], today: string): Streak =>
+  streakRunOf(records, today).streak;
+
+/** The missed day the joker forgave inside her run, and how many days she had « réussis » before it. */
+export interface StreakPause {
+  readonly on: string;
+  readonly after: number;
+}
+
+/** Her streak, and the day of rest it holds: what her screen draws of it, one link a day. */
+export function streakRunOf(
+  records: readonly DayRecord[],
+  today: string,
+): { readonly streak: Streak; readonly pause: StreakPause | null } {
   const outcomes = new Map(records.map((record) => [record.day, dayOutcome(record)]));
   const todayOutcome = outcomes.get(today) ?? 'empty';
   let days = todayOutcome === 'success' || todayOutcome === 'perfect' ? 1 : 0;
   let jokerUsed = false;
   // The joker counts as spent only if a « réussie » before it is saved: a missed day then a fresh start spends none.
   let savedByJoker = false;
+  let missedOn: string | null = null;
+  let sinceMissed = 0;
   const past = [...outcomes.entries()].filter(([day]) => day < today).sort(([a], [b]) => (a < b ? 1 : -1));
-  for (const [, outcome] of past) {
+  for (const [day, outcome] of past) {
     if (outcome === 'success' || outcome === 'perfect') {
       days += 1;
       if (jokerUsed) savedByJoker = true;
     } else if (outcome === 'missed') {
       if (jokerUsed) break;
       jokerUsed = true;
+      missedOn = day;
+      sinceMissed = days;
     }
   }
   const milestone = [...STREAK_MILESTONES].reverse().find((step) => days >= step) ?? null;
   const next = STREAK_MILESTONES.find((step) => days < step) ?? null;
-  return { days, jokerUsed: savedByJoker, atRisk: todayOutcome === 'missed' && days > 0, milestone, next };
+  return {
+    streak: { days, jokerUsed: savedByJoker, atRisk: todayOutcome === 'missed' && days > 0, milestone, next },
+    pause: savedByJoker && missedOn !== null ? { on: missedOn, after: days - sinceMissed } : null,
+  };
 }
 
 /**

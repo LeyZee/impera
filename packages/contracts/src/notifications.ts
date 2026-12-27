@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CUSTOM_DELAY_MINUTES_MAX } from './custom-prices';
 import type { Currency } from './money';
 
 /**
@@ -188,6 +189,20 @@ export const NOTIFICATION_REASONS = [
    * within her quiet hours, outside the daily cap, once a morning.
    */
   'creator_morning',
+  /**
+   * « Ton moment »: all that waits on a creator and can wait, in one notification at the hour she chose. It rings at
+   * that hour even within her quiet hours, outside the daily cap, and only when something came since the last one.
+   */
+  'creator_moment',
+  /**
+   * « Tout de suite »: what cannot wait for that moment (an order he paid, an answer or a content wanted before it).
+   * Outside the daily cap, held in the quiet hours.
+   */
+  'creator_now',
+  /** The same for this evening: it rings even in the quiet hours; after them it would be of no use. */
+  'creator_tonight',
+  /** Her appointment of this evening cancelled or moved: like its start, it passes the quiet hours and a pause. */
+  'own_cam_change',
 ] as const;
 export const NotificationReasonSchema = z.enum(NOTIFICATION_REASONS);
 export type NotificationReason = z.infer<typeof NotificationReasonSchema>;
@@ -288,6 +303,8 @@ export const NotificationChoicesSchema = z.strictObject({
   bigSaleMinor: z.number().int().min(1).max(BIG_SALE_MAX_MINOR).nullable(),
   /** « Notifications discrètes »: neither an amount nor a word of the trade on a locked screen. */
   discreet: z.boolean(),
+  /** How long before her paid cam her phone rings; null, as her « Commandes » settings say. */
+  camReminderMinutes: z.number().int().min(1).max(CUSTOM_DELAY_MINUTES_MAX).nullable(),
 });
 export type NotificationChoices = z.infer<typeof NotificationChoicesSchema>;
 
@@ -295,6 +312,7 @@ export const DEFAULT_NOTIFICATION_CHOICES: NotificationChoices = {
   sales: 'first',
   bigSaleMinor: null,
   discreet: false,
+  camReminderMinutes: null,
 };
 
 /** `GET /v1/notifications/choices`: with the end of her pause, null when none runs. */

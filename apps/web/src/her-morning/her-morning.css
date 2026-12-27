@@ -48,15 +48,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr);
   align-items: end;
-  gap: var(--nv-space-4) var(--nv-space-6);
+  column-gap: var(--nv-space-6);
 }
 .hmo__body:not(:has(> .hmo__days)) {
   grid-template-columns: minmax(0, 1fr);
 }
-.hmo__total {
-  /* Over its columns when it is long: they stand lower. */
-  width: max-content;
-  max-width: calc(100% + 128px);
+/* Her amount holds the whole line: its columns start under it, however high and however long. */
+.hmo .hmo__total {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--nv-space-3);
+  margin-bottom: var(--nv-space-3);
   font-size: var(--nv-text-hero);
   line-height: var(--nv-text-hero-leading);
   letter-spacing: var(--nv-text-hero-tracking);
@@ -64,6 +68,7 @@
 }
 .hmo__total small {
   font-size: var(--nv-text-body);
+  line-height: 22px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--nv-ink-muted);
@@ -75,6 +80,7 @@
   font-weight: 600;
 }
 .hmo__beside {
+  align-self: start;
   font-size: var(--nv-text-body);
   line-height: 22px;
   text-wrap: pretty;
@@ -85,6 +91,13 @@
 }
 
 /* ── Eight small columns: the shared ones without their axis nor their labels. */
+.hmo__days {
+  grid-column: -2 / -1;
+}
+/* A calm day's words are short: its columns stand beside both lines. */
+.hmo__calm ~ .hmo__days {
+  grid-row: 1 / span 2;
+}
 .hmo__days .nv-cols {
   height: 52px;
   padding-left: 0;
@@ -172,7 +185,7 @@
 @media (max-width: 720px) {
   .hmo__body {
     grid-template-columns: minmax(0, 1fr) 116px;
-    gap: var(--nv-space-3);
+    column-gap: var(--nv-space-3);
   }
   .hmo__calm {
     font-size: var(--nv-text-title-1);

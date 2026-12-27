@@ -132,6 +132,25 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
     expect(at('doubt').label).toBe('Âge à vérifier');
   });
 
+  it('waits for nobody once he is blocked on the platform, whatever was waiting before', () => {
+    const states = ['idle', 'awaiting_approval', 'error', 'drafting', 'human'] as const;
+    for (const state of states) {
+      const blocked = conversation('1', { state, blocked: true, touched: true, ...unanswered });
+      expect(situationOf(blocked)).toEqual({
+        hand: 'quiet',
+        label: 'Bloqué sur Reveal',
+        pill: 'tr-status--danger',
+      });
+      expect(groupByTask([{ conversation: blocked }])[0]?.task).toBe('quiet');
+    }
+    expect(situationOf(conversation('1', { state: 'human', heldBy: 'you', blocked: true })).hand).toBe(
+      'quiet',
+    );
+    // His age is said first, and his care mode does not hide it.
+    expect(situationOf(conversation('1', { blocked: true, ageMuted: true })).label).toBe('Âge à vérifier');
+    expect(withCare(situationOf(conversation('1', { blocked: true })), true).label).toBe('Bloqué sur Reveal');
+  });
+
   it('puts who only touched a phrase under those who wrote, unless Lyah or someone is on him (24/12)', () => {
     const touched = (state: ConversationSummary['state'], patch: Partial<ConversationSummary> = {}) =>
       situationOf(conversation('1', { state, touched: true, ...answered, ...patch }), true).hand;

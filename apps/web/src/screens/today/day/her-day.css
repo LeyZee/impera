@@ -84,13 +84,15 @@
   text-decoration: none;
 }
 .hrd-week > .hrd-week__ring {
-  flex: none;
   width: 116px;
-  height: 116px;
 }
 .hrd-week__ring b {
   font-size: var(--nv-text-title-1);
   font-weight: 600;
+}
+.hrd-week__of {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-caption);
 }
 .hrd-week__left {
   flex: 1;
@@ -163,7 +165,6 @@
   }
   .hrd-week > .hrd-week__ring {
     width: 96px;
-    height: 96px;
   }
   .hrd-ahead {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -3,7 +3,7 @@ import {
   fanFormOf,
   isClosedFanField,
   planFanForm,
-  type FanCardEntry,
+  type FanSheetEntry,
   type FanCardField,
   type FanFormField,
   type FanFormTexts,
@@ -12,7 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 
-import { fanCardKey, setFanCardField } from './api';
+import { keepFanCard, setFanCardField } from './api';
 
 /**
  * « Corriger », and « Noter ce qu'il t'a dit »: his whole sheet in one form, only what changed is written, a field at a
@@ -29,7 +29,7 @@ export function FanForm({
 }: {
   creatorId: string;
   fanId: string;
-  entries: readonly FanCardEntry[];
+  entries: readonly FanSheetEntry[];
   /** Nothing intimate but what he does not want, while his age is in doubt. */
   masked: boolean;
   /** Where « Enregistrer » and « Annuler » go: the sheet's foot. */
@@ -75,7 +75,7 @@ export function FanForm({
     for (const { field, body } of plan.edits) {
       const change = await setFanCardField(creatorId, fanId, field, body);
       if (change.ok) {
-        client.setQueryData(fanCardKey(creatorId, fanId), change.view);
+        keepFanCard(client, { creatorId, fanId }, change.view, field);
         done.push(field);
       } else found[field] = change.message;
     }

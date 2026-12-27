@@ -14,6 +14,7 @@ import { CREATOR_GONE } from './search';
 
 import { AGENCY_WEEK } from '@/screens/dashboard/agency/fixture';
 import { computer } from '@/test/viewport';
+import '@/test/screens';
 
 /** A version stored at format 2: the draft is the version itself, nothing moved (ADR 0079 § 5). */
 const asDraft = (persona: PersonaV2) => ({ draft: persona, moved: [] });

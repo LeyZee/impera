@@ -12,6 +12,7 @@ import type { CalibrationRecord, CalibrationStore } from './calibration-record';
 const TurnSchema = z.object({
   from: z.enum(['fan', 'creator']),
   text: z.string(),
+  at: z.coerce.date().exactOptional(),
   media: z
     .array(z.object({ description: MediaDescriptionSchema, isLocked: z.boolean().exactOptional() }))
     .exactOptional(),
@@ -40,6 +41,7 @@ export const CalibrationRecordSchema = z.object({
       spentCents: z.number().int().nonnegative(),
     }),
     brief: BriefSchema.exactOptional(),
+    before: z.unknown().optional(),
   }),
 });
 

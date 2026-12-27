@@ -85,6 +85,8 @@ describe('her fans’ orders, one card each', () => {
     drop: null,
     redo: null,
     ticket: null,
+    shareBps: null,
+    payBy: null,
     createdAt: NOW.toISOString(),
     updatedAt: NOW.toISOString(),
     ...patch,

@@ -11,6 +11,7 @@ import {
 import { euros } from '../flags-model';
 
 import { dayOf, monthDay } from '@/scheduling/time';
+import { shortWhen } from '@/screens/fans/model';
 import { SALE_TYPE_WORDS } from '@/screens/sales/earnings-view';
 
 /* His sheet in words. Pure functions: the server counts and decides what is a habit, the screen only says it. */
@@ -25,6 +26,13 @@ export const onDay = (at: string, timeZone?: string): string =>
 /** « très bon payeur », « nouveau »; without a tier, what the amount over it counts. */
 export const standingWords = ({ tier }: FanStanding): string =>
   tier === null ? 'dépensés' : FAN_TIER_WORDS[tier].toLocaleLowerCase('fr');
+
+/** « Passé sur Reveal il y a 3 j »: his last visit there, whether or not he read her. */
+export function lastVisitWords(at: string, now: Date): string {
+  const when = shortWhen(at, now);
+  // Past a week it is a date: « Passé sur Reveal le 16 nov. ».
+  return `Passé sur Reveal ${/^\d/u.test(when) ? `le ${when}` : when}`;
+}
 
 /** « 7 achetés sur 9 proposés, depuis qu’Impera lit ses messages »; `null` when nothing was offered to him. */
 export function offersWords({ offered, bought }: FanSales['offers']): string | null {

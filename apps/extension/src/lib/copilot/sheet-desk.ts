@@ -1,11 +1,13 @@
 import {
   FAN_NOTE_MAX,
+  fanEntriesOf,
   planFanForm,
-  type FanCardEntry,
   type FanCardField,
   type FanCardView,
   type FanFormTexts,
+  type FanSheetCard,
   type FanSheetCheck,
+  type FanSheetEntry,
   type SetFanCardFieldBody,
 } from '@impera/contracts';
 
@@ -28,7 +30,7 @@ interface SheetChoice {
 
 export interface SheetForm {
   /** His sheet when the form opened: one read again meanwhile never moves the fields under his fingers. */
-  readonly entries: readonly FanCardEntry[];
+  readonly entries: readonly FanSheetEntry[];
   readonly masked: boolean;
   readonly texts: FanFormTexts;
   /** Already written, so never twice, when another field was refused. */
@@ -48,6 +50,8 @@ export interface SheetNote {
 
 export interface SheetState {
   readonly whole: boolean;
+  /** The one gap with the platform's note whose two ways out are open. */
+  readonly gap: FanCardField | null;
   readonly notesOpen: boolean;
   readonly choice: SheetChoice | null;
   readonly refusal: { readonly field: FanCardField; readonly message: string } | null;
@@ -59,6 +63,7 @@ export interface SheetState {
 
 export const SHEET_AT_REST: SheetState = {
   whole: false,
+  gap: null,
   notesOpen: false,
   choice: null,
   refusal: null,
@@ -69,6 +74,7 @@ export const SHEET_AT_REST: SheetState = {
 
 export interface SheetActions {
   readonly toggleWhole: () => void;
+  readonly toggleGap: (field: FanCardField) => void;
   readonly toggleNotes: (open: boolean) => void;
   readonly choose: (field: FanCardField, check: FanSheetCheck, take: boolean) => void;
   readonly undo: () => void;
@@ -95,9 +101,10 @@ export interface SheetFan {
 /** What the desk needs of the page around it. */
 interface Around {
   readonly send: (ask: CardFromPanel) => Promise<CardWritten>;
-  readonly card: () => FanCardView | null;
+  readonly card: () => FanSheetCard | null;
   readonly masked: () => boolean;
-  readonly onCard: (card: FanCardView) => void;
+  /** His card once written; `field`: the one just settled, a note settles none. */
+  readonly onCard: (card: FanCardView, field: FanCardField | null) => void;
   /** Draws again; `focus` is where the keyboard goes, as a selector of ours. */
   readonly redraw: (focus?: string) => void;
 }
@@ -129,9 +136,9 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
     redraw(focus);
   };
   /** The words of a refusal; null once written, his sheet then shown as it now is. */
-  const taken = (sent: CardWritten, mine: SheetFan): string | null => {
+  const taken = (sent: CardWritten, mine: SheetFan, field: FanCardField | null): string | null => {
     if (sent.kind !== 'written') return sent.kind === 'unlinked' ? UNLINKED : sent.message;
-    if (fan === mine) onCard(sent.card);
+    if (fan === mine) onCard(sent.card, field);
     return null;
   };
 
@@ -140,7 +147,7 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
     const mine = fan;
     if (mine === null) return;
     const { field, body } = choice;
-    const message = taken(await send({ type: 'panel/card-field', ...mine, field, body }), mine);
+    const message = taken(await send({ type: 'panel/card-field', ...mine, field, body }), mine, field);
     if (fan !== mine) return;
     set({
       choice: state.choice === choice ? null : state.choice,
@@ -177,7 +184,7 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
     const written = [...form.written];
     const problems: Partial<Record<FanCardField, string>> = {};
     for (const { field, body } of plan.edits) {
-      const message = taken(await send({ type: 'panel/card-field', ...mine, field, body }), mine);
+      const message = taken(await send({ type: 'panel/card-field', ...mine, field, body }), mine, field);
       if (message === null) written.push(field);
       else problems[field] = message;
     }
@@ -198,7 +205,7 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
     if (note === null || mine === null || note.busy || text === '') return;
     set({ note: { ...note, busy: true, problem: null } });
     const body = { note: text.slice(0, FAN_NOTE_MAX) };
-    const problem = taken(await send({ type: 'panel/card-note', ...mine, body }), mine);
+    const problem = taken(await send({ type: 'panel/card-note', ...mine, body }), mine, null);
     if (fan !== mine) {
       if (problem === null) unfinished.delete(mine.fanId);
       return;
@@ -237,6 +244,9 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
       toggleWhole: () => {
         set({ whole: !state.whole });
       },
+      toggleGap: (field) => {
+        set({ gap: state.gap === field ? null : field }, `[data-sheet="gap-${field}"]`);
+      },
       // Kept without a redraw: the fold is already as he left it.
       toggleNotes: (open) => {
         state = { ...state, notesOpen: open };
@@ -246,10 +256,10 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
         const choice = {
           field,
           body: take ? check.take : check.keep,
-          said: take ? check.takenWord : 'Gardé',
+          said: take ? check.takenWord : check.keptWord,
         };
         waiting = { choice, timer: setTimeout(() => void write(choice), UNDO_MS) };
-        set({ choice, refusal: null, saved: null }, '[data-sheet="undo"]');
+        set({ choice, gap: null, refusal: null, saved: null }, '[data-sheet="undo"]');
       },
       undo: () => {
         if (waiting !== null) clearTimeout(waiting.timer);
@@ -263,7 +273,7 @@ export function sheetDesk({ send, card, masked, onCard, redraw }: Around): Sheet
         set(
           {
             form: {
-              entries: shown.fields,
+              entries: fanEntriesOf(shown),
               masked: masked(),
               texts: {},
               written: [],

@@ -10,6 +10,8 @@ import { deliver, preferencesOf, type DevicesDeps } from './devices';
 export interface NotifyDeps extends DevicesDeps {
   readonly registry: DeliveryRegistry;
   readonly choices: ChoicesStore;
+  /** A creator's account, on a day she told she is away: nothing is asked of her, as during a pause. */
+  readonly away: (userId: string, at: Date) => Promise<boolean>;
 }
 
 const OUTCOMES = {
@@ -33,6 +35,8 @@ export async function notify(
   const choices = await deps.choices.get(request.userId);
   const turnedOff =
     request.kind !== undefined && !(await deps.preferences.kinds(request.userId))[request.kind];
+  const paused =
+    (choices.pausedUntil !== null && choices.pausedUntil > at) || (await deps.away(request.userId, at));
   const clock = localClock(at, request.timeZone);
   const resolved = await deps.registry.record(request, at, clock.day, (facts) => {
     const decision = decideNotification({
@@ -44,7 +48,7 @@ export async function notify(
       turnedOff,
       saleRing: choices.sales,
       bigSale: request.bigSale === true,
-      paused: choices.pausedUntil !== null && choices.pausedUntil > at,
+      paused,
       ...facts,
     });
     const message =

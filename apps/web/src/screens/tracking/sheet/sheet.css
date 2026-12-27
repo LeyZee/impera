@@ -198,6 +198,25 @@
   outline: 2px solid var(--nv-focus);
   outline-offset: -2px;
 }
+/* The note written on the platform, first of the notes: its lines as they were written, four of them until it is opened. */
+.fs-platform {
+  margin: 0;
+  padding-top: var(--nv-space-2);
+  font-size: var(--nv-text-body);
+  line-height: 22px;
+  font-weight: 500;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fs-platform[data-short] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.fs-platform__from {
+  padding-bottom: var(--nv-space-2);
+}
 .fs-notes .fs-link {
   margin-top: -8px;
   color: var(--nv-ink-muted);

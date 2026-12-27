@@ -2,7 +2,7 @@ import { Readable } from 'node:stream';
 
 import type { ScriptMoment, ScriptSegment } from '@impera/contracts';
 import { unzipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ContentDropExportUnprocessable, ContentDropStorageUnavailable } from '../../domain/errors';
 import type { AgencyContentStore, DropStorage, ScriptVersions, SentScript } from '../../domain/ports';
@@ -46,6 +46,9 @@ const segments: ScriptSegment[] = [
 
 const refuse = (what: string) => (): Promise<never> => Promise.reject(new Error(`${what} not expected`));
 
+/** Each archive written down as taken. */
+const opened: string[] = [];
+
 function agencyWith(sent: SentScript): AgencyContentStore {
   return {
     content: refuse('content'),
@@ -61,6 +64,10 @@ function agencyWith(sent: SentScript): AgencyContentStore {
     sentScript: () => Promise.resolve(sent),
     confirmExport: refuse('confirmExport'),
     sentDrop: refuse('sentDrop'),
+    archiveOpened: () => {
+      opened.push('opened');
+      return Promise.resolve();
+    },
     confirmDropExport: refuse('confirmDropExport'),
     dropsPage: refuse('dropsPage'),
     scriptDrops: refuse('scriptDrops'),
@@ -117,6 +124,10 @@ async function bytesOf(stream: NodeJS.ReadableStream): Promise<Uint8Array> {
 }
 
 describe('content-drops › a sent script’s archive (SC-03 c)', () => {
+  beforeEach(() => {
+    opened.length = 0;
+  });
+
   it('zips the sheet, each card and each medium in the script’s order, under her script number', async () => {
     const archive = await exportScript(
       { agency: agencyWith(sent), versions: versionsOf('night'), storage: storageOf(objects) },
@@ -126,6 +137,7 @@ describe('content-drops › a sent script’s archive (SC-03 c)', () => {
       NOW,
     );
     expect(archive.fileName).toBe('S012-nuit-soiree-inventee.zip');
+    expect(opened).toEqual(['opened']);
     const files = unzipSync(await bytesOf(archive.stream));
     const decoded = (name: string) => new TextDecoder().decode(files[`S012-nuit-soiree-inventee/${name}`]);
     expect(Object.keys(files).map((name) => name.split('/')[1])).toEqual([
@@ -185,6 +197,8 @@ describe('content-drops › a sent script’s archive (SC-03 c)', () => {
         NOW,
       ),
     ).rejects.toMatchObject({ details: { reason: 'too_large' } });
+    // Refused, nothing left: no line says it did.
+    expect(opened).toEqual([]);
   });
 
   it('cuts the archive when a medium is gone from the storage', async () => {

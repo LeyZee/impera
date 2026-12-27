@@ -37,6 +37,7 @@ trends ──▶ agent                          (veille, ADR 0060 : les limites 
 creator-tasks ──▶ scheduling (pure.ts)     (agenda de la créatrice, CR-05 : jours et heure de son fuseau)
 creator-week ──▶ creator-tasks, scheduling (pure.ts)     (sa semaine, ADR 0140 : écrite dans son agenda par sa porte `week`)
 creator-questions ──▶ scheduling (pure.ts) (« Demander à la modèle », ADR 0210 : ses moments dans son fuseau ; absences et téléphones branchés par la composition)
+notifications ──▶ custom-orders, scheduling (« Tout de suite », ADR 0042 § 7 : sa part et le jour dû d'une commande, les jours du calendrier ; ventes, absences et moments branchés par la composition)
 creator-decisions ──▶ (rien)              (« À décider », ADR 0164 : le code qui demande passe par sa porte `asking`)
 releases ──▶ content-drops, scheduling    (« Sortie », ADR 0205 : par leur `pure.ts` ; séances, voix et notifications branchées par la composition)
 instagram-captions ──▶ (rien)             (légendes d'un Reel, ADR 0164 § 9 : branché par la composition sur content-drops, agent, creator-decisions)
@@ -50,7 +51,7 @@ inbox ──▶ (feuille ; « À toi », ADR 0188 : au lot 1, les lignes mises d
 screen-usage ──▶ (feuille ; ce que le propriétaire ouvre, compté par écran et par jour, ADR 0201)
 morning-brief ──▶ (feuille ; le point du matin du propriétaire, ventes et objectif branchés par la composition, ADR 0202)
 fan-sources ──▶ (feuille ; d'où viennent les fans, liens de suivi, liens de redirection et jours de la plateforme branchés par la composition, ADR 0206)
-fans, persona, providers, telegram, team, backups, audit, ai-usage, ai-budget, scheduling, alerts, contractors, notifications, scripts, redirect-links, custom-orders, instagram-comments ──▶ (feuilles)
+fans, persona, providers, telegram, team, backups, audit, ai-usage, ai-budget, scheduling, alerts, contractors, scripts, redirect-links, custom-orders, instagram-comments ──▶ (feuilles)
 ```
 
 Ce graphe est **sans cycle**, et `import-x/no-cycle` le vérifie. Deux inversions le rendent possible :

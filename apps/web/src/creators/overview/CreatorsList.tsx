@@ -119,6 +119,7 @@ function Start({ creator, setup }: { creator: CreatorSummary; setup: CreatorSetu
       <Donut
         label={`${creator.displayName} : ${String(done)} étapes sur ${String(total)}`}
         of={total}
+        tube={10}
         slices={[{ key: 'done', colour: 'var(--nv-ink)', value: done }]}
       >
         <span className="cl-start__count nv-num">

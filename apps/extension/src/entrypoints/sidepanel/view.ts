@@ -8,9 +8,9 @@ import {
   type CopilotAssist,
   type CopilotCam,
   type CopilotStepMedia,
-  type FanCardView,
   type FanFlags,
   type FanSheet,
+  type FanSheetCard,
   type FanStanding,
   type RejectReason,
 } from '@impera/contracts';
@@ -88,7 +88,7 @@ export type PanelScreen =
       /** Whether the reader has Créatrices, where that switch is: else his manager turns it on (EXT-17). */
       readonly opensCreators: boolean;
       /** Null while it is read the first time. */
-      readonly card: FanCardView | 'forbidden' | 'down' | null;
+      readonly card: FanSheetCard | 'forbidden' | 'down' | null;
       /** His limits as they were read; null until then, or when they could not be: nothing is then asked of him. */
       readonly flags: FanFlags | null;
       /** What the chatter opened or types on his sheet. */
@@ -821,7 +821,7 @@ interface Reading {
   /** While his age is in doubt, what is intimate is masked, by the panel itself too (§ 9). */
   readonly masked: boolean;
   /** His card when it is on and read; null otherwise (off, read the first time, refused, down). */
-  readonly card: FanCardView | null;
+  readonly card: FanSheetCard | null;
   readonly sheet: FanSheet | null;
 }
 
@@ -1477,7 +1477,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
           masked: reading.masked,
           newSince: screen.newSince,
           now: screen.now,
-          limitsApart: screen.ask?.answer != null && form === null,
+          limitsApart: screen.ask?.answer != null && withheld === null && form === null,
         };
   // The queue unfolded takes the sheet's room, rather than cut it in two (Design 24/12), unless he types in it.
   const folded = open && !typing;
@@ -1535,7 +1535,10 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     scroll,
     nodes(
       // Her answer comes right under his name, before what is known of him (Design, 25/12).
-      drawn(screen.ask == null ? null : answerBlock(screen.ask, screen.now, actions.ask)),
+      // Nothing to copy for a fan nobody writes to: it stays behind « Demander », as in Messages.
+      drawn(
+        screen.ask == null || withheld !== null ? null : answerBlock(screen.ask, screen.now, actions.ask),
+      ),
       drawn(sheetScreen === null ? null : limitsPart(sheetScreen, actions.sheet)),
       drawn(band(screen, reading, heat)),
       drawn(ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle')),

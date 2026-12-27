@@ -528,5 +528,31 @@ describe('what her team asks her (ADR 0210)', () => {
     now = new Date('2026-12-11T10:00:00Z');
     expect((await hers()).toAnswer).toEqual([]);
     expect(await app.modules.creatorQuestions.tick(now)).toEqual({ rang: 0, late: 0 });
+    // Nothing else rings either, her own appointments apart.
+    const { notify } = app.modules.notifications;
+    const userId = users.get('nora') ?? '';
+    const ask = (reason: 'creator_now' | 'sale' | 'own_cam_start') =>
+      notify?.(
+        {
+          userId,
+          reason,
+          objectKey: `away-${reason}`,
+          timeZone: 'Europe/Paris',
+          message: { title: 'Un titre inventé', url: '/' },
+        },
+        now,
+      );
+    expect([await ask('creator_now'), await ask('sale'), await ask('own_cam_start')]).toEqual([
+      'silent',
+      'silent',
+      'rang',
+    ]);
+  });
+
+  it('rings her once back, for what came while she was away', async () => {
+    now = new Date('2026-12-13T10:00:00Z');
+    expect((await app.modules.creatorQuestions.tick(now)).rang).toBe(1);
+    // Nothing new the next day: what still waits is in her app.
+    expect((await app.modules.creatorQuestions.tick(new Date('2026-12-14T10:00:00Z'))).rang).toBe(0);
   });
 });

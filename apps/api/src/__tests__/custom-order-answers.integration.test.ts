@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import {
   AvailabilityIdSchema,
   CreatorAgendaSchema,
@@ -115,7 +117,11 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
 
   beforeAll(async () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
-    const config = testConfig({ DATABASE_URL: test.appUrl, DATABASE_SERVICE_URL: test.serviceUrl });
+    const config = testConfig({
+      DATABASE_URL: test.appUrl,
+      DATABASE_SERVICE_URL: test.serviceUrl,
+      CREDENTIALS_ENCRYPTION_KEYS: `v1:${randomBytes(32).toString('base64')}`,
+    });
     app = await createApp(config, createLogger(config));
     server = await buildServer({
       config,
@@ -374,6 +380,14 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
       startsAt: at(15),
       endsAt: at(45),
     });
+
+    // Her phone says each hour once: she did not choose it.
+    const told = await test.admin.db
+      .select({ key: schema.notificationDeliveries.objectKey })
+      .from(schema.notificationDeliveries);
+    expect(told.map((row) => row.key).filter((key) => key.startsWith(`cam_hour:${id}`))).toEqual(
+      expect.arrayContaining([`cam_hour:${id}:${at(0)}`, `cam_hour:${id}:${at(15)}`]),
+    );
 
     // Another paid cam of hers never falls on it.
     const other = await cardReady(CAM);

@@ -31,6 +31,7 @@ import {
   HeartHandshake,
   CircleHelp,
   CircleSmall,
+  Clapperboard,
   Image,
   Images,
   Inbox,
@@ -140,7 +141,8 @@ export const ICONS = {
   inbox: Inbox,
   phone: Phone,
   photo: Image,
-  video: Video,
+  video: Video, // a video media, a call with the camera
+  film: Clapperboard, // a video to film for one fan: never a cam
   voice: Mic,
   voicemail: Voicemail, // a vocal left « après le bip »
   document: FileText,

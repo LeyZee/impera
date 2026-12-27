@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  lastVisitWords,
   missedWords,
   offersWords,
   prefersWords,
@@ -18,6 +19,13 @@ describe('his sheet in words (écran Messages, 24/12)', () => {
     expect(standingWords({ ...standing, tier: 'very_good' })).toBe('très bon payeur');
     expect(standingWords({ ...standing, tier: null })).toBe('dépensés');
     expect(standingWords({ ...standing, spentMinor: 0, tier: 'new' })).toBe('nouveau');
+  });
+
+  it('says his last visit, a date with its article once it is old', () => {
+    const now = new Date('2026-12-25T12:00:00Z');
+    expect(lastVisitWords('2026-12-25T11:59:50Z', now)).toBe('Passé sur Reveal à l’instant');
+    expect(lastVisitWords('2026-12-22T11:00:00Z', now)).toBe('Passé sur Reveal il y a 3\u00a0j');
+    expect(lastVisitWords('2026-11-16T11:00:00Z', now)).toBe('Passé sur Reveal le 16 nov.');
   });
 
   it('says since when it counts what was offered to him, in the singular when it is one', () => {

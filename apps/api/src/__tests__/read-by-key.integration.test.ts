@@ -244,7 +244,7 @@ describe('reading by the agency key', () => {
     expect(crm.calls.slice(opened).map((call) => call.path)).toEqual(['/v1/export/conversations']);
   });
 
-  it('copies every note once a day, whatever the session, and never another model’s', async () => {
+  it('copies every note every six hours, whatever the session, and never another model’s', async () => {
     await test.admin.db
       .update(schema.platformAccounts)
       .set({ sessionState: 'valid' })
@@ -272,6 +272,32 @@ describe('reading by the agency key', () => {
     atReveal(known, 'conv_1', 'fan_1', 'Celle d’une autre');
     expect(await read(24)).toEqual(['']);
     expect(JSON.stringify(sink.lines)).not.toMatch(/infirmier|barman|leo\.test/u);
+  });
+
+  it('keeps where each fan stands on the platform, his last visit never moved back', async () => {
+    const stand = async (one: { blocked: boolean; lastSeenAt: string | null }) => {
+      crm.conversations.set({ id: 'conv_1', modelId: MODEL, memberId: 'fan_1', messages: known, ...one });
+      now = new Date(now.getTime() + 6 * 60 * MINUTE);
+      await app.modules.connectors.jobs.readFanNotes(logger);
+      const [row] = await test.admin.db
+        .select()
+        .from(schema.fanPlatformPresence)
+        .where(eq(schema.fanPlatformPresence.creatorId, creatorId));
+      return { blocked: row?.blocked, online: row?.lastOnlineAt?.toISOString() ?? null };
+    };
+    const seen = new Date(at(30)).toISOString();
+    expect(await stand({ blocked: false, lastSeenAt: at(30) })).toEqual({
+      blocked: false,
+      online: seen,
+    });
+    expect(await stand({ blocked: true, lastSeenAt: null })).toEqual({
+      blocked: true,
+      online: seen,
+    });
+    expect(await stand({ blocked: false, lastSeenAt: at(20) })).toMatchObject({
+      blocked: false,
+      online: seen,
+    });
   });
 
   it('stores nothing when the export knows the same messages under other ids', async () => {

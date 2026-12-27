@@ -1,15 +1,10 @@
-import {
-  TAKEOVER_UNDO_SECONDS,
-  type FanListItem,
-  type FanListPage,
-  type FanWaitingPage,
-} from '@impera/contracts';
-import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { useEffect, useId, useState, type JSX } from 'react';
+import { TAKEOVER_UNDO_SECONDS, type FanListItem } from '@impera/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState, type JSX } from 'react';
 
-import { STATE_WORDS, paidLines, shownStates, waitOf, whoLine, type Capsule } from './model';
+import { STATE_WORDS, paidLines, shownStates, waitOf, whoLine } from './model';
 
-import { giveBack, takeOver } from '@/screens/tracking/api';
+import { giveBack } from '@/screens/tracking/api';
 
 /** A cut just made, while it can be undone. */
 interface Cut {
@@ -20,14 +15,17 @@ interface Cut {
 }
 
 /**
- * The capsule's gesture, shared by her Fans tab and « À répondre »: cut the agent off (his line says it at once,
- * « Annuler » follows for a few seconds) or give him back. Each cut keeps its own « Annuler »: a second cut never takes
- * the first one's away (recette L08-C04). The server keeps the rights; a refusal is said.
+ * What follows Lyah's switch in his sheet, for the list beside: it is read again, and « Annuler » gives him back for a
+ * few seconds. Each cut keeps its own « Annuler »: a second cut never takes the first one's away (recette
+ * L08-C04). A refusal is said.
  */
-export function useAiSwitch(): {
+export function useCuts(): {
   readonly cuts: readonly Cut[];
   readonly failure: string | null;
-  readonly switchAi: (creatorId: string, item: FanListItem, to: 'off' | 'on') => Promise<void>;
+  readonly turned: (
+    fan: { readonly creatorId: string; readonly conversationId: string; readonly name: string },
+    to: 'off' | 'on',
+  ) => void;
   readonly undo: (conversationId: string) => Promise<void>;
 } {
   const client = useQueryClient();
@@ -57,50 +55,16 @@ export function useAiSwitch(): {
     void client.invalidateQueries({ queryKey: ['conversation', creatorId] });
   };
 
-  // A cut shows at once on his line (« Toi, à l'instant »), before the list is read again.
-  const showCut = (conversationId: string): void => {
-    const mark = <T extends FanListItem>(one: T): T =>
-      one.conversationId === conversationId
-        ? {
-            ...one,
-            holder: 'human' as const,
-            holderName: 'Toi',
-            hold: { by: 'member' as const, since: new Date().toISOString(), away: false },
-          }
-        : one;
-    client.setQueriesData<InfiniteData<FanListPage, string | null>>({ queryKey: ['fans'] }, (data) =>
-      data === undefined
-        ? data
-        : { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.map(mark) })) },
-    );
-    client.setQueriesData<FanWaitingPage>({ queryKey: ['fans-waiting'] }, (data) =>
-      data === undefined ? data : { ...data, items: data.items.map(mark) },
-    );
-  };
-
   return {
     cuts,
     failure,
-    switchAi: async (creatorId, item, to) => {
-      const { conversationId } = item;
-      if (conversationId === null) return;
+    turned: ({ creatorId, conversationId, name }, to) => {
       setFailure(null);
-      if (to === 'off') showCut(conversationId);
-      const answer =
-        to === 'off' ? await takeOver(creatorId, conversationId) : await giveBack(creatorId, conversationId);
+      forget(conversationId);
+      if (to === 'off') {
+        setCuts((current) => [...current, { name, creatorId, conversationId, left: TAKEOVER_UNDO_SECONDS }]);
+      }
       refresh(creatorId);
-      if (!answer.ok) {
-        setFailure(answer.message);
-        return;
-      }
-      if (to === 'on') {
-        forget(conversationId);
-        return;
-      }
-      setCuts((current) => [
-        ...current.filter((one) => one.conversationId !== conversationId),
-        { name: nameOf(item), creatorId, conversationId, left: TAKEOVER_UNDO_SECONDS },
-      ]);
     },
     undo: async (conversationId) => {
       const cut = cuts.find((one) => one.conversationId === conversationId);
@@ -128,7 +92,7 @@ export function CutIslands({
   return (
     <div className="fa-islands">
       {cuts.slice(-MAX_ISLANDS).map((cut) => (
-        <div key={cut.conversationId} className="nv-island nv-glass fa-island" role="status">
+        <div key={cut.conversationId} className="nv-island nv-glass nv-glass--thick fa-island" role="status">
           <div className="nv-island__body">
             <p className="nv-island__title">Lyah coupée sur {cut.name}.</p>
             <p className="nv-island__text">Tu as la main : réponds-lui dans Reveal.</p>
@@ -204,79 +168,6 @@ export function Line({
         </button>
       )}
     </li>
-  );
-}
-
-/** How long the capsule stays disabled after a click, so a double click never sends two switches. */
-const CAPSULE_PAUSE_MS = 600;
-
-/**
- * The capsule (maquette du 27/11): green while the agent answers him; a
- * click cuts it (« Annuler » follows) or gives him back. Locked when the code cut it: the server keeps that rule, the
- * lock only says it.
- */
-export function AiCapsule({
-  capsule,
-  name,
-  why,
-  onSwitch,
-}: {
-  capsule: Capsule;
-  name: string;
-  why: string;
-  onSwitch: (to: 'off' | 'on') => void;
-}): JSX.Element {
-  const tip = useId();
-  const [busy, setBusy] = useState(false);
-  // The pause after a click lives in an effect so the line leaving (a page change, the screen closed) clears it:
-  // a timer left running would set the state of a component that is gone.
-  useEffect(() => {
-    if (!busy) return undefined;
-    const timer = window.setTimeout(() => {
-      setBusy(false);
-    }, CAPSULE_PAUSE_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [busy]);
-  if (capsule === 'none') return <span className="fa-cap" aria-hidden="true" />;
-  if (capsule === 'locked') {
-    return (
-      <span className="fa-cap">
-        <span
-          className="fa-lock"
-          tabIndex={0}
-          role="img"
-          aria-label={`Lyah coupée par le code pour ${name}`}
-          aria-describedby={tip}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="5" y="11" width="14" height="9" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </svg>
-          <span className="nv-tip nv-glass" role="tooltip" id={tip}>
-            {why}
-          </span>
-        </span>
-      </span>
-    );
-  }
-  const on = capsule === 'on';
-  return (
-    <span className="fa-cap">
-      <input
-        type="checkbox"
-        role="switch"
-        className="nv-switch fa-switch"
-        checked={on}
-        disabled={busy}
-        aria-label={on ? `Lyah répond à ${name} : la couper` : `Lyah ne répond pas à ${name} : la lui rendre`}
-        onChange={() => {
-          setBusy(true);
-          onSwitch(on ? 'off' : 'on');
-        }}
-      />
-    </span>
   );
 }
 

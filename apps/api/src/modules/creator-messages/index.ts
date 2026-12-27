@@ -3,7 +3,7 @@ import type { CreatorId, NotificationOutcome, NotificationRequest, ToAgencyMessa
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { tellAgency, tellHer } from './application/tell';
+import { tellAgency } from './application/tell';
 import type { MessagePhones } from './domain/ports';
 import { createMessagePhones } from './infra/db/phones';
 import { createDrizzleMessageStore } from './infra/db/store';
@@ -37,14 +37,10 @@ export interface CreatorMessagesDeps {
 export function createCreatorMessagesModule(deps: CreatorMessagesDeps): CreatorMessagesModule {
   const { notify } = deps.phones;
   const phones = createMessagePhones(deps.phones.adminDb, deps.phones.agencyTimeZone);
-  const told = notify === null ? null : { phones, notify };
-  const tell =
-    told === null
+  const tellTeam =
+    notify === null
       ? undefined
-      : {
-          agency: (message: ToAgencyMessage, now: Date) => tellAgency(told, message, now),
-          her: (message: ToAgencyMessage, now: Date) => tellHer(told, message, now),
-        };
+      : (message: ToAgencyMessage, now: Date) => tellAgency({ phones, notify }, message, now);
   return {
     name: 'creator-messages',
     phones,
@@ -53,7 +49,7 @@ export function createCreatorMessagesModule(deps: CreatorMessagesDeps): CreatorM
       requireRole: deps.requireRole,
       allCreatorIds: deps.allCreatorIds,
       ...(deps.clock !== undefined && { clock: deps.clock }),
-      ...(tell !== undefined && { tell }),
+      ...(tellTeam !== undefined && { tellAgency: tellTeam }),
     }),
   };
 }

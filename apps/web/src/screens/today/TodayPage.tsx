@@ -18,6 +18,7 @@ import './today.css';
 
 import { urgencies } from '@/agent/queue';
 import { MyAsksCards } from '@/ask-her/team/MyAsksCard';
+import { useOrderToDo } from '@/ask-her/ticket/useOrderToDo';
 import { MyReportsFold, useMyReports, type MyReports } from '@/reports/MyReports';
 import { ReportPanel } from '@/reports/ReportPanel';
 import { reportOf } from '@/reports/model';
@@ -154,6 +155,7 @@ function Day({
       : firstFanOf(toTalk.data, open.creatorId);
   const manager = user.team?.role === 'manager';
   const inTeam = !awaitsTeamRecord(user);
+  const asked = useOrderToDo(away === null && inTeam);
   const challenge = useMyShiftChallenge(playsTheGame(user)).data ?? null;
   return (
     <div className="td-page">
@@ -169,8 +171,9 @@ function Day({
           report={open === null ? { kind: 'none' } : report}
           toTake={toTake}
           urgent={urgent}
+          order={asked.order}
           first={first}
-          pending={open !== null && (toTalk.isPending || queue.isPending)}
+          pending={asked.pending || (open !== null && (toTalk.isPending || queue.isPending))}
           zone={zone}
           today={today}
           now={now}

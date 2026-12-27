@@ -13,7 +13,12 @@ const screen = (now: string, text = '', note: SheetNote | null = null): PanelScr
   standing: null,
   cardOn: true,
   opensCreators: false,
-  card: { fanId: FanIdSchema.parse('0199f2a0-0000-7000-8000-000000000003'), fields: [], others: [] },
+  card: {
+    fanId: FanIdSchema.parse('0199f2a0-0000-7000-8000-000000000003'),
+    fields: [],
+    others: [],
+    note: null,
+  },
   flags: null,
   sheet: { ...SHEET_AT_REST, note },
   newSince: null,

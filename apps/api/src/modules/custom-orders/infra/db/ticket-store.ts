@@ -1,5 +1,6 @@
 import {
   AuditEntryIdSchema,
+  CustomFormatSchema,
   CustomOrderStateSchema,
   CustomTicketSchema,
   infoWanted,
@@ -16,6 +17,7 @@ import {
   type CreatorId,
   type CustomOrderId,
   type CustomPriceGrid,
+  type CustomOrderDelays,
   type CustomTicket,
   type SendTicketBody,
   type MyTickets,
@@ -38,6 +40,8 @@ import {
 } from '@impera/db';
 
 import { bookedAsBusy, unreachable } from '../../domain/cam';
+import { deliverByOf } from '../../domain/delivery';
+import { payByOf } from '../../domain/payment';
 import type { CustomPriceActor } from '../../domain/ports';
 import {
   askOf,
@@ -61,20 +65,20 @@ import {
   TicketTouchesLimits,
 } from '../../domain/ticket-errors';
 
-import { bookedCams, type CamAgenda } from './agency-store';
+import { bookCam, bookedCams, ticketHour, type CamAgenda } from './agency-store';
 
 const { auditLog, conversations, creators, customOrders, fans, messages, teamMembers } = schema;
 const MINUTE_MS = 60_000;
 /** The latest requests of a fan his conversation shows. */
 const SHOWN = 5;
 const MINE_SHOWN = 20;
-/** A refusal leaves his « Aujourd'hui » after a day: it stays in the conversation. */
+/** A refusal, or an order he has not paid in time, leaves his « Aujourd'hui » after a day: it stays in the conversation. */
 const REFUSED_SHOWN_MS = 24 * 3_600_000;
 
 /** « Pour lui seul » (ADR 0211), her team's side: whoever reads her chatter sheet, checked by the route before any. */
 export interface TicketStore {
   read(creatorId: CreatorId, userId: string, conversationId: ConversationId, now: Date): Promise<TeamTickets>;
-  /** His own that still move, and her refusals of the last day. */
+  /** His own that still move, and those refused or closed unpaid this last day. */
   mine(creatorId: CreatorId, userId: string, now: Date): Promise<MyTickets>;
   slots(creatorId: CreatorId, minutes: number, now: Date): Promise<TicketSlots>;
   quote(creatorId: CreatorId, ask: TicketAsk): Promise<TicketQuote>;
@@ -87,14 +91,28 @@ export interface TicketStore {
     answer: string,
     now: Date,
   ): Promise<TeamTicket>;
+  /** Another hour agreed with the fan for a cam he has paid, among her free ones. */
+  rebook(
+    creatorId: CreatorId,
+    actor: CustomPriceActor,
+    orderId: CustomOrderId,
+    startsAt: string,
+    now: Date,
+  ): Promise<TeamTicket>;
   /** His own, while she has not answered. */
   withdraw(creatorId: CreatorId, actor: CustomPriceActor, orderId: CustomOrderId, now: Date): Promise<void>;
 }
 
-/** Her phone, for a ticket, then for each answer to what she missed (`answers`, 0 for the ticket): once each. */
+/**
+ * Her phone, once each: for a ticket, for each answer to what she missed (`answers`, 0 for the ticket), and for another
+ * hour agreed for a paid cam.
+ */
 export type RingHer = (
   creatorId: CreatorId,
-  of: { readonly orderId: CustomOrderId; readonly answers: number },
+  of: {
+    readonly orderId: CustomOrderId;
+    readonly about: { readonly answers: number; readonly tonight: boolean } | { readonly hour: string };
+  },
   at: Date,
 ) => Promise<void>;
 
@@ -120,13 +138,34 @@ type Row = typeof customOrders.$inferSelect;
 const sentAt = (row: Row): Date =>
   (ticketOf(row.ticket)?.infos.length ?? 0) > 0 ? row.updatedAt : row.createdAt;
 
-function viewOf(row: Row, userId: string, readAt: Date | null): TeamTicket[] {
+/** What a view needs beside the row: whether the fan may still be met, and her delays that time it. */
+interface Around {
+  readonly flags: unknown;
+  readonly delays: Pick<CustomOrderDelays, 'payMinutes' | 'deliveryDays'> | null;
+}
+
+function viewOf(row: Row, userId: string, readAt: Date | null, around: Around): TeamTicket[] {
   const ticket = ticketOf(row.ticket);
   if (ticket === null) return [];
+  const state = CustomOrderStateSchema.parse(row.state);
+  const hour = ticketHour(ticket);
+  const payBy = payByOf(
+    {
+      state,
+      depositMinor: row.depositMinor,
+      decidedAt: row.decidedAt,
+      hour: hour === null ? null : new Date(hour),
+    },
+    around.delays?.payMinutes ?? null,
+  );
+  const deliverBy = deliverByOf(
+    { ...row, state, format: CustomFormatSchema.nullable().parse(row.format) },
+    around.delays?.deliveryDays ?? null,
+  );
   return [
     TeamTicketSchema.parse({
       id: row.id,
-      state: row.state,
+      state,
       ticket,
       priceMinor: row.priceMinor,
       depositMinor: row.depositMinor,
@@ -139,12 +178,24 @@ function viewOf(row: Row, userId: string, readAt: Date | null): TeamTicket[] {
         row.camStartsAt === null || row.camEndsAt === null
           ? null
           : { startsAt: row.camStartsAt.toISOString(), endsAt: row.camEndsAt.toISOString() },
+      payBy: payBy?.toISOString() ?? null,
+      deliverBy: deliverBy?.toISOString() ?? null,
+      needsHour:
+        state === 'deposit_paid' &&
+        ticket.content.kind === 'cam' &&
+        row.camStartsAt === null &&
+        !unreachable(around.flags),
     }),
   ];
 }
 
-const viewOrThrow = (row: Row | undefined, userId: string, readAt: Date | null): TeamTicket => {
-  const [view] = row === undefined ? [] : viewOf(row, userId, readAt);
+const viewOrThrow = (
+  row: Row | undefined,
+  userId: string,
+  readAt: Date | null,
+  around: Around,
+): TeamTicket => {
+  const [view] = row === undefined ? [] : viewOf(row, userId, readAt, around);
   if (view === undefined) throw new TicketNotFound();
   return view;
 };
@@ -173,24 +224,6 @@ export async function openSlots(
   return { set: true, days, timeZone };
 }
 
-/** The tickets that wait on her and rang nobody yet; one she asked something about waits on the team. */
-export async function ticketsWaiting(tx: Transaction, creatorId: CreatorId): Promise<number> {
-  const rows = await tx
-    .select({ ticket: customOrders.ticket })
-    .from(customOrders)
-    .where(
-      and(
-        eq(customOrders.creatorId, creatorId),
-        eq(customOrders.state, 'awaiting_creator'),
-        sql`${customOrders.ticket} is not null`,
-      ),
-    );
-  return rows.filter((row) => {
-    const ticket = ticketOf(row.ticket);
-    return ticket !== null && !ticket.urgent && infoWanted(ticket) === null;
-  }).length;
-}
-
 export function createTicketStore({
   db,
   agenda,
@@ -217,6 +250,10 @@ export function createTicketStore({
       .where(and(eq(conversations.id, id), eq(conversations.creatorId, creatorId)));
     if (row === undefined) throw new TicketNotFound();
     return row;
+  };
+  const flagsOf = async (tx: Transaction, fanId: string): Promise<unknown> => {
+    const [fan] = await tx.select({ flags: fans.flags }).from(fans).where(eq(fans.id, fanId));
+    return fan?.flags ?? {};
   };
   const zoneOf = async (tx: Transaction, creatorId: CreatorId): Promise<string> => {
     const [creator] = await tx
@@ -264,19 +301,24 @@ export function createTicketStore({
   return {
     read: async (creatorId, userId, conversationId, now) => {
       const [grid, nextReadAt] = await Promise.all([gridOf(creatorId), momentAfter(creatorId, now)]);
-      const { rows, timeZone } = await withTenantMember(db, creatorId, userId, async (tx) => {
-        const { fanId } = await conversationOf(tx, creatorId, conversationId);
+      const { rows, flags, timeZone } = await withTenantMember(db, creatorId, userId, async (tx) => {
+        const { fanId, flags } = await conversationOf(tx, creatorId, conversationId);
         const found = await tx
           .select()
           .from(customOrders)
           .where(and(eq(customOrders.creatorId, creatorId), eq(customOrders.fanId, fanId)))
           .orderBy(sql`${customOrders.createdAt} desc`)
           .limit(50);
-        return { rows: found, timeZone: await zoneOf(tx, creatorId) };
+        return { rows: found, flags, timeZone: await zoneOf(tx, creatorId) };
       });
       const shown = rows.filter((row) => row.state !== 'cancelled' && row.ticket !== null).slice(0, SHOWN);
       const tickets = await Promise.all(
-        shown.map(async (row) => viewOf(row, userId, await momentAfter(creatorId, sentAt(row)))),
+        shown.map(async (row) =>
+          viewOf(row, userId, await momentAfter(creatorId, sentAt(row)), {
+            flags,
+            delays: grid?.delays ?? null,
+          }),
+        ),
       );
       return {
         creatorId,
@@ -289,25 +331,26 @@ export function createTicketStore({
     },
 
     mine: async (creatorId, userId, now) => {
+      const delays = (await gridOf(creatorId))?.delays ?? null;
       const { rows, timeZone } = await withTenantMember(db, creatorId, userId, async (tx) => ({
         timeZone: await zoneOf(tx, creatorId),
         rows: await tx
-          .select({ order: customOrders, fanName: fans.displayName })
+          .select({ order: customOrders, fanName: fans.displayName, flags: fans.flags })
           .from(customOrders)
           .innerJoin(fans, eq(fans.id, customOrders.fanId))
           .where(
             and(
               eq(customOrders.creatorId, creatorId),
               eq(customOrders.askedBy, userId),
-              sql`(${customOrders.state} in ('awaiting_creator', 'creator_yes') or (${customOrders.state} = 'creator_no' and ${customOrders.decidedAt} > ${new Date(now.getTime() - REFUSED_SHOWN_MS).toISOString()}::timestamptz))`,
+              sql`(${customOrders.state} in ('awaiting_creator', 'creator_yes', 'deposit_paid') or (${customOrders.state} in ('creator_no', 'expired') and ${customOrders.updatedAt} > ${new Date(now.getTime() - REFUSED_SHOWN_MS).toISOString()}::timestamptz))`,
             ),
           )
           .orderBy(sql`${customOrders.updatedAt} desc`)
           .limit(MINE_SHOWN),
       }));
       const tickets = await Promise.all(
-        rows.map(async ({ order, fanName }) =>
-          viewOf(order, userId, await momentAfter(creatorId, sentAt(order))).map((view) =>
+        rows.map(async ({ order, fanName, flags }) =>
+          viewOf(order, userId, await momentAfter(creatorId, sentAt(order)), { flags, delays }).map((view) =>
             MyTicketSchema.parse({
               ...view,
               fan: { conversationId: order.conversationId, name: fanName },
@@ -340,10 +383,13 @@ export function createTicketStore({
           .select()
           .from(customOrders)
           .where(and(eq(customOrders.id, body.id), eq(customOrders.creatorId, creatorId)));
-        return row;
+        return row === undefined ? undefined : { row, flags: await flagsOf(tx, row.fanId) };
       });
       if (before !== undefined)
-        return viewOrThrow(before, userId, await momentAfter(creatorId, sentAt(before)));
+        return viewOrThrow(before.row, userId, await momentAfter(creatorId, sentAt(before.row)), {
+          flags: before.flags,
+          delays: (await gridOf(creatorId))?.delays ?? null,
+        });
       const readAt = await momentAfter(creatorId, now);
       const hits = limitHits(ticketTexts(content), await limitsOf(creatorId, now));
       const open = hits.filter((hit) => !isCleared(hit, body.cleared));
@@ -436,10 +482,11 @@ export function createTicketStore({
           })
           .returning();
         await audit(tx, actor, 'custom_order.ticket', body.id, { kind: content.kind, urgent: ticket.urgent });
-        return viewOrThrow(row, userId, readAt);
+        return viewOrThrow(row, userId, readAt, { flags, delays: null });
       });
       // Every other ticket waits for the moments she chose; while she chose none, it rings like Lyah's orders.
-      if (sent.readAt === null) await ringHer(creatorId, { orderId: sent.id, answers: 0 }, now);
+      if (sent.readAt === null)
+        await ringHer(creatorId, { orderId: sent.id, about: { answers: 0, tonight: urgent } }, now);
       return sent;
     },
 
@@ -460,9 +507,57 @@ export function createTicketStore({
           .returning();
         return after;
       });
-      const view = viewOrThrow(informed, userId, await momentAfter(creatorId, now));
+      const view = viewOrThrow(informed, userId, await momentAfter(creatorId, now), {
+        flags: {},
+        delays: null,
+      });
       // She asked, he answered: what rang for the ticket rings for the answer too.
-      if (view.readAt === null) await ringHer(creatorId, { orderId, answers: view.ticket.infos.length }, now);
+      if (view.readAt === null)
+        await ringHer(
+          creatorId,
+          { orderId, about: { answers: view.ticket.infos.length, tonight: view.ticket.urgent } },
+          now,
+        );
+      return view;
+    },
+
+    rebook: async (creatorId, actor, orderId, startsAt, now) => {
+      const { userId } = actor;
+      const [delays, readAt] = await Promise.all([
+        gridOf(creatorId).then((grid) => grid?.delays ?? null),
+        momentAfter(creatorId, now),
+      ]);
+      const read = () =>
+        withTenantMember(db, creatorId, userId, async (tx) => {
+          const { row, ticket } = await lockedTicket(tx, creatorId, orderId);
+          return { row, ticket, flags: await flagsOf(tx, row.fanId) };
+        });
+      const before = await read();
+      const { content } = before.ticket;
+      // The same tap twice: agreed already.
+      if (before.row.camStartsAt?.getTime() === Date.parse(startsAt))
+        return viewOrThrow(before.row, userId, readAt, { flags: before.flags, delays });
+      if (content.kind !== 'cam') throw new TicketMoved();
+      if (unreachable(before.flags)) throw new TicketFanPaused();
+      if (before.row.state !== 'deposit_paid' || before.row.camStartsAt !== null) throw new TicketMoved();
+      // Only where a cam that long really fits in what she opened: she said yes to the cam, not to any hour.
+      await slotOrThrow(creatorId, userId, { ...content, startsAt }, now);
+      const hour = new Date(startsAt).toISOString();
+      const view = await withTenantMember(db, creatorId, userId, async (tx) => {
+        const { row, ticket } = await lockedTicket(tx, creatorId, orderId);
+        if (row.state !== 'deposit_paid' || row.camStartsAt !== null) throw new TicketMoved();
+        const cam = await bookCam(tx, agenda, creatorId, orderId, content.minutes, now, hour);
+        if (!('camStartsAt' in cam)) throw new TicketSlotGone();
+        const [after] = await tx
+          .update(customOrders)
+          .set({ ...cam, ticket: { ...ticket, herStartsAt: hour }, updatedAt: now })
+          .where(eq(customOrders.id, orderId))
+          .returning();
+        await audit(tx, actor, 'custom_order.cam_time', orderId, { by: 'team' });
+        return viewOrThrow(after, userId, readAt, { flags: before.flags, delays });
+      });
+      // She did not choose this hour: she knows it now, not at her reminder.
+      await ringHer(creatorId, { orderId, about: { hour } }, now);
       return view;
     },
 

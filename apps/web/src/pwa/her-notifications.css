@@ -35,6 +35,10 @@
 .hnt__hour {
   width: 96px;
 }
+/* « 30 min », « 17 h 30 »: longer than an hour. */
+.hnt .hnt__hour--long {
+  width: 120px;
+}
 .hnt .hnt__hour .nv-field__control {
   width: 100%;
   text-align: left;
@@ -139,9 +143,26 @@
   text-align: right;
 }
 
+/* Several hours: they open where she chose them. */
+.hnt__hours {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  min-height: 44px;
+  color: var(--nv-ink);
+  font-weight: var(--nv-weight-medium);
+  text-align: right;
+  text-decoration: none;
+}
+/* A computer: discretion and this device stand under her sales, read last all the same. */
 @media (min-width: 1100px) {
   .hnt__rings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .hnt__side--end {
+    grid-row: 1 / span 2;
+    grid-column: 2;
   }
 }
 @media (max-width: 720px) {
@@ -163,7 +184,7 @@
     grid-column: 1 / -1;
     padding-top: var(--nv-space-2);
   }
-  .hnt__both .hnt__hour {
+  .hnt__both .hnt__hour:not(.hnt__hour--long) {
     width: 88px;
   }
 }
