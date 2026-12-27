@@ -1232,7 +1232,11 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
 
   const scripts = createFakeScripts(app, { inScope, now });
   const publications = createFakePublications(app, { inScope, now });
-  const conversations = createFakeConversations(app, { inScope, now });
+  const conversations = createFakeConversations(app, {
+    inScope,
+    now,
+    hasScript: (model, id) => scripts.all().some((s) => s.id === id && s.modelId === model),
+  });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 

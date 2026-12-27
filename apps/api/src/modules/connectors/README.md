@@ -157,3 +157,7 @@ La version du lien change dès qu'il pointe ailleurs, jamais quand le même lien
 - `index.ts` : **seule** porte d'entrée publique du module. Tout ce qui n'y est pas exporté est privé.
 
 Voir `docs/architecture/modules.md` pour les règles communes et `docs/playbooks/add-a-module.md` pour en créer un.
+
+### Attribution des scripts envoyés par clé
+
+`REVEAL_SCRIPT_ATTRIBUTION` est éteint par défaut et ne donne aucun droit d’envoi. Sur une étape approuvée, la clé transmet le `scriptId` relu pour le modèle, à côté du message et des éventuels médias. Un texte libre reste sans identifiant. Reveal attribue les nouvelles ventes au script. Aucune reprise de l’historique ni écriture de vente supplémentaire. Un refus ne déclenche aucun nouvel envoi sans référence. En cas de changement de réglage, une tentative en attente peut être reconnue mais son corps ne peut pas être rejoué sous l’autre forme.
