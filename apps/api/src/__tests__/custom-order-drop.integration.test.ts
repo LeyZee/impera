@@ -319,10 +319,9 @@ describe('a drop that answers a fan’s order', () => {
     const team = createTeamNoticeSource(test.service.db, () => Promise.resolve('Europe/Paris'));
     expect((await team.between(from, to())).map((notice) => notice.subject.kind)).toContain('order_drop');
     await call('POST', `creators/${nora}/drops/${body.id}/redo`, 'owner', { sentence: 'Une phrase' });
-    const mine = await createCreatorNoticeSource(test.service.db).between(from, to());
-    expect(mine.map((notice) => notice.subject)).toContainEqual(
-      expect.objectContaining({ kind: 'drop_redo', dropId: body.id, isOrder: true }),
-    );
+    const { waiting } = await createCreatorNoticeSource(test.service.db).waitingOn(nora, from, to());
+    expect(waiting.redo.ofOrders).toBe(true);
+    expect(waiting.redo.photos + waiting.redo.videos + waiting.redo.contents).toBeGreaterThan(0);
   });
 
   it('is never late once it reached the agency', async () => {

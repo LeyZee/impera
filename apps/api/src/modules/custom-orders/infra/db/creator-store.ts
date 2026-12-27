@@ -37,7 +37,9 @@ import {
   type Transaction,
 } from '@impera/db';
 
+import { needsCamSlot } from '../../domain/cam';
 import { deliverByOf, todoSince } from '../../domain/delivery';
+import { payByOf } from '../../domain/payment';
 import type { OrderAnswer } from '../../domain/ports';
 import { TicketMoved, TicketNotFound } from '../../domain/ticket-errors';
 
@@ -45,6 +47,7 @@ import {
   decideOrder,
   moveOrder,
   one,
+  ticketHour,
   viewOf as agencyViewOf,
   type CamAgenda,
   type CustomOrderMove,
@@ -78,6 +81,13 @@ export interface CreatorOrderStore {
     body: CamOutcomeBody,
     now: Date,
   ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
+  /** « J'ai un empêchement »: a paid cam of hers still to come, its hour freed and the agency told. */
+  away(
+    userId: UserId,
+    ip: string,
+    orderId: CustomOrderId,
+    now: Date,
+  ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
   /** « Je n'y arriverai pas à temps »: a made order of hers to do, told to the agency once. */
   late(
     userId: UserId,
@@ -91,8 +101,23 @@ export interface CreatorOrderStore {
   slots(userId: UserId, minutes: number, now: Date): Promise<TicketSlots>;
 }
 
-/** Her delays that her app shows: her « Temps pour répondre » and her « Délai de livraison ». */
-type ShownDelays = Pick<CustomPriceGrid['delays'], 'answerHours' | 'deliveryDays'> | null;
+/** Her delays that her app shows: hers to answer, his to pay, and hers to deliver. */
+type ShownDelays = Pick<CustomPriceGrid['delays'], 'answerHours' | 'deliveryDays' | 'payMinutes'> | null;
+
+/** Her latest sales her part is read on: enough to follow a change of it, few enough to be quick. */
+const SHARE_SALES = 50;
+
+/** Her part of what a fan pays, in ten-thousandths, as her latest sales in euros paid her; null without any. */
+export const shareBps = sql<number | null>`(
+  select round(10000.0 * sum(s.creator_minor) / nullif(sum(s.gross_incl_vat_minor), 0))::int
+  from (
+    select p.creator_minor, p.gross_incl_vat_minor from ${platformSales} p
+    where p.creator_id = ${customOrders.creatorId}
+      and p.event = 'sale' and p.status = 'paid' and p.currency = 'EUR'
+    order by p.occurred_at desc
+    limit ${sql.raw(String(SHARE_SALES))}
+  ) s
+)`;
 
 /** Her creator, read in her account: a `creator` session linked to exactly one creator, or `NotACreatorAccount`. */
 const creatorOf = (db: Database, userId: UserId): Promise<CreatorId> =>
@@ -129,6 +154,7 @@ async function rows(tx: Transaction, creatorId: CreatorId, now: Date, orderId?: 
       createdAt: customOrders.createdAt,
       updatedAt: customOrders.updatedAt,
       spent,
+      shareBps,
       lateTold: sql<boolean>`exists (
         select 1 from ${domainEvents} e
         where e.type = 'custom_order_late' and e.payload->>'orderId' = ${customOrders.id}::text
@@ -168,6 +194,16 @@ function viewOf(row: Row, delays: ShownDelays, answer: OrderAnswer | undefined):
     },
     delays?.deliveryDays ?? null,
   );
+  const hour = ticketHour(row.ticket);
+  const payBy = payByOf(
+    {
+      state,
+      depositMinor: row.depositMinor,
+      decidedAt: row.decidedAt,
+      hour: hour === null ? null : new Date(hour),
+    },
+    delays?.payMinutes ?? null,
+  );
   const parsed = CustomDetailsSchema.safeParse(row.details);
   const { instagram, ...rest } = parsed.success ? parsed.data : {};
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
@@ -200,6 +236,8 @@ function viewOf(row: Row, delays: ShownDelays, answer: OrderAnswer | undefined):
             ),
           ).toISOString()
         : null,
+    payBy: payBy?.toISOString() ?? null,
+    shareBps: row.shareBps,
     cam:
       row.camStartsAt === null || row.camEndsAt === null
         ? null
@@ -321,6 +359,53 @@ export async function isMadeToDo(
     .from(customOrders)
     .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
   return row !== undefined && madeToDo(row);
+}
+
+/**
+ * « J'ai un empêchement » (maquette « suivi » du 25/12/2026): a paid cam of hers that has not started. Its hour is
+ * freed, the order stays paid, and the agency is told at once: another hour is agreed with him, nothing is refunded
+ * nor written to him by the code. Not one of his missed cams. Audited as hers.
+ */
+async function cannotMakeIt(
+  tx: Transaction,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+  actor: { userId: UserId; ip: string },
+  now: Date,
+): Promise<CustomOrderMove> {
+  const before = await one(tx, creatorId, orderId);
+  if (before === undefined) return { kind: 'not_found' };
+  const state = CustomOrderStateSchema.parse(before.state);
+  const cam = needsCamSlot(CustomFormatSchema.nullable().parse(before.format));
+  if (state !== 'deposit_paid' || !cam || before.camStartsAt === null || before.camStartsAt <= now)
+    return { kind: 'refused', state };
+  await tx
+    .update(customOrders)
+    .set({ camStartsAt: null, camEndsAt: null, updatedAt: now })
+    .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+  await tx.insert(auditLog).values({
+    id: newId(AuditEntryIdSchema),
+    userId: actor.userId,
+    action: 'custom_order.her_away',
+    entity: 'custom_order',
+    entityId: orderId,
+    ip: actor.ip,
+    details: { state, camFreed: true },
+  });
+  await tx.insert(domainEvents).values({
+    id: newId(EventIdSchema),
+    creatorId,
+    type: 'custom_order_held',
+    payload: EVENT_PAYLOADS.custom_order_held.parse({
+      orderId: CustomOrderIdSchema.parse(orderId),
+      why: 'her_away',
+    }),
+    actor: 'human',
+    correlationId: newId(EventIdSchema),
+  });
+  const after = await one(tx, creatorId, orderId);
+  if (after === undefined) throw new Error('custom order vanished after « un empêchement »');
+  return { kind: 'moved', order: agencyViewOf(after) };
 }
 
 /**
@@ -485,6 +570,17 @@ export function createCreatorOrderStore(
         return { move, row };
       });
       const [order] = row === undefined ? [] : await shown(creatorId, [row], grid?.delays ?? null);
+      return { move, order: order ?? null };
+    },
+    away: async (userId, ip, orderId, now) => {
+      const creatorId = await creatorOf(db, userId);
+      const delays = await delaysOf(creatorId);
+      const { move, row } = await withTenant(db, creatorId, async (tx) => {
+        const move = await cannotMakeIt(tx, creatorId, orderId, { userId, ip }, now);
+        const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
+        return { move, row };
+      });
+      const [order] = row === undefined ? [] : await shown(creatorId, [row], delays);
       return { move, order: order ?? null };
     },
     late: async (userId, ip, orderId, now) => {

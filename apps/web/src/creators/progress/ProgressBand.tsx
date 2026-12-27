@@ -93,6 +93,7 @@ export function ProgressDays({
           <Donut
             label={day.words}
             of={Math.max(day.asked, 1)}
+            tube={14}
             slices={day.ahead ? [] : [{ key: 'essentials', colour: 'var(--nv-series-1)', value: day.done }]}
           />
           <span className="pg-day__count nv-num" aria-hidden="true">

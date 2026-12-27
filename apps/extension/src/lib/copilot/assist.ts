@@ -138,10 +138,12 @@ export interface MoveContext {
   readonly sale: CopilotSaleState | null;
   /** The code's verdict on the moment to sell (§ 4 bis), when the server says it. */
   readonly moment?: SaleMomentVerdict | null;
+  /** The draft says the step beside its name: not said twice. */
+  readonly stepSaid?: boolean;
 }
 
 /** « Étape 2 sur 4 »: why a step is proposed, from what is already known; his desire is in the header. */
-const offerWhy = ({ sale }: MoveContext): string | null =>
+export const offerWhy = (sale: CopilotSaleState | null): string | null =>
   sale?.script == null
     ? null
     : `Étape ${String(sale.script.stepIndex + 1)} sur ${String(sale.script.stepCount)}`;
@@ -162,8 +164,8 @@ export function moveLines(
   const lead =
     block !== null
       ? (move.blockLabel ?? BLOCK_WORDS[block])
-      : move.kind === 'offer_step'
-        ? offerWhy(context)
+      : move.kind === 'offer_step' && context.stepSaid !== true
+        ? offerWhy(context.sale)
         : null;
   const why = [
     ...(lead === null ? [] : [lead]),

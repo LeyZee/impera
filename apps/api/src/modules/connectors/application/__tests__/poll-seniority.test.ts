@@ -120,6 +120,7 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
         notes.push(...read);
         return Promise.resolve(read.length);
       },
+      keepPresence: () => Promise.resolve(),
     },
   });
   const run = () =>

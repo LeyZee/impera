@@ -12,6 +12,11 @@ export interface RatedMoment {
   /** The facts, not their wording: a replay writes them again with the current code. */
   readonly situation: Situation;
   readonly brief?: Brief;
+  /**
+   * What the playground kept of him before this message (his score, his limits, his language), as its session wrote it
+   * and reads it back; absent on the ratings kept before 25/12/2026.
+   */
+  readonly before?: unknown;
 }
 
 /** One rating, in the shape the training tables will take (P0-03). */

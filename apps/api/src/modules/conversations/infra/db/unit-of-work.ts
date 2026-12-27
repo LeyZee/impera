@@ -43,6 +43,7 @@ import {
 import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
+import { presenceOf } from './fan-presence';
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
 import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
@@ -962,11 +963,18 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
              or (scope = 'conversation' and scope_id = ${conversation.id})
           order by scope, scope_id, set_at desc`);
         if (switches.rows.some((row) => row.active)) return 'kill_switch';
+        if ((await presenceOf(tx, conversation.fanId))?.blocked === true) return 'fan_blocked';
         const [account] = await tx
           .select({ sessionState: schema.platformAccounts.sessionState })
           .from(schema.platformAccounts)
           .where(eq(schema.platformAccounts.id, conversation.platformAccountId));
         return account?.sessionState === 'expired' ? 'session_expired' : null;
+      },
+      async lastVisit(conversation) {
+        const presence = await presenceOf(tx, conversation.fanId);
+        return presence?.lastOnlineAt == null
+          ? null
+          : { lastOnlineAt: presence.lastOnlineAt, readAt: presence.readAt };
       },
       async isReadByKey(conversation, now) {
         const [account] = await tx

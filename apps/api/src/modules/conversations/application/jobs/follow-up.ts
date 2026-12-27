@@ -16,7 +16,7 @@ import type {
   Transaction,
   UnitOfWork,
 } from '../../domain/ports';
-import { followUpIdempotencyKey, followUpRetry } from '../../domain/rules';
+import { awaitsReturn, followUpIdempotencyKey, followUpRetry } from '../../domain/rules';
 import { readProposedFacts } from '../facts';
 import { enqueueFollowUp, followUpJobKey } from '../follow-ups';
 import { appendEvent } from '../journal';
@@ -49,6 +49,7 @@ type Stale =
   | 'plan_changed'
   | 'creator_archived'
   | 'kill_switch'
+  | 'fan_blocked'
   | 'session_expired';
 
 /**
@@ -122,6 +123,21 @@ export function createFollowUpJob({
       const stale = await staleReason(tx, conversation, anchor, payload.step, steps);
       if (stale !== null || conversation === null) {
         await cancel(tx, conversation, stale ?? 'not_found');
+        return null;
+      }
+      // He has not come back since her last message (Charles 25/12/2026): nothing is written, no model is asked.
+      const back = awaitsReturn(
+        await tx.gate.lastVisit(conversation),
+        conversation.lastOutboundAt,
+        clock.now(),
+      );
+      if (back === 'gone') {
+        await cancel(tx, conversation, 'never_came_back');
+        return null;
+      }
+      if (back !== null) {
+        await enqueueFollowUp(tx, conversation, { anchor, step: payload.step, runAt: back }, meta());
+        logger.info({ step: payload.step }, 'follow_up: waits for his return');
         return null;
       }
       const history = await tx.messages.history(conversation.id, HISTORY_LIMIT);

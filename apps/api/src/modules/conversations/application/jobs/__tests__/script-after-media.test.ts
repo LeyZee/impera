@@ -125,6 +125,7 @@ function world(
     jobs: { enqueue: unused },
     gate: {
       blockedReason: () => Promise.resolve(null),
+      lastVisit: () => Promise.resolve(null),
       isReadByKey: () => Promise.resolve(false),
       fanFlags: unused,
     },

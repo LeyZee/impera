@@ -43,10 +43,10 @@ import { hasWeek } from '@/screens/agenda/week-model';
 import '@/screens/agenda/agenda.css';
 import { useContent } from '@/screens/content/api';
 import { useHerOrders } from '@/screens/orders/api';
-import { withAgency } from '@/screens/orders/model';
+import { hersCount } from '@/screens/orders/model';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
-import { Ring } from '@/shell/figures/figures';
+import { NeonRing } from '@/shell/figures/neon/Neon';
 import { Page } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -204,8 +204,7 @@ export function HerWeek({ day: asked }: { day: string | null }): JSX.Element {
     setPast(false);
     void navigate({ to: '/semaine', search: to === mondayOf(hers) ? {} : { jour: to }, replace: true });
   };
-  const decide = orders?.filter((order) => order.step === 'decide').length ?? 0;
-  const todo = orders?.filter((order) => order.step === 'todo' && !withAgency(order)).length ?? 0;
+  const { decide, todo } = hersCount(orders ?? [], agenda.timeZone, new Date());
 
   return (
     <Page className="hp-page hp-week">
@@ -437,7 +436,7 @@ function dayTitle(day: string, today: string): string {
   return long.charAt(0).toUpperCase() + long.slice(1);
 }
 
-/** What she did of the week, in one line; it unfolds the days gone by. */
+/** What she did of the week, in the one light of the page; under it, the days gone by unfold. */
 function Progress({
   done,
   total,
@@ -451,38 +450,38 @@ function Progress({
   onPast: () => void;
 }): JSX.Element | null {
   if (total === 0 && past === null) return null;
-  const inside = (
-    <>
-      <Ring
-        className="hp-progress__ring"
-        share={total === 0 ? 0 : done / total}
-        label={`${String(done)} sur ${String(total)}`}
-        colour="var(--nv-ink)"
-      />
-      <span className="hp-progress__words">
-        {total === 0 ? (
-          'Rien de prévu cette semaine'
-        ) : (
-          <>
-            <b className="nv-num">
-              {done} sur {total}
-            </b>{' '}
-            cette semaine
-          </>
-        )}
-      </span>
-    </>
-  );
-  return past === null ? (
-    <p className="hp-progress">{inside}</p>
-  ) : (
-    <button type="button" className="hp-progress" aria-expanded={past} onClick={onPast}>
-      {inside}
-      <span className="hp-progress__more">
-        {past ? 'Replier' : 'Jours passés'}
-        <Icon name="expand" />
-      </span>
-    </button>
+  return (
+    <div className="hp-progress">
+      {total === 0 ? (
+        <p>Rien de prévu cette semaine</p>
+      ) : (
+        <NeonRing
+          className="hp-progress__ring"
+          share={done / total}
+          glow="always"
+          label={`${String(done)} sur ${String(total)} cette semaine`}
+        >
+          <b>{done}</b>
+          <span>sur {total}</span>
+        </NeonRing>
+      )}
+      {total === 0 ? null : (
+        <div className="hp-progress__full" data-on={done >= total ? '' : undefined}>
+          <p>Ta semaine est allumée</p>
+        </div>
+      )}
+      {past === null ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--plain hp-progress__more"
+          aria-expanded={past}
+          onClick={onPast}
+        >
+          {past ? 'Replier les jours passés' : 'Jours passés'}
+          <Icon name="expand" />
+        </button>
+      )}
+    </div>
   );
 }
 

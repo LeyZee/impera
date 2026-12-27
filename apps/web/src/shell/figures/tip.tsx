@@ -46,6 +46,8 @@ export interface TipOptions {
   readonly inside?: boolean;
   /** The mouse places it as a tap does, where `around` or `inside` say, instead of following the pointer. */
   readonly still?: boolean;
+  /** The tip is placed by this element instead of the one bound: a « ? » must not cover the figure it explains. */
+  readonly anchor?: React.RefObject<Element | null>;
 }
 
 export interface FloatingTip {
@@ -108,10 +110,11 @@ function readoutOf(element: Element): Element | null {
  */
 function placedOn(
   content: TipContent,
-  element: Element,
+  bound: Element,
   options: TipOptions | undefined,
   pointerX?: number,
 ): PlacedTip {
+  const element = options?.anchor?.current ?? bound;
   const box = element.getBoundingClientRect();
   const sides = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
   const chart = readoutOf(element);

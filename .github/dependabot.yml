@@ -29,3 +29,9 @@ updates:
       - /ops/db-export
     schedule:
       interval: weekly
+    ignore:
+      # Node follows .nvmrc (22), Postgres the production database (17, ADR 0152 § 2): a major is a decision, not an update.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

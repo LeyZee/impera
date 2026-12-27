@@ -261,6 +261,7 @@ export function River({
             type="button"
             className={cn('river__hub', out !== undefined && isOn(out.key) && 'is-on')}
             aria-label={`${hub.label} : ${hub.note}`}
+            data-tight={hubAt.tight ? '' : undefined}
             style={{
               '--_c': hub.colour,
               ...(narrow
@@ -277,7 +278,7 @@ export function River({
             {narrow ? null : (
               <span>
                 {hub.label}
-                <small className="nv-num">{hub.note}</small>
+                {hubAt.tight ? null : <small className="nv-num">{hub.note}</small>}
               </span>
             )}
           </button>

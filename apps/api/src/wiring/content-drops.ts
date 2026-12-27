@@ -57,6 +57,7 @@ export function wireContentDrops(
     adminDb: shared.adminDb,
     bucket: mediaBucket(shared.config),
     requireRole: shared.requireRole,
+    recentLogin: shared.recentLogin,
     scriptVersions: deps.scriptVersions,
     describer: createDropDescriptions({ adminDb: shared.adminDb, gateway: deps.vision }),
     brain: deps.brain,

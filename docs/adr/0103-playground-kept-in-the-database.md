@@ -47,6 +47,18 @@ Relecture design (ADM-11) : une leçon gardée au playground n'est relue nulle p
 
 19. **Entraîner a un écran « Leçons », par créatrice, en trois onglets.** Exemples de voix (la banque de l'ADR 0102, avec « Retirer ») ; cas à rejouer (avec le résultat du dernier rejeu) ; règles proposées, chacune « à coder », « codée » ou « écartée », que seul le propriétaire change. Une règle proposée n'agit jamais d'elle-même : elle attend d'être codée (règle 3 de CLAUDE.md). Chaque leçon gardée au playground donne un lien « Voir dans Leçons ».
 
+## Avenant du 25/12/2026 : « Rejouer tes refus »
+
+Charles, 25/12 (« Oui, code-le », sur la maquette) : rejouer ses refus et voir l'avant et l'après, sans règle ni choix inutile. Remplace le § 4 et la partie du § 19 sur les règles et les cas.
+
+20. **Un refus est un cas, sans rien saisir.** Toute réponse rejetée d'une créatrice jouée se rejoue, dans le même moment (conversation, notes du fan, état d'avant son message) et avec la fiche, la voix et les exemples du jour. Un rejeu est une ligne de `playground_case_runs` ; aucune migration.
+21. **Le propriétaire juge, pas une IA.** Les trois mêmes gestes que dans la conversation, sur ce qu'il a refusé et ce qu'elle répond aujourd'hui. Le juge des évals n'y entre pas : une note de plus à relire n'aiderait personne.
+22. **Un rejeu ne bouge pas le taux** : son taux se lit sur ses réponses neuves, pas sur un moment qu'on lui a déjà corrigé.
+23. **Rejouable seulement si elle a changé** depuis le dernier jugement : sa version de persona, la voix ou un nouvel exemple. Sinon le bouton n'est pas proposé, on ne paie pas la même réponse deux fois. Le coût est estimé avant, puis mesuré ; un rejeu raté se relance seul.
+24. **« Règle / Test » disparaît.** Ces deux destinations étaient rangées et jamais relues. Une correction devient un exemple d'office, un refus attend d'être rejoué. Les notes déjà rangées ainsi restent lisibles en base.
+
+Limites : un script en cours au moment du refus n'est pas repris ; les refus d'avant le 25/12 n'ont pas l'état d'avant le message (score, limites posées), et partent sans ; un moment purgé par la conservation ne se rejoue plus.
+
 ## Conséquences
 
 - Positives : on peut prouver qu'une version fait mieux que la précédente, sur les mêmes cas ; un raté vu une fois ne revient plus en silence ; la note de désir devient corrigeable.

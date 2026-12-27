@@ -1,18 +1,20 @@
 import type { CreatorId } from '@impera/contracts';
 
-import { lateKey, lateNotice, roundKey, roundNotice } from '../domain/notice';
-import type { Notify, QuestionPhones, QuestionRounds } from '../domain/ports';
+import { lateKey, lateNotice, roundKey } from '../domain/notice';
+import type { Notify, QuestionPhones, QuestionRounds, RingMoment } from '../domain/ports';
 
 export interface TickDeps {
   readonly rounds: QuestionRounds;
   readonly phones: QuestionPhones;
   /** `null` while push is off: what is late is still marked, so nothing old rings the day it comes on. */
   readonly notify: Notify | null;
+  /** `null` with it. */
+  readonly ringMoment: RingMoment | null;
   readonly creators: () => Promise<readonly CreatorId[]>;
 }
 
 /**
- * One run: her phone once at each of her moments when something waits, the agency's once when a question drags. A
+ * One run: her phone once at each of her moments when something new waits, the agency's once when a question drags. A
  * creator that fails never keeps the others from being asked; the run then fails at the end, so that it is seen.
  */
 export async function tick(deps: TickDeps, now: Date): Promise<{ rang: number; late: number }> {
@@ -22,12 +24,11 @@ export async function tick(deps: TickDeps, now: Date): Promise<{ rang: number; l
   for (const creatorId of await deps.creators()) {
     try {
       const round = await deps.rounds.of(creatorId, now);
-      if (round.ring !== null && deps.notify !== null) {
-        const message = roundNotice(round.ring.count);
-        const objectKey = roundKey(creatorId, round.ring.moment);
-        for (const phone of await deps.phones.hers(creatorId))
-          await deps.notify({ ...phone, reason: 'decision', objectKey, message }, now);
-        rang += 1;
+      if (round.ring !== null && deps.ringMoment !== null) {
+        const { moment, questions } = round.ring;
+        const phones = await deps.phones.hers(creatorId);
+        if (await deps.ringMoment({ creatorId, key: roundKey(creatorId, moment), questions, phones }, now))
+          rang += 1;
       }
       const [first] = round.late;
       if (first !== undefined) {

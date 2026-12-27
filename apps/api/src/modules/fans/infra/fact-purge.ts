@@ -17,6 +17,9 @@ export function createDrizzleFactPurge(adminDb: Database): FactPurge {
         await tx
           .delete(schema.fanPlatformNotes)
           .where(sql`${schema.fanPlatformNotes.fanId} in ${lastSeenBefore}`);
+        await tx
+          .delete(schema.fanPlatformPresence)
+          .where(sql`${schema.fanPlatformPresence.fanId} in ${lastSeenBefore}`);
         return tx
           .delete(schema.fanFacts)
           .where(sql`${schema.fanFacts.fanId} in ${lastSeenBefore}`)

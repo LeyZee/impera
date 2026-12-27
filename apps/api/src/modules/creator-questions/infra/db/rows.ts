@@ -10,7 +10,7 @@ import {
 import { and, eq, schema, sql, type Transaction } from '@impera/db';
 
 import { wallClockToInstant } from '../../../scheduling/pure';
-import type { HerDay } from '../../domain/rounds';
+import { DEFAULT_MOMENTS, type HerDay } from '../../domain/rounds';
 
 export const questions = schema.creatorQuestions;
 export const asks = schema.creatorQuestionAsks;
@@ -69,7 +69,10 @@ export const isHeld = (row: Pick<QuestionRow, 'state' | 'correctsSheet'>): boole
   row.state === 'answered' && row.correctsSheet;
 
 export interface Rules {
+  /** The moments she chose: what is asked of her waits for them. */
   readonly her: HerDay;
+  /** When her phone rings: those, or the default hour while she has chosen nothing. */
+  readonly rings: HerDay;
   readonly dailyMax: number | null;
   readonly lateAfterHours: number | null;
   readonly waitingPhrases: readonly string[];
@@ -88,8 +91,10 @@ export async function rulesOf(tx: Transaction, creatorId: CreatorId): Promise<Ru
     .leftJoin(settings, eq(settings.creatorId, schema.creators.id))
     .leftJoin(herMoments, eq(herMoments.creatorId, schema.creators.id))
     .where(eq(schema.creators.id, creatorId));
+  const timeZone = row?.timeZone ?? 'Europe/Paris';
   return {
-    her: { timeZone: row?.timeZone ?? 'Europe/Paris', moments: row?.moments ?? [] },
+    her: { timeZone, moments: row?.moments ?? [] },
+    rings: { timeZone, moments: row?.moments ?? DEFAULT_MOMENTS },
     dailyMax: row?.dailyMax ?? null,
     lateAfterHours: row?.lateAfterHours ?? null,
     waitingPhrases: row?.waitingPhrases ?? [],

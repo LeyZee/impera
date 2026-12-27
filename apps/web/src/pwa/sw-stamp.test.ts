@@ -30,6 +30,9 @@ it('stamps the worker with the bundle: a new bundle brings a new worker, the sam
   const again = await swOfBuild('release-a');
   const next = await swOfBuild('release-b');
   expect(first).toMatch(/const VERSION = 'v\d+-[0-9a-f]{12}';/);
+  // The build's scripts and its one stylesheet, for the worker to copy.
+  expect(first).toMatch(/const FILES = \["\/assets\/[^\]]+\.js"[^\]]*\];/);
+  expect(first.match(/"\/assets\/[^"]+\.css"/g)).toHaveLength(1);
   expect(again).toBe(first);
   expect(next).not.toBe(first);
   expect(first).not.toBe(readFileSync(join(root, 'public/sw.js'), 'utf8'));

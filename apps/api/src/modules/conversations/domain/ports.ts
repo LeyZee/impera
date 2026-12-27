@@ -486,9 +486,18 @@ interface JobEnqueuer {
 
 /** Reasons the bot must not answer now (message-flow.md §6), read fresh by each job. */
 /** `creator_archived`: her archiving stops the agent by code, whatever the switches say (ADR 0071 § 2). */
-export type BlockedReason = 'creator_archived' | 'kill_switch' | 'session_expired';
+/** `fan_blocked`: her side blocked him on the platform, nothing reaches him (ADR 0018, avenant « présence » du 25/12/2026). */
+export type BlockedReason = 'creator_archived' | 'kill_switch' | 'fan_blocked' | 'session_expired';
+
+/** When he was last seen on the platform, true up to `readAt`. */
+export interface LastVisit {
+  readonly lastOnlineAt: Date;
+  readonly readAt: Date;
+}
 
 interface RespondGate {
+  /** `null` when the platform never said it. */
+  lastVisit(conversation: ConversationKey): Promise<LastVisit | null>;
   blockedReason(conversation: ConversationKey): Promise<BlockedReason | null>;
   /** The account is read with the agency key and up to date at `now`: a draft written now knows his last words. */
   isReadByKey(conversation: ConversationKey, now: Date): Promise<boolean>;

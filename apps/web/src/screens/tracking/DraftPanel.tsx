@@ -1,4 +1,4 @@
-import type { DraftView } from '@impera/contracts';
+import { joinMediaWords, type DraftView } from '@impera/contracts';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { approveDraft, placeDraft, rejectDraft, type Decision } from './api';
@@ -356,15 +356,14 @@ function CopyBrief({
         Colle-la dans Reveal, envoie, puis copie la suivante.
       </p>
     );
-  const at = price === null ? '' : ` à ${price}`;
   return (
     <>
       {media ? (
         <p className="tr-act__say tr-act__say--warn">
           <Icon name="photo" />
           {done
-            ? `Envoie maintenant le média${at} depuis Reveal.`
-            : `Envoie aussi le média${at} depuis Reveal${price === null ? '.' : ' : le texte seul ne le vend pas.'}`}
+            ? `Envoie maintenant le média${price === null ? '' : ` à ${price}`} depuis Reveal.`
+            : joinMediaWords(price)}
         </p>
       ) : null}
       {done ? (

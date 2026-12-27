@@ -1,8 +1,7 @@
-import { FanCardViewSchema, FanSalesViewSchema, type FanSales } from '@impera/contracts';
+import { fanCardError, FanCardViewSchema, FanSalesViewSchema, type FanSales } from '@impera/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import type { CardChange } from '../card/api';
-import { cardError } from '../card/model';
 
 /** A purchase comes with one of his messages: read again now and then, like the rest of the sheet. */
 const REFRESH_MS = 30_000;
@@ -49,10 +48,10 @@ export async function addFanNote(creatorId: string, fanId: string, note: string)
     });
     if (!response.ok) {
       const answer: unknown = await response.json().catch(() => null);
-      return { ok: false, message: cardError(response.status, answer) };
+      return { ok: false, message: fanCardError(response.status, answer) };
     }
     return { ok: true, view: FanCardViewSchema.parse(await response.json()) };
   } catch {
-    return { ok: false, message: cardError(0, null) };
+    return { ok: false, message: fanCardError(0, null) };
   }
 }

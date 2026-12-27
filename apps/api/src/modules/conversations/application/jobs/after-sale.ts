@@ -39,6 +39,7 @@ type Skip =
   | 'already_written'
   | 'creator_archived'
   | 'kill_switch'
+  | 'fan_blocked'
   | 'session_expired';
 
 /**

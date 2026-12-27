@@ -58,6 +58,22 @@ describe('sales feed key store', () => {
     await v2Only.remove('reveal', by);
   });
 
+  it('what a replaced key was refused says nothing of the one that took its place', async () => {
+    const store = createSalesFeedKeyStore(test.service.db, newKey('v1'));
+    const [first, second] = [new Date('2026-10-20T10:00:00Z'), new Date('2026-10-20T10:05:00Z')];
+    await store.save('reveal', FAKE_KEY, ['sales'], first, by);
+    await store.save('reveal', `${FAKE_KEY}2`, ['sales'], second, by);
+
+    const old = { platform: 'reveal', verifiedAt: first } as const;
+    expect(await store.markState(old, 'needs_reconnect', 'unauthorized')).toBeNull();
+    expect(await store.find('reveal')).toMatchObject({ state: 'connected', lastErrorKind: null });
+    expect(await store.markState({ ...old, verifiedAt: second }, 'needs_reconnect', 'unauthorized')).toEqual({
+      state: 'connected',
+      lastErrorKind: null,
+    });
+    await store.remove('reveal', by);
+  });
+
   it('leaves a key no listed encryption key opens, names its platform, and reads it as one to connect again', async () => {
     const lost = newKey('v1');
     await createSalesFeedKeyStore(test.service.db, lost).save('reveal', FAKE_KEY, ['sales'], new Date(), by);

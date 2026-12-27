@@ -194,6 +194,7 @@ export function ChannelWeekSection({
               colour: KIND_COLOUR[one.kind],
               value: one.count,
             }))}
+            tube={9}
             lit={lit}
             onLit={setLit}
           >

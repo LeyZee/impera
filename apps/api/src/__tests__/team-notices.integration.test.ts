@@ -163,6 +163,38 @@ describe('team notices (EQ-12)', () => {
     expect(said[0]?.message.body).toBe('Elle ne sera pas là du samedi 26 au lundi 28 décembre.');
   });
 
+  it('tells a drop that arrived, never one of which no file could be kept', async () => {
+    const at = minutes(-3 * 24 * 60);
+    const drop = async (state: 'ready' | 'blocked', sentAt: Date) => {
+      const id = randomUUID();
+      await withAdmin(test.admin.db, async (tx) => {
+        await tx.insert(schema.contentDrops).values({
+          id,
+          creatorId: nora,
+          category: 'reveal_story',
+          state,
+          ...(state === 'blocked' && { blockedReason: 'Aucun fichier gardé' }),
+          createdBy: users.nora,
+          createdAt: sentAt,
+          updatedAt: sentAt,
+        });
+        await tx.insert(schema.domainEvents).values({
+          id: randomUUID(),
+          creatorId: nora,
+          type: 'content_drop_received',
+          payload: { dropId: id, requestId: null },
+          actor: 'system',
+          correlationId: id,
+          createdAt: sentAt,
+        });
+      });
+    };
+    await drop('blocked', new Date(at.getTime() - 60_000));
+    expect(await told(at)).toEqual([]);
+    await drop('ready', new Date(at.getTime() - 60_000));
+    expect(await told(at)).toEqual(['Nora · Nouveau contenu → boss, owner']);
+  });
+
   it('tells a leave asked to the agency, and its answer to the member alone', async () => {
     const day = minutes(24 * 60);
     const leave = {

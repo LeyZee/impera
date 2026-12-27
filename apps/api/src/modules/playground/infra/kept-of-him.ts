@@ -1,4 +1,10 @@
-import type { FanFlags } from '@impera/contracts';
+import {
+  FanAvailabilityRecordSchema,
+  LanguageSchema,
+  MEETING_REASONS,
+  type FanFlags,
+} from '@impera/contracts';
+import { z } from 'zod';
 
 import {
   NO_SALE_TROUBLE,
@@ -64,6 +70,54 @@ export const NOTHING_KEPT: KeptOfHim = {
   proofAsks: 0,
   silence: null,
 };
+
+const KeptOfHimSchema: z.ZodType<KeptOfHim> = z.object({
+  lastOfferAt: z.coerce.date().nullable(),
+  lastPurchaseAt: z.coerce.date().nullable(),
+  biggestPurchaseCents: z.number().int().nullable(),
+  ageConfirmedAt: z.coerce.date().nullable(),
+  confirmedIndex: z.number().int().nullable(),
+  weakSince: z.coerce.date().nullable(),
+  weakIndex: z.number().int().nullable(),
+  salesFrozen: z.object({ reason: z.enum(['money_trouble', 'distress']), since: z.coerce.date() }).nullable(),
+  careOpen: z.boolean(),
+  customOrderOpen: z.boolean(),
+  usedObjectionReplies: z.array(z.string()),
+  saleTrouble: z.object({
+    paymentHelpAt: z.coerce.date().nullable(),
+    complaintAt: z.coerce.date().nullable(),
+  }),
+  meeting: z.object({ given: z.array(z.enum(MEETING_REASONS)), teased: z.boolean() }),
+  proofAsks: z.number().int(),
+  silence: z
+    .object({ since: z.coerce.date(), until: z.coerce.date(), fromIndex: z.number().int() })
+    .nullable(),
+});
+
+/** All the session kept of him before one message, in a rating's moment (`RatedMoment.before`): a replay starts there. */
+export const BeforeHisMessageSchema = z.object({
+  his: KeptOfHimSchema,
+  desire: z.object({ score: z.number(), at: z.coerce.date() }).nullable(),
+  availability: FanAvailabilityRecordSchema.nullable(),
+  language: LanguageSchema.nullable(),
+  /** The notes only the brain may read (ADR 0085 § 9). */
+  brainOnly: z.array(z.string()),
+  salesFrozen: z.boolean(),
+});
+export type BeforeHisMessage = z.infer<typeof BeforeHisMessageSchema>;
+
+const ADULT = 18;
+
+/**
+ * His age as already confirmed when his notes give an adult one: the presets' (« Âge : 34 ») and those he said himself
+ * (« identité / âge : 34 »). For the ratings kept before `before`: a replay would otherwise ask it of a fan she knew.
+ */
+export function adultInNotes(notes: readonly string[]): boolean {
+  return notes.some((note) => {
+    const age = /(?:^|\/ )[âa]ge\s*:\s*(\d{1,3})\b/iu.exec(note)?.[1];
+    return age !== undefined && Number(age) >= ADULT;
+  });
+}
 
 /** His limits as `fans` would give them to her real drafts. */
 export function hisFlagsOf(his: KeptOfHim): FanFlags {

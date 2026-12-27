@@ -36,8 +36,11 @@ export const statusClass = (state: ConversationState): string => `nv-status--${s
  * reader never say « Rien à faire » while a fan waits (recette 05/11, PRO-03).
  */
 export function fanWaits(
-  conversation: Pick<ConversationSummary, 'lastInboundAt' | 'lastOutboundAt'>,
+  conversation: Pick<ConversationSummary, 'lastInboundAt' | 'lastOutboundAt'> &
+    Partial<Pick<ConversationSummary, 'blocked'>>,
 ): boolean {
+  // Blocked on the platform, no answer would reach him: he waits for nobody.
+  if (conversation.blocked === true) return false;
   const { lastInboundAt, lastOutboundAt } = conversation;
   if (lastInboundAt === null) return false;
   return lastOutboundAt === null || Date.parse(lastInboundAt) > Date.parse(lastOutboundAt);
@@ -68,6 +71,9 @@ export const HAND_TITLES: Readonly<Record<Hand, string>> = {
 /** The hand the code took from Lyah and no person took yet (recette L02-13). */
 export const NOBODY_ANSWERS = 'Personne ne répond';
 
+/** Her side blocked him on the platform: the same words on his line, above his conversation and in the fans list. */
+export const BLOCKED_LABEL = 'Bloqué sur Reveal';
+
 /** Where a conversation stands for the person reading, in a word, and the pill that says it. */
 export interface Situation {
   readonly hand: Hand;
@@ -85,7 +91,7 @@ export interface Situation {
  */
 export function situationOf(
   conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
-    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched'>>,
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState' | 'touched' | 'blocked'>>,
   selfScope = false,
   /** No model answers: a message she would have answered waits for a person. */
   outage = false,
@@ -97,6 +103,9 @@ export function situationOf(
   // In the reader's badge's words and tint (Design, 04/12); a doubt from an older server that only says it is muted.
   const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
   if (age !== null) return { hand: selfScope || age === 'reported' ? 'quiet' : 'yours', ...AGE_BADGES[age] };
+  // Nothing written reaches him: nothing to do, whatever was waiting before (ADR 0018, « présence »).
+  if (conversation.blocked === true)
+    return { hand: 'quiet', label: BLOCKED_LABEL, pill: 'tr-status--danger' };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (
     conversation.touched === true &&
@@ -133,7 +142,7 @@ export const STOP_SITUATION: Situation = {
  * situation where someone acts keeps its words.
  */
 export function withCare(situation: Situation, care: boolean): Situation {
-  if (!care || situation.hand !== 'quiet') return situation;
+  if (!care || situation.hand !== 'quiet' || situation.label === BLOCKED_LABEL) return situation;
   return { hand: 'care', label: 'Mode soin', pill: 'tr-status--care' };
 }
 
@@ -349,7 +358,10 @@ export function taskOf(conversation: ConversationSummary, outage = false): Task 
   if (situation.hand === 'care') return 'care';
   if (situation.hand === 'agent') return 'lyah';
   if (situation.hand === 'quiet')
-    return conversation.state === 'human' && conversation.ageState === null && !conversation.ageMuted
+    return conversation.state === 'human' &&
+      conversation.ageState === null &&
+      !conversation.ageMuted &&
+      !conversation.blocked
       ? 'theirs'
       : 'quiet';
   if (conversation.state === 'error') return 'failed';

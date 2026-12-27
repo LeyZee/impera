@@ -52,9 +52,12 @@ fan_memories    id, creator_id, fan_id, conversation_id, from_message_id, throug
 fan_threads     id, creator_id, fan_id, memory_id, source_message_id, kind (his_life|her_promise), text, due_on date,
                 expires_at, closed_at, closed_by_memory_id, created_at
                 (un sujet à reprendre ; fermé par un souvenir suivant ou expiré, jamais modifié autrement ; ADR 0198)
-fan_platform_notes  fan_id (PK), creator_id, text, changed_at
+fan_platform_notes  fan_id (PK), creator_id, text, changed_at, set_aside
                 (copie de la note que l'équipe écrit sur la plateforme ; remplacée, jamais modifiée ici ; fermée au compte
                 de la créatrice ; purgée avec les faits ; ADR 0018, avenant du 25/12/2026)
+fan_platform_presence  fan_id (PK), creator_id, blocked, last_online_at, read_at
+                (bloqué sur la plateforme, dernier passage, et quand c'était lu ; fermée au compte de la créatrice ; purgée
+                avec les faits ; ADR 0018, avenant « présence »)
 ```
 
 `fans.flags` suit `FanFlagsSchema` (contracts, clés fermées ; chaque changement est un événement `fan_flag_set` ou `fan_flag_cleared` qui porte tout le jeu de drapeaux après le changement, son auteur étant l'acteur de l'événement, un humain ou la politique) : `ageConfirmedAt`, `salesFrozen` (`reason` : `money_trouble`, `spending_limit`, `distress`, `operator` ; `since`), `spendingLimitMinor`, `fragile`, `noExplicit`, `doNotContact`. Les slots KYC sont les clés `KycSlotSchema` (lignes du canevas de notes de Reveal) ; un slot est rempli par un fait actif de même clé.
@@ -181,7 +184,7 @@ llm_calls   id, creator_id (nullable), role (sense|brain|voice|judge), provider,
 calibration_ratings   id, creator_id, source (playground|live), session_id (playground), draft_id (live, unique),
                       rated_at, voice_prompt, voice_model,
                       verdict_kind (validated|corrected|rejected), verdict jsonb (Verdict), destination
-                      (voice_example|rule|test, nullable), fan_message (playground), bubbles jsonb, moment jsonb
+                      (voice_example, nullable ; rule|test : anciennes notes, plus écrites), fan_message (playground), bubbles jsonb, moment jsonb
                       (RatedMoment, opaque, nullable une fois purgé), moment_purged_at, created_at
   Append-only (trigger) : seule la purge de `moment` après 90 jours est permise, le verdict et la version restent.
   `live` (ADR 0086 § 5, migration 0149) : un vrai brouillon jugé par le panneau copilote, une note par brouillon, la

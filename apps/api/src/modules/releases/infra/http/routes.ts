@@ -4,18 +4,21 @@ import {
   EditReleaseBodySchema,
   EditReleasePartBodySchema,
   HerReleasePartParamsSchema,
+  HerReleaseReviewAnswerSchema,
   HerReleaseSchema,
   HerReleasesSchema,
   HerWordsBodySchema,
   ReleaseDaysListSchema,
   ReleaseParamsSchema,
   ReleasePartParamsSchema,
+  ReleaseReviewsSchema,
   ReleaseSchema,
   ReleaseSettingsParamsSchema,
   ReleaseSettingsSchema,
   ReleasesSchema,
   SayReleasePartBodySchema,
   type ReleaseDays,
+  type ReleaseReview,
   type UserRole,
 } from '@impera/contracts';
 import { NotACreatorAccount } from '@impera/db';
@@ -26,6 +29,7 @@ import type {
   AgencyReleases,
   HerReleasesStore,
   ReleaseActor,
+  ReleaseReviews,
   ReleaseSettingsStore,
 } from '../../domain/ports';
 
@@ -38,6 +42,9 @@ export interface ReleaseRoutesDeps {
   readonly settings: Pick<ReleaseSettingsStore, 'write'>;
   /** Her days as the screens read them, for each creator in this person's reach. */
   readonly days: (actor: ReleaseActor, now: Date) => Promise<ReleaseDays[]>;
+  /** What followed the last release of each creator in this person's reach. */
+  readonly reviews: (actor: ReleaseActor, now: Date) => Promise<ReleaseReview[]>;
+  readonly herReview: ReleaseReviews['hers'];
   readonly requireRole: RequireRole;
   readonly clock: () => Date;
 }
@@ -69,7 +76,7 @@ async function asCreator<T>(run: () => Promise<T>): Promise<T> {
  * sends anything to Reveal.
  */
 export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsyncZod {
-  const { agency, hers, settings, days, clock } = deps;
+  const { agency, hers, settings, days, reviews, herReview, clock } = deps;
   return (app) => {
     // A chatter and a manager share the `operator` role: the store tells them apart.
     const agencyOnly = { preValidation: deps.requireRole('owner', 'operator') };
@@ -183,6 +190,21 @@ export function createReleaseRoutes(deps: ReleaseRoutesDeps): FastifyPluginAsync
         },
       },
       (request) => settings.write(actorOf(request), request.params.creatorId, request.body),
+    );
+
+    // What followed the last ones (§ 8): counts and sums, never a fan.
+    app.get(
+      '/release-reviews',
+      { ...agencyOnly, schema: { response: { 200: ReleaseReviewsSchema } } },
+      async (request) => ({ reviews: await reviews(actorOf(request), clock()) }),
+    );
+
+    app.get(
+      '/creator-space/release-review',
+      { ...creatorOnly, schema: { response: { 200: HerReleaseReviewAnswerSchema } } },
+      async (request) => ({
+        review: await asCreator(() => herReview(actorOf(request).userId, clock())),
+      }),
     );
 
     app.get(

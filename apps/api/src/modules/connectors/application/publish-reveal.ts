@@ -1,0 +1,123 @@
+import {
+  findProgrammed,
+  isProgrammable,
+  publicationFailureOf,
+  RevealPublishingError,
+  type RevealProgress,
+  type RevealPublication,
+  type RevealPublicationFailure,
+  type RevealPublicationKind,
+  type RevealPublisherPort,
+} from '../domain/reveal-publishing';
+
+/** How long one Reveal did not answer for is looked up before a person is asked to look. */
+const UNCONFIRMED_AFTER_MS = 15 * 60_000;
+/** Closer to its hour, the call could end after it, and Reveal would publish at once. */
+const LEAD_MS = 2 * 60_000;
+
+export interface PublishRevealDeps {
+  readonly reveal: RevealPublisherPort;
+  /** Her voice's guards, asked again right before Reveal is. */
+  readonly textRefused: (text: string) => boolean;
+  /** What Impera already holds in Reveal: never taken for the one whose answer was lost. */
+  readonly knownRefs: () => Promise<ReadonlySet<string>>;
+  /** Writes `to` only if it still stands at `from`; false when another pass moved it. */
+  readonly move: (from: RevealProgress, to: RevealProgress) => Promise<boolean>;
+}
+
+/**
+ * One pass over a publication the agency said yes to (ADR 0205, avenant du 26/12/2026). `programming` is written before
+ * the call: after a crash or a lost answer what Reveal holds is read, and it is never sent again. It is `programmed`
+ * only once read there, at its hour.
+ */
+export async function advanceRevealPublication(
+  deps: PublishRevealDeps,
+  publication: RevealPublication,
+  progress: RevealProgress,
+  now: Date,
+): Promise<RevealProgress> {
+  const { reveal } = deps;
+  let current = progress;
+
+  const move = async (to: RevealProgress): Promise<boolean> => {
+    if (!(await deps.move(current, to))) return false;
+    current = to;
+    return true;
+  };
+  const fail = (reason: RevealPublicationFailure, ref: string | null = null): Promise<boolean> =>
+    move({ step: 'failed', reason, ref });
+  const waitedEnough = (since: Date): boolean => now.getTime() - since.getTime() >= UNCONFIRMED_AFTER_MS;
+
+  if (current.step === 'waiting') {
+    let accepted = false;
+    if (!isProgrammable(publication)) await fail('unprogrammable');
+    else if (deps.textRefused(publication.text)) await fail('text_refused');
+    else if (publication.at.getTime() - now.getTime() < LEAD_MS) await fail('too_late');
+    else if (await move({ step: 'programming', since: now })) {
+      try {
+        const ref = await reveal.program(publication);
+        accepted = await move({ step: 'accepted', ref, since: now });
+      } catch (error) {
+        if (!(error instanceof RevealPublishingError)) throw error;
+        const reason = publicationFailureOf(error.kind);
+        if (reason !== null) await fail(reason);
+        // Over a limit, Reveal surely did nothing: the next pass asks again.
+        else if (error.kind === 'rate_limited') await move({ step: 'waiting' });
+        // Else the answer is lost: the next pass looks for it.
+      }
+    }
+    if (!accepted) return current;
+  }
+
+  // From here Reveal is only read: a refusal to read says nothing of the publication itself.
+  try {
+    if (current.step === 'programming') {
+      const { since } = current;
+      const ref = findProgrammed(
+        publication,
+        await reveal.around(publication.kind, publication.at),
+        await deps.knownRefs(),
+      );
+      if (ref !== null) await move({ step: 'programmed', ref });
+      else if (waitedEnough(since)) await fail('unconfirmed');
+    } else if (current.step === 'accepted') {
+      const { ref, since } = current;
+      const shown = await reveal.read(publication.kind, ref);
+      if (shown === null) {
+        if (waitedEnough(since)) await fail('unconfirmed', ref);
+      } else if (shown.at?.getTime() === publication.at.getTime()) await move({ step: 'programmed', ref });
+      else await fail('wrong_hour', ref);
+    }
+  } catch (error) {
+    if (!(error instanceof RevealPublishingError)) throw error;
+    if (current.step === 'programming' && waitedEnough(current.since)) await fail('unconfirmed');
+    if (current.step === 'accepted' && waitedEnough(current.since)) await fail('unconfirmed', current.ref);
+  }
+  return current;
+}
+
+export type RevealRemoval =
+  /** Read as gone. */
+  | 'removed'
+  /** The fans are receiving it, or already did: nothing takes it back. */
+  | 'already_leaving'
+  /** Reveal refused: a person does it there. */
+  | 'refused'
+  /** Not known yet: ask again, taking back twice does no harm. */
+  | 'again';
+
+/** Takes a publication back from Reveal, and says it is done only once it is no longer there (ADR 0205 § 4). */
+export async function removeFromReveal(
+  reveal: Pick<RevealPublisherPort, 'read' | 'remove'>,
+  kind: RevealPublicationKind,
+  ref: string,
+): Promise<RevealRemoval> {
+  try {
+    await reveal.remove(kind, ref);
+    return (await reveal.read(kind, ref)) === null ? 'removed' : 'again';
+  } catch (error) {
+    if (!(error instanceof RevealPublishingError)) throw error;
+    if (error.kind === 'already_leaving') return 'already_leaving';
+    return publicationFailureOf(error.kind) === null ? 'again' : 'refused';
+  }
+}

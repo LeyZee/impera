@@ -26,6 +26,7 @@ const TRACE: CopilotTrace = {
 const LIVE: CopilotLive = {
   trace: TRACE,
   flags: { ageConfirmedAt: '2026-10-01T10:00:00Z' },
+  blocked: false,
   careSince: null,
   careClosedAt: null,
   held: false,
@@ -35,6 +36,12 @@ const LIVE: CopilotLive = {
 };
 
 describe('the copilot’s lines beside the draft (ADR 0141 lot a)', () => {
+  it('says nobody writes to a fan blocked on the platform', () => {
+    const assist = copilotAssist({ ...LIVE, blocked: true }, NOW, true);
+    expect(assist.cuts).toEqual(['do_not_contact']);
+    expect(assist.nextMove).toBeNull();
+  });
+
   it('with a draft: the gesture and its price from the code, the why, the sale and the moment', () => {
     const assist = copilotAssist(LIVE, NOW, true);
 

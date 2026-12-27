@@ -88,6 +88,17 @@ describe('riverLayout', () => {
     expect(next.y - 22).toBeGreaterThanOrEqual(above.y + above.height);
   });
 
+  it('never sets the channel over the names nor over where the lanes start', () => {
+    for (let width = 650; width <= 1200; width += 20) {
+      const { hub, start, middle } = riverLayout(FLOWS, width, false);
+      if (hub === null) throw new Error('no hub');
+      expect(start).toBeGreaterThanOrEqual(124);
+      expect(hub.from - start).toBeGreaterThanOrEqual(18);
+      expect(middle - hub.to).toBeGreaterThanOrEqual(11.9);
+      expect(hub.tight).toBe(width < 764);
+    }
+  });
+
   it('leaves the money its room on a small screen', () => {
     for (const width of [820, 860, 1000, 1140]) {
       const { hub, middle, end } = riverLayout(FLOWS, width, false);
