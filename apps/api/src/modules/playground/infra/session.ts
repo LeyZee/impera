@@ -55,7 +55,15 @@ import { kycSlotWords } from '../domain/labels';
 import { completeMedia } from '../domain/media';
 
 import type { Catalogue, CatalogueUnavailable, PlaygroundScript, ShownMedia } from './catalogue';
-import { hisFlagsOf, keptAfter, NOTHING_KEPT, type KeptOfHim } from './kept-of-him';
+import {
+  adultInNotes,
+  BeforeHisMessageSchema,
+  hisFlagsOf,
+  keptAfter,
+  NOTHING_KEPT,
+  type BeforeHisMessage,
+  type KeptOfHim,
+} from './kept-of-him';
 import { TRIAL_CATALOGUE } from './trial-scripts';
 
 export interface PlaygroundTurn {
@@ -178,6 +186,11 @@ export interface PlaygroundSession {
   /** His age as already confirmed before the conversation (a simulated fan she knows), or unknown again. */
   confirmAge(at: Date | null): void;
   reset(): void;
+  /**
+   * The conversation as it stood just before a rated message of his; returns that message, to send again with
+   * `handleFanMessage`. On a session just created. A script under way then is not: the ratings do not keep it.
+   */
+  resume(moment: RatedMoment): { text: string; media: MediaDescription[] } | undefined;
   /**
    * He buys the paid step waiting, fictively (ADR 0103 § 16): the media unlocks, its price joins what he spent, and the
    * script may go on at his next message. Nothing reaches Reveal, the sales or the figures.
@@ -545,6 +558,30 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       situation = { ...situation, relationshipStartedAt: situation.now, spentCents: 0 };
     },
 
+    resume(moment) {
+      const turn = moment.history.at(-1);
+      if (turn?.from !== 'fan') return undefined;
+      situation = moment.situation;
+      for (const { at, ...earlier } of moment.history.slice(0, -1)) {
+        history.push(earlier);
+        writtenAt.set(earlier, at ?? situation.now);
+      }
+      fanNotes.push(...moment.fanNotes.split('\n').filter((note) => note !== ''));
+      const kept = BeforeHisMessageSchema.safeParse(moment.before);
+      if (kept.success) {
+        const { data } = kept;
+        his = data.his;
+        desire = data.desire ?? undefined;
+        availability = data.availability;
+        keptLanguage = data.language === null ? null : { value: data.language, source: 'detected' };
+        for (const note of data.brainOnly) brainOnly.add(note);
+        scripts = { ...scripts, salesFrozen: data.salesFrozen };
+      } else if (adultInNotes(fanNotes)) {
+        his = { ...his, ageConfirmedAt: situation.relationshipStartedAt };
+      }
+      return { text: turn.text, media: (turn.media ?? []).map((m) => m.description) };
+    },
+
     get scriptRun() {
       const { run } = scripts;
       const seen = run === null ? undefined : known.get(run.scriptRef);
@@ -804,6 +841,14 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         history: dated(),
         fanNotes: fanNotes.join('\n'),
         situation,
+        before: {
+          his,
+          desire: desire ?? null,
+          availability,
+          language: keptLanguage?.value ?? null,
+          brainOnly: [...brainOnly],
+          salesFrozen: scripts.salesFrozen,
+        } satisfies BeforeHisMessage,
       };
       // The safety net in code, read before any model as production does (draft-composer.ts): he says plainly he is a
       // minor, a human answers him and no model is called; he says he wants to hurt himself, she answers with care

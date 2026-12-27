@@ -10,7 +10,7 @@ import {
 import { sql, withTenant, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
-import { ageMutedSql } from '../../../fans';
+import { ageMutedSql, blockedSql } from '../../../fans';
 import { unansweredSince } from '../../domain/dashboard';
 import type { DashboardFacts, DashboardReader, DashboardWindow } from '../../domain/dashboard-ports';
 import { rankFans, usdToEurMinor, type UsdRate } from '../../domain/fan-ranking';
@@ -41,9 +41,9 @@ const FAN_WAITS = sql`case when c.last_inbound_at is not null
                                          c.last_inbound_at) end as fan_waiting_since`;
 /**
  * A fan nobody may write to waits for no answer (ADR 0178 § 8): neither his draft, his failed send, his order nor his
- * silence is « à traiter » until his age is settled. What the agent handed over for safety stays, whatever his age.
+ * silence is « à traiter » until his age is settled. Nor does one blocked on the platform, whom nothing reaches. What the agent handed over for safety stays, whatever his age.
  */
-const MAY_BE_ANSWERED = sql`not ${ageMutedSql(sql`f.flags`)}`;
+const MAY_BE_ANSWERED = sql`(not ${ageMutedSql(sql`f.flags`)} and not ${blockedSql(sql`f.id`)})`;
 const waitRow = {
   conversation_id: z.string(),
   fan_id: z.string(),

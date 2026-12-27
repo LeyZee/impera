@@ -155,6 +155,7 @@ async function seedCreator(admin: Database, label: string) {
       promptHash: 'h',
     });
     await tx.insert(s.fanPlatformNotes).values({ fanId, creatorId, text: 'aime le vélo', changedAt: at });
+    await tx.insert(s.fanPlatformPresence).values({ fanId, creatorId, blocked: false, readAt: at });
     await tx.insert(s.fanThreads).values({
       id: newId(MessageIdSchema),
       creatorId,
@@ -276,6 +277,7 @@ const TENANT_TABLES = {
   fan_memories: s.fanMemories,
   fan_threads: s.fanThreads,
   fan_platform_notes: s.fanPlatformNotes,
+  fan_platform_presence: s.fanPlatformPresence,
   conversations: s.conversations,
   messages: s.messages,
   conversation_events: s.conversationEvents,

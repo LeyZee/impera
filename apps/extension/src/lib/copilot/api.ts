@@ -4,10 +4,12 @@ import {
   CopilotDraftViewSchema,
   FanCardViewSchema,
   FanFlagsViewSchema,
+  FanPlatformNoteViewSchema,
   ToTalkSchema,
   type CopilotDraftView,
   type DesireBand,
   type FanCardView,
+  type FanPlatformNoteView,
   type FanFlags,
   type ToTalk,
 } from '@impera/contracts';
@@ -34,7 +36,12 @@ export type DraftRead =
   | { readonly kind: 'down' };
 
 export type CardRead =
-  | { readonly kind: 'card'; readonly card: FanCardView }
+  /** `note`: what the team wrote on him on the platform; undefined when it could not be read this time. */
+  | {
+      readonly kind: 'card';
+      readonly card: FanCardView;
+      readonly note: FanPlatformNoteView | null | undefined;
+    }
   | { readonly kind: 'forbidden' }
   | { readonly kind: 'down' };
 
@@ -85,15 +92,24 @@ export async function readFanCard(
   fanId: string,
   fetchFn: Fetch = fetch,
 ): Promise<CardRead> {
-  const response = await getJson(
-    fetchFn,
-    `${origin}/v1/fans/${encodeURIComponent(fanId)}/card?${new URLSearchParams({ creatorId }).toString()}`,
-  );
+  const his = `${origin}/v1/fans/${encodeURIComponent(fanId)}`;
+  const query = new URLSearchParams({ creatorId }).toString();
+  const [response, noteAnswer] = await Promise.all([
+    getJson(fetchFn, `${his}/card?${query}`),
+    getJson(fetchFn, `${his}/platform-note?${query}`),
+  ]);
   if (response === null) return { kind: 'down' };
   if (response.status === 403 || response.status === 404) return { kind: 'forbidden' };
   if (!response.ok) return { kind: 'down' };
   const card = FanCardViewSchema.safeParse(await response.json().catch(() => null));
-  return card.success ? { kind: 'card', card: card.data } : { kind: 'down' };
+  if (!card.success) return { kind: 'down' };
+  // A server of before has no such route: there is no note to read, and his card is shown all the same.
+  if (noteAnswer?.status === 403 || noteAnswer?.status === 404)
+    return { kind: 'card', card: card.data, note: null };
+  const note = FanPlatformNoteViewSchema.safeParse(
+    noteAnswer?.ok === true ? await noteAnswer.json().catch(() => null) : null,
+  );
+  return { kind: 'card', card: card.data, note: note.data };
 }
 
 /**

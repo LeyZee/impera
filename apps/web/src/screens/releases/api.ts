@@ -1,18 +1,22 @@
 import {
   ApiErrorSchema,
+  HerReleaseReviewAnswerSchema,
   HerReleaseSchema,
   HerReleasesSchema,
   ReleaseDaysListSchema,
+  ReleaseReviewsSchema,
   ReleaseSchema,
   ReleaseSettingsSchema,
   ReleasesSchema,
   type EditReleasePartBody,
   type HerRelease,
+  type HerReleaseReview,
   type CreatorId,
   type Release,
   type ReleaseDays,
   type ReleaseId,
   type ReleasePartKind,
+  type ReleaseReview,
   type ReleaseSaying,
   type ReleaseSettings,
 } from '@impera/contracts';
@@ -56,10 +60,13 @@ async function send<T>(url: string, schema: z.ZodType<T>, method = 'GET', body?:
 
 export const RELEASES_KEY = ['releases'] as const;
 const DAYS_KEY = [...RELEASES_KEY, 'days'] as const;
+const REVIEWS_KEY = [...RELEASES_KEY, 'reviews'] as const;
 export const HER_RELEASES_KEY = ['creator-space', 'releases'] as const;
 
 /** What passes its hour, or is taken back by her, changes with the minute: read again while the screen is open. */
 const AGAIN_MS = 60_000;
+/** What followed a release moves with the fans who write: no need to count them every minute. */
+const REVIEW_AGAIN_MS = 10 * 60_000;
 
 export function useReleases(enabled = true): UseQueryResult<Release[]> {
   return useQuery({
@@ -79,6 +86,29 @@ export function useReleaseDays(): UseQueryResult<ReleaseDays[]> {
     queryKey: DAYS_KEY,
     queryFn: async () => (await send('/v1/release-days', ReleaseDaysListSchema)).creators,
     refetchInterval: AGAIN_MS,
+    retry: 1,
+    retryDelay: 400,
+  });
+}
+
+/** What followed the last release of each creator in reach (ADR 0205 § 8). */
+export function useReleaseReviews(): UseQueryResult<ReleaseReview[]> {
+  return useQuery({
+    queryKey: REVIEWS_KEY,
+    queryFn: async () => (await send('/v1/release-reviews', ReleaseReviewsSchema)).reviews,
+    refetchInterval: REVIEW_AGAIN_MS,
+    retry: 1,
+    retryDelay: 400,
+  });
+}
+
+/** Hers: who wrote to her after it; `null` when there is nothing to say. */
+export function useHerReleaseReview(): UseQueryResult<HerReleaseReview | null> {
+  return useQuery({
+    queryKey: [...HER_RELEASES_KEY, 'review'],
+    queryFn: async () =>
+      (await send('/v1/creator-space/release-review', HerReleaseReviewAnswerSchema)).review,
+    refetchInterval: REVIEW_AGAIN_MS,
     retry: 1,
     retryDelay: 400,
   });

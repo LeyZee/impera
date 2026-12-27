@@ -1,6 +1,6 @@
 import type { ConversationSnapshot, ExternalMedia, ExternalMessage } from '@impera/contracts';
 
-import type { ConnectorAccount } from './ports';
+import type { ConnectorAccount, ConnectorSend } from './ports';
 import type { SalesFeedResult } from './sales-feed';
 
 /**
@@ -23,10 +23,13 @@ export interface KeyReadContext {
 export interface KeyConversationReader {
   /** The conversations that moved since then, in no promised order. */
   listConversations(since: Date): Promise<SalesFeedResult<readonly ConversationSnapshot[]>>;
-  /** One page of the team's notes, every conversation of the model whatever its age; `next`: where the rest starts. */
-  notesPage(after: string | null): Promise<
+  /**
+   * One page of what is kept of the fans (the team's note, where he stands), every conversation of the model whatever
+   * its age; `next`: where the rest starts.
+   */
+  fansPage(after: string | null): Promise<
     SalesFeedResult<{
-      readonly notes: readonly Pick<ConversationSnapshot, 'fanRef' | 'note'>[];
+      readonly fans: readonly Pick<ConversationSnapshot, 'fanRef' | 'note' | 'fanPresence'>[];
       readonly next: string | null;
     }>
   >;
@@ -35,6 +38,10 @@ export interface KeyConversationReader {
     conversation: ConversationSnapshot['ref'],
     since: Date,
   ): Promise<SalesFeedResult<readonly KeyMessage[]>>;
+  /** The message an attempt of ours became; `null` when the conversation holds none, deleted ones looked at too. */
+  findSend(
+    attempt: Pick<ConnectorSend, 'platformConversationId' | 'fingerprint' | 'scriptRef' | 'startedAt'>,
+  ): Promise<SalesFeedResult<{ readonly ref: ExternalMessage['ref']; readonly sentAt: Date } | null>>;
 }
 
 export interface KeyMessage extends ExternalMessage {

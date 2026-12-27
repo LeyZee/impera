@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App';
 import { clearCodesUnconfirmed, codesUnconfirmed } from './auth/codes-pending';
+import '@/test/screens';
 
 /** An invented chatter and ten invented codes shaped like the server's. */
 const THEO: Me = {

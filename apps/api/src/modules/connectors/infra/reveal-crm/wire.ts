@@ -153,13 +153,17 @@ export const RevealChatterPeriodSchema = z.object({
 });
 
 /**
- * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once. The documentation does not give the rest of
- * the shape: only the two fields Impera keeps are read, at the top level or under `data`.
+ * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once: `{ endpoint: { id }, secret }` since the
+ * documentation of 26/12/2026. The one before gave no shape: the two fields are still read side by side, or under
+ * `data`. Read as one `{ id, secret }`.
  */
 const RevealWebhookSchema = z.object({ id: text, secret: text });
 export const RevealCreatedWebhookSchema = z.union([
   RevealWebhookSchema,
-  z.object({ data: RevealWebhookSchema }),
+  z.object({ data: RevealWebhookSchema }).transform(({ data }) => data),
+  z
+    .object({ endpoint: z.object({ id: text }), secret: text })
+    .transform(({ endpoint, secret }) => ({ id: endpoint.id, secret })),
 ]);
 
 /**
@@ -238,3 +242,30 @@ export const RevealScriptsPageSchema = z.object({
   data: z.array(z.object({ id: bounded, name: z.string(), createdAt: z.iso.datetime({ offset: true }) })),
   pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
 });
+
+/*
+ * Posts, stories and Mass DM (Reveal's bot documentation, 26/12/2026). It shows the answers in part only: the fields
+ * read here are the ones it names, or the ones it takes in the matching request. A list or an answer of another shape
+ * is refused, and the publication is left to a person: to confirm at the first real call.
+ */
+const maybeInstant = z.iso.datetime({ offset: true }).nullable().optional();
+
+export const RevealCreatedRefSchema = z.object({ id: bounded });
+
+/** A Mass DM cancelled may still be listed: its status, undocumented, is only looked at for that. */
+export const RevealPublicationSchema = z.object({
+  id: bounded,
+  content: z.string().nullable().optional(),
+  planifiedAt: maybeInstant,
+  scheduledAt: maybeInstant,
+  plannedAt: maybeInstant,
+  status: z.string().nullable().optional(),
+});
+
+export const RevealPublicationsPageSchema = z.object({
+  data: z.array(RevealPublicationSchema),
+  pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+});
+
+/** Any refusal: a stable code beside its readable message, which is never kept. */
+export const RevealRefusalCodeSchema = z.object({ code: bounded });

@@ -630,18 +630,18 @@
   }
 }
 
-/* His name, then who answers him: one line each, cut at their end. */
+/* His name, then who answers him. */
 .tr-reader__who h2 {
   display: flex;
   align-items: baseline;
   gap: var(--nv-space-2);
 }
+/* Both read whole, on two lines rather than cut; a long name on the platform has no space to break at. */
 .tr-reader__name,
 .tr-reader__answers {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .tr-reader__spent {
   flex: none;
@@ -650,10 +650,22 @@
   font-weight: 400;
   letter-spacing: 0;
 }
-.tr-reader__answers {
+/* On a phone only: the name's line is for his name. */
+.tr-reader__state > .tr-reader__spent {
+  display: none;
+}
+.tr-reader__answers,
+.tr-reader__facts {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
   line-height: 20px;
+}
+/* His age, his town, his job, while his sheet is closed. */
+.tr-reader__facts {
+  overflow: hidden;
+  color: var(--nv-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A media of the thread (SUIVI-26): its kind, and what it shows once described. The text is wrapped in
@@ -870,6 +882,10 @@
   }
   .tr-reader__top .tr-reader__head {
     flex-wrap: nowrap;
+  }
+  /* On a phone the foot of the conversation says who answers him: his name on the platform is read whole. */
+  .tr-reader__by[data-below] {
+    display: none;
   }
   .tr-reader__top .tr-reader__who h2 {
     overflow: hidden;
@@ -1452,6 +1468,29 @@
   .tr-layout .tr-reader__who h2 {
     flex: 1 1 0;
     min-width: 0;
+  }
+  /* A long first name takes a second line (« Jean-… » says nobody): what he spent is under it, before his name
+   * on the platform. */
+  .tr-layout .tr-reader__who h2 > .tr-reader__spent {
+    display: none;
+  }
+  .tr-layout .tr-reader__state > .tr-reader__spent {
+    display: inline;
+  }
+  .tr-reader__spent[data-told]:has(+ .tr-reader__answers) {
+    margin-inline-end: calc(-1 * var(--nv-space-1));
+  }
+  .tr-reader__spent[data-told]:has(+ .tr-reader__answers)::after {
+    content: ',';
+  }
+  .tr-layout .tr-reader__name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .tr-layout .tr-reader__who > :not(h2) {
     flex: 1 0 100%;

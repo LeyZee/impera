@@ -441,6 +441,9 @@ export function createWorld(
     modelId: z.string().min(1).max(64).default('model_recette_lina'),
     memberId: z.string().min(1).max(64),
     note: z.string().max(4000).optional(),
+    /** Blocked by her side, and his last visit: not blocked, seen at his last message when absent. */
+    blocked: z.boolean().default(false),
+    lastSeenAt: z.iso.datetime().optional(),
     messages: z
       .array(
         z.object({
@@ -455,8 +458,12 @@ export function createWorld(
   app.post('/__/reveal/conversations', (request, reply) => {
     const body = ConversationBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'id, memberId et messages attendus' });
-    const { note, ...conversation } = body.data;
-    crm.conversations.set({ ...conversation, ...(note === undefined ? {} : { note }) });
+    const { note, lastSeenAt, ...conversation } = body.data;
+    crm.conversations.set({
+      ...conversation,
+      ...(note === undefined ? {} : { note }),
+      ...(lastSeenAt === undefined ? {} : { lastSeenAt }),
+    });
     return { id: conversation.id, messages: conversation.messages.length };
   });
 

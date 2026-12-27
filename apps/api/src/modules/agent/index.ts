@@ -97,7 +97,7 @@ export {
   rateReport,
   REJECT_REASON_LABELS,
   REJECT_REASONS,
-  suggestDestination,
+  destinationOf,
   RATE_TARGET,
   versionLabel,
   type Verdict,

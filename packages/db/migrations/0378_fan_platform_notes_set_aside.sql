@@ -1,0 +1,1 @@
+ALTER TABLE "fan_platform_notes" ADD COLUMN "set_aside" jsonb DEFAULT '{}'::jsonb NOT NULL;

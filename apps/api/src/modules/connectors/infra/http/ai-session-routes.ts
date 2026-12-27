@@ -1,9 +1,25 @@
-import { AiSessionListSchema } from '@impera/contracts';
+import { AiSessionListSchema, type AiSession } from '@impera/contracts';
 import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { ConnectorSessions } from '../../application/sessions';
 import { sessionEndsSoon } from '../../domain/session-life';
+
+/** Each AI account's session as the owner reads it, the route's and « À toi »'s (ADR 0188, lot 2). */
+export async function aiSessionsOf(
+  sessions: Pick<ConnectorSessions, 'clocks'>,
+  at: Date,
+): Promise<AiSession[]> {
+  const clocks = await sessions.clocks();
+  return clocks.map((clock) => ({
+    platformAccountId: clock.platformAccountId,
+    platform: clock.platform,
+    creatorName: clock.creatorName,
+    state: clock.state,
+    expiresAt: clock.expiresAt?.toISOString() ?? null,
+    endsSoon: sessionEndsSoon(clock.expiresAt, at),
+  }));
+}
 
 /**
  * `GET /v1/settings/ai-sessions` (audit métier, robustesse, 06/12): each AI account's session and when its token dies,
@@ -18,20 +34,7 @@ export function createAiSessionRoutes(
     app.get(
       '/settings/ai-sessions',
       { preValidation: guard, schema: { response: { 200: AiSessionListSchema } } },
-      async () => {
-        const at = now();
-        const clocks = await sessions.clocks();
-        return {
-          sessions: clocks.map((clock) => ({
-            platformAccountId: clock.platformAccountId,
-            platform: clock.platform,
-            creatorName: clock.creatorName,
-            state: clock.state,
-            expiresAt: clock.expiresAt?.toISOString() ?? null,
-            endsSoon: sessionEndsSoon(clock.expiresAt, at),
-          })),
-        };
-      },
+      async () => ({ sessions: await aiSessionsOf(sessions, now()) }),
     );
     return Promise.resolve();
   };

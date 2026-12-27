@@ -1,9 +1,15 @@
-import { FAN_NOTE_MAX, type FanCardOther } from '@impera/contracts';
+import {
+  FAN_NOTE_MAX,
+  FAN_NOTE_UNREAD,
+  fanNoteLine,
+  fanPlatformNoteOf,
+  isFanNote,
+  type FanCardOther,
+} from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 
-import { fanCardKey, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
-import { isNote, sourceLine } from '../card/model';
+import { keepFanCard, retractFanCardOther, useFanCard, type CardChange } from '../card/api';
 
 import { More } from './More';
 import { addFanNote } from './api';
@@ -33,7 +39,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
   const takeOff = async (note: FanCardOther): Promise<void> => {
     leaving.current = null;
     const result = await retractFanCardOther(creatorId, fanId, { factId: note.factId });
-    if (result.ok) client.setQueryData(fanCardKey(creatorId, fanId), result.view);
+    if (result.ok) keepFanCard(client, { creatorId, fanId }, result.view);
     else setRefusal(result.message);
     setRemoved((shown) => (shown === note ? null : shown));
   };
@@ -56,7 +62,9 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
 
   // The card says itself, below, that it could not be read.
   if (card.data === undefined) return null;
-  const notes = card.data.others.filter((one) => isNote(one) && one.factId !== removed?.factId);
+  const fromPlatform = fanPlatformNoteOf(card.data.note);
+  const unread = card.data.noteUnread === true;
+  const notes = card.data.others.filter((one) => isFanNote(one) && one.factId !== removed?.factId);
   const now = new Date();
 
   const run = async (change: Promise<CardChange>): Promise<boolean> => {
@@ -64,7 +72,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
     setRefusal(null);
     const result = await change;
     setBusy(false);
-    if (result.ok) client.setQueryData(fanCardKey(creatorId, fanId), result.view);
+    if (result.ok) keepFanCard(client, { creatorId, fanId }, result.view);
     else setRefusal(result.message);
     return result.ok;
   };
@@ -172,8 +180,10 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
           </p>
         )}
       </div>
+      {unread ? <p className="fs-quiet">{FAN_NOTE_UNREAD}</p> : null}
+      {fromPlatform === null ? null : <PlatformNote text={fromPlatform} />}
       {notes.length === 0 ? (
-        text === null && removed === null ? (
+        text === null && removed === null && fromPlatform === null && !unread ? (
           <p className="fs-quiet">Aucune note de l’équipe</p>
         ) : null
       ) : (
@@ -182,7 +192,7 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
             <li key={note.factId}>
               <span>
                 {note.value}
-                <small className="nv-num">{sourceLine(note, now).replace(/^Noté par /u, '')}</small>
+                <small className="nv-num">{fanNoteLine(note, now)}</small>
               </span>
               <button
                 type="button"
@@ -209,5 +219,42 @@ export function Notes({ creatorId, fanId }: { creatorId: string; fanId: string }
         />
       )}
     </section>
+  );
+}
+
+/** Folded only from three lines hidden: fewer are read at once rather than behind a button (Design, 25/12). */
+const HIDDEN_LINES = 3;
+
+/** What the team wrote on him on the platform, first of the notes: read here, changed there. */
+function PlatformNote({ text }: { text: string }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(true);
+  const ref = useRef<HTMLParagraphElement>(null);
+  // Measured cut short, before it is seen: how many lines it makes depends on the sheet's width.
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null) return;
+    node.dataset['short'] = 'true';
+    const line = parseFloat(getComputedStyle(node).lineHeight);
+    const folds = node.scrollHeight - node.clientHeight >= (HIDDEN_LINES - 0.5) * line;
+    if (!folds || open) delete node.dataset['short'];
+    setLong(folds);
+  }, [text, open]);
+  return (
+    <>
+      <p ref={ref} className="fs-platform" data-short={long && !open ? 'true' : undefined}>
+        {text}
+      </p>
+      <p className="fs-quiet fs-platform__from">Écrit dans Reveal</p>
+      {long ? (
+        <More
+          label={open ? 'Voir moins' : 'Voir toute la note de Reveal'}
+          open={open}
+          onToggle={() => {
+            setOpen(!open);
+          }}
+        />
+      ) : null}
+    </>
   );
 }

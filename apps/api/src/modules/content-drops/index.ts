@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import type { StockCategory } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { LlmGateway } from '@impera/llm';
+import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { describeBacklog } from './application/backlog';
@@ -225,6 +226,8 @@ export interface ContentDropsDeps {
   /** The media bucket (`S3_*`); `null` when unset: every send answers 503 `content_drop_storage_unavailable`. */
   readonly bucket: MediaBucketConfig | null;
   readonly requireRole: RequireRole;
+  /** The password and the code given in the last 10 minutes (ADR 0046 § 3): asked before an archive of her media. */
+  readonly recentLogin: preValidationAsyncHookHandler;
   /** The library's frozen versions (`scripts`, wired by the composition root): what her script drop shoots. */
   readonly scriptVersions: ScriptVersions;
   /** The media module's description of her dropped media (ADR 0083); without it, nothing is described. */
@@ -282,6 +285,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
           { store: createDrizzleScriptDropStore(deps.db, deps.adminDb), versions: deps.scriptVersions },
           createDrizzleDescriptionReview(deps.db),
           deps.requireRole,
+          deps.recentLogin,
           clock,
         ),
       );

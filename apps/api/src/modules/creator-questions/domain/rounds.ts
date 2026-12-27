@@ -79,6 +79,9 @@ export function isLate(
   );
 }
 
+/** Her phone rings then while she has chosen no hour: at the end of the afternoon. */
+export const DEFAULT_MOMENTS: readonly number[] = [18 * 60];
+
 /** The moment to ring for now, by its day and minute; `null` between two moments. */
 export function ringingMoment(her: HerDay, now: Date): string | null {
   const day = calendarDayAt(now, her.timeZone);

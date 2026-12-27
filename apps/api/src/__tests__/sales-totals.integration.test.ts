@@ -172,6 +172,7 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
   async function revealStats(from: string, to: string) {
     const answer = await crm.fetch(`${FAKE_CRM_BASE_URL}/v1/stats/daily?from=${from}&to=${to}`, {
       headers: { 'x-api-key': FAKE_CRM_KEY },
+      redirect: 'error',
       signal: new AbortController().signal,
     });
     const stats = StatsSchema.parse(JSON.parse(await answer.text()));

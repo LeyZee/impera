@@ -4,7 +4,6 @@ import { defineTask } from '../jobs';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorMessagesModule } from '../modules/creator-messages';
 import { createCreatorQuestionsModule, type CreatorQuestionsModule } from '../modules/creator-questions';
-import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { NotificationsModule } from '../modules/notifications';
 import { chatterSheetOf, type PersonaModule } from '../modules/persona';
 
@@ -22,8 +21,7 @@ export function wireCreatorQuestions(
     readonly persona: PersonaModule;
     readonly creatorLimits: CreatorLimitsModule;
     readonly creatorMessages: CreatorMessagesModule;
-    readonly customOrders: Pick<CustomOrdersModule, 'ticketsWaiting'>;
-    readonly notify: NotificationsModule['notify'];
+    readonly notifications: Pick<NotificationsModule, 'notify' | 'creatorMoment'>;
     readonly clock?: () => Date;
   },
 ): {
@@ -31,6 +29,7 @@ export function wireCreatorQuestions(
   readonly routes: readonly Routes[];
   readonly tasks: TasksNamed<'creator_questions.tick'>;
 } {
+  const { creatorMoment } = deps.notifications;
   const module = createCreatorQuestionsModule({
     db: shared.db,
     requireRole: shared.requireRole,
@@ -44,10 +43,12 @@ export function wireCreatorQuestions(
       const sheet = active === null ? null : chatterSheetOf(active.persona, at.toISOString().slice(0, 10));
       return herSheetGroups(sheet, stops).flatMap(({ facts }) => facts.map(sheetLineOf));
     },
-    // A ticket (ADR 0211) waits for the same moments of hers as a question.
-    ticketsWaiting: deps.customOrders.ticketsWaiting,
     phones: deps.creatorMessages.phones,
-    notify: deps.notify,
+    notify: deps.notifications.notify,
+    ringMoment:
+      creatorMoment === null
+        ? null
+        : async (moment, at) => (await creatorMoment(moment, at)).includes('rang'),
     ...(deps.clock !== undefined && { clock: deps.clock }),
   });
   return {

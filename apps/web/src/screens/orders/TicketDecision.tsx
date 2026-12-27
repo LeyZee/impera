@@ -11,7 +11,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { AnswerRefused, askInfo, decideHerOrder, HER_ORDERS_KEY, useHerSlots } from './api';
+import { Noted } from './Noted';
+import { HisWords } from './OrderDetail';
+import { OrderBack, OrderHead, OrderTop, type Place } from './OrderHead';
+import { PriceField, priceTyped } from './PriceField';
+import { ANSWER_REFUSED, AnswerRefused, askInfo, decideHerOrder, HER_ORDERS_KEY, useHerSlots } from './api';
 
 import { SlotDays } from '@/ask-her/ticket/SlotDays';
 import { TicketBrief } from '@/ask-her/ticket/TicketBrief';
@@ -20,32 +24,22 @@ import {
   briefLines,
   minutesWords,
   slotSaid,
-  ticketTitle,
   TONE_WORDS,
   WHEN_WORDS,
 } from '@/ask-her/ticket/model';
 import '@/ask-her/ask-her.css';
 import '@/ask-her/ticket/ticket.css';
 import { quoted } from '@/ask-her/words';
-import { euros, eurosOfMinor, minorOfEuros } from '@/creators/custom-prices/model';
+import { euros, eurosOfMinor } from '@/creators/custom-prices/model';
 import { DayField } from '@/scheduling/DayField';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { clockAt, dayOf, zonedInstant } from '@/scheduling/time';
 import { Icon } from '@/shell/Icon';
-import { UrgentTag } from '@/shell/WaitLine';
-
-/** One press of « + » or « − » on her price. */
-const STEP_MINOR = 500;
-const LEAST_MINOR = 100;
-
-const REFUSED: Readonly<Record<AnswerRefused['kind'], string>> = {
-  already: 'Cette demande a déjà eu sa réponse.',
-  hour: 'Cette heure n’est plus libre. Choisis-en une autre.',
-  failed: 'Ta réponse n’est pas partie. Réessaie dans un instant.',
-};
 
 type Said =
-  { readonly kind: 'yes' } | { readonly kind: 'no' } | { readonly kind: 'asked'; readonly question: string };
+  | { readonly kind: 'yes'; readonly order: CreatorCustomOrder }
+  | { readonly kind: 'no' }
+  | { readonly kind: 'asked'; readonly question: string };
 
 /**
  * « Pour lui seul », hers (ADR 0211; maquette validée par Charles le 24/12): what a fan wants, whole and on a page of
@@ -57,6 +51,7 @@ export function TicketDecision({
   ticket,
   zone,
   now,
+  place,
   onAnswered,
   onClose,
 }: {
@@ -64,6 +59,7 @@ export function TicketDecision({
   ticket: CustomTicket;
   zone: string;
   now: Date;
+  place: Place;
   onAnswered: () => void;
   onClose: () => void;
 }): JSX.Element {
@@ -87,27 +83,27 @@ export function TicketDecision({
   const slots = useHerSlots(cam ? content.minutes : null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    if (place === 'beside' && view === 'ticket' && said === null) return;
     title.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
-  }, [view, said]);
+    if (place === 'page') window.scrollTo({ top: 0 });
+  }, [view, said, place]);
 
-  const typed = minorOfEuros(price);
-  const priceMinor = typeof typed === 'number' && typed >= LEAST_MINOR ? typed : null;
+  const priceMinor = priceTyped(price);
   const start = ticketStart(ticket);
   const room = slots.data?.days.find((day) => start !== null && day.starts.includes(start));
   const taken = start !== null && slots.data?.set === true && room === undefined;
   const wanted = infoWanted(ticket);
 
-  const go = async (gesture: () => Promise<unknown>, done: Said): Promise<void> => {
+  const go = async (gesture: () => Promise<Said>): Promise<void> => {
     if (busy) return;
     setBusy(true);
     setFailed(null);
     try {
-      await gesture();
+      const done = await gesture();
       onAnswered();
       setSaid(done);
     } catch (error) {
-      setFailed(REFUSED[error instanceof AnswerRefused ? error.kind : 'failed']);
+      setFailed(ANSWER_REFUSED[error instanceof AnswerRefused ? error.kind : 'failed']);
     } finally {
       setBusy(false);
       await client.invalidateQueries({ queryKey: HER_ORDERS_KEY });
@@ -115,18 +111,14 @@ export function TicketDecision({
   };
   const yes = (startsAt?: string): void => {
     if (priceMinor === null) return;
-    void go(
-      () =>
-        decideHerOrder(order.id, {
-          decision: 'yes',
-          priceMinor,
-          ...(startsAt === undefined ? {} : { startsAt }),
-        }),
-      { kind: 'yes' },
-    );
-  };
-  const step = (by: number): void => {
-    setPrice(eurosOfMinor(Math.max(STEP_MINOR, (priceMinor ?? 0) + by)));
+    void go(async () => ({
+      kind: 'yes',
+      order: await decideHerOrder(order.id, {
+        decision: 'yes',
+        priceMinor,
+        ...(startsAt === undefined ? {} : { startsAt }),
+      }),
+    }));
   };
   const error =
     failed === null ? null : (
@@ -134,33 +126,29 @@ export function TicketDecision({
         {failed}
       </p>
     );
+  const Title = place === 'beside' ? 'h2' : 'h1';
   const heading = (words: ReactNode, why?: ReactNode): JSX.Element => (
     <div>
-      <h1 ref={title} tabIndex={-1}>
+      <Title ref={title} tabIndex={-1} className={place === 'beside' ? 'nv-h2' : undefined}>
         {words}
-      </h1>
+      </Title>
       {why === undefined ? null : <p className="ah-flow__why">{why}</p>}
     </div>
   );
 
+  if (said?.kind === 'yes')
+    return <Noted order={said.order} zone={zone} now={now} place={place} onClose={onClose} />;
   if (said !== null)
     return (
-      <div className="ah-flow at-hers">
+      <div className="ah-flow at-hers" data-place={place}>
         <div className="ah-flow__top at-air" />
         <div className="ah-flow__ask">
-          {said.kind === 'yes'
-            ? heading(
-                'C’est noté',
-                cam
-                  ? 'Dès qu’il a payé, la cam arrive dans ta semaine.'
-                  : 'Dès que c’est à toi de la faire, elle arrive dans ce que tu as à faire.',
-              )
-            : said.kind === 'no'
-              ? heading('C’est non', 'Ton équipe le lui dit avec tact. Tu n’as rien d’autre à faire.')
-              : heading(
-                  'On lui demande',
-                  `${quoted(said.question)} Tu réponds oui ou non une fois que tu sais.`,
-                )}
+          {said.kind === 'no'
+            ? heading('C’est non', 'Ton équipe le lui dit avec tact. Tu n’as rien d’autre à faire.')
+            : heading(
+                'On lui demande',
+                `${quoted(said.question)} Tu réponds oui ou non une fois que tu sais.`,
+              )}
         </div>
         <div className="ah-flow__foot">
           <button type="button" className="nv-btn nv-btn--soft ah-wide" onClick={onClose}>
@@ -172,19 +160,15 @@ export function TicketDecision({
 
   if (view === 'hour' && cam)
     return (
-      <div className="ah-flow at-hers">
+      <div className="ah-flow at-hers" data-place={place}>
         <div className="ah-flow__top">
-          <button
-            type="button"
-            className="nv-iconbtn ah-quiet"
-            aria-label="Revenir"
+          <OrderBack
+            label="Revenir"
             onClick={() => {
               setView('ticket');
               setFailed(null);
             }}
-          >
-            <Icon name="back" />
-          </button>
+          />
         </div>
         <div className="ah-flow__ask">
           {heading(
@@ -248,7 +232,12 @@ export function TicketDecision({
       type="button"
       className="nv-btn nv-btn--soft ah-wide"
       disabled={busy}
-      onClick={() => void go(() => decideHerOrder(order.id, { decision: 'no' }), { kind: 'no' })}
+      onClick={() =>
+        void go(async () => {
+          await decideHerOrder(order.id, { decision: 'no' });
+          return { kind: 'no' };
+        })
+      }
     >
       Non
     </button>
@@ -267,18 +256,13 @@ export function TicketDecision({
     </button>
   );
   return (
-    <div className="ah-flow at-hers">
-      <div className="ah-flow__top at-top">
-        <button type="button" className="nv-iconbtn ah-quiet" aria-label="Fermer" onClick={onClose}>
-          <Icon name="close" />
-        </button>
-        {ticket.urgent ? <UrgentTag /> : null}
-      </div>
+    <div className="ah-flow at-hers" data-place={place}>
+      <OrderTop order={order} place={place} onClose={onClose} />
       <div className="ah-flow__ask">
-        {heading(`${ticketTitle(ticket, zone, now)} ?`)}
+        <OrderHead order={order} zone={zone} now={now} place={place} />
         <dl className="at-facts">
           <div>
-            <dt>Le fan</dt>
+            <dt>{order.fanName}</dt>
             <dd className="nv-num">
               {order.fanSpentMinor === 0 ? 'Rien dépensé encore' : `${euros(order.fanSpentMinor)} dépensés`}
             </dd>
@@ -315,7 +299,7 @@ export function TicketDecision({
           </p>
         ))}
         <section>
-          <h2 className="nv-h2">Ce qu’il veut</h2>
+          <h3 className="nv-h2">Ce qu’il veut</h3>
           <TicketBrief lines={briefLines(ticket, zone, now, 'texts')} />
           {wanted !== null ? (
             <p className="ah-muted">On lui demande : {quoted(wanted)}</p>
@@ -325,7 +309,11 @@ export function TicketDecision({
               onSubmit={(event) => {
                 event.preventDefault();
                 const words = question.trim();
-                if (words !== '') void go(() => askInfo(order.id, words), { kind: 'asked', question: words });
+                if (words === '') return;
+                void go(async () => {
+                  await askInfo(order.id, words);
+                  return { kind: 'asked', question: words };
+                });
               }}
             >
               <label className="ah-label" htmlFor={`${id}-info`}>
@@ -363,70 +351,22 @@ export function TicketDecision({
             </button>
           )}
         </section>
-        {ticket.said.length === 0 ? null : (
-          <details className="nv-disclosure nv-disclosure--flush">
-            <summary>
-              <span className="nv-disclosure__title">Lire ses mots</span>
-            </summary>
-            <div className="nv-disclosure__body">
-              {ticket.said.map((words, index) => (
-                <blockquote key={index} className="at-said">
-                  {quoted(words)}
-                </blockquote>
-              ))}
-            </div>
-          </details>
-        )}
+        {ticket.said.length === 0 ? null : <HisWords said={ticket.said} />}
       </div>
       <div className="ah-flow__foot at-foot">
         {error}
-        <div className="at-price">
-          <label htmlFor={`${id}-price`}>
-            Ton prix
-            <small>
-              {suggested === null
-                ? 'Pas dans ta grille, à toi de le fixer'
-                : content.kind === 'photo'
-                  ? 'D’après ta grille'
-                  : `D’après ta grille, pour ${minutesWords(content.minutes)}`}
-            </small>
-          </label>
-          <span className="at-price__box">
-            <button
-              type="button"
-              className="nv-iconbtn ah-quiet"
-              aria-label="Baisser le prix"
-              disabled={(priceMinor ?? 0) <= STEP_MINOR}
-              onClick={() => {
-                step(-STEP_MINOR);
-              }}
-            >
-              <Icon name="less" />
-            </button>
-            <span className="nv-field__control at-number">
-              <input
-                id={`${id}-price`}
-                inputMode="decimal"
-                autoComplete="off"
-                value={price}
-                onChange={(event) => {
-                  setPrice(event.target.value);
-                }}
-              />
-              <span aria-hidden="true">€</span>
-            </span>
-            <button
-              type="button"
-              className="nv-iconbtn ah-quiet"
-              aria-label="Monter le prix"
-              onClick={() => {
-                step(STEP_MINOR);
-              }}
-            >
-              <Icon name="add" />
-            </button>
-          </span>
-        </div>
+        <PriceField
+          price={price}
+          shareBps={order.shareBps}
+          hint={
+            suggested === null
+              ? 'Pas dans ta grille, à toi de le fixer'
+              : content.kind === 'photo'
+                ? 'D’après ta grille'
+                : `D’après ta grille, pour ${minutesWords(content.minutes)}`
+          }
+          onChange={setPrice}
+        />
         {taken ? (
           <>
             {otherHour('nv-btn--neon')}

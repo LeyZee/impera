@@ -52,7 +52,14 @@ function world(
         Promise.resolve({
           creatorName: 'Lina',
           timeZone: 'Europe/Paris',
-          settings: { days: [6], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 },
+          settings: {
+            days: [6],
+            storyMinute: 601,
+            postMinute: 1111,
+            massDmMinute: 1222,
+            reviewDays: null,
+            quietDays: null,
+          },
           takenDays: new Set<string>(),
           releasedDrops: new Set<string>(),
           previousTexts: [],

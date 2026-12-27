@@ -250,13 +250,22 @@ export interface PlatformFanKey {
   readonly platformFanId: string;
 }
 
-/** What the `fans` module keeps of the team's notes on the platform (ADR 0018, avenant du 25/12/2026), injected. */
+/** What the `fans` module keeps of the team's notes and of where a fan stands on the platform (ADR 0018, avenants du 25/12/2026), injected. */
 export interface FanNoteStore {
   /** Kept when changed, for the fans she already knows; returns how many were. */
   keepPlatformNotes(
     account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
     notes: readonly { readonly platformFanId: string; readonly note: string }[],
   ): Promise<number>;
+  /** Where they stand on the platform (blocked, last seen), for the fans she already knows. */
+  keepPresence(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    fans: readonly {
+      readonly platformFanId: string;
+      readonly blocked: boolean;
+      readonly lastOnlineAt: Date | null;
+    }[],
+  ): Promise<void>;
 }
 
 /**

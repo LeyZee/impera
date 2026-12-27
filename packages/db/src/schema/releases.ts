@@ -3,7 +3,9 @@ import {
   RELEASE_CONTEXT_MAX,
   RELEASE_PART_STATES,
   RELEASE_PARTS,
+  RELEASE_QUIET_DAYS_MAX,
   RELEASE_REMOVAL_REASONS,
+  RELEASE_REVIEW_DAYS_MAX,
   RELEASE_TEXT_MAX,
   RELEASE_TITLE_MAX,
 } from '@impera/contracts';
@@ -186,6 +188,9 @@ export const releaseSettings = pgTable(
     storyMinute: integer('story_minute').notNull(),
     postMinute: integer('post_minute').notNull(),
     massDmMinute: integer('mass_dm_minute').notNull(),
+    /** What the review of a release counts (§ 8): over how many days, and who had gone quiet. */
+    reviewDays: integer('review_days'),
+    quietDays: integer('quiet_days'),
     updatedBy: text('updated_by')
       .notNull()
       .references(() => user.id),
@@ -196,6 +201,10 @@ export const releaseSettings = pgTable(
     check(
       'release_settings_minutes_check',
       sql`${minute(t.storyMinute)} and ${minute(t.postMinute)} and ${minute(t.massDmMinute)} and ${t.massDmMinute} > ${t.postMinute}`,
+    ),
+    check(
+      'release_settings_review_check',
+      sql`${t.reviewDays} between 1 and ${upTo(RELEASE_REVIEW_DAYS_MAX)} and ${t.quietDays} between 1 and ${upTo(RELEASE_QUIET_DAYS_MAX)}`,
     ),
     pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('owner_insert', { for: 'insert', withCheck: ownerHere(t.creatorId) }),

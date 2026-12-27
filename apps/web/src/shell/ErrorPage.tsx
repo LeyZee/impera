@@ -4,8 +4,10 @@ import { useEffect, type JSX } from 'react';
 import { NavIcon } from './NavIcon';
 import { Page, PageHeader, Panel } from './layout';
 import { railOf, sectionLabel, toSection } from './nav';
+import { Failure } from './states';
 
 import { reportError } from '@/lib/error-reports';
+import { ScreenFileError } from '@/lib/screen';
 
 /**
  * A screen that could not draw itself (a broken link, a fault of ours): said in French and plainly, with the way back
@@ -19,6 +21,19 @@ export function ErrorPage({ error }: ErrorComponentProps): JSX.Element {
     reportError(error, router.state.matches.at(-1)?.fullPath);
   }, [error, router]);
   const home = railOf(user).home;
+  // The screen's file did not come: the link is fine. A reload fetches it again, the browser keeping the failure.
+  if (error instanceof ScreenFileError) {
+    return (
+      <Page>
+        <Failure
+          headline
+          onRetry={() => {
+            window.location.reload();
+          }}
+        />
+      </Page>
+    );
+  }
   return (
     <Page>
       <PageHeader title="Un souci d’affichage" />

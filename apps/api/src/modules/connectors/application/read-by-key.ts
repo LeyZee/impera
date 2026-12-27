@@ -13,7 +13,7 @@ import type { Clock, FanNoteStore, IngestMessage, JobLogger } from '../domain/po
 import { CATCH_UP_AFTER_HOURS, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
 import type { SalesFeedFailure } from '../domain/sales-feed';
 
-import { keepNotes } from './fan-notes';
+import { keepFans } from './fan-notes';
 import { ingestConversation } from './ingest-conversation';
 
 /** Conversations opened in one run, a call each at least: the sales are read each minute with the same key. */
@@ -126,7 +126,7 @@ export function createReadByKeyJob(deps: {
       );
       if (conversation.lastMessageAt !== null) done.set(conversation.ref.id, conversation.lastMessageAt);
     }
-    await keepNotes(deps.fanNotes, account, listed.value);
+    await keepFans(deps.fanNotes, account, listed.value);
     const left = Math.max(0, moved.length - CONVERSATIONS_PER_KEY_READ);
     // The date moves only once every conversation was read: one left behind would lose its older messages.
     if (left === 0) await deps.store.recordRead(account, now);

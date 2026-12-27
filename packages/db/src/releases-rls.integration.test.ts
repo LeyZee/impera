@@ -252,6 +252,8 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
     expect(await failure(enter(manager))).toMatch(/row-level security/u);
     expect(await failure(enter(owner, { days: [8] }))).toMatch(/release_settings_days_check/u);
     expect(await failure(enter(owner, { massDmMinute: 1111 }))).toMatch(/release_settings_minutes_check/u);
+    for (const wrong of [{ reviewDays: 0 }, { quietDays: 0 }])
+      expect(await failure(enter(owner, wrong))).toMatch(/release_settings_review_check/u);
     await enter(owner);
     const change = (tx: Transaction) => tx.update(st).set({ days: [] }).returning({ id: st.creatorId });
     for (const read of [

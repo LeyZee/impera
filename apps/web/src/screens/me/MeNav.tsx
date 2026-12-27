@@ -46,6 +46,9 @@ export const meReaderOf = (user: Me): MeReader => ({
   member: !awaitsTeamRecord(user),
 });
 
+/** The first tab of an account's Moi (names of 06/12), where a page of Moi that is not his sends him. */
+export const meHomeOf = (user: Me): ScreenPath => meScreens(meReaderOf(user))[0] ?? '/moi/compte';
+
 /**
  * Compte carries what is new in the notifications, which it leads to: the number of the bell, and of Moi on a phone.
  * `lit`: the tab a page under it lights, its address being none of them (his calendar's link, under Compte).

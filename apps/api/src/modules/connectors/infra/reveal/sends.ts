@@ -38,7 +38,7 @@ function readFingerprintOf(item: MessageItem, scriptRef: string | null): string 
 }
 
 /** A clock between us and Reveal may drift: a message dated this much before the attempt can still be it. */
-const CLOCK_SKEW_MS = 60_000;
+export const CLOCK_SKEW_MS = 60_000;
 
 /**
  * Whether a message read back is the send of an attempt (spec § 5, point 3): sent by the creator's side, not already

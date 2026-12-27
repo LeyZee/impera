@@ -1210,6 +1210,17 @@ export function createDrizzleAgencyContentStore(
     confirmExport: (creatorId, userId, dropId, now) =>
       asTeam(creatorId, userId, (tx) => confirmExportIn(tx, userId, dropId, now)),
     sentDrop: (creatorId, userId, dropId) => asTeam(creatorId, userId, (tx) => sentDropIn(tx, dropId)),
+    archiveOpened: (creatorId, userId, dropId) =>
+      asTeam(creatorId, userId, async (tx) => {
+        await tx.insert(auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'content_drop.archive_opened',
+          entity: 'content_drop',
+          entityId: dropId,
+          details: {},
+        });
+      }),
     confirmDropExport: (creatorId, userId, dropId, now) =>
       asTeam(creatorId, userId, (tx) => confirmDropExportIn(tx, userId, dropId, now)),
     dropsPage: (creatorId, userId, after, limit) =>

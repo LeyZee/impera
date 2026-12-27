@@ -198,6 +198,18 @@ export const SaidQuestionBodySchema = z.strictObject({ conversationId: Conversat
 /** `POST …/:id/used`: her answer was copied for a fan; `id` is the gesture's, so a replay counts once. */
 export const UsedQuestionBodySchema = z.strictObject({ id: QuestionIdSchema });
 
+/**
+ * `POST /v1/creators/:creatorId/questions/extension/gestures` (ADR 0086, amendement du 24/12): the same gestures from
+ * the copilot's panel, with the person's extension link; asking is `POST …/extension`, with `AskQuestionBody`.
+ */
+export const ExtensionQuestionGestureSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('withdraw'), id: QuestionIdSchema }),
+  z.strictObject({ kind: z.literal('said'), id: QuestionIdSchema, conversationId: ConversationIdSchema }),
+  /** `copyId` is the copy's own: a replay counts once. */
+  z.strictObject({ kind: z.literal('used'), id: QuestionIdSchema, copyId: QuestionIdSchema }),
+]);
+export type ExtensionQuestionGesture = z.infer<typeof ExtensionQuestionGestureSchema>;
+
 /** One thing he asked and nobody closed yet: a question asked for two fans is two lines. */
 export const MyQuestionSchema = z.strictObject({
   id: QuestionIdSchema,
@@ -255,7 +267,10 @@ export const HerQuestionsSchema = z.strictObject({
   toAnswer: z.array(HerQuestionSchema),
   known: z.array(HerAnswerSchema),
   closed: z.array(z.strictObject({ id: QuestionIdSchema, question: z.string() })),
-  /** Minutes of her day, in her zone, in order; empty: her phone never rings for a question. */
+  /**
+   * When her phone rings for all that can wait, in minutes of her day, in order: what she chose, or the end of the
+   * afternoon while she has chosen nothing; empty, never.
+   */
   moments: z.array(MinuteOfDaySchema).max(QUESTION_MOMENTS_MAX),
   /** How many times her answers served this month, without asking her again. */
   served: z.number().int().nonnegative(),

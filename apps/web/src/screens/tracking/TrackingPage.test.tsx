@@ -24,10 +24,12 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useSearch,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Reader } from './Reader';
 import { TrackingPage } from './TrackingPage';
 import { THREE_COLUMNS } from './useThreeColumns';
 import { parseTrackingSearch } from './view';
@@ -230,13 +232,13 @@ function renderPage(
     path: '/suivi',
     validateSearch: parseTrackingSearch,
     component: function Tracking() {
-      const { conversation, creatrice } = tracking.useSearch();
+      const { conversation, creatrice } = parseTrackingSearch(useSearch({ from: '/suivi' }));
       const navigate = tracking.useNavigate();
       return (
         <TrackingPage
           selected={conversation ?? null}
           selectedCreator={creatrice ?? null}
-          onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
+          onSelect={(id) => void navigate({ to: '/suivi', search: id === null ? {} : { conversation: id } })}
           canDecide={canDecide}
           canAddCreator={canAddCreator}
           only={only}
@@ -1084,6 +1086,33 @@ describe('the reader of Suivi', () => {
     });
   });
 
+  it('tells the list beside once Lyah is cut off him, never before the server says yes', async () => {
+    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
+    const onTurned = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Reader
+          creatorId={LEA.id}
+          conversationId={conversation('1').id}
+          canDecide
+          onClose={vi.fn()}
+          onTurned={onTurned}
+          undoing={<p>Annuler la coupure</p>}
+        />
+      </QueryClientProvider>,
+    );
+    const lyah = await screen.findByRole('switch', { name: 'Lyah lui répond' });
+    // What can be undone is once, in his sheet, by the switch.
+    expect(
+      screen.getByRole('complementary', { name: 'Le fan' }).contains(screen.getByText('Annuler la coupure')),
+    ).toBe(true);
+    fireEvent.click(lyah);
+    expect(onTurned).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(onTurned).toHaveBeenCalledExactlyOnceWith('off', expect.any(String));
+    });
+  });
+
   it('gives the hand back in one click', async () => {
     const posted = serve({
       ...withDraft,
@@ -1144,9 +1173,8 @@ describe('the reader of Suivi', () => {
       detail: () => ({ status: 200, body: waiting({ mode: 'copilot', heldBy: null }) }),
     });
     renderPage(OPEN);
-    expect((await screen.findByText('Lyah propose, tu valides')).getAttribute('data-who')).toBe(
-      'lyah_proposes',
-    );
+    const said = await screen.findByText(/Lyah propose, tu valides$/iu, { selector: '.tr-reader__by' });
+    expect(said.closest('[data-who]')?.getAttribute('data-who')).toBe('lyah_proposes');
   });
 
   it('shows a chatter the care mode without « Il va mieux », and a creator nothing of it', async () => {
@@ -1174,15 +1202,6 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     const line = await screen.findByText('Ne plus lui écrire', { selector: '.tr-limits__sum' });
     expect(line.className).toContain('tr-bad');
-  });
-
-  it('folds what is not known of him behind one line (recette 04/12, L03-14)', async () => {
-    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
-    renderPage(OPEN);
-    const fold = await screen.findByRole('button', { name: /choses à apprendre/u });
-    expect(screen.queryByRole('list', { name: 'À apprendre' })).toBeNull();
-    fireEvent.click(fold);
-    expect(screen.getByRole('list', { name: 'À apprendre' })).toBeDefined();
   });
 
   it('says a limit that forbids above the folded sheet, in red, and drops it once lifted (CHAT-23)', async () => {
@@ -1705,7 +1724,8 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     serve(read);
     renderPage(OPEN, true, false, true);
     const sales = await screen.findByRole('region', { name: 'Ses ventes' });
-    expect(within(sales).getAllByRole('img')).toHaveLength(3);
+    // His three purchases, and the ring of the media he bought.
+    expect(within(sales).getAllByRole('img')).toHaveLength(4);
     expect(within(sales).getByText('des vidéos, 3 sur 3')).toBeDefined();
     // What the server kept back is not said.
     expect(within(sales).queryByText('Quand')).toBeNull();
@@ -1744,8 +1764,7 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     });
   });
 
-  it('says above the thread what he does not want, before anyone writes to him', async () => {
-    wide();
+  it('says above the thread what he does not want, unless his sheet beside it says it', async () => {
     serve({
       ...read,
       card: FAN_CARD_FIELDS.map((spec) => ({
@@ -1767,7 +1786,13 @@ describe('his sheet beside the conversation (« ok maquette », Charles, 24/12)'
     });
     renderPage(OPEN);
     const refused = await screen.findByText('Il ne veut pas');
-    expect(refused.closest('li')?.textContent).toContain('les surnoms');
+    expect(refused.closest('li')?.textContent).toContain('Les surnoms');
+    cleanup();
+    wide();
+    renderPage(OPEN);
+    expect((await screen.findAllByText('Il ne veut pas')).map((one) => one.closest('dl') !== null)).toEqual([
+      true,
+    ]);
   });
 });
 
@@ -1813,6 +1838,22 @@ describe('« Demander à Léa » in the conversation (ADR 0210)', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(button);
     });
+  });
+
+  it('keeps her answer behind « Demander » once he is blocked: nothing of it would reach him', async () => {
+    wide();
+    serve({ ...read, questions: asked });
+    renderPage(OPEN);
+    expect(await screen.findByText('Une petite vague')).toBeDefined();
+    cleanup();
+    serve({
+      ...read,
+      detail: () => ({ status: 200, body: waiting({ blocked: true }) }),
+      questions: asked,
+    });
+    renderPage(OPEN);
+    expect(await screen.findByRole('button', { name: 'Demander à Léa' })).toBeDefined();
+    expect(screen.queryByText('Une petite vague')).toBeNull();
   });
 
   it('keeps one lit button: the draft steps back while it is open', async () => {
@@ -2468,6 +2509,36 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(banner.textContent).toContain('Ne plus lui écrire');
     expect(banner.textContent).toContain('Fan fragile');
     expect(screen.getByRole('switch', { name: /Ne plus lui écrire/u })).toHaveProperty('disabled', true);
+  });
+
+  it('says before anything else that he is blocked on the platform', async () => {
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
+      detail: () => ({ status: 200, body: waiting({ blocked: true, state: 'human', heldBy: 'you' }) }),
+    });
+    renderPage(OPEN, true, false, true);
+    const banner = await screen.findByRole('list', { name: 'Avant de lui écrire' });
+    expect(banner.querySelector('.tr-alert--stop')?.textContent).toContain('Bloqué sur Reveal');
+    // The hand he had before is not said any more, and a draft written before is not offered.
+    expect(document.querySelector('.tr-reader__answers')?.textContent).toMatch(/personne ne lui répond$/iu);
+    expect(screen.queryByText(/a la main|as la main/u)).toBeNull();
+    expect(screen.queryByText('Brouillon de')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Copier|Valider|Retoucher/u })).toBeNull();
+  });
+
+  it('says on his line that he is blocked, without a wait in bold', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: { items: [conversation('1', { state: 'error', blocked: true })], nextCursor: null },
+      },
+    });
+    renderPage('/suivi');
+    const said = await screen.findByText('Bloqué sur Reveal');
+    expect(said.dataset['tone']).toBe('danger');
+    expect(said.closest('.ws-fan')?.querySelector('.ws-fan__when')?.getAttribute('data-tone')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Rien à faire' }).contains(said)).toBe(true);
   });
 
   it('never says « Rien à signaler » when his limits cannot be read (CHAT-03)', async () => {

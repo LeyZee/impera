@@ -65,7 +65,6 @@ describe('discreetly (avis Sécurité, 24/12)', () => {
     const own = { title: 'Ton matin est prêt', body: 'À lire dans Impera' };
     expect(discreetly({ reason: 'creator_morning', discreet: own }, sale)).toMatchObject(own);
     expect(discreetly({ reason: 'payout_change' }, sale)).toEqual(sale);
-    expect(discreetly({ reason: 'own_cam_start' }, sale).title).toBe('Ton rendez-vous commence bientôt');
   });
 });
 
@@ -90,6 +89,7 @@ describe('notifyCreatorSale (CRM-04 lot d2)', () => {
               sales: 'first',
               bigSaleMinor: userId === 'user-b' ? 1_000 : null,
               discreet: false,
+              camReminderMinutes: null,
               pausedUntil: null,
             }),
         },

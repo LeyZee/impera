@@ -10,6 +10,9 @@
   justify-content: space-between;
   gap: var(--nv-space-6);
 }
+.src-answer > .nv-seg {
+  flex: none;
+}
 .src-answer p,
 .src-note,
 .src-fine,
