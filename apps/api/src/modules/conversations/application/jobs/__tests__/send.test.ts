@@ -63,6 +63,8 @@ interface StatusChange {
 
 interface WorldOptions {
   readonly draft?: Draft;
+  readonly excluded?: () => boolean;
+  readonly sentCount?: number;
   readonly scriptTexts?: SendDeps['scriptTexts'];
 }
 
@@ -73,6 +75,12 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
   const failures: { readonly error: string; readonly isFinal: boolean | undefined }[] = [];
   let current: Conversation = conversation;
   const tx: Transaction = {
+    ...(options.excluded !== undefined && {
+      audience: {
+        of: () => Promise.resolve({ entrusted: false, excluded: options.excluded?.() === true }),
+        stopAfter: () => Promise.resolve(null),
+      },
+    }),
     conversations: {
       lockOrCreate: unused,
       lock: () => Promise.resolve(current),
@@ -92,7 +100,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     },
     messages: {
       insertIfNew: () => Promise.resolve(true),
-      countForDraft: () => Promise.resolve(0),
+      countForDraft: () => Promise.resolve(options.sentCount ?? 0),
       textsForDraft: unused,
       history: unused,
       forAgeWatch: unused,
@@ -228,6 +236,58 @@ describe('conversation.send', () => {
       });
     // Invented delays, chosen only to differ: the owner enters hers (rule 8 bis).
     const on = { enabled: true, justAfterSeconds: 53, unreadSeconds: 709, readNotBoughtSeconds: 467 };
+
+    it('respects a manual withdrawal at each bubble and on resuming a script', async () => {
+      let excluded = false;
+      const replies: string[] = [];
+      const first = world(
+        (_conversation, text) => {
+          replies.push(text);
+          excluded = true;
+          return sent();
+        },
+        {},
+        { draft: { ...draft, bubbles: ['bonjour', 'comment ça va ?'] }, excluded: () => excluded },
+      );
+      await first.run(1);
+      expect(replies).toEqual(['bonjour']);
+      expect(first.changes.at(-1)?.status).toBe('expired');
+
+      const resumed = world(
+        unused,
+        {},
+        {
+          draft: withStep,
+          sentCount: 1,
+          excluded: () => excluded,
+          scriptTexts: { of: () => Promise.resolve(on) },
+        },
+      );
+      await resumed.run(2);
+      expect(resumed.changes.at(-1)?.status).toBe('expired');
+      expect(resumed.enqueued).toHaveLength(0);
+    });
+
+    it('keeps edited human text separate from the agent’s step', async () => {
+      const replies: string[] = [];
+      const job = world(
+        (_conversation, text) => {
+          replies.push(text);
+          return sent();
+        },
+        {},
+        { draft: { ...withStep, status: 'edited', finalBubbles: ['à bientôt'] }, excluded: () => true },
+      );
+      await job.run(1);
+      expect(replies).toEqual(['à bientôt']);
+      expect(job.changes.at(-1)?.status).toBe('expired');
+    });
+
+    it('distinguishes a change of list from a manual exclusion', async () => {
+      const job = world(sent, {}, { excluded: () => false });
+      await job.run(1);
+      expect(job.changes.at(-1)?.status).toBe('sent');
+    });
 
     it('queues « juste après » and the one nudge once the paid step left, at her delays, one key each', async () => {
       const { enqueued, run } = world(

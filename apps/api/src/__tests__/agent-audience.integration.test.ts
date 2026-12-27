@@ -2,6 +2,7 @@ import {
   AgentAudiencePreviewSchema,
   AgentAudienceViewSchema,
   CreatorIdSchema,
+  DraftIdSchema,
   FanEntrustmentSchema,
   FanListPageSchema,
   newId,
@@ -369,6 +370,39 @@ describe('« Avec qui elle parle » (ADR 0209)', () => {
       expect((await stateOf(conversationId)).state, fan).toBe(state);
       await tick(['Curieux', 'Favoris']);
     }
+  });
+
+  it('applies the owner’s latest choice to a queued reply and keeps the decision on replay', async () => {
+    await tick([], { everyone: true });
+    const { conversationId } = await writes('ana');
+    await respond(conversationId);
+    const { fanId } = await stateOf(conversationId);
+    const [user] = await test.admin.db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, 'owner@example.test'));
+    const current = async () =>
+      (
+        await test.admin.db
+          .select({ id: schema.drafts.id, status: schema.drafts.status })
+          .from(schema.drafts)
+          .where(eq(schema.drafts.conversationId, conversationId))
+      )[0];
+    const draftId = DraftIdSchema.parse((await current())?.id);
+    const job = { creatorId, conversationId, draftId, correlationId: 'test' };
+    await app.modules.conversations.approveDraft({ ...job, userId: UserIdSchema.parse(user?.id) });
+    expect((await current())?.status).toBe('approved');
+    expect((await call('PUT', `/fans/${fanId}`, { excluded: true })).statusCode).toBe(200);
+    await app.modules.conversations.jobs.send(job, NO_LOG, 1);
+    expect((await current())?.status).toBe('expired');
+    expect((await call('PUT', `/fans/${fanId}`, { excluded: false })).statusCode).toBe(200);
+    await app.modules.conversations.jobs.send(job, NO_LOG, 2);
+    expect((await current())?.status).toBe('expired');
+    const sent = await test.admin.db
+      .select({ id: schema.messages.id })
+      .from(schema.messages)
+      .where(eq(schema.messages.draftId, draftId));
+    expect(sent).toHaveLength(0);
   });
 
   it('leaves alone a fan taken away by hand, in a ticked list or not', async () => {

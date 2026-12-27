@@ -83,7 +83,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
   async function lockSendable(
     tx: Transaction,
     payload: JobPayload<'conversation.send'>,
-    beforeSending = false,
+    beforeSending: false | 'start' | 'bubble' | 'step' = false,
   ): Promise<Sendable | null> {
     const conversation = await lockConversation(tx, payload.conversationId);
     const draft = await tx.drafts.lock(payload.draftId);
@@ -97,16 +97,27 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     const blocked = beforeSending ? await tx.gate.blockedReason(conversation) : null;
     // His age in doubt: nothing leaves, whoever approved it (ADR 0178 § 2); a person decides, the agent does not resume.
     const muted = beforeSending && blocked === null && ageMuted(await tx.gate.fanFlags(conversation));
-    if (blocked === null && !muted && canSend(check)) return { conversation, draft };
+    // ADR 0209: the owner's individual choice applies to her words and her script, even mid-reply.
+    const agentPart = beforeSending === 'step' || (beforeSending === 'bubble' && draft.status !== 'edited');
+    const excluded =
+      agentPart &&
+      blocked === null &&
+      !muted &&
+      tx.audience !== undefined &&
+      (await tx.audience.of(conversation.fanId)).excluded;
+    if (blocked === null && !muted && !excluded && canSend(check)) return { conversation, draft };
     const at = meta(payload);
-    const reason = muted
-      ? AGE_MUTED_REASON
-      : blocked === null
-        ? 'Plus valable à l’envoi'
-        : BLOCKED_EXPIRY_REASONS[blocked];
+    const reason = excluded
+      ? 'Fan retiré de Lyah'
+      : muted
+        ? AGE_MUTED_REASON
+        : blocked === null
+          ? 'Plus valable à l’envoi'
+          : BLOCKED_EXPIRY_REASONS[blocked];
     // Stopped before anything answered the fan: the conversation waits again, so the resume answers him (MOT-03);
     // a fan blocked waits for nothing.
-    const leavesFanWaiting = blocked !== null && blocked !== 'fan_blocked' && fanAwaitsAnswer(conversation);
+    const leavesFanWaiting =
+      (excluded || (blocked !== null && blocked !== 'fan_blocked')) && fanAwaitsAnswer(conversation);
     await appendEvent(
       tx,
       conversation,
@@ -235,7 +246,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     attempt: number,
   ): Promise<void> {
     const start = await uow.inTenant(payload.creatorId, async (tx) => {
-      const sendable = await lockSendable(tx, payload, true);
+      const sendable = await lockSendable(tx, payload, 'start');
       if (sendable === null) return null;
       return { ...sendable, alreadySent: await tx.messages.countForDraft(sendable.draft.id) };
     });
@@ -260,7 +271,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
       if (pause > 0 && typing !== undefined) await typing.wait(pause);
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
-        const sendable = await lockSendable(tx, payload, true);
+        const sendable = await lockSendable(tx, payload, isStep ? 'step' : 'bubble');
         if (sendable === null) return null;
         // His limits, read again before the paid step: one set since the approval keeps it, the bubbles already
         // gone stay, and the draft expires so no retry sends it (relecture Sécurité de #812).
