@@ -57,6 +57,17 @@ Une séance de la créatrice sort en trois fois sur Reveal : une story, un post,
 - Rien ne sort : la sortie attend le oui de l'agence comme si une personne l'avait préparée.
 - Pas encore : le choix « pour tout le monde » au dépôt. Toute sortie préparée est pour ses fans.
 
+### 8. Le bilan (Charles, 24/12/2026, carte : « OK maquette »)
+
+- **Deux nombres, saisis par le propriétaire** par créatrice, avec les jours et les heures : après combien de jours le bilan arrive, et après combien de jours de silence un fan « ne parlait plus ». Sans le premier, pas de bilan ; sans le second, le bilan ne dit pas qui ne parlait plus.
+- Seules comptent les parties qu'une personne a dites en ligne. La fenêtre part de la première, story ou Mass DM, et s'arrête au nombre de jours saisi, ou au départ de la sortie suivante : un achat compte pour une seule sortie, la dernière.
+- **Ce qui est compté** : les fans qui ont répondu à la story, ceux qui ont écrit après le Mass DM, ceux qui ont fait les deux (une seule fois dans le total), leurs achats après leur premier message, en net Reveal, remboursements déduits, abonnements exclus, en euros. Les désabonnés sont dits à côté de l'habitude, sans cause.
+- **Ce qui ne l'est pas** : les vues et les j'aime, qui a reçu le Mass DM. Reveal ne les donne pas. L'écran dit que certains fans auraient acheté sans elle.
+- **Jamais un chiffre à moitié lu.** Le bilan n'est rendu qu'une fois les messages lus jusqu'à la fin de la fenêtre. Le montant attend que les ventes soient rattrapées jusque-là. Session Reveal fermée avant la fin : l'écran le dit, et propose de la rouvrir.
+- « D'habitude » est la médiane de ses sorties passées, dite seulement quand il y en a assez pour la calculer.
+- Le propriétaire, et le manager pour sa liste, lisent les montants. La créatrice lit combien de fans lui ont écrit, jamais un montant.
+- Pas encore : l'essai « pour tout le monde » et son choix continuer ou arrêter. Aucune sortie de ce genre n'est préparée ; elle n'a pas de bilan.
+
 ## Conséquences
 
 - Un module `releases` tient les sorties. `publications` les lira comme source du réseau Reveal.
@@ -81,3 +92,15 @@ Charles, 25/12/2026 : « Il faut que Impera publie automatiquement », puis « P
 - Les médias et les destinataires passent par les mêmes règles : ADR 0136 § 5 et § 11, ADR 0137 § 2.
 - **Avant le code**, une capture anonymisée des écritures (post, story, Mass DM, suppression) : leurs formes exactes ne sont pas dans `docs/reference/reveal-api-observed.md`, et le code ne les devine pas.
 - **Le premier envoi réel** attend le mot écrit de Charles, qui nomme l'action et le compte ; le premier Mass DM part vers la liste du seul compte de test.
+
+## Avenant du 26/12/2026 : la sortie passe par la clé officielle
+
+Reveal a ouvert l'écriture par la clé et envoyé sa documentation : posts, stories et Mass DM se créent, se programment et se suppriment. Comme prévu le 25/12, la clé remplace la session pour publier ; la capture des écritures n'est plus attendue. Le reste de l'avenant du 25/12 tient : interrupteur à part et éteint, le oui d'abord, premier envoi réel sur le mot écrit de Charles.
+
+- **Toujours une heure.** Sans date, Reveal publie tout de suite. Impera envoie donc toujours l'heure, refuse une heure trop proche, et ne dit « programmé » qu'après avoir relu la partie dans Reveal à cette heure.
+- **Jamais deux fois.** Reveal n'a pas de clé d'idempotence pour ces trois envois. Réponse perdue : le texte et l'heure sont cherchés dans ce que Reveal montre. Introuvable, ou deux qui se ressemblent : une personne regarde, le code ne renvoie jamais.
+- **Un Mass DM sans liste partirait à tous les abonnés.** Une liste de destinataires vide est donc refusée, jamais lue comme « tout le monde ». Un envoi à tous les abonnés exige au moins une liste d'exclusion.
+- **Ce que la clé ne permet pas** : créer une liste de fans, ni exclure un fan un par un. La liste calculée par le code (ADR 0137 § 2) n'est donc pas possible par la clé. À décider avant d'allumer un Mass DM à tous : qui tient à jour la liste d'exclusion dans Reveal.
+- **Un Mass DM de sortie part toujours à zéro** : le code n'a aucun champ de prix.
+- Les médias viennent du Vault de la créatrice. Y ranger une séance déposée dans Impera est un lot à part.
+- **À confirmer au premier vrai appel** : la forme complète des réponses, et si la liste des posts montre ceux qui sont programmés. Une forme inattendue laisse la partie à une personne.

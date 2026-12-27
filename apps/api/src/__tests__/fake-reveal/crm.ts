@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { SalesFeedFetch } from '../../modules/connectors';
 
 import { createFakeConversations, type FakeConversations } from './crm-conversations';
+import { createFakePublications, type FakePublications } from './crm-publishing';
 import { createFakeScripts, type FakeScripts } from './crm-scripts';
 import {
   daysBetween,
@@ -142,6 +143,8 @@ export interface FakeCrm {
   positionOf(saleId: string): string | null;
   /** Her scripts at Reveal, and how the next creation misbehaves. */
   readonly scripts: FakeScripts;
+  /** Her posts, stories and Mass DM at Reveal, and how the next creation misbehaves. */
+  readonly publications: FakePublications;
   /** Her conversations as the export gives them. */
   readonly conversations: FakeConversations;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
@@ -185,13 +188,34 @@ export interface FakeCrm {
   ): { readonly body: string; readonly headers: Record<string, string> };
 }
 
-type Access = 'stats' | 'sales' | 'webhooks' | 'export' | 'scripts:read' | 'scripts:write';
+type Access =
+  | 'stats'
+  | 'sales'
+  | 'webhooks'
+  | 'export'
+  | 'scripts:read'
+  | 'scripts:write'
+  | 'content:write'
+  | 'massdm:manage';
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
   return `t=${String(t)},v1=${createHmac('sha256', secret)
     .update(`${String(t)}.${body}`)
     .digest('hex')}`;
+}
+
+/** Standard Webhooks (documentation of 26/12/2026): the headers of one delivery, signed at `t`. */
+export function standardSignature(
+  secret: string,
+  id: string,
+  t: number,
+  body: string,
+): Record<string, string> {
+  const signature = createHmac('sha256', Buffer.from(secret.replace(/^whsec_/, ''), 'base64'))
+    .update(`${id}.${String(t)}.${body}`)
+    .digest('base64');
+  return { 'webhook-id': id, 'webhook-timestamp': String(t), 'webhook-signature': `v1,${signature}` };
 }
 
 /** A model of `/v1/models`; subscribers and prices are invented, Impera reads neither. */
@@ -615,7 +639,11 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
             : 'scripts:write'
           : path.startsWith('/v1/export')
             ? 'export'
-            : 'stats';
+            : /^\/v1\/(posts|stories)/u.test(path)
+              ? 'content:write'
+              : path.startsWith('/v1/mass-dms')
+                ? 'massdm:manage'
+                : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
@@ -1126,12 +1154,12 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       events: [...body.data.events],
       modelId: modelId ?? null,
       isActive: true,
-      secret: `whsec_test_${String(counter)}`,
+      secret: `whsec_${Buffer.from(`test secret ${String(counter)}`).toString('base64')}`,
       createdAt: now().toISOString(),
       key: keyOf(request.headers),
     };
     webhooks.set(id, webhook);
-    return reply.code(201).send({ ...publicWebhook(webhook), secret: webhook.secret });
+    return reply.code(201).send({ endpoint: publicWebhook(webhook), secret: webhook.secret });
   });
 
   app.get('/v1/webhooks', (request) => ({
@@ -1200,6 +1228,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   });
 
   const scripts = createFakeScripts(app, { inScope, now });
+  const publications = createFakePublications(app, { inScope, now });
   const conversations = createFakeConversations(app, { inScope });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
@@ -1209,12 +1238,17 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const deliveryBody = (line: RegisterLine, id: string): string =>
     JSON.stringify({ id, event: line.event, createdAt: now().toISOString(), data: wire(line) });
 
-  const signedHeaders = (secret: string, event: string, body: string): Record<string, string> => ({
+  const signedHeaders = (
+    secret: string,
+    id: string,
+    event: string,
+    body: string,
+  ): Record<string, string> => ({
     'content-type': 'application/json',
     'x-reveal-event': event,
     // Signed at the real time, as the receiver checks `t` against its own clock: the world's clock, moved forward by
     // the sandbox, schedules the attempts only.
-    'x-reveal-signature': revealSignature(secret, Math.floor(Date.now() / 1000), body),
+    ...standardSignature(secret, id, Math.floor(Date.now() / 1000), body),
   });
 
   const attempt = async (delivery: FakeDelivery): Promise<void> => {
@@ -1232,7 +1266,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       state.failures -= 1;
     } else {
       const body = deliveryBody(line, delivery.id);
-      const headers = signedHeaders(webhook.secret, line.event, body);
+      const headers = signedHeaders(webhook.secret, delivery.id, line.event, body);
       const send = options.deliver;
       const timed = (): Promise<number> =>
         Promise.race([
@@ -1373,6 +1407,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     positionOf: (saleId) =>
       register.find((line) => line.sale.id === saleId && line.event === 'sale_created')?.cursor ?? null,
     scripts,
+    publications,
     conversations,
     calls,
     webhooks,
@@ -1397,8 +1432,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
         options.webhookId === undefined ? [...webhooks.values()].at(-1) : webhooks.get(options.webhookId);
       const secret = options.secret ?? webhook?.secret;
       if (secret === undefined) throw new Error('no webhook registered');
+      const id = options.id ?? `delivery_${position}`;
       const body = JSON.stringify({
-        id: options.id ?? `delivery_${position}`,
+        id,
         event: line.event,
         createdAt: line.occurredAt,
         data: wire(line),
@@ -1409,7 +1445,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
         headers: {
           'content-type': 'application/json',
           'x-reveal-event': line.event,
-          'x-reveal-signature': revealSignature(secret, t, body),
+          ...standardSignature(secret, id, t, body),
         },
       };
     },

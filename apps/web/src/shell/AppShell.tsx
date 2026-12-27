@@ -133,12 +133,14 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     },
   });
   const current = notFound ? null : sectionOf(pathname);
-  // Notifications and the guides light Moi, which leads to them, in the rail and the phone's bar (CHA-26, CRE-28).
-  // On a computer the notifications have their bell in the menu, lit on their page (L07-15).
-  const lit = notFound
+  // The menu follows the touch at once, while the next screen is on its way: its own tab is lit by the address asked,
+  // never two at a time. On her phone it is the only sign that her gesture was taken. Notifications and the guides
+  // light Moi, which leads to them (CHA-26, CRE-28); on a computer the notifications have their bell (L07-15).
+  const asked = useRouterState({ select: (state) => state.location.pathname });
+  const tab = notFound
     ? null
-    : (current ??
-      (trimSlash(pathname) === '/notifications' ? '/notifications' : offRailSectionOf(pathname, rail)));
+    : (sectionOf(asked) ??
+      (trimSlash(asked) === '/notifications' ? '/notifications' : offRailSectionOf(asked, rail)));
   const main = useRef<HTMLElement>(null);
   const shown = useRef(current);
   // A creator's phone has its own sheets, corners and page changes (maquette du 24/12): the windows on the body too.
@@ -240,10 +242,9 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
               rail={rail}
               // On her phone Contenu is « + », and her contents are in Moi: their page lights it, as her notifications.
               current={
-                herPhone &&
-                (lit === '/contenu' || lit === '/notifications' || herParentOf(pathname) === '/moi')
+                herPhone && (tab === '/contenu' || tab === '/notifications' || herParentOf(asked) === '/moi')
                   ? '/moi'
-                  : lit
+                  : tab
               }
               onSignOut={onSignOut}
               account={account}
@@ -405,7 +406,7 @@ export function RailNav({
   creatorSheet?: CreatorSheet;
   /** Under the mark, before the tabs: the creator selector of the accounts that choose one (ADR 0134 § 3). */
   head?: JSX.Element | undefined;
-  /** The section on screen, or null outside every section (an unknown address): no tab is lit. */
+  /** The section asked for, or null outside every section (an unknown address): no tab is lit. */
   current: string | null;
   /**
    * On the phone the account's menu is hidden: « Plus » says who is signed in, the appearance and the way out, and

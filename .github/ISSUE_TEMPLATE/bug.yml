@@ -1,0 +1,50 @@
+name: Un bug
+description: Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Cette page est publique. Ni nom, ni message, ni montant réel, ni clé, même dans une capture.
+  - type: textarea
+    id: seen
+    attributes:
+      label: Ce qui se passe
+      description: Et ce que tu attendais à la place.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Comment le refaire
+      placeholder: |
+        1. J'ouvre…
+        2. Je clique sur…
+        3. Je vois…
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Où
+      options:
+        - Le CRM sur ordinateur
+        - L'appli sur téléphone
+        - L'extension Chrome
+        - L'installation
+        - La documentation
+        - Ailleurs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Le commit, le navigateur et le système.
+      placeholder: 39e66eb9, Chrome, macOS
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Avant d'envoyer
+      options:
+        - label: Rien de réel ni de secret dans ce que j'ai écrit ou joint.
+          required: true

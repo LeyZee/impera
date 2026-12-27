@@ -74,6 +74,10 @@ describe('the days of her releases', () => {
     expect(screen.getByRole('status').textContent).toContain('Le Mass DM annonce le post');
     expect(save).toHaveProperty('disabled', true);
     type('Heure, Mass DM', '20h30');
+    // The review is hers to ask for: without its days, the rest is already whole.
+    expect(save).toHaveProperty('disabled', false);
+    type('Le bilan arrive après jours', '3 j');
+    type('Un fan ne parle plus après jours', '10');
     fireEvent.click(save);
     await waitFor(() => {
       expect(saved).toEqual([daysOf().settings]);
