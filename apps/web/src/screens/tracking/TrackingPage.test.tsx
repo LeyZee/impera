@@ -2096,7 +2096,10 @@ describe('his desire score in Suivi (P3-12)', () => {
     expect(tip.textContent).toContain('Maintenant');
     expect(chart.closest('details')?.querySelector('summary')?.textContent).toContain('62/100−16');
     expect(tip.textContent).toContain('−16');
-    expect(tip.textContent).toContain('Retombée depuis son dernier message\u00a0: chaud 78 → joueur 62');
+    expect(tip.textContent).toContain('−16 points depuis son dernier message');
+    expect(tip.textContent).toContain(
+      'Sa note est passée de 78 à 62. Il passe en catégorie «\u00a0joueur\u00a0».',
+    );
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
     expect(tipNow(chart).textContent).toContain('+32');
     expect(tipNow(chart).textContent).toContain('Sexto');

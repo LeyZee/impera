@@ -798,9 +798,13 @@
   --_c: var(--nv-data-1);
   border-radius: var(--nv-radius-sm);
 }
-.tr-desire__chart:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 4px;
+.tr-desire__chart:focus-visible:has(> svg) {
+  outline: none;
+}
+.tr-desire__chart:focus-visible > svg {
+  outline: 2px solid color-mix(in srgb, var(--nv-focus) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--nv-radius-sm);
 }
 /* From his last message to now: the cooling the gauge already shows, dashed, never drawn as a message. */
 .tr-desire__cooling {
@@ -830,6 +834,10 @@
   margin-left: auto;
   color: var(--nv-ink);
   font-size: var(--nv-text-body);
+}
+.tr-desire__movement {
+  color: var(--nv-ink);
+  font-weight: 500;
 }
 .tr-desire__signals {
   flex-basis: 100%;

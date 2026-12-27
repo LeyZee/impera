@@ -83,12 +83,12 @@ describe('desire in the playground', () => {
   });
 
   it('reads the score against her own script threshold', () => {
-    expect(desireVerdict(59, { script: 60 })).toBe('Il manque 1 point pour un script');
-    expect(desireVerdict(72, { script: 75 })).toBe('Il manque 3 points pour un script');
-    expect(desireVerdict(60, { script: 60 })).toBe('Seuil de la note atteint');
+    expect(desireVerdict(59, { script: 60 })).toBe('Encore 1 point');
+    expect(desireVerdict(72, { script: 75 })).toBe('Encore 3 points');
+    expect(desireVerdict(60, { script: 60 })).toBe('Seuil atteint');
     render(<DesireGauge desire={{ ...DESIRE, score: 69 }} thresholds={{ script: 70 }} />);
     expect(screen.getByText('69/100')).toBeTruthy();
-    expect(screen.getByText('Script à 70')).toBeTruthy();
+    expect(screen.getByText('Seuil de lancement à 70')).toBeTruthy();
   });
 
   it('says his availability beside the score, what set it, and which condition of the gate is missing (ADR 0103 § 14)', () => {
@@ -109,10 +109,63 @@ describe('desire in the playground', () => {
     );
     const decision = screen.getByText('Pas de script pour le moment');
     expect(
-      decision.compareDocumentPosition(screen.getByText('Seuil de la note atteint')) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      decision.compareDocumentPosition(screen.getByText('Seuil atteint')) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.getByText('Il n’a pas dit être seul et libre')).toBeTruthy();
+    expect(screen.getByText('Disponibilité du fan à confirmer')).toBeTruthy();
+    expect(screen.queryByText('Porte')).toBeNull();
+    expect(screen.getByText('Détail des signaux').closest('details')?.open).toBe(false);
+    fireEvent.click(screen.getByText('Détail des signaux'));
+    expect(screen.getByText('Détail des signaux').closest('details')?.open).toBe(true);
+    gauge.rerender(
+      <DesireGauge
+        desire={{
+          ...DESIRE,
+          availability: {
+            ...availability,
+            gate: {
+              open: false,
+              missing: [
+                { code: 'desire_below_threshold', label: 'Note trop basse' },
+                { code: 'availability_unconfirmed', label: 'À confirmer' },
+              ],
+            },
+          },
+        }}
+        thresholds={{ script: 60 }}
+      />,
+    );
+    const reasons = screen.getByRole('list', { name: 'Conditions à remplir' });
+    expect(reasons.children).toHaveLength(2);
+    expect(reasons.firstElementChild?.textContent).toBe('Disponibilité du fan à confirmer');
+    expect(reasons.lastElementChild?.textContent).toBe('Note de désir insuffisante');
+    gauge.rerender(
+      <DesireGauge
+        desire={{
+          ...DESIRE,
+          score: 60,
+          availability: { ...availability, state: 'confirmed', gate: { open: true } },
+        }}
+        thresholds={{ script: 60 }}
+      />,
+    );
+    expect(screen.queryByText('Pas de script pour le moment')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Conditions à remplir' })).toBeNull();
+    gauge.rerender(
+      <DesireGauge
+        desire={{
+          ...DESIRE,
+          score: 62,
+          availability: {
+            ...availability,
+            state: 'no',
+            gate: { open: false, missing: [{ code: 'availability_unconfirmed', label: 'À confirmer' }] },
+          },
+        }}
+        thresholds={{ script: 60 }}
+      />,
+    );
+    expect(screen.getByText('Fan indisponible')).toBeTruthy();
+    expect(screen.queryByText('Disponibilité du fan à confirmer')).toBeNull();
     gauge.unmount();
     render(<DesireTag desire={{ ...DESIRE, availability }} />);
     expect(screen.getByRole('button').textContent).toBe('Désir joueur40/100−30· Disponible : inconnue');
@@ -155,6 +208,7 @@ describe('desire in the playground', () => {
         thresholds={{ script: 70 }}
       />,
     );
+    expect(screen.getByText('Il ne sexualise pas encore lui-même')).toBeTruthy();
     expect(screen.getByText('confirmée')).toBeTruthy();
     expect(screen.getByText('pas encore')).toBeTruthy();
     expect(screen.queryByText('Elle a demandé s’il est tranquille')).toBeNull();

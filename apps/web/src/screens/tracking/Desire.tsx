@@ -136,6 +136,9 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
   const base = height - CHART.bottom;
   const frame = { width: plotWidth, height, padTop: CHART.top, padBottom: CHART.bottom };
   const recorded = points.at(-1)?.score ?? now;
+  const currentBand = desireBandOf(now);
+  const sameBand = currentBand === desireBandOf(recorded);
+  const currentLabel = DESIRE_BAND_LABELS[currentBand];
   const cooled = now !== recorded;
   const at = chartPoints([...points.map((p) => p.score), ...(cooled ? [now] : [])], frame, {
     min: 0,
@@ -154,8 +157,8 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
         ? {
             score: now,
             when: 'Maintenant',
-            movement: movementOf({ before: recorded, score: now }),
-            why: `${now < recorded ? 'Retombée depuis' : 'Depuis'} son dernier message\u00a0: ${DESIRE_BAND_LABELS[desireBandOf(recorded)]} ${String(recorded)} → ${DESIRE_BAND_LABELS[desireBandOf(now)]} ${String(now)}`,
+            movement: `${movementOf({ before: recorded, score: now })} ${Math.abs(now - recorded) === 1 ? 'point' : 'points'} depuis son dernier message`,
+            why: `Sa note est passée de ${String(recorded)} à ${String(now)}. Il ${sameBand ? 'reste dans la' : 'passe en'} catégorie «\u00a0${currentLabel}\u00a0».`,
           }
         : undefined;
     }
@@ -253,7 +256,7 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
         <div className="tr-desire__tip" role="status">
           <span>{reading.when}</span>
           <strong className="nv-num">{reading.score}/100</strong>
-          <span className="nv-num">{reading.movement}</span>
+          <span className="nv-num tr-desire__movement">{reading.movement}</span>
           {/* A point with no signal (a first score, a reset) says no why: no empty line in the tip. */}
           {reading.why === '' ? null : <span className="tr-desire__signals">{reading.why}</span>}
         </div>

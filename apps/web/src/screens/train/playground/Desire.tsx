@@ -8,6 +8,7 @@ import {
 import { useState, type JSX } from 'react';
 
 import { DESIRE_BAND_LABELS, DESIRE_SIGNAL_LABELS, movementOf } from '@/agent/desire';
+import { Icon } from '@/shell/Icon';
 
 /*
  * His desire score in the playground (P3-12, glossary « Note de désir »), shown to calibrate it: under each of his
@@ -50,8 +51,8 @@ export function signalLines(
 /** What the score allows her: it only holds her scripts, never her first hint. */
 export function desireVerdict(score: number, thresholds: Thresholds): string {
   const short = thresholds.script - score;
-  if (short <= 0) return 'Seuil de la note atteint';
-  return `Il manque ${String(short)} ${short === 1 ? 'point' : 'points'} pour un script`;
+  if (short <= 0) return 'Seuil atteint';
+  return `Encore ${String(short)} ${short === 1 ? 'point' : 'points'}`;
 }
 
 /** « Disponible : confirmée / inconnue / non » (ADR 0103 § 14). */
@@ -78,7 +79,13 @@ export function availabilityReason(availability: PlaygroundAvailability): string
  * His availability and the gate at one message: what the gate reads, said as the server decided it. One form for every
  * line, the label on the left, the value on the right (Design, lot disponible).
  */
-export function AvailabilityLines({ availability }: { availability: PlaygroundAvailability }): JSX.Element {
+export function AvailabilityLines({
+  availability,
+  showGate = true,
+}: {
+  availability: PlaygroundAvailability;
+  showGate?: boolean;
+}): JSX.Element {
   const reason = availabilityReason(availability);
   const { gate } = availability;
   return (
@@ -87,10 +94,12 @@ export function AvailabilityLines({ availability }: { availability: PlaygroundAv
         <span>Disponible</span>
         <b>{AVAILABILITY_STATE_WORDS[availability.state]}</b>
       </li>
-      <li>
-        <span>Il a dit</span>
-        <span className="pg-availability__value">{reason ?? 'rien encore'}</span>
-      </li>
+      {reason !== null || showGate ? (
+        <li>
+          <span>Il a dit</span>
+          <span className="pg-availability__value">{reason ?? 'rien encore'}</span>
+        </li>
+      ) : null}
       <li>
         <span>Il sexualise lui-même</span>
         <span className="pg-availability__value">{availability.sexualized ? 'oui' : 'pas encore'}</span>
@@ -101,11 +110,13 @@ export function AvailabilityLines({ availability }: { availability: PlaygroundAv
           <span className="pg-availability__value">oui</span>
         </li>
       ) : null}
-      <li className="pg-availability__gate">
-        <span>Porte</span>
-        <b>{gate.open ? 'ouverte' : 'fermée'}</b>
-      </li>
-      {gate.open
+      {showGate ? (
+        <li className="pg-availability__gate">
+          <span>Porte</span>
+          <b>{gate.open ? 'ouverte' : 'fermée'}</b>
+        </li>
+      ) : null}
+      {!showGate || gate.open
         ? null
         : gate.missing.map((m) => (
             <li key={m.code} className="pg-availability__missing">
@@ -238,16 +249,44 @@ export function DesireGauge({
 }): JSX.Element {
   const lines = signalLines(desire);
   const band = DESIRE_BAND_LABELS[desire.band];
+  const { availability } = desire;
+  const gate = availability?.gate;
+  const missing = gate?.open === false ? gate.missing : [];
+  // The trace can already include the threshold. Only count it once.
+  const reasons = missing
+    .filter((m) => m.code !== 'desire_below_threshold')
+    .map((m) => {
+      if (m.code === 'availability_unconfirmed')
+        return availability?.state === 'no' ? 'Fan indisponible' : 'Disponibilité du fan à confirmer';
+      return m.label;
+    });
+  const below = desire.score < thresholds.script;
+  if (below) reasons.push('Note de désir insuffisante');
+  else {
+    const blocked = missing.find((m) => m.code === 'desire_below_threshold');
+    if (blocked) reasons.push(blocked.label);
+  }
   return (
     <div className="pg-desire">
-      {desire.availability?.gate.open === false || desire.score < thresholds.script ? (
-        <strong className="nv-h3">Pas de script pour le moment</strong>
+      {reasons.length > 0 ? (
+        <>
+          <strong className="nv-h3">Pas de script pour le moment</strong>
+          <ul className="pg-desire__reasons" aria-label="Conditions à remplir">
+            {reasons.map((reason) => (
+              <li key={reason}>
+                <Icon name="warning" size={16} />
+                {reason}
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
-      {desire.availability === undefined ? null : <AvailabilityLines availability={desire.availability} />}
       <p className="pg-desire__head">
-        <b>{band.charAt(0).toLocaleUpperCase('fr') + band.slice(1)}</b>
-        <span>{desire.score}/100</span>
-        <span className="pg-desire__move">{movementOf(desire)}</span>
+        <b>Note de désir</b>
+        <strong className="nv-num">{desire.score}/100</strong>
+        <span className="pg-desire__move">
+          {desire.before === null ? 'Première note' : movementOf(desire)}
+        </span>
       </p>
       {/* Never amber nor neon: this gauge counts no budget, as in the fan's sheet. */}
       <span
@@ -263,18 +302,35 @@ export function DesireGauge({
         <span className="nv-gauge__fill" />
         <i className="pg-desire__mark" style={{ left: `${String(thresholds.script)}%` }} />
       </span>
-      <p className="pg-desire__scale">Script à {thresholds.script}</p>
-      <p className="pg-desire__verdict">{desireVerdict(desire.score, thresholds)}</p>
-      {lines.length === 0 ? null : (
-        <ul className="pg-desire-lines">
-          {lines.map((line) => (
-            <li key={line.key}>
-              <span>{line.label}</span>
-              <b>{pointsLabel(line.points)}</b>
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="pg-desire__scale">
+        <span>Seuil de lancement à {thresholds.script}</span>
+        {' · '}
+        <span>{desireVerdict(desire.score, thresholds)}</span>
+      </p>
+      {availability !== undefined || lines.length > 0 ? (
+        <details className="nv-disclosure nv-disclosure--flush pg-desire__signals">
+          <summary>Détail des signaux</summary>
+          <div className="nv-disclosure__body">
+            <div className="pg-desire__band">
+              <span>Catégorie</span>
+              <strong>{band}</strong>
+            </div>
+            {availability === undefined ? null : (
+              <AvailabilityLines availability={availability} showGate={false} />
+            )}
+            {lines.length === 0 ? null : (
+              <ul className="pg-desire-lines">
+                {lines.map((line) => (
+                  <li key={line.key}>
+                    <span>{line.label}</span>
+                    <b>{pointsLabel(line.points)}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }
