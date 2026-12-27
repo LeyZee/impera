@@ -7,7 +7,7 @@ import { Dialog } from '@/shell/Dialog';
 
 /**
  * What saving moves, said before it does: who comes in and who goes out, each by its count, never their difference.
- * With many newcomers, « Commencer par quelques-uns » entrusts the latest to write, as many as typed.
+ * With many newcomers, « Choisir un nombre » entrusts the latest to write, as many as typed.
  */
 export function EntrustDialog({
   moves,
@@ -27,83 +27,122 @@ export function EntrustDialog({
   onClose: () => void;
 }): JSX.Element {
   const id = useId();
-  const [isSmall, setIsSmall] = useState(false);
+  const many = moves.in >= MANY;
+  const [scope, setScope] = useState<'choose' | 'some' | 'all'>(many ? 'choose' : 'all');
   const [text, setText] = useState('');
-  const some = Math.min(moves.in, Number.parseInt(text.replace(/\D/gu, ''), 10) || 0);
-
-  const title = isSmall
-    ? 'Commencer par combien de fans ?'
-    : isRest
-      ? `Confier les ${moves.in.toLocaleString('fr-FR')} autres ?`
-      : moves.in > 0
-        ? 'Confier ces fans à Lyah ?'
-        : 'Rendre ces fans aux chatteurs ?';
+  const limit = Math.min(moves.in, 100_000);
+  const some = /^[0-9]+$/u.test(text.trim()) ? Number(text) : 0;
+  const valid = some >= 1 && some <= limit;
+  const isSmall = scope === 'some';
+  const invalid = isSmall && text !== '' && !valid;
+  const canSave = scope === 'all' || (isSmall && valid);
+  const added = isSmall ? some : moves.in;
+  const retained = moves.held - moves.in;
+  const title =
+    scope === 'choose'
+      ? 'Combien de fans confier à Lyah ?'
+      : isSmall
+        ? 'Commencer par combien de fans ?'
+        : isRest
+          ? `Confier les ${moves.in.toLocaleString('fr-FR')} autres ?`
+          : moves.in > 0
+            ? 'Confier ces fans à Lyah ?'
+            : 'Rendre ces fans aux chatteurs ?';
   return (
     <Dialog title={title} busy={busy} onClose={onClose}>
       <form
-        className="tm-dialog__body"
+        className="tm-dialog__body au-confirm"
         onSubmit={(event) => {
           event.preventDefault();
-          if (prompt !== null || busy || (isSmall && some === 0)) return;
+          if (prompt !== null || busy || !canSave) return;
           onSave(isSmall ? some : null);
         }}
       >
-        {isSmall ? (
+        {scope === 'choose' ? (
+          <>
+            <p className="au-say">
+              <strong>{fansWords(moves.in)}</strong> peuvent rejoindre Lyah.
+              {retained > 0 ? <> Elle garde {fansWords(retained)}.</> : null}
+            </p>
+            <div className="au-options">
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft"
+                data-autofocus
+                disabled={busy}
+                onClick={() => {
+                  setScope('some');
+                }}
+              >
+                Choisir un nombre
+              </button>
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft"
+                disabled={busy}
+                onClick={() => {
+                  setScope('all');
+                }}
+              >
+                Les {fansWords(moves.in)}
+              </button>
+            </div>
+          </>
+        ) : isSmall ? (
           <div className="nv-field">
             <label className="nv-field__label" htmlFor={`${id}-some`}>
-              Fans confiés maintenant
+              Nouveaux fans sur {moves.in.toLocaleString('fr-FR')}
             </label>
             <input
               id={`${id}-some`}
               className="nv-field__control au-some nv-num"
               inputMode="numeric"
               autoComplete="off"
-              maxLength={6}
               value={text}
               disabled={busy || prompt !== null}
-              aria-describedby={`${id}-hint`}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? `${id}-error ${id}-hint` : `${id}-hint`}
               autoFocus
               onChange={(event) => {
-                setText(event.target.value.replace(/\D/gu, ''));
+                setText(event.target.value);
               }}
             />
+            {invalid ? (
+              <p id={`${id}-error`} className="au-notice" data-bad role="alert">
+                Entre un nombre entier de 1 à {limit.toLocaleString('fr-FR')}.
+              </p>
+            ) : null}
             <p id={`${id}-hint`} className="au-quiet">
-              Ceux qui ont écrit le plus récemment, sur {fansWords(moves.in)}. Les autres restent aux
-              chatteurs.
+              Lyah commence par ceux qui ont écrit le plus récemment.
             </p>
           </div>
-        ) : (
-          <>
-            {moves.in === 0 ? null : (
-              <p className="au-say">
-                <strong className="nv-num">{fansWords(moves.in)}</strong> de plus pour Lyah. Elle répond
-                d’abord à ceux qui viennent d’écrire, les autres à leur prochain message.
-              </p>
-            )}
-            {moves.out === 0 ? null : (
-              <p className="au-say">
-                <strong className="nv-num">{fansWords(moves.out)}</strong>{' '}
-                {moves.out === 1 ? 'revient' : 'reviennent'} aux chatteurs. Lyah finit les conversations en
-                cours.
-              </p>
-            )}
-            {moves.in === 0 ? null : (
-              <p className="au-quiet">En Copilote, un chatteur valide encore chaque message.</p>
-            )}
-            {moves.in < MANY || prompt !== null ? null : (
-              <button
-                type="button"
-                className="nv-btn nv-btn--soft au-some-act"
-                disabled={busy}
-                onClick={() => {
-                  setIsSmall(true);
-                }}
-              >
-                Commencer par quelques-uns
-              </button>
-            )}
-          </>
-        )}
+        ) : moves.in > 0 ? (
+          <p className="au-say">
+            <strong>{fansWords(moves.in)}</strong> de plus pour Lyah. Elle répond d’abord à ceux qui viennent
+            d’écrire, les autres à leur prochain message.
+          </p>
+        ) : null}
+        {canSave && added > 0 ? (
+          <p className="au-say" role="status">
+            <strong className="nv-num">{fansWords(retained + added)} au total</strong> pour Lyah
+            {retained > 0
+              ? `, dont ${retained.toLocaleString('fr-FR')} déjà ${retained === 1 ? 'confié' : 'confiés'}`
+              : ''}
+            .
+            {added < moves.in
+              ? ` ${fansWords(moves.in - added)} ${moves.in - added === 1 ? 'reste' : 'restent'} aux chatteurs.`
+              : null}
+          </p>
+        ) : null}
+        {moves.out > 0 ? (
+          <p className="au-say">
+            <strong className="nv-num">{fansWords(moves.out)}</strong>{' '}
+            {moves.out === 1 ? 'revient' : 'reviennent'} aux chatteurs. Lyah finit les conversations en cours.
+          </p>
+        ) : null}
+        {moves.in > 0 ? (
+          <p className="au-quiet">En Copilote, un chatteur valide encore chaque message.</p>
+        ) : null}
         {prompt === null ? (
           <div className="tm-dialog__foot">
             <button
@@ -111,34 +150,35 @@ export function EntrustDialog({
               className="nv-btn nv-btn--soft"
               disabled={busy}
               onClick={
-                isSmall
+                many && scope !== 'choose'
                   ? () => {
-                      setIsSmall(false);
+                      setScope('choose');
+                      setText('');
                     }
                   : onClose
               }
             >
-              {isSmall ? 'Retour' : 'Annuler'}
+              {many && scope !== 'choose' ? 'Retour' : 'Annuler'}
             </button>
-            <button
-              type="submit"
-              className="nv-btn nv-btn--neon"
-              data-autofocus
-              disabled={busy || (isSmall && some === 0)}
-              aria-busy={busy}
-            >
-              {busy
-                ? 'Enregistrement…'
-                : isSmall
-                  ? some === 0
+            {scope !== 'choose' ? (
+              <button
+                type="submit"
+                className="nv-btn nv-btn--neon"
+                data-autofocus
+                disabled={busy || !canSave}
+                aria-busy={busy}
+              >
+                {busy
+                  ? 'Enregistrement…'
+                  : !canSave
                     ? 'Confier'
-                    : `Confier ${fansWords(some)}`
-                  : isRest
-                    ? 'Confier le reste'
-                    : moves.in > 0
-                      ? `Confier ${fansWords(moves.in)}`
-                      : 'Rendre aux chatteurs'}
-            </button>
+                    : isRest && !isSmall
+                      ? 'Confier le reste'
+                      : added > 0
+                        ? `Confier ${fansWords(added)}`
+                        : 'Rendre aux chatteurs'}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </form>

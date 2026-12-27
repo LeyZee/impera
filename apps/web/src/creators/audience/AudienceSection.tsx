@@ -288,6 +288,7 @@ function WhoCard({
       )}
       {asking !== null && preview.data !== undefined ? (
         <EntrustDialog
+          key={[preview.data.in, preview.data.out, preview.data.held].join('-')}
           moves={preview.data}
           isRest={asking === 'rest'}
           busy={saving}
@@ -321,7 +322,7 @@ function ReadState({
     </span>
   ) : (
     <button type="button" className="nv-btn nv-btn--soft" onClick={onReread}>
-      Relire
+      {view.readAt === null && !view.unmatched ? 'Lire les listes Reveal' : 'Relire'}
     </button>
   );
   if (view.readAt === null)

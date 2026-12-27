@@ -104,7 +104,14 @@
   font-size: var(--nv-text-footnote);
 }
 .au-row__sold {
-  flex: none;
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--nv-target-min);
+  min-width: var(--nv-target-min);
+  max-width: 40%;
+  overflow-wrap: anywhere;
   font-weight: 600;
   cursor: default;
 }
@@ -183,8 +190,32 @@
 .au-some {
   max-width: 160px;
 }
-.au-some-act {
-  align-self: flex-start;
+.au-options,
+.fs-foot.au-assignment,
+.au-assignment .fs-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-3);
+}
+.au-assignment .fs-foot__words {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.au-confirm .nv-btn,
+.au-assignment .nv-btn,
+.au-warn .nv-btn {
+  min-height: var(--nv-target-min);
+  height: auto;
+  white-space: normal;
+}
+.au-options > button {
+  flex: auto;
+}
+.au-seg .nv-seg__opt {
+  height: auto;
+  min-height: var(--nv-target-min);
+  white-space: normal;
 }
 @media (max-width: 1023px) {
   .au-here {

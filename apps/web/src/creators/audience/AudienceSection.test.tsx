@@ -5,6 +5,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AudienceSection } from './AudienceSection';
+import { FanEntrustment } from './FanEntrustment';
+
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...(await original<typeof import('@tanstack/react-router')>()),
+  Link: ({ children }: { children: string }) => <span>{children}</span>,
+}));
 
 import type { AgentState } from '@/agent/state';
 
@@ -127,8 +133,11 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     expect(onDirty).toHaveBeenLastCalledWith(true);
     await ready();
     fireEvent.click(save());
-    const dialog = screen.getByRole('dialog', { name: 'Confier ces fans à Lyah ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Combien de fans confier à Lyah ?' });
+    expect(screen.queryByRole('button', { name: 'Confier 80 fans' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Les 80 fans' }));
     expect(dialog.textContent).toContain('80 fans de plus pour Lyah');
+    expect(dialog.textContent).toContain('92 fans au total');
     expect(writes).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confier 80 fans' }));
     await screen.findByText('Enregistré.');
@@ -142,14 +151,77 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     fireEvent.click(await group('Curieux'));
     await ready();
     fireEvent.click(save());
-    fireEvent.click(screen.getByRole('button', { name: 'Commencer par quelques-uns' }));
-    expect(screen.getByRole('button', { name: 'Confier' })).toHaveProperty('disabled', true);
-    fireEvent.change(screen.getByLabelText('Fans confiés maintenant'), { target: { value: '500' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confier 80 fans' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir un nombre' }));
+    const input = screen.getByLabelText('Nouveaux fans sur 80');
+    for (const value of ['1,5', '1.5', '-5', '−5', '0', '81', '500', '1e2', '123456789']) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveProperty('value', value);
+      expect(screen.getByRole('alert').textContent).toContain('de 1 à 80');
+      expect(screen.getByRole('button', { name: 'Confier' })).toHaveProperty('disabled', true);
+      fireEvent.submit(input);
+      expect(writes).toEqual([]);
+    }
+    fireEvent.change(input, { target: { value: '5' } });
+    expect(screen.getByRole('dialog').textContent).toContain('17 fans au total');
+    expect(screen.getByRole('dialog').textContent).toContain('75 fans restent aux chatteurs');
+    fireEvent.click(screen.getByRole('button', { name: 'Confier 5 fans' }));
     await waitFor(() => {
-      expect(writes[0]?.body).toMatchObject({ startWith: 80 });
+      expect(writes[0]?.body).toMatchObject({ startWith: 5 });
     });
   });
+
+  it('keeps outgoing fans visible when only a few come in', async () => {
+    preview = { held: 80, total: 97, in: 80, out: 12 };
+    show();
+    fireEvent.click(await group('Curieux'));
+    fireEvent.click(await group('Fidèles'));
+    await ready();
+    fireEvent.click(save());
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir un nombre' }));
+    fireEvent.change(screen.getByLabelText('Nouveaux fans sur 80'), { target: { value: '5' } });
+    expect(screen.getByRole('dialog').textContent).toContain('12 fans reviennent aux chatteurs');
+    expect(screen.getByRole('dialog').textContent).toContain('5 fans au total');
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(screen.queryByRole('button', { name: 'Confier 5 fans' })).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    [true, 'not_started', 'Aux chatteurs', 'Pas encore'],
+    [false, 'list_unticked', 'Aux chatteurs', 'n’est pas cochée'],
+    [true, 'list', 'Confié à Lyah', 'Fidèles'],
+  ] as const)(
+    'shows the confirmed assignment atFoot=%s after lifting an exclusion (%s)',
+    async (atFoot, why, title, reason) => {
+      let excluded = true;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: string, init?: RequestInit) => {
+          if (init?.method === 'PUT') {
+            expect(init.body).toBe(JSON.stringify({ excluded: false }));
+            excluded = false;
+          }
+          return Promise.resolve(
+            Response.json(
+              excluded
+                ? { entrusted: false, why: 'excluded', listName: null }
+                : { entrusted: why === 'list', why, listName: why === 'not_started' ? null : 'Fidèles' },
+            ),
+          );
+        }),
+      );
+      render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <FanEntrustment creatorId={CREATOR} fanId={FAN} atFoot={atFoot} />
+        </QueryClientProvider>,
+      );
+      expect(await screen.findByText('Exclu de Lyah')).toBeDefined();
+      expect(screen.queryByText('Confié à Lyah')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Lever l’exclusion' }));
+      expect(await screen.findByText(title)).toBeDefined();
+      expect(screen.getByText((text) => text.includes(reason))).toBeDefined();
+    },
+  );
 
   it('says who goes back when a list is unticked, and offers no small start', async () => {
     preview = { held: 0, total: 97, in: 0, out: 12 };
@@ -159,7 +231,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     fireEvent.click(save());
     const dialog = screen.getByRole('dialog', { name: 'Rendre ces fans aux chatteurs ?' });
     expect(dialog.textContent).toContain('12 fans reviennent aux chatteurs');
-    expect(screen.queryByRole('button', { name: 'Commencer par quelques-uns' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Choisir un nombre' })).toBeNull();
   });
 
   it('asks for the password and the code when the server wants them, then saves the same', async () => {
@@ -172,6 +244,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     fireEvent.click(await group('Curieux'));
     await ready();
     fireEvent.click(save());
+    fireEvent.click(screen.getByRole('button', { name: 'Les 80 fans' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confier 80 fans' }));
     fireEvent.change(await screen.findByLabelText('Mot de passe'), { target: { value: 'inventé' } });
     fireEvent.change(screen.getByLabelText('Code à 6 chiffres ou de secours'), {
@@ -205,7 +278,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     view = { ...VIEW, readAt: null, lists: [], held: 0, total: 0 };
     show();
     expect(await screen.findByText('Impera n’a pas encore lu tes listes Reveal.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Relire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lire les listes Reveal' }));
     await waitFor(() => {
       expect(writes).toEqual([{ path: '/read', body: null }]);
     });

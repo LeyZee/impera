@@ -5,7 +5,7 @@ import { useState, type JSX } from 'react';
 
 import { creatorsSearch } from '../search';
 
-import { audienceKey, setExcluded, useEntrustment } from './api';
+import { audienceKey, entrustmentKey, setExcluded, useEntrustment } from './api';
 import { whyWords } from './model';
 
 import './audience.css';
@@ -35,7 +35,8 @@ export function FanEntrustment({
     setBusy(true);
     setFailed(false);
     const outcome = await setExcluded(creatorId, fanId, excluded);
-    if (outcome.kind === 'ok')
+    if (outcome.kind === 'ok') {
+      client.setQueryData(entrustmentKey(creatorId, fanId), outcome.view);
       await Promise.all(
         // His conversation and his line say it too.
         [
@@ -46,11 +47,15 @@ export function FanEntrustment({
           ['fans-waiting'],
         ].map((queryKey) => client.invalidateQueries({ queryKey })),
       );
-    else setFailed(true);
+    } else setFailed(true);
     setBusy(false);
   };
 
-  const says = whyWords(read.data);
+  const title = entrusted ? 'Confié à Lyah' : why === 'excluded' ? 'Exclu de Lyah' : 'Aux chatteurs';
+  const says =
+    why === 'excluded'
+      ? 'Si tu lèves l’exclusion, ses listes et la limite du groupe détermineront qui lui répond.'
+      : whyWords(read.data);
   const refusal = failed ? (
     <p className="au-notice" data-bad role="alert">
       Rien n’a changé : réessaie dans un instant.
@@ -60,15 +65,15 @@ export function FanEntrustment({
   const turn = () => void set(entrusted);
   if (atFoot)
     return (
-      <div className="fs-foot">
+      <div className="fs-foot au-assignment" aria-live="polite">
         <div className="fs-foot__words">
-          <strong>Confié à Lyah</strong>
+          <strong>{title}</strong>
           <span className="fs-quiet">{says}</span>
           {refusal}
         </div>
         {turns ? (
           <button type="button" className="nv-btn nv-btn--soft" disabled={busy} onClick={turn}>
-            {entrusted ? 'Ne plus lui confier' : 'Lui confier'}
+            {entrusted ? 'Ne plus lui confier' : 'Lever l’exclusion'}
           </button>
         ) : (
           <Link
@@ -82,20 +87,20 @@ export function FanEntrustment({
       </div>
     );
   return (
-    <section className="fs-part" aria-labelledby="fs-entrust">
+    <section className="fs-part au-assignment" aria-live="polite" aria-labelledby="fs-entrust">
       <div className="fs-head">
         <h3 className="nv-h3 fs-title" id="fs-entrust">
-          Confié à Lyah
+          {title}
         </h3>
         {turns ? (
           <button
             type="button"
             className="fs-link"
-            aria-label={entrusted ? 'Ne plus le confier à Lyah' : 'Le confier à Lyah'}
+            aria-label={entrusted ? 'Ne plus le confier à Lyah' : 'Lever l’exclusion'}
             disabled={busy}
             onClick={turn}
           >
-            {entrusted ? 'Retirer' : 'Confier'}
+            {entrusted ? 'Retirer' : 'Lever l’exclusion'}
           </button>
         ) : (
           <Link
