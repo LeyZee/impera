@@ -58,11 +58,13 @@ describe('Stratégies › the desire threshold (P3-12)', () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
     render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
-    const dodges = screen.getByLabelText('Elle fait une pause après');
+    const dodges = screen.getByLabelText('Jours d’esquive consécutifs');
     expect(dodges).toHaveProperty('value', '');
+    expect(screen.getByText(/Nouvel essai chaque jour/u)).toBeDefined();
+    expect(screen.getByText('Comment fonctionnent ces délais ?').closest('details')?.open).toBe(false);
     fireEvent.change(dodges, { target: { value: '3' } });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { dodges_before_pause: 3 } });
-    fireEvent.change(screen.getByLabelText('Elle retente après'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Durée de la pause'), { target: { value: '4' } });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { pause_days_after_dodges: 4 } });
   });
 

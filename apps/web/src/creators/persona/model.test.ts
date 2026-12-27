@@ -363,6 +363,20 @@ describe('Agent settings, their words', () => {
     const lines = strategySummaries(agent.strategies);
     expect(Object.keys(lines)).toEqual(['kyc', 'sexualization', 'script_launch', 'post_offer']);
     expect(lines.sexualization).toMatch(/24 h/u);
+    const rhythm = (dodges: number | undefined, pause: number | undefined) =>
+      strategySummaries({
+        ...agent.strategies,
+        sexualization: {
+          ...agent.strategies.sexualization,
+          dodges_before_pause: dodges,
+          pause_days_after_dodges: pause,
+        },
+      }).sexualization;
+    expect(rhythm(2, 4)).toContain('Pause de 4 jours après 2 jours d’esquive');
+    expect(rhythm(1, 1)).toContain('Pause de 1 jour après 1 jour d’esquive');
+    expect(rhythm(2, undefined)).toContain('Nouvel essai chaque jour');
+    expect(rhythm(undefined, 4)).toContain('Nouvel essai chaque jour');
+    expect(rhythm(Number.NaN, 4)).toContain('Pause à vérifier');
     expect(followUpsSummary(agent.follow_ups)).toMatch(/12 h.*23 h/u);
     expect(nudgesSummary(agent.follow_ups.nudges)).toMatch(/^Désactivés?$/u);
     expect(minutesLabel(90)).toBe('1 h 30');

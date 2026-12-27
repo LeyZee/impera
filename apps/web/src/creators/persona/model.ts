@@ -471,13 +471,25 @@ const styleOf = (style: string): string =>
 
 /** The line each strategy shows while folded: its style, then the numbers the policy enforces. */
 export function strategySummaries(s: PersonaStrategies): Record<keyof PersonaStrategies, string> {
+  const {
+    style,
+    initiate_after_hours: start,
+    dodges_before_pause: dodges,
+    pause_days_after_dodges: pause,
+  } = s.sexualization;
+  const rhythm =
+    dodges === undefined || pause === undefined
+      ? 'Nouvel essai chaque jour'
+      : !Number.isFinite(dodges) || !Number.isFinite(pause)
+        ? 'Pause à vérifier'
+        : `Pause de ${plural(pause, 'jour', 'jours')} après ${plural(dodges, 'jour', 'jours')} d’esquive`;
   return {
     kyc: `${styleOf(s.kyc.style)} · ${Number.isFinite(s.kyc.max_messages) ? String(s.kyc.max_messages) : UNSET} messages, ${minutesLabel(s.kyc.max_duration_minutes)} au plus · le suit s’il chauffe après ${hoursLabel(s.kyc.min_hours_before_following)}${
       s.kyc.collect === undefined
         ? ''
         : ` · ${String(s.kyc.collect.length)} ligne${s.kyc.collect.length > 1 ? 's' : ''} du canevas sur ${String(KycSlotSchema.options.length)}`
     }`,
-    sexualization: `${styleOf(s.sexualization.style)} · ouvre après ${hoursLabel(s.sexualization.initiate_after_hours)}`,
+    sexualization: `${styleOf(style)} · Début après ${hoursLabel(start)} · ${rhythm}`,
     script_launch: `${styleOf(s.script_launch.style)} · au moins ${hoursLabel(s.script_launch.cooldown_hours)} entre deux scripts`,
     post_offer: `${styleOf(s.post_offer.style)} · relance après ${plural(s.post_offer.delay_days, 'jour', 'jours')}`,
   };
