@@ -18,6 +18,8 @@ type KeySendAnswer =
 
 /** One message as it leaves with the key: her words, and the media sold or offered with them. */
 export interface KeyOutgoing {
+  /** The approved platform script for this step, never the enclosing sequence. */
+  readonly scriptRef?: string;
   readonly text: string;
   readonly bundle: {
     /** In euro cents; 0 offers the media. */

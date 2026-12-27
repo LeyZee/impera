@@ -504,7 +504,7 @@ export interface ConnectorsDeps {
    * `REVEAL_KEY_SENDS` on: her texts leave with the agency key while the session is dead, `perDay` at most by account;
    * `null` or absent, never.
    */
-  readonly keySends?: { readonly perDay: number } | null;
+  readonly keySends?: { readonly perDay: number; readonly attributeScripts?: boolean } | null;
   readonly clock?: Clock;
   readonly random?: () => number;
   /**
@@ -652,6 +652,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       ? null
       : createSendByKey({
           perDay: deps.keySends.perDay,
+          attributeScripts: deps.keySends.attributeScripts === true,
           store: keyReads,
           readerOf: keyReaderOf,
           keyOf: messagesByKey,

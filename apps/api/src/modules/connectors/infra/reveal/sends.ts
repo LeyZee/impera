@@ -7,6 +7,7 @@ type MessageItem = RevealAnswer<'messages.list'>['data'][number];
 /** What a send carries, as far as its fingerprint goes (spec § 5): the text, the script step and the media sold. */
 export interface SendContent {
   readonly text: string;
+  readonly attributed?: boolean;
   /** The Reveal step (`scriptId`) of a script step send; `null` otherwise. */
   readonly scriptRef: string | null;
   readonly mediaIds: readonly string[];
@@ -19,6 +20,12 @@ export interface SendContent {
  * back still has its fingerprint.
  */
 export function fingerprintOf(content: SendContent): string {
+  // A key replay must never switch from an attributed body to a legacy one, or vice versa.
+  // Unlike a session step, these words are sent explicitly.
+  if (content.attributed === true)
+    return createHash('sha256')
+      .update(JSON.stringify(['attributed', content.text, content.scriptRef, [...content.mediaIds].sort()]))
+      .digest('hex');
   const text = content.scriptRef === null ? content.text : '';
   return createHash('sha256')
     .update(JSON.stringify([text, content.scriptRef, [...content.mediaIds].sort()]))

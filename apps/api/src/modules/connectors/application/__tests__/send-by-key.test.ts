@@ -60,7 +60,12 @@ afterEach(async () => {
 });
 
 /** The guarded sender over FakeReveal, her session dead unless `held` says otherwise. */
-function world(held: Partial<KeyReadAccount> = {}, perDay = 1_000) {
+function world(
+  held: Partial<KeyReadAccount> = {},
+  perDay = 1_000,
+  attributeScripts = false,
+  readable?: KeyReadAccount,
+) {
   const clock = { at: START, now: () => clock.at };
   const crm = createFakeCrm({ now: clock.now });
   opened.push(crm);
@@ -91,7 +96,8 @@ function world(held: Partial<KeyReadAccount> = {}, perDay = 1_000) {
     clock,
     sendByKey: createSendByKey({
       perDay,
-      store: { readable: () => Promise.resolve(kept) },
+      attributeScripts,
+      store: { readable: () => Promise.resolve(readable ?? kept) },
       keyOf: () => Promise.resolve({ sender: createRevealMessages(options), since: key.since }),
       readerOf: () =>
         Promise.resolve(
@@ -284,14 +290,58 @@ describe('a step of her script sent with the agency key, the session dead', () =
       ...to,
     }).id;
 
+  it('leaves attribution out unless enabled', async () => {
+    const { crm, step } = world();
+    await step(paid(crm));
+    expect(crm.conversations.sent[0]?.body).not.toHaveProperty('scriptId');
+  });
+
+  it('uses the chosen alternative even for a text step and leaves free text alone', async () => {
+    const { crm, step, send } = world({}, 100, true);
+    paid(crm);
+    const id = paid(crm, { mediaIds: [], price: 0 });
+    await step(id, 0);
+    await send();
+    expect(crm.conversations.sent.map((s) => s.body)).toEqual([
+      { scriptId: id, message: { content: 'Pour toi' } },
+      { message: { content: TEXT } },
+    ]);
+  });
+
+  it('does not send a script belonging to another model', async () => {
+    const { crm, step } = world({}, 100, true);
+    await expect(step(paid(crm, { modelId: 'model_test_02' }))).rejects.toMatchObject({
+      code: 'connector_not_found',
+    });
+    expect(crm.conversations.sent).toEqual([]);
+  });
+
+  it.each([
+    { creatorId: CreatorIdSchema.parse('0199f2a0-0000-7000-8000-0000000000ab') },
+    { id: PlatformAccountIdSchema.parse('0199f2a0-0000-7000-8000-0000000000ac') },
+  ])('refuses a mismatched account before reading a script', async (mismatch) => {
+    const { crm, step } = world({}, 100, true, { ...account, ...mismatch });
+    await expect(step(paid(crm))).rejects.toThrow();
+    expect(crm.calls).toEqual([]);
+  });
+
+  it('does not resend without attribution when the platform refuses the script', async () => {
+    const { crm, step } = world({}, 100, true);
+    const id = paid(crm);
+    crm.scripts.all = () => [];
+    await expect(step(id)).rejects.toThrow();
+    expect(crm.conversations.sent).toMatchObject([{ body: { scriptId: id } }]);
+  });
+
   it('sells its media at the price approved, once, whatever draft asks for it', async () => {
-    const { crm, journal, step } = world();
+    const { crm, journal, step } = world({}, 100, true);
     const id = paid(crm, { teasingMediaIds: ['media_3'] });
     expect(await step(id)).toMatchObject({ messageRef: { id: 'sent_1' } });
     expect(crm.conversations.sent).toEqual([
       {
         idempotencyKey: idempotencyUuid(account.id, 'step:0'),
         body: {
+          scriptId: id,
           message: { content: 'Pour toi' },
           bundle: {
             type: 'media',
@@ -317,7 +367,7 @@ describe('a step of her script sent with the agency key, the session dead', () =
     ['by hand, deleted since', { deletedAt: START.toISOString(), bundle: BUNDLE }],
     ['by hand, its media in another order', { bundle: { ...BUNDLE, mediaIds: ['media_2', 'media_1'] } }],
   ])('never sells him again what he was sent %s', async (_how, message) => {
-    const { crm, step } = world();
+    const { crm, step } = world({}, 100, true);
     const id = paid(crm);
     crm.conversations.set({
       id: 'conv_1',
@@ -360,8 +410,23 @@ describe('a step of her script sent with the agency key, the session dead', () =
     expect(crm.conversations.sent).toEqual([]);
   });
 
+  it('does not replay a pending legacy body with attribution enabled', async () => {
+    const { crm, step, journal } = world({}, 100, true);
+    const id = paid(crm);
+    crm.conversations.sending.busy = 1;
+    await expect(step(id)).rejects.toMatchObject({ code: 'send_outcome_unknown' });
+    const prior = journal.rows.get('step:0');
+    if (!prior) throw new Error('missing attempted send');
+    journal.rows.set('step:0', {
+      ...prior,
+      fingerprint: fingerprintOf({ text: 'Pour toi', scriptRef: id, mediaIds: BUNDLE.mediaIds }),
+    });
+    await expect(step(id)).rejects.toMatchObject({ code: 'send_outcome_unknown' });
+    expect(crm.conversations.sent).toHaveLength(1);
+  });
+
   it('finds a step whose answer was lost, and says nobody knows when it changed since', async () => {
-    const { crm, step } = world();
+    const { crm, step } = world({}, 100, true);
     crm.conversations.sending.lose = 1;
     const id = paid(crm);
     await expect(step(id)).rejects.toMatchObject({ code: 'send_outcome_unknown' });

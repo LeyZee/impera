@@ -23,6 +23,9 @@ const SentSchema = z.union([
 /** `GET /v1/scripts/:id`, alone or under `data`: its documentation names the fields, not what holds them. */
 const StepSchema = z
   .object({
+    id: z.string().regex(/\S/u),
+    modelId: z.string().min(1),
+    active: z.boolean(),
     content: z.string().nullish(),
     price: z.number().int().nonnegative(),
     discountedPrice: z.number().nullish(),
@@ -32,6 +35,9 @@ const StepSchema = z
     gif: z.unknown(),
   })
   .transform((step) => ({
+    id: step.id,
+    modelId: step.modelId,
+    active: step.active,
     text: step.content ?? '',
     priceMinor: step.price,
     mediaIds: step.mediaIds,
@@ -71,13 +77,14 @@ export function createRevealMessages(options: RevealCrmOptions): KeyMessageSende
   const messagesOf = (conversationId: string, what: 'messages' | 'typing'): string =>
     `/v1/conversations/${encodeURIComponent(conversationId)}/${what}`;
   return {
-    async send(platformConversationId, { text, bundle }, idempotencyKey) {
+    async send(platformConversationId, { text, bundle, scriptRef }, idempotencyKey) {
       const answer = await call(
         'POST',
         messagesOf(platformConversationId, 'messages'),
         {},
         {
           message: { content: text },
+          ...(scriptRef !== undefined && { scriptId: scriptRef }),
           ...(bundle !== null && {
             bundle: {
               type: 'media',
@@ -101,7 +108,10 @@ export function createRevealMessages(options: RevealCrmOptions): KeyMessageSende
         { modelId: platformModelId },
         StepAnswerSchema,
       );
-      if (read.ok) return read;
+      if (read.ok) {
+        const { id, modelId, active, ...step } = read.value;
+        return { ok: true, value: id === stepRef && modelId === platformModelId && active ? step : null };
+      }
       const { failure } = read;
       return failure.kind === 'unexpected_answer' && failure.detail === 'HTTP 404'
         ? { ok: true, value: null }

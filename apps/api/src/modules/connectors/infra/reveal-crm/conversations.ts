@@ -211,7 +211,11 @@ export function createRevealConversations(
         if (message.scriptId != null && message.scriptId !== scriptRef) return false;
         if (Date.parse(message.createdAt) < startedAt.getTime() - CLOCK_SKEW_MS) return false;
         const mediaIds = [...new Set([...message.mediaIds, ...(message.bundle?.mediaIds ?? [])])];
-        return fingerprintOf({ text: message.content, scriptRef, mediaIds }) === fingerprint;
+        const content = { text: message.content, scriptRef, mediaIds };
+        return (
+          fingerprintOf(content) === fingerprint ||
+          (scriptRef !== null && fingerprintOf({ ...content, attributed: true }) === fingerprint)
+        );
       });
       const claimed = await context.ownIds(
         platformConversationId,

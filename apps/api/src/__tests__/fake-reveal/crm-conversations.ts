@@ -66,6 +66,7 @@ export interface FakeConversations {
 /** A bundle is of the vault's media, at 0 or 3 € at least; the text may be left empty beside one. */
 const MessageBody = z
   .strictObject({
+    scriptId: z.string().min(1).optional(),
     message: z.strictObject({ content: z.string().max(10_000) }),
     bundle: z
       .strictObject({
@@ -91,7 +92,11 @@ const MessagesQuery = Query.extend({ take: Query.shape.take.max(500), since: z.i
 
 export function createFakeConversations(
   app: FastifyInstance,
-  world: { readonly inScope: (modelId: string) => boolean; readonly now: () => Date },
+  world: {
+    readonly hasScript: (model: string, id: string) => boolean;
+    readonly inScope: (modelId: string) => boolean;
+    readonly now: () => Date;
+  },
 ): FakeConversations {
   const conversations = new Map<string, FakeExportConversation>();
   const lastOf = (one: FakeExportConversation): string => one.messages.at(-1)?.createdAt ?? '';
@@ -190,6 +195,9 @@ export function createFakeConversations(
       return refusal(reply, 403, 'generic/not-authorized');
     if (!body.success || !idempotencyKey.success) return refusal(reply, 400, 'generic/invalid-body');
     sent.push({ idempotencyKey: idempotencyKey.data, body: body.data });
+    const { scriptId } = body.data;
+    if (scriptId !== undefined && !world.hasScript(one.modelId, scriptId))
+      return refusal(reply, 400, 'script/not-found');
     if (sending.busy > 0) {
       sending.busy -= 1;
       return refusal(reply, 400, 'idempotency/key-in-progress');
@@ -205,7 +213,7 @@ export function createFakeConversations(
         from: 'agencyMember',
         content,
         createdAt: world.now().toISOString(),
-        // The step it came from is not kept: the message has no field to say it.
+        ...(scriptId !== undefined && { scriptId }),
         ...(body.data.bundle !== undefined && {
           bundle: { price: body.data.bundle.price, isPaid: null, mediaIds: body.data.bundle.mediaIds },
         }),

@@ -120,7 +120,9 @@ export function createSendByKey(deps: {
     readonly text: string;
     readonly scriptRef: string | null;
     readonly mediaIds: readonly string[];
+    readonly attributed?: boolean;
   }) => string;
+  readonly attributeScripts?: boolean;
   /**
    * The most an account sends this way in 24 hours, a setting: another attempt of the same message is not another. Read,
    * then written: two messages at the same instant may pass it by one, which a safety ceiling can bear.
@@ -143,7 +145,7 @@ export function createSendByKey(deps: {
 
   async function open({ id, creatorId }: SentAccount) {
     const account = await deps.store.readable({ creatorId, platformAccountId: id });
-    if (account?.keyReadProvedAt == null) return null;
+    if (account?.keyReadProvedAt == null || account.creatorId !== creatorId || account.id !== id) return null;
     const [key, reader] = await Promise.all([deps.keyOf(account), deps.readerOf(account)]);
     return key === null || reader === null ? null : { account, key, reader, journal: deps.sends(account) };
   }
@@ -270,8 +272,17 @@ export function createSendByKey(deps: {
     if (step.hasGif) throw new ScriptStepByHand();
     const { text, priceMinor, mediaIds, teasingMediaIds } = step;
     return {
-      message: { text, bundle: mediaIds.length === 0 ? null : { priceMinor, mediaIds, teasingMediaIds } },
-      fingerprint: deps.fingerprintOf({ text, scriptRef: stepRef, mediaIds }),
+      message: {
+        text,
+        ...(deps.attributeScripts === true && { scriptRef: stepRef }),
+        bundle: mediaIds.length === 0 ? null : { priceMinor, mediaIds, teasingMediaIds },
+      },
+      fingerprint: deps.fingerprintOf({
+        text,
+        scriptRef: stepRef,
+        mediaIds,
+        attributed: deps.attributeScripts === true,
+      }),
     };
   }
 
