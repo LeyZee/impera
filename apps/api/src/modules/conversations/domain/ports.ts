@@ -868,8 +868,8 @@ export interface OutboundSender {
     ref: ExternalRef | null,
   ): Promise<VerifyResult>;
   /**
-   * What the platform lists in the conversation after `since`, read live: the send looks once more before the first
-   * bubble leaves, since our own copy may be a poll behind. Absent, the send relies on that copy alone.
+   * What the platform lists in the conversation after `since`, read before each bubble or step, including retries.
+   * Local senders may omit this. When present, a failed read stops the send.
    */
   messagesSince?(conversation: ConversationKey, since: Date): Promise<readonly ExternalMessage[]>;
 }

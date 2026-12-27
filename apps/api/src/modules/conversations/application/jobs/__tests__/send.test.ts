@@ -69,6 +69,7 @@ interface WorldOptions {
   /** What the platform lists since the draft, and the ids our copy already has. */
   readonly live?: OutboundSender['messagesSince'];
   readonly known?: readonly string[];
+  readonly sentCount?: number;
 }
 
 function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, options: WorldOptions = {}) {
@@ -97,7 +98,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     },
     messages: {
       insertIfNew: () => Promise.resolve(true),
-      countForDraft: () => Promise.resolve(0),
+      countForDraft: () => Promise.resolve(options.sentCount ?? 0),
       textsForDraft: unused,
       history: () =>
         Promise.resolve(
@@ -196,7 +197,13 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
     draftId: draft.id,
     correlationId: 'corr-1',
   };
-  return { changes, failures, enqueued, run: (attempt: number) => job(payload, logger, attempt) };
+  return {
+    changes,
+    failures,
+    enqueued,
+    state: () => current.state,
+    run: (attempt: number) => job(payload, logger, attempt),
+  };
 }
 
 describe('conversation.send', () => {
@@ -269,13 +276,105 @@ describe('conversation.send', () => {
       });
     });
 
+    it('stops before the script step on a partial retry if a chatter wrote meanwhile', async () => {
+      const job = world(
+        unused,
+        {},
+        {
+          live: () => Promise.resolve([written()]),
+          draft: {
+            ...draft,
+            bubbles: ['bonjour'],
+            scriptStep: {
+              scriptRef: 'seq-demo',
+              stepIndex: 2,
+              stepRef: 'step-demo-2',
+              priceMinor: 1700,
+              hasMedia: true,
+              idempotencyKey: 'script-step:conv_01:seq-demo:1:2',
+            },
+          },
+          sentCount: 1,
+        },
+      );
+      await job.run(2);
+      expect(job.changes.map((change) => change.status)).toEqual(['expired']);
+      expect(job.enqueued).toHaveLength(0);
+    });
+
     it.each<[string, WorldOptions]>([
       ['nothing new is there', { live: () => Promise.resolve([]) }],
       ['our copy already had it', { live: () => Promise.resolve([written()]), known: ['msg_live'] }],
       ['it is one of ours', { live: () => Promise.resolve([written({ author: 'ai' })]) }],
-      ['the platform does not answer', { live: () => Promise.reject(new Error('down')) }],
     ])('sends as before when %s', async (_name, options) => {
       expect(await attempt(options)).toEqual({ sends: 1, status: 'sent' });
+    });
+  });
+
+  describe('reading the conversation before each part', () => {
+    const sent = () =>
+      Promise.resolve({
+        messageRef: { platform: 'reveal' as const, id: 'msg_1' },
+        sentAt: now.toISOString(),
+      });
+    const down = () => Promise.reject(new Error('down'));
+
+    it('sends only after a successful retry', async () => {
+      let reads = 0;
+      let sends = 0;
+      const job = world(
+        () => {
+          sends += 1;
+          return sent();
+        },
+        {},
+        { live: () => (++reads === 1 ? down() : Promise.resolve([])) },
+      );
+      await expect(job.run(1)).rejects.toThrow();
+      expect(sends).toBe(0);
+      expect(job.changes).toHaveLength(0);
+      await job.run(2);
+      expect(sends).toBe(1);
+      expect(job.state()).toBe('idle');
+    });
+
+    it('leaves the conversation to a person if the next read fails too', async () => {
+      let sends = 0;
+      const job = world(
+        () => {
+          sends += 1;
+          return sent();
+        },
+        {},
+        { live: down },
+      );
+      await expect(job.run(1)).rejects.toThrow();
+      await job.run(2);
+      expect(sends).toBe(0);
+      expect(job.state()).toBe('human');
+      expect(job.changes.map((c) => c.status)).toEqual(['expired']);
+      expect(job.enqueued).toHaveLength(0);
+    });
+
+    it('reads again between bubbles and at the start of a partial retry', async () => {
+      let reads = 0;
+      const replies: string[] = [];
+      const send: OutboundSender['sendText'] = (_conversation, text) => {
+        replies.push(text);
+        return sent();
+      };
+      const two = { ...draft, bubbles: ['bonjour', 'ça va ?'] };
+      const first = world(
+        send,
+        {},
+        { draft: two, live: () => (++reads === 1 ? Promise.resolve([]) : down()) },
+      );
+      await expect(first.run(1)).rejects.toThrow();
+      expect(replies).toEqual(['bonjour']);
+      const retry = world(send, {}, { draft: two, sentCount: 1, live: down });
+      await retry.run(2);
+      expect(replies).toEqual(['bonjour']);
+      expect(retry.state()).toBe('human');
     });
   });
 

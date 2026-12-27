@@ -264,6 +264,46 @@ describe('connectors module (P0-06)', () => {
     expect(state?.state).toBe('idle');
   });
 
+  it('hands a conversation to a person after repeated read failures without sending', async () => {
+    const id = await account('read-check', 'valid');
+    fake(id).enqueueInbound({
+      conversationId: 'c-read',
+      fanId: 'f-read',
+      fanDisplayName: 'Lou',
+      text: 'Bonjour',
+    });
+    await poll(id);
+    const [row] = await test.admin.db
+      .select({ id: schema.conversations.id })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.platformAccountId, id));
+    const conversationId = ConversationIdSchema.parse(row?.id);
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, NO_LOG);
+    const [draft] = await test.admin.db
+      .select({ id: schema.drafts.id })
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    const draftId = DraftIdSchema.parse(draft?.id);
+    await app.modules.conversations.approveDraft({ ...job, userId: USER, draftId, bubbles: ['Coucou'] });
+    const before = fake(id).calls.fetchMessages;
+    fake(id).failNext('fetchMessages', 'rate_limited');
+    fake(id).failNext('fetchMessages', 'rate_limited');
+    const run = (attempt: number) =>
+      app.modules.conversations.jobs.send({ ...job, draftId }, NO_LOG, attempt);
+    await expect(run(1)).rejects.toThrow();
+    await run(2);
+    await run(3);
+    expect(fake(id).calls.fetchMessages).toBe(before + 2);
+    expect(fake(id).calls.sendText).toBe(0);
+    const [state] = await test.admin.db
+      .select({ status: schema.drafts.status, state: schema.conversations.state })
+      .from(schema.drafts)
+      .innerJoin(schema.conversations, eq(schema.conversations.id, schema.drafts.conversationId))
+      .where(eq(schema.drafts.id, draftId));
+    expect(state).toEqual({ status: 'expired', state: 'human' });
+  });
+
   it('refuses to send through an account whose write guard is off: no platform call, no retry', async () => {
     const id = await account('read-only', 'valid', false);
     fake(id).enqueueInbound({ conversationId: 'c-4', fanId: 'f-4', fanDisplayName: 'Léo', text: 'Salut' });
