@@ -1,6 +1,7 @@
 import {
   ageOn,
   MIN_CREATOR_AGE,
+  normaliseWords,
   asPersonaV2,
   KYC_SLOT_LABELS,
   KycSlotSchema,
@@ -213,6 +214,7 @@ export function personaForModels(
   const name = sheet.identity.nickname;
   const strategies = approach(agent.strategies);
   const rules = agent.rules;
+  const neverSaid = new Set(rules.never_say.map(normaliseWords));
   // Only what she may ask (ADR 0085 § 2): `desires` stays in a stored persona, never in what the brain may name.
   const asked = askableSlots(agent.strategies.kyc.collect ?? KycSlotSchema.options);
   // With active selling on, what holds the first sale is learnt first (ADR 0196, lot 2); off, her order as she set it.
@@ -245,7 +247,7 @@ export function personaForModels(
     personaSheet: stringify(forModels).trim(),
     forbiddenTerms: [...rules.disgusts, ...rules.never_say].filter((term) => !isPlaceholder(term)),
     // A word she also never says blocks as a word, even refused.
-    disgusts: rules.disgusts.filter((term) => !isPlaceholder(term) && !rules.never_say.includes(term)),
+    disgusts: rules.disgusts.filter((term) => !isPlaceholder(term) && !neverSaid.has(normaliseWords(term))),
     neverDo: rules.never_do.filter((term) => !isPlaceholder(term)),
     degradingWords: (rules.degrading_words ?? []).filter((term) => !isPlaceholder(term)),
     ...ownAccountsOf(rules.own_accounts),
