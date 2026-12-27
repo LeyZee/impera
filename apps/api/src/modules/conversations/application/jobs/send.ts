@@ -302,6 +302,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     } catch (error) {
       if (error instanceof SendRefused) {
         await closeFailedSend(payload, logger, attempt, error);
+        logger.warn({ draftId: payload.draftId, attempt, code: error.code, isFinal: true }, 'send: failed');
         return;
       }
       if (attempt >= MAX_SEND_ATTEMPTS) await closeFailedSend(payload, logger, attempt, error);
