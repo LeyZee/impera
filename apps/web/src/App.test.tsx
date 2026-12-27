@@ -624,6 +624,8 @@ describe('App on the screens of a contractor’s file', () => {
     await vi.waitFor(() => {
       expect(window.location.pathname).toBe('/aujourdhui');
     });
+    // Let the creator’s redirect finish before the next session opens the same address.
+    await screen.findByRole('navigation', { name: 'Navigation' });
     expect(screen.queryByRole('heading', { name: 'Installer l’extension' })).toBeNull();
     cleanup();
     serveAs(member('chatter'));
