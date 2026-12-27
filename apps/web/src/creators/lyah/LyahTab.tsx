@@ -63,7 +63,7 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
     label: 'Selon le fan',
     state: 'Médias, paliers et rencontres',
     apart: true,
-    lead: 'S’enregistre ici, hors des versions de sa persona.',
+    lead: 'Ces réglages sont indépendants des versions de sa persona.',
   },
   {
     id: 'lyah-limites',

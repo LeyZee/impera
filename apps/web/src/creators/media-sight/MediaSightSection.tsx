@@ -8,19 +8,19 @@ import './media-sight.css';
 
 import { Icon } from '@/shell/Icon';
 
-const TITLE = 'Photos et vidéos des fans';
+const TITLE = 'Analyse des photos et vidéos';
 
 /** What each state means for him, then what it costs or leaves to a chatter (maquette validée le 25/12). */
 const WORDS = {
   on: {
-    state: 'Elle les voit',
-    does: 'Elle regarde ce qu’il envoie, puis prépare sa réponse.',
+    state: 'Activée',
+    does: 'Lyah analyse le média envoyé par le fan, puis prépare sa réponse.',
     note: 'Chaque média analysé compte dans ton plafond IA du jour.',
   },
   off: {
-    state: 'Elle ne les voit pas',
-    does: 'Quand un fan envoie une photo ou une vidéo, Lyah s’arrête et un chatteur doit répondre.',
-    note: 'Si tu actives la vision, chaque média analysé compte dans ton plafond IA du jour.',
+    state: 'Désactivée',
+    does: 'Un chatteur prend le relais quand un fan envoie une photo ou une vidéo.',
+    note: 'Si tu l’actives, chaque média analysé compte dans ton plafond IA du jour.',
   },
 } as const;
 
@@ -103,7 +103,7 @@ export function MediaSightSection({ creatorId }: { creatorId: string }): JSX.Ele
           <strong>Budget IA</strong> · {words.note}
         </p>
         <p className="cc-muted" role="status">
-          {busy ? 'Enregistrement…' : 'Le changement s’enregistre immédiatement.'}
+          {busy ? 'Enregistrement…' : 'Ce réglage s’enregistre immédiatement.'}
         </p>
       </div>
       {failed === null ? null : (

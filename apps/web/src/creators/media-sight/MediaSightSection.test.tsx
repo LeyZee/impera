@@ -32,8 +32,8 @@ function serve(enabled: boolean, fail?: number): unknown[] {
 }
 
 const checked = (element: HTMLElement): boolean => element instanceof HTMLInputElement && element.checked;
-const OFF = { name: 'Photos et vidéos des fans : elle ne les voit pas' };
-const ON = { name: 'Photos et vidéos des fans : elle les voit' };
+const OFF = { name: 'Analyse des photos et vidéos : désactivée' };
+const ON = { name: 'Analyse des photos et vidéos : activée' };
 
 function show(): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -54,7 +54,7 @@ describe('Lyah › Selon le fan › Photos et vidéos des fans (ADR 0199)', () =
     const puts = serve(false);
     show();
     expect(checked(await screen.findByRole('switch', OFF))).toBe(false);
-    expect(screen.getByText(/un chatteur doit répondre/u)).toBeTruthy();
+    expect(screen.getByText(/Un chatteur prend le relais/u)).toBeTruthy();
     const details = screen.getByRole('switch', OFF).getAttribute('aria-describedby');
     expect(document.getElementById(details ?? '')?.textContent).toContain(
       'compte dans ton plafond IA du jour',
