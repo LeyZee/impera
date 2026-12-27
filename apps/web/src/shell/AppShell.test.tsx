@@ -15,9 +15,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
 import { PAST, sent } from '../test/reports';
+import { computer, phone } from '../test/viewport';
 
 import { MoreSheet, RailNav } from './AppShell';
 import type { NavItem, Rail } from './nav';
+import '@/test/screens';
 
 const base = {
   id: 'u1',
@@ -47,10 +49,7 @@ beforeEach(() => {
   // The router restores the scroll on each navigation; jsdom has no layout to scroll.
   vi.stubGlobal('scrollTo', vi.fn());
   // jsdom has no matchMedia: a reduced motion, so the lens and the icons do not play. A screen listens to it (CODE-09).
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-  );
+  vi.stubGlobal('matchMedia', vi.fn(computer));
   // The screens stay on their loading state: only the shell is under test.
   vi.stubGlobal(
     'fetch',
@@ -200,6 +199,8 @@ describe('the rail of each role', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/aujourdhui');
     });
+    // The first screen's file is fetched before anything is drawn.
+    await screen.findByRole('navigation', { name: 'Navigation' });
     expect(tabs()).toEqual(['Aujourd’hui', 'Messages', 'Planning', 'Commissions', 'Moi']);
     expect(screen.getByText('Chatteur')).toBeDefined();
     // No Dashboard in his rail: no agent pill reading it either.
@@ -237,7 +238,7 @@ describe('the rail of each role', () => {
       expect(router.state.location.pathname).toBe('/aujourdhui');
     });
     // Her own space (ADR 0042 § 8), and no Réglages: every page of it is the owner's (NAV-18).
-    expect(tabs()).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Chiffres', 'Moi']);
+    expect(tabs()).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Gains', 'Moi']);
     expect(screen.getByText('Créatrice')).toBeDefined();
   });
 
@@ -795,7 +796,9 @@ describe('Messages › Alertes (P4-01, ADR 0134 § 5)', () => {
                     reason: 'agency_alert',
                     title: 'Sauvegarde en retard',
                     url: '/',
+                    body: null,
                     quiet: false,
+                    grouped: false,
                     at: new Date().toISOString(),
                   },
                 ],
@@ -1185,10 +1188,7 @@ describe('the width of each section without tabs', () => {
         disconnect = vi.fn();
       },
     );
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
+    vi.stubGlobal('matchMedia', vi.fn(computer));
   });
 
   const creator: Me = { ...base, role: 'creator', team: null, teamScope: 'self', creatorIds: ['c1'] };
@@ -1203,8 +1203,8 @@ describe('the width of each section without tabs', () => {
     ['/aujourdhui', 'Aujourd’hui', 'wide', creator],
     ['/contenu', 'Contenu', 'wide', creator],
     ['/semaine', 'Semaine', 'wide', creator],
-    ['/chiffres', 'Chiffres', 'wide', creator],
-    ['/chiffres/fans', 'Chiffres', 'wide', creator],
+    ['/chiffres', 'Gains', 'wide', creator],
+    ['/chiffres/fans', 'Gains', 'wide', creator],
     ['/creatrices', 'Créatrices', 'wide', owner],
     ['/creatrices/structures', 'Structures de script', 'wide', owner],
   ] satisfies [string, string, 'wide' | 'narrow', Me][])(
@@ -1227,10 +1227,7 @@ describe('the old addresses of Entraîner, Trafic, Agenda and Ventes', () => {
         disconnect = vi.fn();
       },
     );
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
+    vi.stubGlobal('matchMedia', vi.fn(computer));
   });
 
   it.each([
@@ -1369,10 +1366,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     'titles %s by its section « %s », its tab « %s » lit on a row of its own, %s',
     async (path, section, tab, width, user) => {
       // The Playground listens to the phone's width.
-      vi.stubGlobal(
-        'matchMedia',
-        vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-      );
+      vi.stubGlobal('matchMedia', vi.fn(computer));
       renderApp(user, path);
       const tabs0 = await screen.findByRole('navigation', { name: section });
       const head = tabs0.closest<HTMLElement>('.nv-page__head');
@@ -1402,10 +1396,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     ['/reglages/sauvegardes', 'Sauvegardes'],
     ['/reglages/securite', 'Sécurité'],
   ] as const)('opens %s on « %s », lit in the one list beside it, wide', async (path, name) => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
+    vi.stubGlobal('matchMedia', vi.fn(computer));
     renderApp(owner, path);
     const title = await screen.findByRole('heading', { level: 1, name: 'Réglages' });
     const page = title.closest<HTMLElement>('.nv-page');
@@ -1441,5 +1432,62 @@ describe('aria-current (NAV-09)', () => {
     });
     expect(back.textContent).toBe('Réglages');
     expect(back.getAttribute('aria-current')).toBeNull();
+  });
+});
+
+describe('the menu while the next screen is on its way', () => {
+  const lit = (): string[] =>
+    [
+      ...screen
+        .getByRole('navigation', { name: 'Navigation' })
+        .querySelectorAll('.nv-rail__item[aria-current="page"]'),
+    ].map((tab) => tab.getAttribute('title') ?? '');
+
+  /** Keeps the file of the screen at `path` from arriving, until the function returned is called. */
+  function holdScreen(router: AppRouter, path: '/paie/quinzaine' | '/semaine'): () => void {
+    const component = router.routesByPath[path].options.component;
+    if (component === undefined) throw new Error('no screen');
+    const { preload } = component;
+    let arrive: () => void = () => undefined;
+    const file = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    component.preload = () => file;
+    return () => {
+      // The screen is shared by every test of this file.
+      if (preload === undefined) delete component.preload;
+      else component.preload = preload;
+      arrive();
+    };
+  }
+
+  it('lights the tab touched at once, and that one only, on a computer', async () => {
+    const router = renderApp(owner, '/');
+    await screen.findByRole('navigation', { name: 'Navigation' });
+    const arrive = holdScreen(router, '/paie/quinzaine');
+    const navigation = router.navigate({ to: '/paie/quinzaine' });
+    await waitFor(() => {
+      expect(lit()).toEqual(['Paie']);
+    });
+    // Left on its way, the navigation would act after the page of the test is gone.
+    arrive();
+    await navigation;
+  });
+
+  it('does the same on her phone, where nothing else moves', async () => {
+    vi.stubGlobal('matchMedia', phone);
+    const router = renderApp(
+      { ...base, role: 'creator', team: null, teamScope: 'self', creatorIds: ['c1'] },
+      '/aujourdhui',
+    );
+    await screen.findByRole('navigation', { name: 'Navigation' });
+    const arrive = holdScreen(router, '/semaine');
+    const navigation = router.navigate({ to: '/semaine' });
+    await waitFor(() => {
+      expect(lit()).toEqual(['Semaine']);
+    });
+    // Left on its way, the navigation would act after the page of the test is gone.
+    arrive();
+    await navigation;
   });
 });

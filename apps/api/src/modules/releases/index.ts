@@ -6,18 +6,20 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { releaseDays } from './application/days';
 import { prepareNext, type PrepareOutcome } from './application/prepare';
+import { releaseReviews } from './application/reviews';
 import { watchReleases, type WatchOutcome } from './application/watch';
 import type { PrepareDeps, ReleaseBook, SessionAsked, TellOwners, WatchDeps } from './domain/ports';
 import { createReleaseMechanics } from './infra/db/mechanics';
 import { createReleaseBook } from './infra/db/release-book';
 import { createAgencyReleases, createHerReleases, type MediaRefusal } from './infra/db/release-store';
+import { createReleaseReviews } from './infra/db/review-reader';
 import { createReleaseSettingsStore } from './infra/db/settings-store';
 import { createGatewayReleaseWriter } from './infra/gateway-writer';
 import { createReleaseRoutes, type RequireRole } from './infra/http/routes';
 
 export interface ReleasesModule {
   readonly name: 'releases';
-  /** Mounted under `/v1`: the agency's `/releases`, `/release-days` and `/creators/:creatorId/releases/…`, her `/creator-space/releases`. */
+  /** Mounted under `/v1`: the agency's `/releases`, `/release-days`, `/release-reviews` and `/creators/:creatorId/releases/…`, her `/creator-space/releases` and `/creator-space/release-review`. */
   readonly routes: FastifyPluginAsyncZod;
   /** The door of the code that prepares a release: one creator at a time, once per drop. */
   readonly preparing: Pick<ReleaseBook, 'prepare'>;
@@ -55,6 +57,7 @@ export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
   const writer = createGatewayReleaseWriter(deps.gateway);
   const mechanics = createReleaseMechanics(deps.db);
   const settings = createReleaseSettingsStore(deps.db);
+  const reviews = createReleaseReviews(deps.db);
   return {
     name: 'releases',
     routes: createReleaseRoutes({
@@ -62,6 +65,8 @@ export function createReleasesModule(deps: ReleasesDeps): ReleasesModule {
       hers: createHerReleases(deps.db),
       settings,
       days: (actor, now) => releaseDays({ settings, book, sessions, persona, sessionAsked }, actor, now),
+      reviews: (actor, now) => releaseReviews({ settings, reviews }, actor, now),
+      herReview: (userId, now) => reviews.hers(userId, now),
       requireRole: deps.requireRole,
       clock,
     }),

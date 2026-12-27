@@ -17,7 +17,7 @@ const STATUS: SalesFeedStatus = {
   verifiedAt: '2026-11-02T20:00:00.000Z',
   lastReadAt: null,
   lastErrorKind: null,
-  message: 'Les ventes et les remboursements de Reveal remontent chaque minute.',
+  message: 'Les ventes et les remboursements de Reveal remontent tout seuls.',
   quarantined: 0,
   firstLineAt: null,
   webhook: null,

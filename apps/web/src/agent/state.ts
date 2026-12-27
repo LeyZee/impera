@@ -134,7 +134,7 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
       return {
         kind: 'expired',
         label: 'Session Reveal expirée',
-        detail: 'reconnecte-la depuis l’extension : rien n’est lu ni envoyé d’ici là',
+        detail: 'reconnecte-la depuis l’extension : Lyah n’envoie rien d’ici là',
         // Red, as « À traiter », her card and the menu say it: nothing reaches her fans (Design, 12/12).
         tone: 'bad',
       };

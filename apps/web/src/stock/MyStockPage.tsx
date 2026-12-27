@@ -7,6 +7,8 @@ import { StockCategoryView, type StockOpened } from './StockCategoryView';
 import { useStock, type StockDoor } from './api';
 import { herFocusOf, herRings, unitsOf } from './model';
 
+import { useHerApp } from '@/her-phone/app-context';
+import { HerBackHead } from '@/her-phone/parts';
 import { useNow } from '@/scheduling/useNow';
 import { useCreatorDay } from '@/screens/agenda/day-api';
 import { ContentNav } from '@/screens/content/ContentNav';
@@ -35,6 +37,7 @@ export function MyStockPage({
   onOpen: (opened: StockOpened | null) => void;
 }): JSX.Element {
   const stock = useStock(DOOR);
+  const app = useHerApp();
   // Her day as Aujourd'hui reads it, and the scripts the agency asks: the coffre says the same (recette MOD-01, MOD-02).
   const day = useCreatorDay().data ?? null;
   const requests = useContent().data?.requests;
@@ -68,7 +71,11 @@ export function MyStockPage({
 
   return (
     <Page>
-      {opened === null ? <PageHeader title="Contenu" tabs={<ContentNav />} /> : null}
+      {opened === null ? (
+        <PageHeader title="Contenu" tabs={<ContentNav />} />
+      ) : app ? (
+        <HerBackHead title="Mes contenus" to="/contenu" />
+      ) : null}
       {body}
     </Page>
   );

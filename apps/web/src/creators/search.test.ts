@@ -35,6 +35,7 @@ describe('the sheets of a creator a member opens', () => {
       'stock',
       'scripts',
       'copy',
+      'results',
       'custom',
       'wishes',
       'agenda',
@@ -108,6 +109,13 @@ describe('the seven tabs of her sheet in the address (navigation du 06/12)', () 
   it('reads a view of another tab, or an unknown one, as the tab’s first view; an unknown tab as Aperçu', () => {
     expect(parseCreatorsSearch({ onglet: 'contenu', vue: 'idees' })).toEqual({ onglet: 'contenu' });
     expect(parseCreatorsSearch({ onglet: 'semaine', vue: 'nimporte' })).toEqual({ onglet: 'semaine' });
+    // Semaine opens on the week of a day named; one of its other views has no week.
+    const jour = '2026-12-28';
+    expect(parseCreatorsSearch({ onglet: 'semaine', jour })).toEqual({ onglet: 'semaine', jour });
+    expect(parseCreatorsSearch({ onglet: 'semaine', vue: 'idees', jour })).toEqual({
+      onglet: 'semaine',
+      vue: 'idees',
+    });
     expect(parseCreatorsSearch({ onglet: 'nimporte', vue: 'coffre' })).toEqual({});
     expect(sheetOf({})).toBe('overview');
   });

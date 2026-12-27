@@ -20,6 +20,9 @@ export interface DigItem {
   readonly body: () => ReactNode;
 }
 
+/** Whether one of them has something to say: a card of analyses that all stay silent is not drawn. */
+export const anySpeaks = (items: readonly DigItem[]): boolean => items.some((item) => item.answer !== null);
+
 interface DigProps {
   readonly items: readonly DigItem[];
   readonly opened: ReadonlySet<string>;

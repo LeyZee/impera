@@ -43,10 +43,14 @@ import {
 import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
+import { presenceOf } from './fan-presence';
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
 import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
+
+/** The key reads each minute (`connector.read_by_key`): older than this, it is no longer up to date. */
+const KEY_READ_FRESH_MS = 10 * 60_000;
 
 const OPEN_DRAFT_STATUSES = ['pending', 'approved', 'edited'];
 
@@ -160,11 +164,18 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .limit(limit);
         return rows.map((row) => ConversationIdSchema.parse(row.id));
       },
-      async idsInState(state) {
+      async idsInState(state, writtenSince) {
         const rows = await tx
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
-          .where(eq(schema.conversations.state, state))
+          .where(
+            and(
+              eq(schema.conversations.state, state),
+              writtenSince === undefined
+                ? undefined
+                : sql`${schema.conversations.lastInboundAt} >= ${writtenSince.toISOString()}::timestamptz`,
+            ),
+          )
           .orderBy(sql`${schema.conversations.lastInboundAt} asc nulls last`, schema.conversations.id);
         return rows.map((row) => ConversationIdSchema.parse(row.id));
       },
@@ -236,6 +247,21 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
                 eq(schema.messages.direction, 'outbound'),
                 eq(schema.messages.text, ''),
                 sql`${schema.messages.platformMedia} = '[]'::jsonb`,
+              ),
+            );
+        // A media read without its kind (the agency key gives none): the copy that knows it says it, once.
+        if (
+          message.platformMedia.length > 0 &&
+          message.platformMedia.every((media) => media.kind !== 'unknown')
+        )
+          await tx
+            .update(schema.messages)
+            .set({ platformMedia: [...message.platformMedia] })
+            .where(
+              and(
+                eq(schema.messages.platformAccountId, message.platformAccountId),
+                eq(schema.messages.platformMessageId, message.platformMessageId),
+                sql`${schema.messages.platformMedia} @> '[{"kind":"unknown"}]'::jsonb`,
               ),
             );
         // A message stored before its author's name was kept, or by our own send (ADR 0170 § 7): the synced copy
@@ -937,11 +963,26 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
              or (scope = 'conversation' and scope_id = ${conversation.id})
           order by scope, scope_id, set_at desc`);
         if (switches.rows.some((row) => row.active)) return 'kill_switch';
+        if ((await presenceOf(tx, conversation.fanId))?.blocked === true) return 'fan_blocked';
         const [account] = await tx
           .select({ sessionState: schema.platformAccounts.sessionState })
           .from(schema.platformAccounts)
           .where(eq(schema.platformAccounts.id, conversation.platformAccountId));
         return account?.sessionState === 'expired' ? 'session_expired' : null;
+      },
+      async lastVisit(conversation) {
+        const presence = await presenceOf(tx, conversation.fanId);
+        return presence?.lastOnlineAt == null
+          ? null
+          : { lastOnlineAt: presence.lastOnlineAt, readAt: presence.readAt };
+      },
+      async isReadByKey(conversation, now) {
+        const [account] = await tx
+          .select({ keyReadAt: schema.platformAccounts.keyReadAt })
+          .from(schema.platformAccounts)
+          .where(eq(schema.platformAccounts.id, conversation.platformAccountId));
+        const readAt = account?.keyReadAt ?? null;
+        return readAt !== null && now.getTime() - readAt.getTime() <= KEY_READ_FRESH_MS;
       },
       async fanFlags(conversation) {
         const [fan] = await tx

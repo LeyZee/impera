@@ -7,7 +7,7 @@ import { Answer } from '@/shell/answer/Answer';
 
 /**
  * What a chatter opens Planning for: his next shift, large, where and until when, and the way to hand it over. Under
- * way, it says until when he holds it, with nothing to offer.
+ * way, it says until when he holds it, with nothing to offer; not taken yet, that his post waits (recette 25/12).
  */
 export function NextShift({
   shift,
@@ -31,7 +31,10 @@ export function NextShift({
   const end = clockAt(shift.endsAt, zone);
   if (phaseOf(shift, now) === 'live') {
     return (
-      <Answer label="Tu es en poste" value={`Jusqu’à ${end}`}>
+      <Answer
+        label={shift.checkedInAt === null ? 'Ton poste est à prendre' : 'Tu es en poste'}
+        value={`Jusqu’à ${end}`}
+      >
         Chez {at}
       </Answer>
     );

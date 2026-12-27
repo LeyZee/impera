@@ -396,6 +396,22 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     expect(await names('q=zzz')).toEqual([]);
   });
 
+  it('says who is blocked on the platform, and lets him wait for nobody', async () => {
+    const id = await fan('fan_blocked', 'Bloqué inventé');
+    await conversation(id, { inbound: 1 });
+    const before = await list('q=bloque');
+    expect(before.items[0]).toMatchObject({ states: [], unanswered: true });
+    await test.admin.db
+      .insert(schema.fanPlatformPresence)
+      .values({ fanId: id, creatorId, blocked: true, readAt: new Date(now) });
+    const after = await list('q=bloque');
+    expect(after.items[0]).toMatchObject({ states: ['blocked'], unanswered: false, waitingSince: null });
+    expect(after.counts.unanswered).toBe(before.counts.unanswered - 1);
+    await test.admin.db.delete(schema.fanPlatformPresence);
+    await test.admin.db.delete(schema.conversations).where(eq(schema.conversations.fanId, id));
+    await test.admin.db.delete(schema.fans).where(eq(schema.fans.id, id));
+  });
+
   it('pages by key, without losing or repeating a fan', async () => {
     const seen: string[] = [];
     let cursor: string | null = null;

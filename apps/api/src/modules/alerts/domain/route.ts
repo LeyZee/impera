@@ -82,8 +82,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   offer_proposed: 'Une offre hors des scripts est en cours : à suivre.',
   custom_order_deposit:
     'Un pourboire du fan couvre ce que demande sa commande : « Acompte reçu ». À défaire si ce n’était pas ça.',
-  custom_order_unanswered:
-    'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : vois avec elle.',
+  custom_order_unanswered: 'Une commande de fan attend toujours sa réponse : vois avec elle.',
   custom_order_held: 'Une cam payée revient à l’agence : ouvre ses commandes.',
   custom_order_late: 'Une vidéo sur mesure ne sera pas livrée à temps : vois avec elle.',
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',
@@ -103,6 +102,9 @@ const HELD_BODIES: Readonly<Record<HeldWhy, string>> = {
   paused: 'Une cam payée est mise en pause et sortie de son agenda : décide du remboursement.',
   no_show: 'Le fan n’est pas venu à sa cam : place-lui un autre créneau, sans remboursement.',
   lost: 'Le fan a manqué sa cam au-delà de ses reports : elle est perdue, sans remboursement.',
+  no_slot: 'Le fan a payé sa cam, mais son heure n’est plus possible : trouve une autre heure avec lui.',
+  her_away: 'Elle a un empêchement pour une cam payée : trouve une autre heure avec le fan.',
+  unsaid: 'Une cam payée est finie et elle n’a pas dit comment ça s’est passé : vois avec elle.',
 };
 
 /** A tip taken as a deposit, then refunded: the order stays where it is, a person decides (ADR 0159 § 5). */

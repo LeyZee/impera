@@ -4,17 +4,18 @@ import {
   PlaygroundAnswerSchema,
   PlaygroundComparisonSchema,
   PlaygroundRatingResultSchema,
+  PlaygroundRefusalsSchema,
   PlaygroundStateSchema,
   VoiceBankSchema,
   type CreatorId,
   type DesireMarks,
   type DesireMarkVerdict,
-  type Destination,
   type PlaygroundComparison,
   type PlaygroundMedia,
   type PersonaVersionId,
   type PlaygroundGuardViolation,
   type PlaygroundPersonaBody,
+  type PlaygroundRefusals,
   type PlaygroundState,
   type Verdict,
   type VoiceBank,
@@ -38,7 +39,13 @@ export interface PlaygroundClient {
   /** His message; her answer comes back as `pending`. */
   send(text: string, media: readonly PlaygroundMedia[]): Promise<PlaygroundState>;
   /** The state after it; a correction a hard guard keeps out of her bank says which guard (ADR 0102 § 4). */
-  rate(verdict: Verdict, destination?: Destination): Promise<RatedState>;
+  rate(verdict: Verdict): Promise<RatedState>;
+  /** What was refused of who is played, and where each one stands (ADR 0103 § 4). */
+  refusals(): Promise<PlaygroundRefusals>;
+  /** Her of today answers them again; paid, so only the ones asked for. Read `refusals` until none is being written. */
+  replayRefusals(ids: readonly string[]): Promise<PlaygroundRefusals>;
+  judgeRefusal(id: string, verdict: Verdict): Promise<PlaygroundRefusals>;
+  undoRefusal(id: string): Promise<PlaygroundRefusals>;
   /** Back to just before his n-th message (from 1), sent again: a new answer to the same moment. */
   branch(fanMessageNumber: number): Promise<PlaygroundState>;
   /** The owner's mark on his desire score after his n-th message (ADR 0103 § 6): kept, with what was counted. */
@@ -178,11 +185,12 @@ export function createHttpClient(): PlaygroundClient {
         });
         return state();
       }),
-    rate: async (verdict, destination) => {
-      const result = await call(PlaygroundRatingResultSchema, '/rating', 'POST', {
-        verdict,
-        ...(destination !== undefined && { destination }),
-      });
+    refusals: () => call(PlaygroundRefusalsSchema, '/refusals'),
+    replayRefusals: (ids) => call(PlaygroundRefusalsSchema, '/refusals/replay', 'POST', { ids }),
+    judgeRefusal: (id, verdict) => call(PlaygroundRefusalsSchema, '/refusals/judge', 'POST', { id, verdict }),
+    undoRefusal: (id) => call(PlaygroundRefusalsSchema, '/refusals/undo', 'POST', { id }),
+    rate: async (verdict) => {
+      const result = await call(PlaygroundRatingResultSchema, '/rating', 'POST', { verdict });
       const next = await state();
       return result.exampleBlockedBy === undefined
         ? next

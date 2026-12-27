@@ -243,15 +243,14 @@ describe('Suivi of a chatter (EQ-13)', () => {
     expect(screen.queryByText(/dès que le premier fan écrit/u)).toBeNull();
   });
 
-  it('tells him the hand he holds is his, in « À toi » (CHAT-22)', async () => {
+  it('tells him the hand he holds is his, in its own group (CHAT-22)', async () => {
     serve(
       { current: null, next: { ...tomorrow, accessStartsAt: '2026-10-27T23:55:00Z' }, ended: null },
       true,
     );
     renderPage();
-    const mine = await screen.findByRole('list', { name: 'À toi' });
+    const mine = await screen.findByRole('region', { name: 'Tu as la main' });
     expect(mine.textContent).toContain('Basile');
-    expect(mine.textContent).toContain('Tu as la main');
   });
 
   it('says first and alone that he is suspended, never when his conversations open (CHAT-09)', async () => {
@@ -265,7 +264,7 @@ describe('Suivi of a chatter (EQ-13)', () => {
     expect(screen.queryByText('Rien pour toi pour l’instant.')).toBeNull();
   });
 
-  it('names « Maintenant » the fan Aujourd’hui names, first in « À toi », without one creator’s tag (L03-11, L03-12)', async () => {
+  it('names « Maintenant » the fan Aujourd’hui names, in his group (L03-11, L03-12)', async () => {
     serve(
       { current: null, next: { ...tomorrow, accessStartsAt: '2026-10-27T23:55:00Z' }, ended: null },
       true,
@@ -291,8 +290,7 @@ describe('Suivi of a chatter (EQ-13)', () => {
       },
     );
     renderPage();
-    const mine = await screen.findByRole('list', { name: 'À toi' });
+    const mine = await screen.findByRole('region', { name: 'Tu as la main' });
     expect(await within(mine).findByText('Maintenant')).toBeTruthy();
-    expect(mine.textContent).not.toContain('Nora Vidal');
   });
 });

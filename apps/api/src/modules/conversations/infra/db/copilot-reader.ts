@@ -23,6 +23,7 @@ import {
 import type { CopilotLive } from '../../domain/copilot-assist';
 import type { CopilotReader } from '../../domain/ports';
 
+import { presenceOf } from './fan-presence';
 import { fanStanding } from './fan-standing';
 import { openedLately, writeOpening } from './openings';
 import { readCopilotTrace, readDraftTranslation, toStoredEvent } from './rows';
@@ -222,6 +223,7 @@ export function createDrizzleCopilotReader(
           trace: copilotTrace,
           ...(nextStepMedia !== undefined && { nextStepMedia }),
           flags: await flagsOf(tx, conversation.fanId),
+          blocked: (await presenceOf(tx, conversation.fanId))?.blocked === true,
           careSince: conversation.careSince,
           careClosedAt: conversation.careClosedAt,
           held: state === 'human',

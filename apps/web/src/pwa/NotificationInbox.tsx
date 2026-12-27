@@ -15,6 +15,7 @@ import {
   linesOf,
 } from './inbox';
 
+import { clockAt, readerZone } from '@/scheduling/time';
 import { NavIcon } from '@/shell/NavIcon';
 import { Panel, PanelSection } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
@@ -24,7 +25,14 @@ import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
  * which the morning recap says « t’attendent dans Impera ». On /notifications, beside what rings: each line by day, its
  * family's icon in grey, red for what is urgent or about safety, a touch away from its page.
  */
-export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
+export function NotificationInbox({
+  hers = false,
+  now: given,
+}: {
+  /** A creator's own: the words under each title, her sales of a day on one line. */
+  hers?: boolean;
+  now?: Date;
+}): JSX.Element {
   const [now] = useState(() => given ?? new Date());
   const inbox = useQuery(inboxQuery);
   const router = useRouter();
@@ -58,7 +66,7 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
         {days.map((day) => (
           <PanelSection key={day.key} label={day.label} className="nv-inbox__day">
             <ul className="nv-inbox__list">
-              {linesOf(day.items).map((line, index) => {
+              {linesOf(day.items, hers).map((line, index) => {
                 const { item } = line;
                 const family = FAMILY_OF[item.reason];
                 return (
@@ -77,14 +85,15 @@ export function NotificationInbox({ now: given }: { now?: Date }): JSX.Element {
                         <NavIcon name={FAMILY_ICON[family]} />
                       </span>
                       <span className="nv-inbox__text">
-                        <span className="nv-inbox__title">{item.title}</span>
+                        <span className="nv-inbox__title">{line.title}</span>
+                        {line.body === null ? null : <span className="nv-inbox__body">{line.body}</span>}
                         {line.count > 1 ? (
                           <span className="nv-inbox__count nv-num">{`${String(line.count)} fois`}</span>
                         ) : null}
                         {line.quiet ? <span className="nv-inbox__tag">Sans sonner</span> : null}
                       </span>
                       <time className="nv-inbox__time nv-num" dateTime={item.at}>
-                        {clockOfInstant(item.at)}
+                        {hers ? clockAt(item.at, readerZone()) : clockOfInstant(item.at)}
                       </time>
                       <Icon name="next" className="nv-inbox__go" />
                     </a>

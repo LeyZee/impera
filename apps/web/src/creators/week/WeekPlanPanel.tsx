@@ -223,8 +223,9 @@ function Plan({
       </header>
       <p className="wp-facts nv-num">
         <span>
-          Stock : {plan.stock.sessions} séances, {plan.stock.videos} vidéos du jour, {plan.stock.stories}{' '}
-          stories
+          Stock : {plan.stock.sessions} {plan.stock.sessions > 1 ? 'séances' : 'séance'}, {plan.stock.videos}{' '}
+          {plan.stock.videos > 1 ? 'vidéos' : 'vidéo'} du jour, {plan.stock.stories}{' '}
+          {plan.stock.stories > 1 ? 'stories' : 'story'}
         </span>
         <span>Livraison avant {longDay(dayOf(plan.dueAt, timezone))}, 23 h</span>
       </p>

@@ -7,9 +7,9 @@ import {
   type CreatorTasksModule,
 } from '../modules/creator-tasks';
 import type { NotificationsModule } from '../modules/notifications';
-import type { PersonaModule } from '../modules/persona';
 import { shootGuardFault } from '../modules/trends';
 
+import type { WiredPersona } from './persona';
 import type { Routes, Shared, TasksNamed } from './shared';
 import { personaLimitsOf } from './trends';
 
@@ -29,12 +29,13 @@ export function wireCreatorTasks(
   shared: Shared,
   deps: {
     readonly notifications: NotificationsModule;
-    readonly persona: PersonaModule;
+    /** Her active persona with what she no longer does (`wirePersona`): no shoot asks it of her. */
+    readonly activePersona: WiredPersona['activePersona'];
     /** Her cams booked with fans (`custom-orders`), late bound: that module looks for room in her agenda. */
     readonly bookedCams: BookedCamsOf;
   },
 ): WiredCreatorTasks {
-  const limitsOf = personaLimitsOf(deps.persona);
+  const limitsOf = personaLimitsOf(deps.activePersona);
   const module = createCreatorTasksModule({
     db: shared.db,
     adminDb: shared.adminDb,

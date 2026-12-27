@@ -48,7 +48,8 @@ function rowOf(record: CalibrationRecord, creatorId: string): typeof schema.cali
   };
 }
 
-function withoutDestination(record: CalibrationRecord): CalibrationRecord {
+/** A withdrawn example stays a rating, out of her bank (ADR 0102 § 5). */
+export function withoutDestination(record: CalibrationRecord): CalibrationRecord {
   const rating = { ...record };
   delete rating.destination;
   return rating;

@@ -39,7 +39,10 @@ function openWindowOf(answers: boolean): FakeWindow {
   };
 }
 
-function loadWorker(network: (url: string) => Promise<Response>): {
+function loadWorker(
+  network: (url: string) => Promise<Response>,
+  files: readonly string[] = [],
+): {
   fire: (
     type: string,
     event: Partial<FakeEvent>,
@@ -47,6 +50,7 @@ function loadWorker(network: (url: string) => Promise<Response>): {
   stored: Map<string, Map<string, Response>>;
   skipWaiting: ReturnType<typeof vi.fn>;
   showNotification: ReturnType<typeof vi.fn>;
+  navigator: Partial<Record<'setAppBadge' | 'clearAppBadge', ReturnType<typeof vi.fn>>>;
   windows: FakeWindow[];
   openWindow: ReturnType<typeof vi.fn>;
 } {
@@ -67,6 +71,9 @@ function loadWorker(network: (url: string) => Promise<Response>): {
           for (const path of paths) cache.set(path, new Response(path));
           return Promise.resolve();
         },
+        add: async (path: string) => {
+          cache.set(path, await network(`https://crm.test${path}`));
+        },
         put: (request: string | { url: string }, response: Response) => {
           cache.set(keyOf(request), response);
           return Promise.resolve();
@@ -76,14 +83,19 @@ function loadWorker(network: (url: string) => Promise<Response>): {
         delete: (request: { url: string }) => Promise.resolve(cache.delete(keyOf(request))),
       });
     },
-    match: (request: string, options: { cacheName: string }) =>
-      Promise.resolve(stored.get(options.cacheName)?.get(keyOf(request))),
+    match: (request: string | { url: string }, options?: { cacheName: string }) =>
+      Promise.resolve(
+        (options === undefined ? [...stored.values()] : [stored.get(options.cacheName)])
+          .map((cache) => cache?.get(keyOf(request)))
+          .find((response) => response !== undefined),
+      ),
     keys: () => Promise.resolve([...stored.keys()]),
     delete: (name: string) => Promise.resolve(stored.delete(name)),
   };
   const skipWaiting = vi.fn();
   const showNotification = vi.fn(() => Promise.resolve());
   const windows: FakeWindow[] = [];
+  const navigator = { setAppBadge: vi.fn(), clearAppBadge: vi.fn() };
   const openWindow = vi.fn(() => Promise.resolve(null));
   const self = {
     location: { origin: 'https://crm.test' },
@@ -97,8 +109,10 @@ function loadWorker(network: (url: string) => Promise<Response>): {
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
   };
   const fetchFake = (request: { url: string }): Promise<Response> => network(request.url);
-  runInNewContext(swSource, {
+  // As the build writes it (vite.config.ts).
+  runInNewContext(swSource.replace('const FILES = [];', `const FILES = ${JSON.stringify(files)};`), {
     self,
+    navigator,
     caches,
     fetch: fetchFake,
     URL,
@@ -113,6 +127,7 @@ function loadWorker(network: (url: string) => Promise<Response>): {
     stored,
     skipWaiting,
     showNotification,
+    navigator,
     windows,
     openWindow,
     fire: (type, partial) => {
@@ -180,21 +195,68 @@ describe('service worker', () => {
   it('drops the copies of an older version when it takes over, and only on « Mettre à jour »', async () => {
     const worker = loadWorker((url) => Promise.resolve(ok(url)));
     worker.stored.set('impera-shell-v0', new Map());
+    worker.stored.set('impera-assets-v1', new Map());
+    worker.stored.set('impera-assets-v4', new Map()); // the version before: a window may still run it
     worker.stored.set('nirvana-assets-v2', new Map()); // ADR 0062: a copy from before the rename goes too
     worker.stored.set('someone-else', new Map());
     await Promise.all(worker.fire('install', {}).work);
     await Promise.all(worker.fire('activate', {}).work);
-    expect([...worker.stored.keys()].sort()).toEqual(['impera-shell-v4', 'someone-else']);
+    expect([...worker.stored.keys()].sort()).toEqual([
+      'impera-assets-v4',
+      'impera-assets-v7',
+      'impera-shell-v7',
+      'someone-else',
+    ]);
     worker.fire('message', { data: { type: 'something' } });
     expect(worker.skipWaiting).not.toHaveBeenCalled();
     worker.fire('message', { data: { type: 'apply-update' } });
     expect(worker.skipWaiting).toHaveBeenCalledOnce();
   });
 
+  it('copies every file of its build when it installs, and serves them once the server has dropped them', async () => {
+    let deployed = false;
+    const worker = loadWorker(
+      (url) =>
+        Promise.resolve(deployed || url.endsWith('gone.js') ? new Response('', { status: 404 }) : ok(url)),
+      ['/assets/a.js', '/assets/b.css'],
+    );
+    await Promise.all(worker.fire('install', {}).work);
+    expect([...(worker.stored.get('impera-assets-v7')?.keys() ?? [])]).toEqual([
+      '/assets/a.js',
+      '/assets/b.css',
+    ]);
+    deployed = true;
+    const screen = worker.fire('fetch', { request: get('/assets/a.js') }).answered;
+    expect(await (await screen)?.text()).toBe('https://crm.test/assets/a.js');
+  });
+
+  it('installs even when a file of the build cannot be fetched, and copies again what a sign-out dropped', async () => {
+    let online = false;
+    const worker = loadWorker(
+      (url) => (online ? Promise.resolve(ok(url)) : Promise.reject(new Error('offline'))),
+      ['/assets/a.js'],
+    );
+    await expect(Promise.all(worker.fire('install', {}).work)).resolves.toBeDefined();
+    online = true;
+    worker.stored.clear();
+    await Promise.all(worker.fire('message', { data: { type: 'keep-files' } }).work);
+    expect(worker.stored.get('impera-assets-v7')?.has('/assets/a.js')).toBe(true);
+    // The page too: signed in again, the app must open without a network before any other page is loaded.
+    online = false;
+    const page = await worker.fire('fetch', { request: get('/', 'navigate') }).answered;
+    expect(await page?.text()).toBe('https://crm.test/');
+  });
+
   it('keeps every file of the shell that the manifest and the page name', () => {
     const manifest: unknown = JSON.parse(manifestText);
     expect(manifest).toMatchObject({ start_url: '/', scope: '/', display: 'standalone', lang: 'fr' });
-    for (const path of ['/', '/appearance.js', '/manifest.webmanifest', '/icons/icon-192.png']) {
+    for (const path of [
+      '/',
+      '/appearance.js',
+      '/impera-mark.svg',
+      '/manifest.webmanifest',
+      '/icons/icon-192.png',
+    ]) {
       expect(swSource).toContain(`'${path}'`);
     }
   });
@@ -217,6 +279,7 @@ describe('service worker', () => {
       body: 'x'.repeat(180),
       tag: 'sale',
       silent: false,
+      renotify: true,
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       lang: 'fr',
@@ -226,7 +289,7 @@ describe('service worker', () => {
     await push({ title: 'Nora · Vente détectée', url: '/suivi', silent: true });
     expect(worker.showNotification).toHaveBeenLastCalledWith(
       'Nora · Vente détectée',
-      expect.objectContaining({ silent: true }),
+      expect.objectContaining({ silent: true, renotify: false }),
     );
     await push({ title: 'Vente', url: '/suivi', silent: 'yes' });
     expect(worker.showNotification).toHaveBeenLastCalledWith(
@@ -238,6 +301,23 @@ describe('service worker', () => {
       'Impera',
       expect.objectContaining({ data: { url: '/' } }),
     );
+  });
+
+  it('counts on the app’s icon what the server counts, and still rings where the icon has no number', async () => {
+    const worker = loadWorker((url) => Promise.resolve(ok(url)));
+    const push = (value: unknown) => Promise.all(worker.fire('push', { data: { json: () => value } }).work);
+    await push({ title: 'À faire', url: '/' });
+    await push({ title: 'À faire', url: '/', badge: '3' });
+    expect(worker.navigator.setAppBadge).not.toHaveBeenCalled();
+    await push({ title: 'À faire', url: '/', badge: 3 });
+    expect(worker.navigator.setAppBadge).toHaveBeenCalledExactlyOnceWith(3);
+    await push({ title: 'À faire', url: '/', badge: 0 });
+    expect(worker.navigator.clearAppBadge).toHaveBeenCalledOnce();
+    worker.navigator.setAppBadge?.mockRejectedValue(new Error('refused'));
+    await push({ title: 'À faire', url: '/', badge: 4 });
+    delete worker.navigator.setAppBadge;
+    await push({ title: 'À faire', url: '/', badge: 5 });
+    expect(worker.showNotification).toHaveBeenCalledTimes(6);
   });
 
   it('opens only a page of the app from a notification, never another site', async () => {

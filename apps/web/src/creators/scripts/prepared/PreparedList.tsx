@@ -41,7 +41,7 @@ function rowState(view: PreparedScriptView, now: Date): { text: string; tone: To
       view.state === 'matched'
         ? 'Rattaché au script importé'
         : gap === undefined
-          ? 'Rien ne manque : il peut passer « Prêt pour Reveal »'
+          ? 'Il peut passer «\u00a0Prêt pour Reveal\u00a0»'
           : gapText(view.content, gap),
   };
 }

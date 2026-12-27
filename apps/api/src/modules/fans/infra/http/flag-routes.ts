@@ -64,8 +64,8 @@ export interface FanAccess {
   ): Promise<ReadonlyMap<string, string>>;
 }
 
-/** What a chatter opened of a fan's sheet, as the audit log says it: his limits, what is left to learn, his card. */
-export type FanSheetVia = 'flags' | 'kyc' | 'card';
+/** What a chatter opened of a fan's sheet, as the audit log says it: his limits, what is left to learn, his card, his purchases. */
+export type FanSheetVia = 'flags' | 'kyc' | 'card' | 'sales';
 
 /** Without the `conversations` module: nothing is held, only the whole creator reads a fan, nothing to trace. */
 export const noFanAccess: FanAccess = {

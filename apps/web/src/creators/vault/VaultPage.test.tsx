@@ -277,8 +277,8 @@ describe('« Son coffre » (ADR 0099, ADR 0145 § 5 and its avenant du 20/11)', 
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir dans Reveal' }));
     const dialog = await screen.findByRole('dialog', { name: 'Choisir dans Reveal' });
     expect([...dialog.querySelectorAll('.vx-moment')].map((tag) => tag.textContent)).toEqual([
-      '☀️ Jour',
-      '🌙 Nuit',
+      'Jour',
+      'Nuit',
       'À classer',
     ]);
   });

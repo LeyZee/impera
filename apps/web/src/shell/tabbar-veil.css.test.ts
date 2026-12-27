@@ -23,7 +23,9 @@ describe('the tab bar of the phone over a scrolling page (recette design 12/11)'
   it('is a glass capsule on a phone, dense enough that no word behind shows between its labels, by day as by night', () => {
     expect(shellTsx).toContain('className="nv-rail nv-glass-bar"');
     const bar = ruleOf(components, components.indexOf('@media (max-width: 820px) {'), '.nv-glass-bar');
-    expect(bar).toContain('var(--nv-glass-thick)');
+    // The blur fades out near its edges: the colour alone must hide the words (relecture Design, 25/12).
+    const density = /color-mix\(in srgb, var\(--nv-surface-raised\) (\d+)%, transparent\)/u.exec(bar);
+    expect(Number(density?.[1])).toBeGreaterThanOrEqual(90);
     expect(bar).toMatch(/backdrop-filter: blur\(var\(--nv-blur-thick\)\)/u);
     expect(bar).toContain('border-radius: var(--nv-radius-full)');
   });

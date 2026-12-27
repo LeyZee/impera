@@ -62,7 +62,8 @@ export function TimeField({
       inputMode="numeric"
       autoComplete="off"
       spellCheck={false}
-      maxLength={6}
+      // « 21 h 30 » in full, as the example writes it.
+      maxLength={7}
       // An example in the writing the field shows once left; both are read.
       placeholder={placeholder ?? (spoken ? '21 h 30' : 'HH:MM')}
       className={`nv-field__control nv-glass nv-num${className === undefined ? '' : ` ${className}`}`}

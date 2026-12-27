@@ -4,6 +4,7 @@ import type { JSX, ReactNode } from 'react';
 
 import { DaysLine } from './DaysSection';
 import { ReleaseCard } from './ReleaseCard';
+import { ReviewOfCreator } from './ReviewSection';
 import { useReleases } from './api';
 
 import { readerZone } from '@/scheduling/time';
@@ -75,6 +76,7 @@ export function ReleasePage({ releaseId, home }: { releaseId: ReleaseId; home: R
         {(release) => (
           <div className="rl-page">
             <ReleaseCard release={release} zone={readerZone()} now={now} />
+            <ReviewOfCreator creatorId={release.creatorId} />
             <DaysLine creatorId={release.creatorId} />
           </div>
         )}

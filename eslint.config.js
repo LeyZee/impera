@@ -43,7 +43,9 @@ const MODULE_DEPENDENCIES = {
   payroll: ['contractors'],
   invoicing: ['payroll', 'contractors'],
   accounting: ['payroll', 'invoicing', 'contractors'],
-  notifications: [],
+  // ADR 0042 § 7: what a creator hears of at once reads her share and the due day of an order with the custom-orders
+  // rules, and counts days with the scheduling helpers.
+  notifications: ['custom-orders', 'scheduling'],
   // ADR 0060: the trend watch reads her limits as the agent's guards do (`touchesTerm`), and a validated idea enters her
   // agenda through the agenda's own door (`suggestShoot`, VEI-01 d1), and the shoot she accepts asks its content
   // through the drops' door (`requestFromIdea`, d2), never by writing their tables.
@@ -64,6 +66,8 @@ const MODULE_DEPENDENCIES = {
   // Charles, 24/12: what a new subscriber receives and how many write back; days counted with the scheduling helpers.
   'fan-arrival': ['scheduling'],
   'creator-messages': [],
+  // ADR 0210: her team asks her at the moments of her day, read with the scheduling helpers (`scheduling/pure.ts`).
+  'creator-questions': ['scheduling'],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],
   // INS-05 lot b: the captions proposed for a Reel she dropped ask her through a decision (ADR 0164 § 9).

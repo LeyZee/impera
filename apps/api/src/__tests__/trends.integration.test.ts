@@ -432,6 +432,36 @@ describe('/v1/trends', () => {
       await call('DELETE', `/v1/trends/extension-links/${one.id}`, cookies.manager);
   });
 
+  it('closes an archived creator’s link with her account, and opens it again when she is restored', async () => {
+    const token = await newToken(cookies.creator, 'Archivée');
+    const holder = async () =>
+      (
+        await server.inject({
+          method: 'GET',
+          url: '/v1/trends/extension-links/holder',
+          headers: { 'x-extension-link': token },
+        })
+      ).statusCode;
+    expect(await holder()).toBe(200);
+    const [account] = await test.admin.db
+      .select({ creatorIds: schema.user.creatorIds })
+      .from(schema.user)
+      .where(eq(schema.user.id, creatorUserId));
+    const hers = account?.creatorIds[0] ?? '';
+    const archive = (archivedAt: Date | null) =>
+      test.admin.db.update(schema.creators).set({ archivedAt }).where(eq(schema.creators.id, hers));
+    await archive(new Date());
+    try {
+      expect(await holder()).toBe(401);
+    } finally {
+      await archive(null);
+    }
+    expect(await holder()).toBe(200);
+    for (const one of await liveLinks(cookies.creator))
+      if (one.label === 'Archivée')
+        await call('DELETE', `/v1/trends/extension-links/${one.id}`, cookies.creator);
+  });
+
   it('refuses a batch without a live link before reading its body', async () => {
     expect((await readings(null, { nonsense: true })).statusCode).toBe(401);
     expect((await readings('a'.repeat(43), { nonsense: true })).statusCode).toBe(401);

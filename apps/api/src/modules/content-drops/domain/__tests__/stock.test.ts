@@ -1,4 +1,4 @@
-import { DROP_CATEGORIES } from '@impera/contracts';
+import { StockDropCategorySchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
@@ -28,7 +28,7 @@ const counts = (over: Partial<StockCounts> = {}): StockCounts => ({
 describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 0163)', () => {
   it('asks nothing of a creator without a rhythm, and nothing of a pace set to zero (audit du 03/12)', () => {
     const none = stockRulesOf(null);
-    for (const category of DROP_CATEGORIES) expect(none[category].mode).toBe('bonus');
+    for (const category of StockDropCategorySchema.options) expect(none[category].mode).toBe('bonus');
     expect(categoryWith('feed_video', counts(), none)).toMatchObject({
       status: 'ok',
       lacking: 0,
@@ -55,8 +55,8 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
   });
 
   it('has a rule and a place on screen for every category', () => {
-    expect([...STOCK_ORDER].sort()).toEqual([...DROP_CATEGORIES].sort());
-    for (const category of DROP_CATEGORIES) expect(STOCK_RULES[category]).toBeDefined();
+    expect([...STOCK_ORDER].sort()).toEqual([...StockDropCategorySchema.options].sort());
+    for (const category of StockDropCategorySchema.options) expect(STOCK_RULES[category]).toBeDefined();
   });
 
   it('asks 7 days of advance on Reveal and 3 on Instagram', () => {

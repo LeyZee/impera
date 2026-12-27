@@ -13,6 +13,13 @@ export function createDrizzleFactPurge(adminDb: Database): FactPurge {
       const removed = await withAdmin(adminDb, async (tx) => {
         await tx.delete(schema.fanThreads).where(sql`${schema.fanThreads.fanId} in ${lastSeenBefore}`);
         await tx.delete(schema.fanMemories).where(sql`${schema.fanMemories.fanId} in ${lastSeenBefore}`);
+        // The team's note about him goes too (ADR 0018, avenant du 25/12/2026).
+        await tx
+          .delete(schema.fanPlatformNotes)
+          .where(sql`${schema.fanPlatformNotes.fanId} in ${lastSeenBefore}`);
+        await tx
+          .delete(schema.fanPlatformPresence)
+          .where(sql`${schema.fanPlatformPresence.fanId} in ${lastSeenBefore}`);
         return tx
           .delete(schema.fanFacts)
           .where(sql`${schema.fanFacts.fanId} in ${lastSeenBefore}`)

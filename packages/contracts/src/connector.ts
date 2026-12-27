@@ -35,12 +35,20 @@ export const ConversationSnapshotSchema = z.object({
    * Impera first read the account was followed by people first. Absent: the platform does not say.
    */
   startedAt: z.iso.datetime().optional(),
+  /** The team's note about the fan (« Note client »), empty when it was emptied. Absent: this read does not say. */
+  note: z.string().optional(),
+  /**
+   * Where the fan stands on the platform: blocked there by her side, and when he was last seen on it (`null`: it does
+   * not say). Absent: this read says nothing of either.
+   */
+  fanPresence: z.object({ blocked: z.boolean(), lastOnlineAt: z.iso.datetime().nullable() }).optional(),
 });
 export type ConversationSnapshot = z.infer<typeof ConversationSnapshotSchema>;
 
 export const ExternalMediaSchema = z.object({
   ref: ExternalRefSchema,
-  kind: z.enum(['image', 'video', 'audio']),
+  /** `unknown`: the way it was read gives the media without its kind; a later read that knows it says it. */
+  kind: z.enum(['image', 'video', 'audio', 'unknown']),
   /** Locked behind a price (PPV bundle) until bought. */
   isLocked: z.boolean(),
 });
@@ -108,7 +116,9 @@ export type VerifyResult = z.infer<typeof VerifyResultSchema>;
  * ------------------------------------------------------------------------------------------------------------ */
 
 /** A media as the platform lists it, without its file. */
-const PlatformMediaSchema = ExternalMediaSchema.pick({ ref: true, kind: true });
+const PlatformMediaSchema = ExternalMediaSchema.pick({ ref: true }).extend({
+  kind: z.enum(['image', 'video', 'audio']),
+});
 export type PlatformMedia = z.infer<typeof PlatformMediaSchema>;
 
 /** The fan as the platform shows him beside the conversation (`getFanProfile`). Amounts in minor units. */
@@ -144,6 +154,16 @@ export type FanNote = z.infer<typeof FanNoteSchema>;
 export const CreatorNoteSchema = z.object({ text: z.string().min(1) });
 export type CreatorNote = z.infer<typeof CreatorNoteSchema>;
 
+/** What the platform sends a new subscriber by itself, as `platform_accounts.arrival_seen` keeps it. */
+export const PlatformArrivalSchema = z.object({
+  /** Her welcome's first message, the only one the platform gives; empty, none. */
+  welcome: z.string(),
+  /** `null`, the platform does not say. */
+  welcomeDelaySeconds: z.number().int().positive().nullable(),
+  /** The ready-made openers he may tap; none when she has them off. */
+  openers: z.array(z.string()),
+});
+
 /**
  * Her public profile on the platform (`getCreatorProfile`, ADR 0154): her bio as every subscriber could read it before
  * writing to her; empty when she has none. Read only: Impera never writes it.
@@ -151,16 +171,7 @@ export type CreatorNote = z.infer<typeof CreatorNoteSchema>;
 export const CreatorProfileSchema = z.object({
   bio: z.string(),
   /** What the platform sends a new subscriber by itself; absent, not read this time. */
-  arrival: z
-    .object({
-      /** Her welcome's first message, the only one the platform gives; empty, none. */
-      welcome: z.string(),
-      /** `null`, the platform does not say. */
-      welcomeDelaySeconds: z.number().int().positive().nullable(),
-      /** The ready-made openers he may tap; none when she has them off. */
-      openers: z.array(z.string()),
-    })
-    .optional(),
+  arrival: PlatformArrivalSchema.optional(),
 });
 export type CreatorProfile = z.infer<typeof CreatorProfileSchema>;
 
@@ -295,7 +306,7 @@ export const BlurhashSchema = z
 
 export const VaultMediaSchema = z.object({
   ref: ExternalRefSchema,
-  kind: ExternalMediaSchema.shape.kind,
+  kind: PlatformMediaSchema.shape.kind,
   folder: z
     .object({
       ref: ExternalRefSchema,

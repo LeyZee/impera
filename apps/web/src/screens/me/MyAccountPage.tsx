@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 
 import { MeNav, meReaderOf } from './MeNav';
 
+import { useHerApp } from '@/her-phone/app-context';
 import { isStandalone } from '@/pwa/install';
 import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { playsTheGame } from '@/rewards/api';
@@ -30,72 +31,79 @@ const GO = 'nv-btn nv-btn--soft nv-btn--sm';
  */
 export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
   const reader = meReaderOf(user);
+  // On her phone, Moi itself holds the appearance, the sounds, the notifications and the guide.
+  const app = useHerApp();
   const face = useLyahMascot();
   const blurred = useMediaBlur();
   return (
     <Page width="narrow">
       <PageHeader eyebrow="Moi" title="Compte" tabs={<MeNav {...reader} />} />
       <div className="me-cards">
-        <SettingCard title="Mon Impera">
-          <SettingLine
-            name="Apparence"
-            value={'Sur ce navigateur. «\u00a0Appareil\u00a0» suit son réglage clair ou sombre.'}
-          >
-            <div className="me-cards__seg">
-              <AppearanceChoice bare />
-            </div>
-          </SettingLine>
-          {/* Hers too: her reveals ring the same chime, « avec un interrupteur dans Moi » (ADR 0107 § 11, CRE-01). */}
-          {playsTheGame(user) || user.role === 'creator' ? (
+        {app ? null : (
+          <SettingCard title="Mon Impera">
             <SettingLine
-              name="Sons"
-              value={
-                user.role === 'creator'
-                  ? 'Quand tu gagnes une médaille ou un trophée'
-                  : 'Quand tu gagnes un trophée ou un palier'
-              }
+              name="Apparence"
+              value={'Sur ce navigateur. «\u00a0Appareil\u00a0» suit son réglage clair ou sombre.'}
             >
-              <SoundsToggle user={user} />
+              <div className="me-cards__seg">
+                <AppearanceChoice bare />
+              </div>
             </SettingLine>
-          ) : null}
-          {showsTheMascotSwitch(railOf(user), 'moi') ? (
-            <SettingLine name="Visage de Lyah" value="Dans la barre, à côté de son état">
-              <Switch label="Visage de Lyah" checked={face} onChange={setLyahMascot} />
+            {/* Hers too: her reveals ring the same chime, « avec un interrupteur dans Moi » (ADR 0107 § 11, CRE-01). */}
+            {playsTheGame(user) || user.role === 'creator' ? (
+              <SettingLine
+                name="Sons"
+                value={
+                  user.role === 'creator'
+                    ? 'Quand tu gagnes une médaille ou un trophée'
+                    : 'Quand tu gagnes un trophée ou un palier'
+                }
+              >
+                <SoundsToggle user={user} />
+              </SettingLine>
+            ) : null}
+            {showsTheMascotSwitch(railOf(user), 'moi') ? (
+              <SettingLine name="Visage de Lyah" value="Dans la barre, à côté de son état">
+                <Switch label="Visage de Lyah" checked={face} onChange={setLyahMascot} />
+              </SettingLine>
+            ) : null}
+            {seesHerMedia(user) ? (
+              <SettingLine
+                name="Flouter les médias"
+                value="Les photos et vidéos des créatrices, sur ce navigateur"
+              >
+                <Switch label="Flouter les médias" checked={blurred} onChange={setMediaBlur} />
+              </SettingLine>
+            ) : null}
+            <SettingLine name="Notifications" value="Ce qui sonne, et les heures où ça se tait">
+              <Link to="/notifications" className={GO} aria-label="Régler mes notifications">
+                Régler
+              </Link>
             </SettingLine>
-          ) : null}
-          {seesHerMedia(user) ? (
-            <SettingLine
-              name="Flouter les médias"
-              value="Les photos et vidéos des créatrices, sur ce navigateur"
-            >
-              <Switch label="Flouter les médias" checked={blurred} onChange={setMediaBlur} />
-            </SettingLine>
-          ) : null}
-          <SettingLine name="Notifications" value="Ce qui sonne, et les heures où ça se tait">
-            <Link to="/notifications" className={GO} aria-label="Régler mes notifications">
-              Régler
-            </Link>
-          </SettingLine>
-          {/* The guide stays found once the card « Impera sur ton écran d’accueil » is set aside (recette 11/11,
+            {/* The guide stays found once the card « Impera sur ton écran d’accueil » is set aside (recette 11/11,
               CRE-29); not in the installed app, which has nothing left to install. */}
-          {isStandalone() ? null : (
-            <SettingLine
-              name="Impera sur ton téléphone"
-              value="Une icône, le plein écran et les notifications"
-            >
-              <Link to="/aide/installer" className={GO} aria-label="Installer Impera">
-                Installer
-              </Link>
-            </SettingLine>
-          )}
-          {reader.manager === true ? (
-            <SettingLine name="Mes shifts dans mon téléphone" value="Dans ton calendrier, à jour tout seuls">
-              <Link to="/moi/calendrier" className={GO} aria-label="Relier mon calendrier">
-                Relier
-              </Link>
-            </SettingLine>
-          ) : null}
-        </SettingCard>
+            {isStandalone() ? null : (
+              <SettingLine
+                name="Impera sur ton téléphone"
+                value="Une icône, le plein écran et les notifications"
+              >
+                <Link to="/aide/installer" className={GO} aria-label="Installer Impera">
+                  Installer
+                </Link>
+              </SettingLine>
+            )}
+            {reader.manager === true ? (
+              <SettingLine
+                name="Mes shifts dans mon téléphone"
+                value="Dans ton calendrier, à jour tout seuls"
+              >
+                <Link to="/moi/calendrier" className={GO} aria-label="Relier mon calendrier">
+                  Relier
+                </Link>
+              </SettingLine>
+            ) : null}
+          </SettingCard>
+        )}
         {user.viewAs === null ? (
           // The whole team links its extension: its copilot gestures count by it (recette 16/11, EXT-02). The watch is
           // the owner's alone, whose Sécurité is in Réglages.
@@ -107,12 +115,14 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
             Voir comme ».
           </Empty>
         )}
-        <SettingCard title="Aide et sortie">
-          <SettingLine name="Aide" value="Les gestes de ton travail, pas à pas">
-            <Link to={HELP_PATH} className={GO} aria-label="Ouvrir l’aide">
-              Ouvrir
-            </Link>
-          </SettingLine>
+        <SettingCard title={app ? 'Sortie' : 'Aide et sortie'}>
+          {app ? null : (
+            <SettingLine name="Aide" value="Les gestes de ton travail, pas à pas">
+              <Link to={HELP_PATH} className={GO} aria-label="Ouvrir l’aide">
+                Ouvrir
+              </Link>
+            </SettingLine>
+          )}
           {/* The address one signs in with, beside the way out (recette visuelle 16/11, CRE-20). */}
           <SettingLine name="Se déconnecter" value={user.email}>
             <button type="button" className={GO} onClick={onSignOut}>

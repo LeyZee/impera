@@ -8,7 +8,7 @@ import '../dashboard.css';
 import { AgencyInsightsPanel, Comparable, Settled } from './AgencyInsights';
 import { AgencyNow } from './AgencyNow';
 import { CreatorRows } from './CreatorRows';
-import { DigTiles } from './Dig';
+import { anySpeaks, DigTiles } from './Dig';
 import { FigureCards } from './FigureCards';
 import { LyahBand } from './LyahBand';
 import { fromParts } from './MoneyParts';
@@ -145,6 +145,7 @@ export function AgencyPage({
   const from = ready === null ? [] : fromParts(ready, moved);
   const revenue = ready?.totals.current.revenueMinor ?? 0;
   const detail = digs?.find((item) => item.key === 'detail');
+  const toDig = digs?.filter((item) => item.key !== 'detail') ?? [];
   // Back to the chart from a card under it, when it has left the screen.
   const show = (key: MeasureKey): void => {
     setShown(key);
@@ -357,16 +358,13 @@ export function AgencyPage({
               ) : null}
             </div>
 
-            <div className="ovw-row__dig">
-              <Card title="Pour creuser">
-                <DigTiles
-                  items={digs.filter((item) => item.key !== 'detail')}
-                  opened={opened}
-                  onOpen={setOpened}
-                  columns={3}
-                />
-              </Card>
-            </div>
+            {anySpeaks(toDig) ? (
+              <div className="ovw-row__dig">
+                <Card title="Pour creuser">
+                  <DigTiles items={toDig} opened={opened} onOpen={setOpened} columns={3} />
+                </Card>
+              </div>
+            ) : null}
           </Settled.Provider>
         </Comparable.Provider>
       )}

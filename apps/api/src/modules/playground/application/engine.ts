@@ -1,16 +1,22 @@
 import {
   DomainError,
-  type Destination,
   type PlaygroundAnswer,
   type DesireMarkVerdict,
   type PlaygroundComparison,
   type PlaygroundErrorCode,
   type PlaygroundMedia,
   type PlaygroundRatingResult,
+  type PlaygroundRefusals,
   type PlaygroundSituationPatch,
   type PlaygroundState,
   type Verdict,
 } from '@impera/contracts';
+
+/** Who replays and judges: the owner alone fills her bank (ADR 0102 § 3). */
+export interface ReplayTrainer {
+  readonly userId: string;
+  readonly mayFileExamples: boolean;
+}
 
 /**
  * One trainer's playground: the P3-05 engine seen through the API's DTOs. The infra implements it over the
@@ -22,14 +28,16 @@ export interface PlaygroundEngine {
   reset(): PlaygroundState;
   send(text: string, media: readonly PlaygroundMedia[]): Promise<PlaygroundAnswer>;
   /**
-   * `mayFileExamples` false (a manager, ADR 0092 § 8): a correction is never suggested as a voice example; it stays a
-   * note that counts in the rate.
+   * `mayFileExamples` false (a manager, ADR 0092 § 8): a correction never enters her bank; it stays a note that counts
+   * in the rate.
    */
-  rate(
-    verdict: Verdict,
-    destination?: Destination,
-    mayFileExamples?: boolean,
-  ): Promise<PlaygroundRatingResult>;
+  rate(verdict: Verdict, mayFileExamples?: boolean): Promise<PlaygroundRatingResult>;
+  /** What was refused of who is played, and where each one stands (ADR 0103 § 4); none with the invented persona. */
+  refusals(): Promise<PlaygroundRefusals>;
+  /** Answers them again with her of today; paid, so only those she may answer otherwise. Never moves the rate. */
+  replayRefusals(ids: readonly string[], trainer: ReplayTrainer): Promise<PlaygroundRefusals>;
+  judgeRefusal(id: string, verdict: Verdict, trainer: ReplayTrainer): Promise<PlaygroundRefusals>;
+  undoRefusal(id: string, trainer: ReplayTrainer): Promise<PlaygroundRefusals>;
   branch(fanMessageNumber: number): Promise<PlaygroundState>;
   compare(voiceModel: string): Promise<PlaygroundComparison>;
   patchSituation(patch: PlaygroundSituationPatch): PlaygroundState;

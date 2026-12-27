@@ -8,11 +8,14 @@ import './setting.css';
 /** A card of settings, one line each; `action` is the one gesture of the whole card. */
 export function SettingCard({
   title,
+  anchor,
   lead,
   action,
   children,
 }: {
   title: string;
+  /** Where a link elsewhere leads. */
+  anchor?: string;
   /** One sentence, only for what no line can say. */
   lead?: ReactNode;
   action?: ReactNode;
@@ -20,7 +23,7 @@ export function SettingCard({
 }): JSX.Element {
   const id = useId();
   return (
-    <section className="nv-plate nv-plate--pad set-card" aria-labelledby={id}>
+    <section id={anchor} className="nv-plate nv-plate--pad set-card" aria-labelledby={id}>
       <header className="set-card__head">
         <h2 id={id} className="nv-h2">
           {title}

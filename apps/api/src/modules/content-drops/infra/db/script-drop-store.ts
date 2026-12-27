@@ -73,7 +73,7 @@ export function createDrizzleScriptDropStore(db: Database, adminDb: Database): S
         if (request.state !== 'open' || (await readRequest(tx, body.requestId, true)) === undefined)
           throw new ContentDropRequestUnprocessable();
         // A script of it where nothing could be kept no longer answers it: this one takes its place.
-        await nothingKeptGivesWay(tx, userId, body.requestId);
+        await nothingKeptGivesWay(tx, userId, eq(contentDrops.requestId, body.requestId));
         try {
           await tx.insert(contentDrops).values({
             id: body.id,

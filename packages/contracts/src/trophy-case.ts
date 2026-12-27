@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CurrencySchema } from './money';
+import { CalendarDaySchema } from './team-members';
 
 /*
  * The trophy case: what an account has earned and what is still ahead of it, in one shape for the chatter's game
@@ -56,10 +57,23 @@ export type TrophyCaseItem = z.infer<typeof TrophyCaseItemSchema>;
 
 export const TROPHY_CASE_STREAK_KINDS = ['shift', 'day', 'delivery'] as const;
 
+/**
+ * What is drawn of a streak of days, one link a day up to its medal: the milestone behind her, the one ahead (`null`
+ * past the last), and the missed day the streak was forgiven, with the days won before it.
+ */
+export const TrophyCaseRunSchema = z.object({
+  milestone: z.number().int().positive().nullable(),
+  next: z.number().int().positive().nullable(),
+  pause: z.object({ on: CalendarDaySchema, after: z.number().int().positive() }).nullable(),
+});
+export type TrophyCaseRun = z.infer<typeof TrophyCaseRunSchema>;
+
 export const TrophyCaseStreakSchema = z.object({
   kind: z.enum(TROPHY_CASE_STREAK_KINDS),
   current: z.number().int().nonnegative(),
   best: z.number().int().nonnegative(),
+  /** On the creator's day streak only. */
+  run: TrophyCaseRunSchema.optional(),
 });
 export type TrophyCaseStreak = z.infer<typeof TrophyCaseStreakSchema>;
 

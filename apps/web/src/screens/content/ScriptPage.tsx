@@ -39,7 +39,9 @@ import {
 } from './script-model';
 import { forgetSend, holds, isSending, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
 
+import { useHerApp } from '@/her-phone/app-context';
 import { lookAgainAtHerCase } from '@/rewards/api';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -52,6 +54,8 @@ import './script.css';
  * server keeps what is filled.
  */
 export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: () => void }): JSX.Element {
+  // Her phone's page has its own way back.
+  const app = useHerApp();
   const script = useScriptDrop(dropId);
   const client = useQueryClient();
   const sends = useLiveSends();
@@ -223,8 +227,8 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
   return (
     <Page className="ct-page sk-page">
       <div ref={top} className="sk-top">
-        <BackBar onBack={onBack} />
-        <PageHeader eyebrow="📜 Script" title={script.data.name} />
+        {app ? null : <BackBar onBack={onBack} />}
+        <PageHeader eyebrow="Script" title={script.data.name} />
         <div className="sk-progress">
           <div className="sk-progress__row">
             <span className="sk-progress__step nv-num">
@@ -293,7 +297,7 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
 function BackBar({ onBack }: { onBack: () => void }): JSX.Element {
   return (
     <button type="button" className="nv-btn nv-btn--plain nv-btn--sm sk-back" onClick={onBack}>
-      <span aria-hidden="true">←</span> Contenu
+      <Icon name="back" /> Contenu
     </button>
   );
 }

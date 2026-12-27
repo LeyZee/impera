@@ -1,5 +1,5 @@
 import { JOB_PAYLOADS } from '@impera/contracts';
-import { DEFAULT_LLM_CONFIG } from '@impera/llm';
+import { DEFAULT_LLM_CONFIG, MODELS } from '@impera/llm';
 
 import { defineTask } from '../jobs';
 import type { AppLlm } from '../llm';
@@ -27,6 +27,23 @@ export function wireAiUsage(
     timeZone,
     usdPerEur,
     ...(voice !== undefined && { voice }),
+    // « Combien coûte une créatrice »: each priced model of the catalog at its rates of today, and the voice's own.
+    simulator: {
+      models: MODELS.flatMap((model) =>
+        model.pricing === undefined
+          ? []
+          : [
+              {
+                provider: model.provider,
+                model: model.model,
+                label: model.label,
+                input: model.pricing.input,
+                output: model.pricing.output,
+              },
+            ],
+      ),
+      current: DEFAULT_LLM_CONFIG.roles.voice,
+    },
   });
   return {
     module,

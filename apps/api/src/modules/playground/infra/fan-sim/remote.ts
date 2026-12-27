@@ -250,14 +250,9 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
     const first = sheet.sessions[0];
     const scripts = playgroundScriptsOf(parseSimCatalogue(input.catalogue));
     const session: SimSession = createPlaygroundSession({
+      ...fields.persona,
       gateway: gateways.voice,
-      creatorName: persona.creatorName,
-      personaSheet: persona.personaSheet,
-      guardSettings: fields.persona.guardSettings,
-      splitMessages: persona.splitMessages,
-      playsJealous: persona.playsJealous,
-      voiceExamples: fields.persona.voiceExamples ?? [],
-      ...(fields.persona.profileBio !== undefined && { profileBio: fields.persona.profileBio }),
+      alertKeywords: fields.alertKeywords,
       languages: languagesOf(persona),
       timeZone: 'Europe/Paris',
       now: () => sessionTime(first ?? { day: 1, at: '00:00' }),
@@ -266,7 +261,6 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
       followUps: persona.followUps,
       objectionReplies: persona.objectionReplies,
       herScripts: () => Promise.resolve({ source: 'trial', scripts, unavailable: null }),
-      ...(fields.persona.agencyStyle !== undefined && { agencyStyle: fields.persona.agencyStyle }),
       ...(input.naturalForm && { naturalForm: true }),
       ...(input.ageTwoLevels && { ageTwoLevels: true }),
     });

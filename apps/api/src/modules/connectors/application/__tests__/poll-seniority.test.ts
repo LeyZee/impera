@@ -24,14 +24,19 @@ const longAgo = '2026-05-01T10:00:00.000Z';
 class SeniorityConnector extends FakeConnector {
   override readonly capabilities = { ...new FakeConnector().capabilities, fanProfile: true };
   startedAt: string | undefined = longAgo;
+  note: string | undefined;
   subscribedAt: string | null = longAgo;
   failure: ConnectorError | null = null;
   reads = 0;
 
   override async listConversations(opts: { since?: Date; limit?: number }): Promise<ConversationSnapshot[]> {
     const listed = await super.listConversations(opts);
-    const { startedAt } = this;
-    return startedAt === undefined ? listed : listed.map((snapshot) => ({ ...snapshot, startedAt }));
+    const { startedAt, note } = this;
+    return listed.map((snapshot) => ({
+      ...snapshot,
+      ...(startedAt === undefined ? {} : { startedAt }),
+      ...(note === undefined ? {} : { note }),
+    }));
   }
 
   getConversationSeniority(): Promise<ConversationSeniority> {
@@ -86,6 +91,7 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
       return Promise.resolve();
     },
   };
+  const notes: { platformFanId: string; note: string }[] = [];
   const connector = new SeniorityConnector({ now: () => now });
   connector.enqueueInbound({
     conversationId: 'conv_a',
@@ -109,13 +115,20 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
     },
     clock: { now: () => now },
     seniority,
+    fanNotes: {
+      keepPlatformNotes: (_account, read) => {
+        notes.push(...read);
+        return Promise.resolve(read.length);
+      },
+      keepPresence: () => Promise.resolve(),
+    },
   });
   const run = () =>
     job(
       { creatorId: hers, platformAccountId: accountId, correlationId: 'seniority' },
       { info: () => undefined, warn: () => undefined },
     );
-  return { connector, recorded, run, firstRead, firstReadsAtIngest };
+  return { connector, recorded, notes, run, firstRead, firstReadsAtIngest };
 }
 
 describe('the poll reads each fan’s seniority once (fan repris)', () => {
@@ -129,6 +142,15 @@ describe('the poll reads each fan’s seniority once (fan repris)', () => {
         reading: { platformSince: new Date(longAgo), resumed: true },
       },
     ]);
+  });
+
+  it('keeps the team’s note that came with the list, and nothing when the platform does not say', async () => {
+    const { connector, notes, run } = setup();
+    await run();
+    expect(notes).toEqual([]);
+    connector.note = 'note inventée';
+    await run();
+    expect(notes).toEqual([{ platformFanId: 'fan_a', note: 'note inventée' }]);
   });
 
   it('never asks the platform again for a fan already read', async () => {

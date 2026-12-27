@@ -75,6 +75,14 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
     expect(summaryLine([rows[2]].flatMap((row) => (row === undefined ? [] : [row])))).toBe('Tout est publié');
   });
 
+  it('never offers a fan’s order to publish: it goes out from the order', () => {
+    const [row] = herDrops(content([dropOf({ category: 'custom_order', files: [fileOf()] })]));
+    expect([row?.label, row?.standing]).toEqual(['Commande d’un fan', 'for_order']);
+    const rows = row === undefined ? [] : [row];
+    expect(summaryLine(rows)).toBe('Un dépôt à envoyer à un fan');
+    expect(summaryLine([...rows, ...rows])).toBe('2 dépôts à envoyer à des fans');
+  });
+
   it('says what a drop holds', () => {
     expect(holdsLine({ photos: 2, videos: 1, vocals: 0, bytes: 13_000_000 })).toBe(
       '2 photos · 1 vidéo · 13 Mo',
@@ -88,9 +96,17 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
     const [row] = herDrops(content([twice]));
     expect(row?.duplicates).toBe(1);
     expect(row === undefined ? null : duplicatesLine(row)).toMatch(/^Déjà reçu/u);
-    expect(duplicatesLine({ duplicates: 1, photos: 2, videos: 0, vocals: 0 })).toMatch(
-      /^Un de ses fichiers/u,
-    );
-    expect(duplicatesLine({ duplicates: 0, photos: 2, videos: 0, vocals: 0 })).toBeNull();
+    expect(
+      duplicatesLine({ category: 'feed_video', duplicates: 1, photos: 2, videos: 0, vocals: 0 }),
+    ).toMatch(/^Un de ses fichiers/u);
+    expect(
+      duplicatesLine({ category: 'feed_video', duplicates: 0, photos: 2, videos: 0, vocals: 0 }),
+    ).toBeNull();
+  });
+
+  it('never speaks of publishing what is for one fan (recette 25/12)', () => {
+    const line = duplicatesLine({ category: 'custom_order', duplicates: 1, photos: 0, videos: 1, vocals: 0 });
+    expect(line).toMatch(/Vérifie que c’est bien pour lui/u);
+    expect(line).not.toMatch(/publier/u);
   });
 });

@@ -24,7 +24,16 @@ export function useCreatorWeek(monday: string): UseQueryResult<CreatorWeek> {
   });
 }
 
-export async function send(method: 'POST' | 'PUT', url: string, body: unknown): Promise<Outcome<null>> {
+export const send = (method: 'POST' | 'PUT', url: string, body: unknown): Promise<Outcome<null>> =>
+  sendAndRead(method, url, body, () => null);
+
+/** The same, for a gesture whose answer says something. */
+export async function sendAndRead<T>(
+  method: 'POST' | 'PUT',
+  url: string,
+  body: unknown,
+  read: (response: Response) => T | Promise<T>,
+): Promise<Outcome<T>> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -42,7 +51,7 @@ export async function send(method: 'POST' | 'PUT', url: string, body: unknown): 
       const refusal = ApiErrorSchema.safeParse(await response.json().catch(() => null));
       return refusal.success ? { kind: 'refused', code: refusal.data.error.code } : { kind: 'failed' };
     }
-    return { kind: 'ok', value: null };
+    return { kind: 'ok', value: await read(response) };
   } catch {
     return { kind: 'failed' };
   }

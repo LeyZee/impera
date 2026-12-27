@@ -7,6 +7,7 @@ import { initialOf } from '@/lib/utils';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import { bringIntoView } from '@/screens/tracking/scroll';
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /**
@@ -56,7 +57,7 @@ export function CreatorReader({
     <section className="nv-plate vt-reader" aria-label={`Conversation avec ${name}`}>
       <div className="vt-reader__top">
         <button type="button" className="nv-btn nv-btn--plain nv-btn--sm vt-back" onClick={onClose}>
-          ← Tes fans
+          <Icon name="back" /> Tes fans
         </button>
         <header className="vt-reader__head">
           <span className="nv-avatar" aria-hidden="true">

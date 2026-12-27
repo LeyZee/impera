@@ -26,7 +26,7 @@ const declined = {
 };
 
 /** A fake `/v1/creators/:id/suggestions`: lists `items`, and answers a POST with `answer` (undated by default). */
-function serve(answer?: { status: number; body: unknown }): unknown[] {
+function serve(answer?: { status: number; body: unknown }, planned?: unknown): unknown[] {
   const posts: unknown[] = [];
   vi.stubGlobal(
     'fetch',
@@ -52,16 +52,17 @@ function serve(answer?: { status: number; body: unknown }): unknown[] {
           : json(answer.body, answer.status);
       }
       if (url.startsWith(`/v1/creators/${CREATOR}/suggestions?week=`)) return json({ items: [declined] });
+      if (planned !== undefined && url.endsWith('/weeks/2026-11-02')) return json(planned);
       return json({}, 404);
     }),
   );
   return posts;
 }
 
-function renderSection(): void {
+function renderSection(rights: { canValidate?: boolean; canAsk?: boolean } = {}): void {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AgendaSection creatorId={CREATOR} creatorName="Anna" timezone="Europe/Paris" />
+      <AgendaSection creatorId={CREATOR} creatorName="Anna" timezone="Europe/Paris" {...rights} />
     </QueryClientProvider>,
   );
 }
@@ -86,6 +87,48 @@ describe('Créatrices › Agenda (CR-05 lot c)', () => {
     expect(within(group).getByText('« Pas ce samedi »')).toBeDefined();
     // One standing only: the group's title counts it, no summary says it twice (ADM-25).
     expect(screen.queryByText(/proposée/u)).toBeNull();
+  });
+
+  it('lights « Valider et envoyer » alone while her week waits for the owner', async () => {
+    const neon = () =>
+      screen
+        .getAllByRole('button')
+        .filter((button) => button.classList.contains('nv-btn--neon'))
+        .map((button) => button.textContent);
+    serve(undefined, {
+      week: '2026-11-02',
+      state: 'draft',
+      plan: {
+        shootDays: [
+          {
+            day: '2026-11-04',
+            items: [
+              {
+                need: 'feed_shoot',
+                label: 'Séance A',
+                sheet: null,
+                minutes: 90,
+                count: 1,
+                requestId: null,
+              },
+            ],
+          },
+        ],
+        deferred: [],
+        dueAt: '2026-11-08T22:00:00.000Z',
+        stock: { sessions: 1, videos: 0, stories: 2 },
+        capacityMinutes: 240,
+      },
+      computedAt: '2026-11-01T17:50:00.000Z',
+      validatedAt: null,
+    });
+    renderSection({ canValidate: true, canAsk: true });
+    await screen.findByRole('button', { name: 'Valider et envoyer' });
+    expect(neon()).toEqual(['Valider et envoyer']);
+    cleanup();
+    serve();
+    renderSection({ canValidate: true, canAsk: true });
+    expect(neon()).toEqual(['Demander un contenu']);
   });
 
   it('proposes a task once, and says when it found no room in her dispos', async () => {

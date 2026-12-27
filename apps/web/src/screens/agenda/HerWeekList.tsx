@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { acceptSuggestion, AGENDA_KEY, NOT_SENT, type Outcome } from './api';
+import { TASK_ICONS } from './category';
 import { readDayAgain, tickDayItem, useCreatorDay } from './day-api';
 import { DROP_FOR } from './day-model';
 import {
@@ -43,10 +44,10 @@ import { NetLogo } from '@/shell/NetLogo';
 import { Ring as RingFigure } from '@/shell/figures/figures';
 import type { IconName } from '@/shell/icons';
 
-type NotOk = Exclude<Outcome<unknown>, { kind: 'ok' }>;
+export type NotOk = Exclude<Outcome<unknown>, { kind: 'ok' }>;
 
 /** What a refused or unsent gesture of her week says, in her words. */
-function failureOf(outcome: NotOk): string {
+export function failureOf(outcome: NotOk): string {
   if (outcome.kind !== 'refused') return NOT_SENT[outcome.kind];
   if (outcome.code === SHOOT_ITEM_LATE_UNPROCESSABLE || outcome.code === DAY_ITEM_LATE_UNPROCESSABLE)
     return 'Ce jour date de plus de deux jours : ses coches ne changent plus.';
@@ -96,7 +97,7 @@ export function feedsOf(week: CreatorWeek | undefined): ContentPlatform[] {
 }
 
 /** The Contenu tile a line of her week drops into, when there is one. */
-function dropOf(line: WeekLine): DropCategory | null {
+export function dropOf(line: WeekLine): DropCategory | null {
   if (line.kind === 'shoot') return line.item.need === 'idea' ? null : line.item.need;
   if (line.kind === 'daily') return DROP_FOR[line.line.item] ?? null;
   return null;
@@ -447,7 +448,7 @@ function markOfNeed(need: string): IconName {
 }
 
 /** The mark of a line: its kind, from the icons of the app; one tint for all (Design, 06/12). */
-function markOf(line: WeekLine): IconName {
+export function markOf(line: WeekLine): IconName {
   switch (line.kind) {
     case 'shoot':
       return markOfNeed(line.item.need);
@@ -456,7 +457,7 @@ function markOf(line: WeekLine): IconName {
     case 'task':
     case 'suggestion': {
       const category = line.kind === 'task' ? line.task.category : line.suggestion.category;
-      return category === 'shoot' ? 'photo' : category === 'socials' ? 'message' : 'calendar';
+      return TASK_ICONS[category];
     }
     case 'request':
       return markOfNeed(line.request.category);
@@ -560,13 +561,16 @@ function TickMark(): JSX.Element {
 }
 
 /** The detail of a line to shoot: what she chooses, what it also serves, its sheet, and where to drop it. */
-function ShootSheet({
+export function ShootSheet({
   line,
   serves,
+  onDrop,
   onClose,
 }: {
   line: Extract<WeekLine, { kind: 'shoot' }>;
   serves: readonly ContentPlatform[];
+  /** Her phone drops from the page she is on; without it, « Déposer » leads to Contenu. */
+  onDrop?: (category: DropCategory) => void;
   onClose: () => void;
 }): JSX.Element {
   const { item } = line;
@@ -604,7 +608,17 @@ function ShootSheet({
           </div>
         )}
       </dl>
-      {drop === null ? null : (
+      {drop === null ? null : onDrop !== undefined ? (
+        <button
+          type="button"
+          className="nv-btn nv-btn--neon hw-sheet__go"
+          onClick={() => {
+            onDrop(drop);
+          }}
+        >
+          Déposer
+        </button>
+      ) : (
         <Link to="/contenu" search={{ depot: drop }} className="nv-btn nv-btn--neon hw-sheet__go">
           Déposer
         </Link>

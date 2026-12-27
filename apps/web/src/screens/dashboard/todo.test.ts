@@ -507,7 +507,13 @@ describe('« À faire »: a member gone with his Reveal access (ADR 0166 § 8)',
         names,
         now,
       ),
-    ).toMatchObject({ tone: 'danger', title: 'Accès Reveal à retirer : 2 membres partis' });
+    ).toMatchObject({
+      tone: 'danger',
+      title: 'Accès Reveal à retirer : 2 membres partis',
+      detail: [
+        'Retire leurs comptes membres dans Reveal, puis coche « Accès Reveal retiré » sur la fiche de chacun.',
+      ],
+    });
   });
 
   it('says nothing once ticked, or for a departure still to come', () => {

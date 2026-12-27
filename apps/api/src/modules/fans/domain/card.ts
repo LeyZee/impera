@@ -12,7 +12,15 @@ import {
 } from '@impera/contracts';
 
 import { FanCardOtherNotFound, FanCardValueInvalid, FanCardValueRefused } from './errors';
-import { fieldOfFact, isActive, saysSomething, SOURCE_RANK, type FactWrite, type StoredFact } from './facts';
+import {
+  fieldOfFact,
+  isActive,
+  saysSomething,
+  SOURCE_RANK,
+  type FactWrite,
+  type FactProposal,
+  type StoredFact,
+} from './facts';
 
 /**
  * The fan's card (ADR 0085): his facts read field by field, and a chatter's correction planned against them. Pure: the
@@ -41,17 +49,36 @@ function valueOf(items: readonly string[]): string {
  * number, an @account, a network or messaging app. Religion, opinions, origin and detailed health are not words a
  * pattern finds: the prompt of `fans.read_card` keeps them out (lot b).
  */
-const NEVER_KEPT: readonly RegExp[] = [
+const CONTACTS: readonly RegExp[] = [
   /\b(https?:\/\/|www\.)\S+/iu,
   /\b[\w.+-]+ ?@ ?[\w-]+ ?\. ?[a-z]{2,}\b/iu,
   /(\+?\d[\s.,/-]{0,2}){9,}/u,
   /(^|\s)@[\w.]{2,}/u,
-  /\b(snap(chat)?|whats ?app|insta(gram)?|telegram|tik ?tok|facebook|messenger|twitter|signal|discord|onlyfans|mym)\b/iu,
 ];
+const NETWORKS =
+  /\b(snap(chat)?|whats ?app|insta(gram)?|telegram|tik ?tok|facebook|messenger|twitter|signal|discord|onlyfans|mym)\b/iu;
 
 /** Whether a value holds what the card never keeps (§ 8). */
 export function neverKept(value: string): boolean {
-  return NEVER_KEPT.some((pattern) => pattern.test(value));
+  return CONTACTS.some((pattern) => pattern.test(value)) || NETWORKS.test(value);
+}
+
+/**
+ * A note of the team on him (écran Messages, 24/12): one line under a key of its own, in the name of who wrote it. No
+ * way to reach him elsewhere, as for a field; the name of a network alone is told (« venu d'Instagram »).
+ */
+export function noteProposal(note: string, author: UserId, now: Date): FactProposal {
+  if (CONTACTS.some((pattern) => pattern.test(note))) throw new FanCardValueRefused();
+  return {
+    category: 'operator_note',
+    key: `note_${String(now.getTime())}`,
+    value: note,
+    kind: 'declared',
+    confidence: 1,
+    sourceMessageId: null,
+    observedAt: now,
+    notedBy: author,
+  };
 }
 
 /** A chatter's gesture on a field (§ 6): write its items, or clear it. */
@@ -154,7 +181,7 @@ export interface CardValue {
   readonly sourceMessageId: MessageId | null;
 }
 
-interface CardEntry {
+export interface CardEntry {
   readonly field: FanCardField;
   readonly current: CardValue | null;
   readonly toCheck: readonly CardValue[];

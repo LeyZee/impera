@@ -26,7 +26,12 @@ export const TO_AGENCY_ANCHOR = 'agence';
  * an answer, the card brings itself into view once her messages are there: the browser's own jump to the anchor
  * comes too early, before the card exists.
  */
-export function ToAgencyCard(): JSX.Element | null {
+export function ToAgencyCard({
+  bare = false,
+}: {
+  /** In a window of her phone, which names it. */
+  bare?: boolean;
+} = {}): JSX.Element | null {
   const client = useQueryClient();
   const read = useMyMessages();
   const [writing, setWriting] = useState(false);
@@ -48,6 +53,7 @@ export function ToAgencyCard(): JSX.Element | null {
   const form = writing || (lines.length === 0 && !sent);
   return (
     <Fold
+      bare={bare}
       box={card}
       id={TO_AGENCY_ANCHOR}
       title="Écrire à l’agence"
