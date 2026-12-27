@@ -29,7 +29,7 @@
 }
 /* On a phone the switch stays on the title's line: the words below grow without moving it (Design 25/12). */
 @media (max-width: 720px) {
-  .cc-row.ms-row .nv-switch {
+  .ms-row[data-on] .nv-switch {
     align-self: flex-start;
   }
 }
