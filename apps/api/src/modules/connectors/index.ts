@@ -73,6 +73,7 @@ import { createDrizzleAccountJobs, createDrizzleAccountStore } from './infra/db/
 import { createDrizzleChatterWorkStore } from './infra/db/chatter-work-store';
 import { createDrizzleConnectorReadsStore } from './infra/db/connector-reads-store';
 import { createDrizzleDailyStatsStore } from './infra/db/daily-stats-store';
+import { folderReservations } from './infra/db/folder-reservations';
 import { createInstagramAccountStore, resealInstagramSecrets } from './infra/db/instagram-accounts';
 import { createKeyReadContext, createKeyReadStore } from './infra/db/key-read-store';
 import { createDrizzleLinkHourStore } from './infra/db/link-hours-store';
@@ -241,11 +242,17 @@ export async function checkSalesFeedKeys(
 export function revealSalesFeed(
   fetch: SalesFeedFetch,
   baseUrl?: string,
-  sendFile: FileSender = createFileSender(),
+  sendFile?: FileSender,
+  uploadHosts: readonly string[] = [],
 ): SalesFeedFactory {
   return {
     vault: (key) =>
-      createRevealVault({ key, fetch, sendFile, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+      createRevealVault({
+        key,
+        fetch,
+        sendFile: sendFile ?? createFileSender(uploadHosts),
+        ...(baseUrl === undefined ? {} : { baseUrl }),
+      }),
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     publisher: (key) => createRevealPublisher({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
@@ -461,6 +468,7 @@ export interface ConnectorsDeps {
    */
   readonly credentialKeys: readonly EncryptionKey[] | null;
   /** One factory per platform with a sales feed: Reveal's CRM API. */
+  readonly createVaultFolders?: boolean;
   readonly salesFeeds: SalesFeedRegistry;
   /**
    * The redirect service read with a key (ADR 0120 § 3), bound by the composition root to the address the deployment
@@ -720,6 +728,20 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       const [modelId, to] = link;
       const id = PlatformAccountIdSchema.parse(to.platformAccountId);
       return createRevealPublications(id, publisher(kept.key)(modelId), {
+        ...(deps.createVaultFolders === true && {
+          reserveFolder: async () => {
+            const account = await accounts.get(creatorId, id);
+            if (
+              !modelId.trim() ||
+              !account?.config.writes ||
+              account.platform !== 'reveal' ||
+              account.creatorId !== creatorId ||
+              account.id !== id
+            )
+              return null;
+            return folderReservations(deps.db, creatorId, id, modelId);
+          },
+        }),
         vault: vault(kept.key)(modelId),
         link: (file, ref, now) =>
           vaultStore.link({ creatorId, id, platform: 'reveal' }, { ...file, ref }, now),

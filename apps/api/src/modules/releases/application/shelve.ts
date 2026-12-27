@@ -45,8 +45,8 @@ export async function shelveReleases(
         {
           objectKey: `vault_folder_missing:${creatorId}`,
           message: {
-            title: 'Crée un dossier dans le Vault de Reveal',
-            body: `Il doit s’appeler « ${FEED_FOLDER} ». Impera y rangera les séances ; sans lui, elle ne range rien.`,
+            title: 'Vérifie le dossier dans le Vault de Reveal',
+            body: `Vérifie qu’il existe un seul dossier « ${FEED_FOLDER} » à la racine. Le rangement est suspendu.`,
             url: `/sorties/${one.releaseId}`,
           },
           urgent: false,

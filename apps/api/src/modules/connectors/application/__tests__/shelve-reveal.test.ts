@@ -159,16 +159,28 @@ describe('a file put into her vault at Reveal (ADR 0205, « rangement »)', () =
     const sent: { url: string; init: RequestInit | undefined }[] = [];
     const sender = (address: string) =>
       createFileSender(
+        ['a.test'],
         () => Promise.resolve([{ address, family: 4 }]),
-        (url, init) => {
-          sent.push({ url: String(url instanceof Request ? url.url : url), init });
-          return Promise.resolve(new Response(null, { status: 200 }));
+        (url, init, pin) => {
+          expect(pin.address).toBe(address);
+          sent.push({ url: String(url), init });
+          return Promise.resolve(200);
         },
       );
     const headers = { 'Content-Type': 'image/jpeg' };
     const refused = new RevealPublishingError('refused');
     const open = sender('93.184.216.34');
-    for (const url of ['http://a.test/x', 'https://a.test:8443/x', 'https://u:p@a.test/x', 'not an address'])
+    await expect(createFileSender([])('https://a.test/x', headers, path, 1000)).rejects.toEqual(refused);
+    for (const field of ['Host', 'Authorization', 'Cookie', 'Transfer-Encoding', 'X-Other']) {
+      await expect(open('https://a.test/x', { [field]: 'test' }, path, 1000)).rejects.toEqual(refused);
+    }
+    for (const url of [
+      'https://other.test/x',
+      'http://a.test/x',
+      'https://a.test:8443/x',
+      'https://u:p@a.test/x',
+      'not an address',
+    ])
       await expect(open(url, headers, path, 1000)).rejects.toEqual(refused);
     await expect(sender('10.0.0.4')('https://a.test/x', headers, path, 1000)).rejects.toEqual(refused);
     await expect(open('https://127.0.0.1/x', headers, path, 1000)).rejects.toEqual(refused);

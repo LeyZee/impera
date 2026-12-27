@@ -19,11 +19,18 @@ interface FakeVaultMedia {
   readonly bytes: number;
 }
 
+interface Folder {
+  readonly id: string;
+  readonly name: string;
+  readonly modelId?: string;
+  readonly parentId?: string | null;
+}
+type FolderAnswer = 'lost' | 'odd' | 'dropped' | 'duplicate' | 'parent-not-found' | 'too-deep';
 export interface FakeVault {
+  nextFolder(answer: FolderAnswer): void;
   /** The last one added first, as Reveal shows them. */
   all(): readonly FakeVaultMedia[];
-  /** Made by hand at Reveal: no route creates one. */
-  readonly folders: { readonly id: string; readonly name: string }[];
+  readonly folders: Folder[];
   /** The storage's end of an upload: what `revealSalesFeed` sends a file with. */
   sendFile(url: string, headers: Readonly<Record<string, string>>, path: string): Promise<number>;
   /** The next adding is done and its answer lost (`lost`), not done and its answer lost (`dropped`), or refused. */
@@ -64,11 +71,41 @@ export function createFakeVault(
     });
   });
 
-  const folders: { readonly id: string; readonly name: string }[] = [];
+  const folders: Folder[] = [];
+  let folderAnswer: FolderAnswer | null = null;
+  const forModel = (model: string) => folders.filter((f) => (f.modelId ?? 'model_test_01') === model);
+  app.post('/v1/vault/folders', (request, reply) => {
+    const { name, modelId, parentId } = z
+      .strictObject({
+        name: z
+          .string()
+          .min(1)
+          .refine((n) => Array.from(n).length <= 100),
+        modelId: z.string(),
+        parentId: z.string().min(1).optional(),
+      })
+      .parse(request.body);
+    if (!world.inScope(modelId)) return reply.code(403).send({ code: 'generic/not-authorized' });
+    const answer = folderAnswer;
+    folderAnswer = null;
+    const parent = forModel(modelId).find((f) => f.id === parentId);
+    if (answer === 'parent-not-found' || (parentId !== undefined && !parent))
+      return reply.code(400).send({ code: 'vault-folder/parent-not-found' });
+    if (answer === 'too-deep' || parent?.parentId != null)
+      return reply.code(400).send({ code: 'vault-folder/too-deep' });
+    if (forModel(modelId).some((f) => f.name === name && (f.parentId ?? null) === (parentId ?? null)))
+      return reply.code(400).send({ code: 'vault-folder/name-already-exists' });
+    if (answer === 'dropped') return reply.code(504).send();
+    const id = 'folder_' + String(folders.length + 1);
+    folders.push({ id, name, modelId, parentId: parentId ?? null });
+    if (answer === 'duplicate') return reply.code(400).send({ code: 'vault-folder/name-already-exists' });
+    if (answer === 'lost') return reply.code(504).send();
+    return reply.code(201).send(answer === 'odd' ? {} : { id });
+  });
   app.get('/v1/vault/folders', (request, reply) => {
     const { modelId } = z.object({ modelId: z.string() }).parse(request.query);
     if (!world.inScope(modelId)) return reply.code(403).send({ code: 'generic/not-authorized' });
-    return folders;
+    return forModel(modelId);
   });
 
   app.post('/v1/vault/medias', (request, reply) => {
@@ -94,15 +131,18 @@ export function createFakeVault(
   });
 
   app.get('/v1/vault/medias', (request, reply) => {
-    const { modelId, take, cursor } = z
+    const { modelId, take, cursor, vaultFolderId } = z
       .object({
         modelId: z.string(),
+        vaultFolderId: z.string().optional(),
         take: z.coerce.number().int().min(1).max(100).default(10),
         cursor: z.string().optional(),
       })
       .parse(request.query);
     if (!world.inScope(modelId)) return reply.code(403).send({ code: 'generic/not-authorized' });
-    const hers = media.filter((one) => one.modelId === modelId);
+    const hers = media.filter(
+      (one) => one.modelId === modelId && (vaultFolderId === undefined || one.folderId === vaultFolderId),
+    );
     const from = cursor === undefined ? 0 : hers.findIndex((one) => one.id === cursor) + 1;
     const page = hers.slice(from, from + take);
     return {
@@ -114,6 +154,9 @@ export function createFakeVault(
   return {
     all: () => media,
     folders,
+    nextFolder: (answer) => {
+      folderAnswer = answer;
+    },
     async sendFile(url, headers, path) {
       const answered = status;
       status = null;

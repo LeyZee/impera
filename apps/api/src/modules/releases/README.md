@@ -49,3 +49,9 @@ Les trois tournent sous le rôle de l'application, une créatrice à la fois (`w
 - Le Mass DM ne part que vers la liste « test » (`MASS_DM_LIST`). En changer est un changement de code, sur le mot écrit de Charles.
 - Un geste éteint ne programme plus rien, mais ce qui est déjà dans Reveal reste suivi et retiré.
 - Le rangement dans le Vault suit les mêmes interrupteurs. Une ligne `release_shelvings` par média et par compte (`infra/db/shelf-book.ts`) ; l'envoi est dans `connectors` (`application/shelve-reveal.ts`), le fichier vient de `content-drops` (`releasable.openMedium`). Le dossier, les noms et l'ordre sont dans `domain/shelving.ts`. Une vidéo n'est programmée que dix minutes après son rangement.
+
+### Dossier du Feed
+
+La création automatique (`REVEAL_VAULT_FOLDER_CREATION`) est éteinte par défaut. Elle exige aussi la publication ouverte pour le geste, une partie approuvée, un fichier manquant, une liaison unique au modèle, un compte autorisé en écriture et les droits Vault en lecture et écriture. Les hôtes de stockage autorisés sont configurés côté serveur dans `REVEAL_UPLOAD_HOSTS`, séparés par des virgules.
+
+Avant la création, la tâche réserve en base la destination du compte et du modèle. Après une réponse perdue, elle relit les dossiers sans recréer. Elle exige un seul nom exact et un parent explicite (`null` pour la racine). Si l’emplacement reste inconnu, le rangement attend une vérification humaine. Aucun dossier existant n’est renommé, déplacé ou supprimé. Seule la réserve Feed est demandée par le parcours des sorties.

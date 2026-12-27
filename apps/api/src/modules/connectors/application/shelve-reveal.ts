@@ -61,7 +61,7 @@ export async function shelveInReveal(
   try {
     if (current.step === 'adding') {
       const { since } = current;
-      const ref = await vault.named(name);
+      const ref = await vault.named(name, folder.ref);
       if (ref !== null) await keep(ref);
       else if (waited(since, UNCONFIRMED_AFTER_MS)) await move({ step: 'failed', reason: 'unconfirmed' });
       return current;

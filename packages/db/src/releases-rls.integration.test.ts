@@ -369,6 +369,29 @@ describe('her releases (ADR 0205): prepared by the code, moved by the agency, ta
         sha256: '0'.repeat(64),
       });
     });
+    const folders = s.releaseVaultFolders;
+    const reserve = (tx: Transaction) =>
+      tx
+        .insert(folders)
+        .values({
+          creatorId: nora,
+          platformAccountId,
+          modelId: 'model_a',
+          parent: '',
+          name: 'Feed',
+        })
+        .onConflictDoNothing()
+        .returning();
+    for (const refused of [
+      () => asTeam(owner, reserve),
+      () => asNora(reserve),
+      () => preparing(ines, reserve),
+    ])
+      expect(await failure(refused())).toMatch(/row-level security/u);
+    const attempts = await Promise.all([preparing(nora, reserve), preparing(nora, reserve)]);
+    expect(attempts.flat()).toHaveLength(1);
+    expect(await preparing(ines, (tx) => tx.select().from(folders))).toEqual([]);
+    expect(await failure(preparing(nora, (tx) => tx.delete(folders)))).toMatch(/permission denied/u);
     const add = (tx: Transaction) =>
       tx.insert(shelved).values({
         mediaAssetId,

@@ -265,6 +265,16 @@ export const RevealPublicationSchema = z.object({
 
 const RevealNamedSchema = z.object({ id: bounded, name: z.string() });
 /** Her lists of fans, her vault's folders: the documentation does not say whether they come in an envelope. */
+const FolderSchema = RevealNamedSchema.extend({ parentId: bounded.nullish(), modelId: bounded.optional() });
+export const RevealFoldersSchema = z
+  .union([
+    z.array(FolderSchema),
+    z.object({
+      data: z.array(FolderSchema),
+      pageInfo: z.object({ hasNextPage: z.literal(false) }).optional(),
+    }),
+  ])
+  .transform((answer) => (Array.isArray(answer) ? answer : answer.data));
 export const RevealNamedListSchema = z
   .union([z.array(RevealNamedSchema), z.object({ data: z.array(RevealNamedSchema) })])
   .transform((answer) => (Array.isArray(answer) ? answer : answer.data));

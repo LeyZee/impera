@@ -196,6 +196,8 @@ type Access =
   | 'webhooks'
   | 'export'
   | 'scripts:read'
+  | 'vault:read'
+  | 'vault:write'
   | 'scripts:write'
   | 'content:write'
   | 'massdm:manage';
@@ -631,21 +633,25 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     if (state.revoked || typeof key !== 'string' || !acceptKey(key)) {
       return answer(401, { error: 'unauthorized' });
     }
-    const access: Access = path.startsWith('/v1/sales')
-      ? 'sales'
-      : path.startsWith('/v1/webhooks')
-        ? 'webhooks'
-        : path.startsWith('/v1/scripts')
-          ? method === 'GET'
-            ? 'scripts:read'
-            : 'scripts:write'
-          : path.startsWith('/v1/export')
-            ? 'export'
-            : /^\/v1\/(posts|stories)/u.test(path)
-              ? 'content:write'
-              : /^\/v1\/(mass-dms|fan-lists)/u.test(path)
-                ? 'massdm:manage'
-                : 'stats';
+    const access: Access = path.startsWith('/v1/vault/')
+      ? method === 'GET'
+        ? 'vault:read'
+        : 'vault:write'
+      : path.startsWith('/v1/sales')
+        ? 'sales'
+        : path.startsWith('/v1/webhooks')
+          ? 'webhooks'
+          : path.startsWith('/v1/scripts')
+            ? method === 'GET'
+              ? 'scripts:read'
+              : 'scripts:write'
+            : path.startsWith('/v1/export')
+              ? 'export'
+              : /^\/v1\/(posts|stories)/u.test(path)
+                ? 'content:write'
+                : /^\/v1\/(mass-dms|fan-lists)/u.test(path)
+                  ? 'massdm:manage'
+                  : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });

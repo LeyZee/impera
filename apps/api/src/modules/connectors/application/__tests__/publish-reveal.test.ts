@@ -17,7 +17,14 @@ const MODEL = 'model_test_01';
 const unasked = () => Promise.reject(new Error('not asked in this case'));
 /** Nothing goes into the vault here: see `shelve-reveal.test.ts`. */
 const NO_SHELF = {
-  vault: { startUpload: unasked, send: unasked, add: unasked, named: unasked, folders: unasked },
+  vault: {
+    startUpload: unasked,
+    send: unasked,
+    add: unasked,
+    named: unasked,
+    folders: unasked,
+    createFolder: unasked,
+  },
   link: unasked,
 };
 const NOW = new Date('2026-12-28T17:00:00.000Z');

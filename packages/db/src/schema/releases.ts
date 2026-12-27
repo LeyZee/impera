@@ -416,3 +416,31 @@ export const releaseShelvings = pgTable(
     }),
   ],
 );
+
+/** A single creation attempt per destination. A lost answer is reconciled by reading the folder. */
+export const releaseVaultFolders = pgTable(
+  'release_vault_folders',
+  {
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id').notNull(),
+    modelId: text('model_id').notNull(),
+    /** The empty string is the root, never a remote id. */
+    parent: text('parent').notNull(),
+    name: text('name').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({
+      name: 'release_vault_folders_pk',
+      columns: [t.platformAccountId, t.modelId, t.parent, t.name],
+    }),
+    foreignKey({
+      name: 'release_vault_folders_account_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    check('release_vault_folders_name_check', sql`char_length(${t.name}) between 1 and 100`),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+    pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
+  ],
+);
