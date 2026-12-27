@@ -109,7 +109,17 @@ export function wireConnectors(
       credentialKeys === null ? null : parseEncryptionKeys(credentialKeys, 'CREDENTIALS_ENCRYPTION_KEYS'),
     // Nothing is called at Reveal until the owner pastes a key in Réglages.
     // In the recette sandbox (ADR 0075), the same adapter reads the fake world's CRM API.
-    salesFeeds: deps.salesFeeds ?? { reveal: revealSalesFeed(fetch, sandboxOf(config)?.baseUrls.revealCrm) },
+    createVaultFolders: config.REVEAL_PUBLISHING === 'on' && config.REVEAL_VAULT_FOLDER_CREATION === 'on',
+    salesFeeds: deps.salesFeeds ?? {
+      reveal: revealSalesFeed(
+        fetch,
+        sandboxOf(config)?.baseUrls.revealCrm,
+        undefined,
+        config.REVEAL_UPLOAD_HOSTS.split(',')
+          .map((host) => host.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    },
     // Deliveries come to the address the owner signs in at; over plain HTTP (development) no webhook is registered,
     // except in the recette sandbox (ADR 0075), where the fake world posts them to the API on this machine.
     ...(sandboxOf(config) === null

@@ -1,15 +1,19 @@
 import { openAsBlob } from 'node:fs';
+import { request } from 'node:https';
 import { isIP } from 'node:net';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 import { RevealPublishingError } from '../../domain/reveal-publishing';
 import type { RevealVaultOf } from '../../domain/reveal-vault';
-import { isPrivateAddress, systemLookup, type Lookup } from '../avatar/fetch-avatar';
+import { isPrivateAddress, systemLookup, type Lookup, type Pinned } from '../avatar/fetch-avatar';
 
 import { createRevealCrmClient, type RevealCrmOptions } from './client';
 import { readRevealAnswer } from './publishing';
 import {
   RevealCreatedRefSchema,
-  RevealNamedListSchema,
+  RevealFoldersSchema,
+  RevealRefusalCodeSchema,
   RevealUploadSchema,
   RevealVaultPageSchema,
 } from './wire';
@@ -34,26 +38,85 @@ export type FileSender = (
  * The address comes from Reveal's answer: HTTPS on its own port, a public machine, no redirect followed, and nothing
  * of ours sent with the file.
  */
-export function createFileSender(lookup: Lookup = systemLookup, send: typeof fetch = fetch): FileSender {
+export function createFileSender(
+  hosts: readonly string[],
+  lookup: Lookup = systemLookup,
+  send: (
+    url: URL,
+    init: {
+      method: 'PUT';
+      headers: Readonly<Record<string, string>>;
+      body: Blob;
+      redirect: 'error';
+      signal: AbortSignal;
+    },
+    pin: Pinned,
+  ) => Promise<number> = pinnedPut,
+): FileSender {
   return async (address, headers, path, timeoutMs) => {
     const url = URL.canParse(address) ? new URL(address) : null;
     if (url?.protocol !== 'https:' || url.port !== '' || url.username !== '' || url.password !== '')
       throw new RevealPublishingError('refused');
     const host = url.hostname.replace(/^\[|\]$/gu, '');
-    const addresses = isIP(host) === 0 ? await lookup(host) : [{ address: host }];
-    if (addresses.length === 0 || addresses.some((one) => isPrivateAddress(one.address)))
+    if (
+      !hosts.includes(host) ||
+      isIP(host) !== 0 ||
+      Object.keys(headers).some((key) => !allowedHeaders.has(key.toLowerCase()))
+    )
       throw new RevealPublishingError('refused');
-    const response = await send(url, {
-      method: 'PUT',
-      headers,
-      // Read from the disk as it leaves, its length known: a signed address takes no chunked body.
-      body: await openAsBlob(path),
-      redirect: 'error',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    await response.body?.cancel();
-    return response.status;
+    const addresses = await lookup(host);
+    const [pin] = addresses;
+    if (!pin || addresses.some((one) => isPrivateAddress(one.address)))
+      throw new RevealPublishingError('refused');
+    return send(
+      url,
+      {
+        method: 'PUT',
+        headers,
+        // Read from the disk as it leaves, its length known: a signed address takes no chunked body.
+        body: await openAsBlob(path),
+        redirect: 'error',
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+      pin,
+    );
   };
+}
+
+const allowedHeaders = new Set([
+  'content-type',
+  'x-amz-content-sha256',
+  'x-amz-date',
+  'x-amz-security-token',
+  'x-amz-checksum-sha256',
+  'x-goog-content-sha256',
+]);
+
+async function pinnedPut(
+  url: URL,
+  init: { headers: Readonly<Record<string, string>>; body: Blob; signal: AbortSignal },
+  pin: Pinned,
+): Promise<number> {
+  const outgoing = request(url, {
+    method: 'PUT',
+    agent: false,
+    signal: init.signal,
+    servername: url.hostname,
+    headers: { ...init.headers, 'content-length': init.body.size },
+    lookup: (_hostname, options, callback) => {
+      if (options.all === true) callback(null, [{ address: pin.address, family: pin.family }]);
+      else callback(null, pin.address, pin.family);
+    },
+  });
+  const result = new Promise<number>((resolve, reject) => {
+    outgoing.once('response', (incoming) => {
+      incoming.resume();
+      resolve(incoming.statusCode ?? 0);
+    });
+    outgoing.once('error', reject);
+  });
+  const [status] = await Promise.all([result, pipeline(Readable.fromWeb(init.body.stream()), outgoing)]);
+  return status;
 }
 
 /** Her vault with the agency's key: « Ajout au Vault » and « Vault » on the key. */
@@ -91,10 +154,32 @@ export function createRevealVault(
 
     async folders() {
       const answer = await call('GET', '/v1/vault/folders', { modelId });
-      return readRevealAnswer(RevealNamedListSchema, answer).map(({ id, name }) => ({ ref: id, name }));
+      return readRevealAnswer(RevealFoldersSchema, answer).map(({ id, name, modelId: owner, parentId }) => {
+        if (owner !== undefined && owner !== modelId) throw new RevealPublishingError('refused');
+        return { ref: id, name, ...(parentId !== undefined && { parentRef: parentId }) };
+      });
     },
 
-    async named(name) {
+    async createFolder(name, parentId) {
+      const answer = await call(
+        'POST',
+        '/v1/vault/folders',
+        {},
+        { modelId, name, ...(parentId !== null && { parentId }) },
+      );
+      if (!answer.ok && answer.failure.kind === 'unexpected_answer' && answer.failure.detail === 'HTTP 400') {
+        try {
+          const code = RevealRefusalCodeSchema.safeParse(JSON.parse(answer.body ?? '')).data?.code;
+          if (code === 'vault-folder/name-already-exists') return null;
+        } catch {
+          throw new RevealPublishingError('refused');
+        }
+      }
+      if (answer.ok && answer.value.status !== 201) throw new RevealPublishingError('unavailable');
+      return readRevealAnswer(RevealCreatedRefSchema, answer).id;
+    },
+
+    async named(name, vaultFolderId) {
       const found: string[] = [];
       let cursor: string | undefined;
       for (let page = 0; page < PAGES_MAX; page += 1) {
@@ -103,15 +188,17 @@ export function createRevealVault(
           await call('GET', '/v1/vault/medias', {
             modelId,
             mediaType: 'All',
+            vaultFolderId,
             take: String(PAGE_SIZE),
             cursor,
           }),
         );
         found.push(...data.filter((one) => one.name === name).map((one) => one.id));
-        if (!pageInfo.hasNextPage || pageInfo.endCursor === null || pageInfo.endCursor === cursor) break;
+        if (!pageInfo.hasNextPage) return found.length === 1 ? (found[0] ?? null) : null;
+        if (pageInfo.endCursor === null || pageInfo.endCursor === cursor) return null;
         cursor = pageInfo.endCursor;
       }
-      return found.length === 1 ? (found[0] ?? null) : null;
+      return null;
     },
   });
 }

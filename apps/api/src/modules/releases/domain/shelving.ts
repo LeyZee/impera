@@ -3,7 +3,7 @@
  * names and the order. Pure.
  */
 
-/** The folder of what goes out in the feed (ADR 0145 § 3). Made once by hand in Reveal: the key creates none. */
+/** The folder of what goes out in the feed (ADR 0145 § 3). Its creation is gated separately. */
 export const FEED_FOLDER = 'RÉSERVE · Feed';
 
 const KIND_WORDS = { image: 'photo', video: 'vidéo' } as const;

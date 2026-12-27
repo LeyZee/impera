@@ -14,6 +14,9 @@ export interface FileToShelve {
 }
 
 export interface VaultFolder {
+  /** null is the root. Missing means Reveal did not say. */
+  readonly parentRef?: string | null;
+
   readonly ref: string;
   readonly name: string;
 }
@@ -38,8 +41,8 @@ export interface RevealVaultPort {
   /** Asked once: a lost answer is looked up by `named`. Its id in the vault. */
   add(uploadKey: string, name: string, folderRef: string): Promise<string>;
   /** The one medium of her vault with this name; `null` when there is none, or more than one. */
-  named(name: string): Promise<string | null>;
-  /** Her folders there: the key reads them and creates none. */
+  named(name: string, folderRef: string): Promise<string | null>;
+  createFolder(name: string, parentRef: string | null): Promise<string | null>;
   folders(): Promise<readonly VaultFolder[]>;
 }
 

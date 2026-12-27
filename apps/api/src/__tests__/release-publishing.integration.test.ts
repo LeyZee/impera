@@ -41,7 +41,7 @@ const OFF: ReleasePublishing = { story: false, post: false, massDm: false, perDa
 type Who = 'owner' | 'manager' | 'nora';
 
 /** One world: the real app, its base, and an invented Reveal. Invented people, creators and texts only (ADR 0010). */
-async function openWorld(server: 'on' | 'off') {
+async function openWorld(server: 'on' | 'off', automaticFolders = false) {
   let now = MORNING;
   const nora = newId(CreatorIdSchema);
   const account = newId(PlatformAccountIdSchema);
@@ -52,6 +52,7 @@ async function openWorld(server: 'on' | 'off') {
     DATABASE_SERVICE_URL: test.serviceUrl,
     CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
     ...(server === 'on' && { REVEAL_PUBLISHING: 'on' }),
+    ...(automaticFolders && { REVEAL_VAULT_FOLDER_CREATION: 'on' }),
   });
   const logger = createLogger(config);
   const app: App = await createApp(config, logger, {
@@ -606,6 +607,32 @@ describe('the releases Impera programs at Reveal, the server’s switch on', () 
     expect(world.mine(release)).toEqual([]);
   });
 });
+
+it('reserves the Feed folder only after approval and account permission, then shelves in it once', async () => {
+  const world = await openWorld('on', true);
+  try {
+    expect((await world.open(ALL)).statusCode).toBe(200);
+    expect(await world.shelve()).toBe(0);
+    await world.approved(['story'], { inVault: false });
+    expect(await world.shelve()).toBe(0);
+    expect(world.crm.vault.folders).toEqual([]);
+    await world.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, world.account));
+    await Promise.all([world.shelve(), world.shelve()]);
+    await world.shelve();
+    expect(world.crm.vault.folders).toMatchObject([
+      { name: 'RÉSERVE · Feed', parentId: null, modelId: 'model_test_01' },
+    ]);
+    expect(world.crm.vault.all()).toMatchObject([{ folderId: world.crm.vault.folders[0]?.id }]);
+    expect(world.crm.calls.filter((c) => c.method === 'POST' && c.path === '/v1/vault/folders')).toHaveLength(
+      1,
+    );
+  } finally {
+    await world.close();
+  }
+}, 120_000);
 
 describe('the releases, the server’s switch off', () => {
   let world: World;

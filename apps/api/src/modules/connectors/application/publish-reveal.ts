@@ -12,7 +12,6 @@ import {
   type RevealPublisherPort,
 } from '../domain/reveal-publishing';
 import {
-  folderNamed,
   type FileToShelve,
   type RevealVaultPort,
   type ShelvingProgress,
@@ -20,6 +19,7 @@ import {
 } from '../domain/reveal-vault';
 
 import { shelveInReveal, type ShelveDeps } from './shelve-reveal';
+import { folderFor, type ReserveFolder } from './vault-folder';
 
 /** How long one Reveal did not answer for is looked up before a person is asked to look. */
 const UNCONFIRMED_AFTER_MS = 15 * 60_000;
@@ -164,6 +164,7 @@ export function createRevealPublications(
   reveal: RevealPublisherPort,
   shelf: {
     readonly vault: RevealVaultPort;
+    readonly reserveFolder?: () => Promise<ReserveFolder | null>;
     readonly link: (file: FileToShelve, ref: string, now: Date) => Promise<void>;
   },
 ): RevealPublications {
@@ -188,8 +189,9 @@ export function createRevealPublications(
     isOut: (kind, ref, now) => orUnknown(() => reveal.isOut(kind, ref, now)),
     remove: (kind, ref) => removeFromReveal(reveal, kind, ref),
     vaultFolder: async (name) => {
-      const folders = await orUnknown(() => shelf.vault.folders());
-      return folders === 'unknown' ? folders : folderNamed(folders, name);
+      const reserve = await shelf.reserveFolder?.();
+      if (reserve === null) return 'unknown';
+      return orUnknown(() => folderFor(shelf.vault, name, reserve));
     },
     shelve: (deps, file, progress) =>
       shelveInReveal(
