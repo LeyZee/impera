@@ -50,7 +50,7 @@ export const CUT_LINES: Readonly<Record<PanelCut, (draft: boolean) => CutLines>>
   }),
   age_check: () => ({
     what: 'Reste neutre avec lui',
-    why: 'Rien d’intime, aucune vente avant d’avoir vérifié.',
+    why: 'Vérifie son âge dans Reveal. Rien d’intime, aucune vente.',
   }),
   care_exit: (draft) => ({
     what: 'Vas-y doucement avec lui',

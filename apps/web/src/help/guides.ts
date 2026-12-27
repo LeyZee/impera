@@ -44,7 +44,7 @@ export interface HelpBook {
   /** The day in three beats. */
   readonly day: readonly { readonly title: string; readonly text: string }[];
   readonly guides: readonly HelpGuide[];
-  readonly faq: readonly { readonly q: string; readonly a: string }[];
+  readonly faq: readonly { readonly q: string; readonly a: string; readonly reasons?: readonly string[] }[];
 }
 
 export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
@@ -753,7 +753,13 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi elle ne lui vend rien ?',
-        a: 'Le code décide : un doute sur son âge, une offre déjà faite ce soir, un achat tout récent, une relation encore trop jeune pour une première vente, un désir encore trop bas, un fan à sec, ventes gelées ou un risque. La raison s’affiche sous « Ne rien vendre ».',
+        a: 'Dans le panneau de la conversation, lis le motif sous « Ne rien vendre ». Si son âge est à vérifier, reste neutre et ne lui propose rien.',
+        reasons: [
+          'Un doute sur son âge ou un autre risque.',
+          'Une offre déjà faite ce soir ou un achat tout récent.',
+          'Une relation trop récente pour la première vente ou une note de désir trop basse.',
+          'Des difficultés financières ou des ventes gelées.',
+        ],
       },
       {
         q: 'Je peux changer le prix qu’elle propose ?',
