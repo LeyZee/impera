@@ -182,7 +182,7 @@ describe('what the agent computed, said to the chatter (ADR 0141, lot a)', () =>
     expect(cutOf(assist({ cuts: ['age_doubt', 'do_not_contact'] }), weak)).toBe('do_not_contact');
     expect(CUT_LINES.age_check(true)).toEqual({
       what: 'Reste neutre avec lui',
-      why: 'Rien d’intime, aucune vente avant d’avoir vérifié.',
+      why: 'Vérifie son âge dans Reveal. Rien d’intime, aucune vente.',
     });
   });
 

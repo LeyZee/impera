@@ -415,6 +415,10 @@ form.cp-sheet {
   color: var(--nv-ink-muted);
   text-wrap: pretty;
 }
+.cp-move[data-cut='age_check'] .cp-move__why {
+  color: var(--nv-warning);
+  font-weight: 500;
+}
 .cp-sold {
   display: flex;
   align-items: center;

@@ -1581,6 +1581,10 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
       }),
     ).root;
     expect(text(cut, '.cp-move__what')).toBe('Reste neutre avec lui');
+    expect(text(cut, '.cp-move[data-cut="age_check"] .cp-move__why')).toContain(
+      'Vérifie son âge dans Reveal',
+    );
+    expect(cut.querySelectorAll('.cp-move .nv-btn--neon')).toHaveLength(0);
     expect(cut.querySelector('[data-gesture="place"]')).not.toBeNull();
     expect(cut.textContent).not.toContain('Âge contesté');
   });
