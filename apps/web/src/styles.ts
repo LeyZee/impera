@@ -14,6 +14,7 @@ import './creators/access.css';
 import './shell/fold.css';
 import './creators/alerts/alerts.css';
 import './creators/fan-tiers/fan-tiers.css';
+import './creators/audience/audience.css';
 import './shell/avatar.css';
 import './creators/profile/profile.css';
 import './creators/rate/rate.css';
