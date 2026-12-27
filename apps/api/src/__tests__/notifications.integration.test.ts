@@ -323,6 +323,15 @@ describe('push notifications (CR-01, /v1/notifications)', () => {
       });
     });
 
+    it('tells a paid order once, though its cam moves to this evening and its reason with it', async () => {
+      expect(await ask('creator_now', 'order_paid:moved', '2026-11-03T11:10:00Z')).toBe('rang');
+      expect(await ask('creator_tonight', 'order_paid:moved', '2026-11-03T11:15:00Z')).toBe('duplicate');
+      // Told before the amendment, under the older reason.
+      expect(await ask('decision', 'order_paid:older', '2026-11-03T11:20:00Z')).toBe('rang');
+      expect(await ask('creator_now', 'order_paid:older', '2026-11-03T11:25:00Z')).toBe('duplicate');
+      expect(sent).toHaveLength(2);
+    });
+
     it('holds in the quiet hours, rings the start of one’s own shift, and recaps once at their end', async () => {
       // 23 h and 23 h 30 in Paris (UTC+1 in November), quiet 22 h – 8 h by default.
       expect(await ask('team', 'announce-1', '2026-11-03T22:00:00Z')).toBe('held');

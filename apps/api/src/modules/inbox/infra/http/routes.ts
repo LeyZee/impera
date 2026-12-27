@@ -1,5 +1,6 @@
 import {
   DomainError,
+  InboxListSchema,
   InboxSnoozeListSchema,
   InboxSnoozeParamsSchema,
   InboxSnoozeSchema,
@@ -9,7 +10,8 @@ import {
 import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import type { SnoozeStore } from '../../domain/ports';
+import { readInbox } from '../../application/read-inbox';
+import type { InboxSources, SnoozeStore } from '../../domain/ports';
 import { checkSnooze } from '../../domain/snooze';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
@@ -20,14 +22,24 @@ function signedIn<U extends { readonly id: string }>(user: U | null): U {
   return user;
 }
 
-/** « Plus tard » under `/v1/inbox/snoozes` (ADR 0188 § 4): every signed-in account, its own lines only. */
+/**
+ * `/v1/inbox` (ADR 0188, lot 2): the reader's lines, composed here, and « Plus tard » under `/v1/inbox/snoozes` (§ 4).
+ * Every signed-in account, its own lines only.
+ */
 export function createInboxRoutes(
   store: SnoozeStore,
+  sources: InboxSources,
   requireRole: RequireRole,
   clock: () => Date = () => new Date(),
 ): FastifyPluginAsyncZod {
   return (app) => {
     const anyone = { preValidation: requireRole('owner', 'operator', 'creator') };
+
+    app.get('/inbox', { ...anyone, schema: { response: { 200: InboxListSchema } } }, (request) =>
+      readInbox(sources, signedIn(request.user).role, clock(), (kind, error) => {
+        request.log.warn({ err: error, kind }, 'inbox: a read failed, its lines are left out');
+      }),
+    );
 
     app.get(
       '/inbox/snoozes',

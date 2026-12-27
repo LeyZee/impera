@@ -17,6 +17,7 @@ Le logo est le buste de marbre du logo de l'agence IMPERA, couronné de laurier,
 | `brand/impera-lockup-jour.svg` | Même lockup, nom en encre Jour | Sur fond Jour |
 | `brand/impera-lockup-mono.svg` | Lockup en une couleur | Signatures, documents, partenaires |
 | `brand/banner.svg` | Bannière du README | En-tête du README |
+| `brand/social-preview.png` | Logo, accroche et « Ta semaine » (données de démo), 1280 × 640 | Aperçu des liens vers le dépôt, chargé à la main dans les réglages GitHub |
 
 Le nom est un tracé vectorisé de Playfair Display italique 600 (Google Fonts, licence OFL), en encre (`#f8f3f4` sur Nuit, `#1b1016` sur Jour), jamais éclairé : le laurier reste la seule lumière. Dans l'interface, le nom est du texte dans la même police (`.nv-wordmark`).
 

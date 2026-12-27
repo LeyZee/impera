@@ -8,7 +8,13 @@ const VERIFY_TIMEOUT_MS = 10_000;
 
 export type FetchLike = (
   url: string,
-  init: { method?: string; headers: Record<string, string>; body?: string; signal: AbortSignal },
+  init: {
+    method?: string;
+    headers: Record<string, string>;
+    body?: string;
+    redirect?: 'error';
+    signal: AbortSignal;
+  },
 ) => Promise<{
   readonly status: number;
   text(): Promise<string>;
@@ -25,7 +31,12 @@ export async function getJson(
   timeoutMs = VERIFY_TIMEOUT_MS,
 ): Promise<HttpReply> {
   try {
-    const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+    const response = await fetchImpl(url, {
+      headers,
+      // The key goes to the provider alone: a redirect would carry its header elsewhere.
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     const text = await response.text();
     return { kind: 'reply', status: response.status, body: parseBody(text) };
   } catch {

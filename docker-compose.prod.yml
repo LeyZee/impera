@@ -78,7 +78,14 @@ x-supabase-ca: &supabase-ca
   target: /data/supabase-ca.crt
   read_only: true
 
+# What a container may never do, whatever runs in it: gain a privilege, or use one of root's capabilities. Every image
+# runs as its own unprivileged user.
+x-hardened: &hardened
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+
 x-api-image: &api-image
+  <<: *hardened
   build: { context: ., dockerfile: apps/api/Dockerfile }
   image: impera-api:${SOURCE_COMMIT:-local}
 
@@ -155,6 +162,7 @@ services:
 
   # The only public service: Coolify gives it the domain; /v1 reaches the API through it.
   web:
+    <<: *hardened
     # The CRM's public address, built into the extension the guide serves (ADR 0067, second amendement).
     build:
       context: .
@@ -181,6 +189,7 @@ services:
   # The daily encrypted export outside Supabase (ADR 0028, ops/db-export). Without its settings it still starts, and the
   # night's export fails into backup_runs, where the 26-hour alert sees it: a missing backup is never silent.
   backup:
+    <<: *hardened
     build: { context: ops/db-export }
     environment:
       BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-${DATABASE_ADMIN_URL:?}}

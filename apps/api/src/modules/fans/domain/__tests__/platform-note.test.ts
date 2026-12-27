@@ -22,6 +22,12 @@ describe('the team’s note about a fan on the platform', () => {
     });
   });
 
+  it('reads a line by his sheet’s own word as by the canvas’s', () => {
+    expect(platformNoteLines('Ville : Ville de test\nLocalisation : Ailleurs').canvas).toEqual([
+      { slot: 'location', value: 'Ville de test' },
+    ]);
+  });
+
   it('keeps a canvas line longer than a field of his card away from the voice', () => {
     const longest = 'a'.repeat(FAN_CARD_VALUE_MAX);
     expect(platformNoteLines(`Passions : ${longest}`)).toEqual({

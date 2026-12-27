@@ -26,9 +26,6 @@ import { useCallback, useEffect, useEffectEvent, useRef, type JSX } from 'react'
 
 import { followCreator } from './agent/followed';
 import { scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
-import { HerKnownPage } from './ask-her/her/HerKnownPage';
-import { HerQuestionsPage } from './ask-her/her/HerQuestionsPage';
-import { CreatorsPage } from './creators/CreatorsPage';
 import { useCreators } from './creators/api';
 import {
   CREATOR_GONE,
@@ -38,32 +35,17 @@ import {
   sheetOf,
   sheetsFor,
 } from './creators/search';
-import { HelpPage } from './help/HelpPage';
-import { HerContents } from './her-phone/contents/HerContents';
-import { HerGains } from './her-phone/gains/HerGains';
-import { usePhone } from './her-phone/phone';
+import { isPhoneWidth, usePhone } from './her-phone/phone';
 import { openDrop } from './her-phone/store';
 import { pageChange, pageChangesPlay } from './her-phone/transition';
-import { HerDayPage } from './her-phone/week/HerDayPage';
-import { HerWeek } from './her-phone/week/HerWeek';
-import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
+import { lazyScreen, screen } from './lib/screen';
 import { parsePaySearch } from './payroll/model';
-import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
-import { ExtensionPage } from './pwa/ExtensionPage';
-import { InstallPage } from './pwa/InstallPage';
-import { NotificationsPage } from './pwa/NotificationsPage';
-import { RevealHelpPage } from './pwa/RevealHelpPage';
 import { CreatorRewardRevealGate } from './rewards/CreatorRewardRevealGate';
 import { playsTheGame } from './rewards/api';
 import { myPlanningSearch, teamPlanningSearch } from './scheduling/calendar';
 import { myAwayOf } from './scheduling/model';
-import { AgendaPage } from './screens/agenda/AgendaPage';
 import { parseAgendaSearch, viewOf, vueOf } from './screens/agenda/search';
-import { ContentPage } from './screens/content/ContentPage';
-import { ScriptPage } from './screens/content/ScriptPage';
 import { DROP_TILES } from './screens/content/model';
-import { DashboardPage } from './screens/dashboard/DashboardPage';
-import { AgencyPage } from './screens/dashboard/agency/AgencyPage';
 import {
   agencySelectionOf,
   agencySearch,
@@ -71,83 +53,121 @@ import {
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
-import { ManagerPage } from './screens/dashboard/manager/ManagerPage';
-import { AnswerPage, type Open as AnswerOpen } from './screens/fans/AnswerPage';
-import { HerProfilePage } from './screens/me/HerProfilePage';
-import { MyAccountPage } from './screens/me/MyAccountPage';
-import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
-import { MyFilePage } from './screens/me/MyFilePage';
-import { meHomeOf, MyHome } from './screens/me/MyHome';
-import { MyLinksPage } from './screens/me/MyLinksPage';
-import { MyOwnInvoicesPage } from './screens/me/MyOwnInvoicesPage';
-import { MyReviewPage } from './screens/me/MyReviewPage';
-import { MyTrophiesPage } from './screens/me/MyTrophiesPage';
-import { HerOrdersEntry } from './screens/orders/HerOrdersEntry';
-import { HerOrdersPage } from './screens/orders/HerOrdersPage';
-import { CommissionsPage } from './screens/pay/CommissionsPage';
-import { EntriesPage } from './screens/pay/EntriesPage';
-import { ExportsPage } from './screens/pay/ExportsPage';
-import { GoalsPage } from './screens/pay/GoalsPage';
-import { InvoicesPage } from './screens/pay/InvoicesPage';
-import { MyInvoicesPage } from './screens/pay/MyInvoicesPage';
-import { PeriodPage } from './screens/pay/PeriodPage';
-import { PeriodsPage } from './screens/pay/PeriodsPage';
-import { MyPlanningPage, type MyPlanningSearch } from './screens/planning/MyPlanningPage';
-import { PublicationsPage } from './screens/publications/PublicationsPage';
-import { TodayPage as PublicationsTodayPage } from './screens/publications/TodayPage';
-import { WeekPage as PublicationsWeekPage } from './screens/publications/WeekPage';
-import { ReleasePage, type ReleaseHome } from './screens/releases/ReleasePage';
-import { SchedulePage } from './screens/releases/SchedulePage';
-import { EarningsPage } from './screens/sales/EarningsPage';
-import { HerFansPage } from './screens/sales/HerFansPage';
+import type { Open as AnswerOpen } from './screens/fans/AnswerPage';
+import { meHomeOf } from './screens/me/MeNav';
+import type { MyPlanningSearch } from './screens/planning/MyPlanningPage';
+import type { ReleaseHome } from './screens/releases/ReleasePage';
 import { parseSalesSearch } from './screens/sales/view';
-import {
-  AiModelsPage,
-  AgentsPage,
-  AiUsagePage,
-  AlertsPage,
-  BackupsPage,
-  BillingPage,
-  PayRulesPage,
-  SalesFeedPage,
-  SecurityPage,
-  SettingsHome,
-  SettingsLayout,
-  SettingsNotFound,
-  TelegramPage,
-} from './screens/settings/SettingsLayout';
-import { SourcesPage } from './screens/sources/SourcesPage';
-import { AnnouncementsPage } from './screens/team/AnnouncementsPage';
-import { MemberFilePage } from './screens/team/MemberFilePage';
-import { MembersPage } from './screens/team/MembersPage';
-import { PlanningPage } from './screens/team/PlanningPage';
-import { ReportsPage } from './screens/team/ReportsPage';
-import { RevealPage } from './screens/team/RevealPage';
 import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
-import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
-import { TodayPage } from './screens/today/TodayPage';
-import { HerArrivalPage } from './screens/today/arrival/HerArrivalPage';
-import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
 import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
-import { TrackingPage } from './screens/tracking/TrackingPage';
-import { AlertHistoryPage } from './screens/tracking/history/AlertHistoryPage';
 import { parseTrackingSearch } from './screens/tracking/view';
-import { ChannelPostPage } from './screens/train/ChannelPostPage';
-import { CorrectionsPage } from './screens/train/CorrectionsPage';
-import { PlaygroundPage } from './screens/train/PlaygroundPage';
-import { TrainLayout } from './screens/train/TrainLayout';
-import { StructuresPage } from './scripts/StructuresPage';
-import { AccountSecurityPage } from './security/AccountSecurityPage';
-import { InstagramReturnPage } from './settings/instagram/InstagramReturnPage';
 import { AppShell } from './shell/AppShell';
 import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
-import { Vitrine } from './shell/Vitrine';
+import { ScreenPending } from './shell/ScreenPending';
 import { ACCOUNT_SECURITY, canOpen, HELP_PATH, railOf, sectionOf, securityPathOf } from './shell/nav';
-import { MyStockPage } from './stock/MyStockPage';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
-import { WeeklyReviewPage } from './weekly-review/WeeklyReviewPage';
+
+// Each screen is downloaded when it is first shown, not with the app's first load. The router waits for the file
+// before it changes page, and starts fetching it as soon as a link is hovered or touched (`defaultPreload`). A route
+// that picks between several screens says which with `screen`.
+const HerKnownPage = lazyScreen(() => import('./ask-her/her/HerKnownPage'), 'HerKnownPage');
+const HerQuestionsPage = lazyScreen(() => import('./ask-her/her/HerQuestionsPage'), 'HerQuestionsPage');
+const CreatorsPage = lazyScreen(() => import('./creators/CreatorsPage'), 'CreatorsPage');
+const HelpPage = lazyScreen(() => import('./help/HelpPage'), 'HelpPage');
+const HerContents = lazyScreen(() => import('./her-phone/contents/HerContents'), 'HerContents');
+const HerGains = lazyScreen(() => import('./her-phone/gains/HerGains'), 'HerGains');
+const HerDayPage = lazyScreen(() => import('./her-phone/week/HerDayPage'), 'HerDayPage');
+const HerWeek = lazyScreen(() => import('./her-phone/week/HerWeek'), 'HerWeek');
+const LyahOverviewPage = lazyScreen(() => import('./lyah/overview/LyahOverviewPage'), 'LyahOverviewPage');
+const ExtensionLinkPage = lazyScreen(() => import('./pwa/ExtensionLinkPage'), 'ExtensionLinkPage');
+const ExtensionPage = lazyScreen(() => import('./pwa/ExtensionPage'), 'ExtensionPage');
+const InstallPage = lazyScreen(() => import('./pwa/InstallPage'), 'InstallPage');
+const NotificationsPage = lazyScreen(() => import('./pwa/NotificationsPage'), 'NotificationsPage');
+const RevealHelpPage = lazyScreen(() => import('./pwa/RevealHelpPage'), 'RevealHelpPage');
+const AgendaPage = lazyScreen(() => import('./screens/agenda/AgendaPage'), 'AgendaPage');
+const ContentPage = lazyScreen(() => import('./screens/content/ContentPage'), 'ContentPage');
+const ScriptPage = lazyScreen(() => import('./screens/content/ScriptPage'), 'ScriptPage');
+const DashboardPage = lazyScreen(() => import('./screens/dashboard/DashboardPage'), 'DashboardPage');
+const AgencyPage = lazyScreen(() => import('./screens/dashboard/agency/AgencyPage'), 'AgencyPage');
+const ManagerPage = lazyScreen(() => import('./screens/dashboard/manager/ManagerPage'), 'ManagerPage');
+const AnswerPage = lazyScreen(() => import('./screens/fans/AnswerPage'), 'AnswerPage');
+const HerProfilePage = lazyScreen(() => import('./screens/me/HerProfilePage'), 'HerProfilePage');
+const MyAccountPage = lazyScreen(() => import('./screens/me/MyAccountPage'), 'MyAccountPage');
+const MyCalendarLinkPage = lazyScreen(() => import('./screens/me/MyCalendarLinkPage'), 'MyCalendarLinkPage');
+const MyFilePage = lazyScreen(() => import('./screens/me/MyFilePage'), 'MyFilePage');
+const MyHome = lazyScreen(() => import('./screens/me/MyHome'), 'MyHome');
+const MyLinksPage = lazyScreen(() => import('./screens/me/MyLinksPage'), 'MyLinksPage');
+const MyOwnInvoicesPage = lazyScreen(() => import('./screens/me/MyOwnInvoicesPage'), 'MyOwnInvoicesPage');
+const MyReviewPage = lazyScreen(() => import('./screens/me/MyReviewPage'), 'MyReviewPage');
+const MyTrophiesPage = lazyScreen(() => import('./screens/me/MyTrophiesPage'), 'MyTrophiesPage');
+const HerOrdersEntry = lazyScreen(() => import('./screens/orders/HerOrdersEntry'), 'HerOrdersEntry');
+const HerOrdersPage = lazyScreen(() => import('./screens/orders/HerOrdersPage'), 'HerOrdersPage');
+const CommissionsPage = lazyScreen(() => import('./screens/pay/CommissionsPage'), 'CommissionsPage');
+const EntriesPage = lazyScreen(() => import('./screens/pay/EntriesPage'), 'EntriesPage');
+const ExportsPage = lazyScreen(() => import('./screens/pay/ExportsPage'), 'ExportsPage');
+const GoalsPage = lazyScreen(() => import('./screens/pay/GoalsPage'), 'GoalsPage');
+const InvoicesPage = lazyScreen(() => import('./screens/pay/InvoicesPage'), 'InvoicesPage');
+const MyInvoicesPage = lazyScreen(() => import('./screens/pay/MyInvoicesPage'), 'MyInvoicesPage');
+const PeriodPage = lazyScreen(() => import('./screens/pay/PeriodPage'), 'PeriodPage');
+const PeriodsPage = lazyScreen(() => import('./screens/pay/PeriodsPage'), 'PeriodsPage');
+const MyPlanningPage = lazyScreen(() => import('./screens/planning/MyPlanningPage'), 'MyPlanningPage');
+const PublicationsPage = lazyScreen(
+  () => import('./screens/publications/PublicationsPage'),
+  'PublicationsPage',
+);
+const PublicationsTodayPage = lazyScreen(() => import('./screens/publications/TodayPage'), 'TodayPage');
+const PublicationsWeekPage = lazyScreen(() => import('./screens/publications/WeekPage'), 'WeekPage');
+const ReleasePage = lazyScreen(() => import('./screens/releases/ReleasePage'), 'ReleasePage');
+const SchedulePage = lazyScreen(() => import('./screens/releases/SchedulePage'), 'SchedulePage');
+const EarningsPage = lazyScreen(() => import('./screens/sales/EarningsPage'), 'EarningsPage');
+const HerFansPage = lazyScreen(() => import('./screens/sales/HerFansPage'), 'HerFansPage');
+const AiModelsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AiModelsPage');
+const AgentsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AgentsPage');
+const AiUsagePage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AiUsagePage');
+const AlertsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'AlertsPage');
+const BackupsPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'BackupsPage');
+const BillingPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'BillingPage');
+const PayRulesPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'PayRulesPage');
+const SalesFeedPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SalesFeedPage');
+const SecurityPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SecurityPage');
+const SettingsHome = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SettingsHome');
+const SettingsLayout = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SettingsLayout');
+const SettingsNotFound = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'SettingsNotFound');
+const TelegramPage = lazyScreen(() => import('./screens/settings/SettingsLayout'), 'TelegramPage');
+const SourcesPage = lazyScreen(() => import('./screens/sources/SourcesPage'), 'SourcesPage');
+const AnnouncementsPage = lazyScreen(() => import('./screens/team/AnnouncementsPage'), 'AnnouncementsPage');
+const MemberFilePage = lazyScreen(() => import('./screens/team/MemberFilePage'), 'MemberFilePage');
+const MembersPage = lazyScreen(() => import('./screens/team/MembersPage'), 'MembersPage');
+const PlanningPage = lazyScreen(() => import('./screens/team/PlanningPage'), 'PlanningPage');
+const ReportsPage = lazyScreen(() => import('./screens/team/ReportsPage'), 'ReportsPage');
+const RevealPage = lazyScreen(() => import('./screens/team/RevealPage'), 'RevealPage');
+const CreatorTodayPage = lazyScreen(() => import('./screens/today/CreatorTodayPage'), 'CreatorTodayPage');
+const TodayPage = lazyScreen(() => import('./screens/today/TodayPage'), 'TodayPage');
+const HerArrivalPage = lazyScreen(() => import('./screens/today/arrival/HerArrivalPage'), 'HerArrivalPage');
+const ChatterTrackingPage = lazyScreen(
+  () => import('./screens/tracking/ChatterTrackingPage'),
+  'ChatterTrackingPage',
+);
+const TrackingPage = lazyScreen(() => import('./screens/tracking/TrackingPage'), 'TrackingPage');
+const AlertHistoryPage = lazyScreen(
+  () => import('./screens/tracking/history/AlertHistoryPage'),
+  'AlertHistoryPage',
+);
+const ChannelPostPage = lazyScreen(() => import('./screens/train/ChannelPostPage'), 'ChannelPostPage');
+const CorrectionsPage = lazyScreen(() => import('./screens/train/CorrectionsPage'), 'CorrectionsPage');
+const PlaygroundPage = lazyScreen(() => import('./screens/train/PlaygroundPage'), 'PlaygroundPage');
+const TrainLayout = lazyScreen(() => import('./screens/train/TrainLayout'), 'TrainLayout');
+const StructuresPage = lazyScreen(() => import('./scripts/StructuresPage'), 'StructuresPage');
+const AccountSecurityPage = lazyScreen(() => import('./security/AccountSecurityPage'), 'AccountSecurityPage');
+const InstagramReturnPage = lazyScreen(
+  () => import('./settings/instagram/InstagramReturnPage'),
+  'InstagramReturnPage',
+);
+const Vitrine = lazyScreen(() => import('./shell/Vitrine'), 'Vitrine');
+const MyStockPage = lazyScreen(() => import('./stock/MyStockPage'), 'MyStockPage');
+const WeeklyReviewPage = lazyScreen(() => import('./weekly-review/WeeklyReviewPage'), 'WeeklyReviewPage');
 
 /** What every screen can read: who is signed in, and how to sign out. Given by `App` once the session is known. */
 export interface RouterContext {
@@ -245,61 +265,69 @@ const dashboard = createRoute({
       replace: true,
     });
   },
-  component: function Dashboard() {
-    const { user } = rootRoute.useRouteContext();
-    const search = dashboard.useSearch();
-    const navigate = dashboard.useNavigate();
-    // A link that names her opens her Dashboard, and she is followed from then on (recette 05/11, PRO-28).
-    const agency = scopesCreators(user);
-    useEffect(() => {
-      if (search.creatrice === undefined || agency) return;
-      followCreator(search.creatrice);
-    }, [search, agency]);
-    const rail = railOf(user);
-    // An active manager opens on who answers and who waits, the owner on the agency's month (« Ok maquette », 21/12).
-    if (agency && user.role !== 'owner') {
+  component: screen(
+    function Dashboard() {
+      const { user } = rootRoute.useRouteContext();
+      const search = dashboard.useSearch();
+      const navigate = dashboard.useNavigate();
+      // A link that names her opens her Dashboard, and she is followed from then on (recette 05/11, PRO-28).
+      const agency = scopesCreators(user);
+      useEffect(() => {
+        if (search.creatrice === undefined || agency) return;
+        followCreator(search.creatrice);
+      }, [search, agency]);
+      const rail = railOf(user);
+      // An active manager opens on who answers and who waits, the owner on the agency's month (« Ok maquette », 21/12).
+      if (agency && user.role !== 'owner') {
+        return (
+          <ManagerPage
+            userId={user.id}
+            reviewsReports={canOpen(rail, '/equipe')}
+            opensTracking={canOpen(rail, '/suivi')}
+          />
+        );
+      }
+      // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): his Dashboard opens on them.
+      if (agency) {
+        const selection = agencySelectionOf(search);
+        return (
+          <AgencyPage
+            selection={selection}
+            onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
+            onCreator={(id, day) => {
+              const creator = CreatorIdSchema.safeParse(id);
+              if (!creator.success) return;
+              const sheet = creatorsSearch('overview', creator.data);
+              void navigate({
+                to: '/creatrices',
+                search: day === undefined ? sheet : { ...sheet, jour: day },
+              });
+            }}
+            forOwner
+            reviewsReports={canOpen(rail, '/equipe')}
+            opensTracking={canOpen(rail, '/suivi')}
+            canAddCreator
+          />
+        );
+      }
       return (
-        <ManagerPage
-          userId={user.id}
+        <DashboardPage
+          period={periodOf(search)}
+          onPeriod={(next) =>
+            void navigate({ search: dashboardSearch(next, search.creatrice), replace: true })
+          }
+          onCreator={(id) => void navigate({ search: dashboardSearch(periodOf(search), id), replace: true })}
+          forOwner={false}
           reviewsReports={canOpen(rail, '/equipe')}
           opensTracking={canOpen(rail, '/suivi')}
+          canAddCreator={user.role === 'owner'}
+          asked={search.creatrice}
+          onLeave={() => void navigate({ search: dashboardSearch(periodOf(search)), replace: true })}
         />
       );
-    }
-    // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): his Dashboard opens on them.
-    if (agency) {
-      const selection = agencySelectionOf(search);
-      return (
-        <AgencyPage
-          selection={selection}
-          onSelection={(next) => void navigate({ search: agencySearch(next), replace: true })}
-          onCreator={(id, day) => {
-            const creator = CreatorIdSchema.safeParse(id);
-            if (!creator.success) return;
-            const sheet = creatorsSearch('overview', creator.data);
-            void navigate({ to: '/creatrices', search: day === undefined ? sheet : { ...sheet, jour: day } });
-          }}
-          forOwner
-          reviewsReports={canOpen(rail, '/equipe')}
-          opensTracking={canOpen(rail, '/suivi')}
-          canAddCreator
-        />
-      );
-    }
-    return (
-      <DashboardPage
-        period={periodOf(search)}
-        onPeriod={(next) => void navigate({ search: dashboardSearch(next, search.creatrice), replace: true })}
-        onCreator={(id) => void navigate({ search: dashboardSearch(periodOf(search), id), replace: true })}
-        forOwner={false}
-        reviewsReports={canOpen(rail, '/equipe')}
-        opensTracking={canOpen(rail, '/suivi')}
-        canAddCreator={user.role === 'owner'}
-        asked={search.creatrice}
-        onLeave={() => void navigate({ search: dashboardSearch(periodOf(search)), replace: true })}
-      />
-    );
-  },
+    },
+    [ManagerPage, AgencyPage, DashboardPage],
+  ),
 });
 const creators = createRoute({
   getParentRoute: () => rootRoute,
@@ -353,24 +381,27 @@ const creators = createRoute({
       });
     }
   },
-  component: function Creators() {
-    const search = creators.useSearch();
-    const creatrice = search.creatrice;
-    const navigate = creators.useNavigate();
-    const tab = sheetOf(search);
-    // Here the address is the choice (ADR 0134 § 3): her sheet sets the selector on her, the list on « Toutes ». The
-    // menu's link carries the creator chosen, so that Créatrices opens on her.
-    return (
-      <CreatorsPage
-        tab={tab}
-        creatorId={creatrice ?? null}
-        day={search.jour ?? null}
-        onCreator={(id) => void navigate({ search: creatorsSearch(tab, id) })}
-        folderId={search.dossier ?? null}
-        onFolder={(id) => void navigate({ search: creatorsSearch(tab, creatrice ?? null, id) })}
-      />
-    );
-  },
+  component: screen(
+    function Creators() {
+      const search = creators.useSearch();
+      const creatrice = search.creatrice;
+      const navigate = creators.useNavigate();
+      const tab = sheetOf(search);
+      // Here the address is the choice (ADR 0134 § 3): her sheet sets the selector on her, the list on « Toutes ». The
+      // menu's link carries the creator chosen, so that Créatrices opens on her.
+      return (
+        <CreatorsPage
+          tab={tab}
+          creatorId={creatrice ?? null}
+          day={search.jour ?? null}
+          onCreator={(id) => void navigate({ search: creatorsSearch(tab, id) })}
+          folderId={search.dossier ?? null}
+          onFolder={(id) => void navigate({ search: creatorsSearch(tab, creatrice ?? null, id) })}
+        />
+      );
+    },
+    [CreatorsPage],
+  ),
 });
 /**
  * Créatrices › Structures (SC-01 lot c): the agency's script structures, the owner's alone as the server writes them;
@@ -406,27 +437,33 @@ const traffic = createRoute({
   getParentRoute: () => publications,
   path: '/liens',
   validateSearch: parseSources,
-  component: function Traffic() {
-    const { user } = rootRoute.useRouteContext();
-    const { creatrice, source } = traffic.useSearch();
-    const navigate = traffic.useNavigate();
-    const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
-      void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
-    });
-    return (
-      <SourcesPage
-        scoped={shown}
-        canEdit={user.role === 'owner'}
-        picksInMenu={scopesCreators(user)}
-        source={source ?? null}
-        onSource={(next) => {
-          void navigate({
-            search: { ...(creatrice !== undefined && { creatrice }), ...(next !== null && { source: next }) },
-          });
-        }}
-      />
-    );
-  },
+  component: screen(
+    function Traffic() {
+      const { user } = rootRoute.useRouteContext();
+      const { creatrice, source } = traffic.useSearch();
+      const navigate = traffic.useNavigate();
+      const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
+        void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+      });
+      return (
+        <SourcesPage
+          scoped={shown}
+          canEdit={user.role === 'owner'}
+          picksInMenu={scopesCreators(user)}
+          source={source ?? null}
+          onSource={(next) => {
+            void navigate({
+              search: {
+                ...(creatrice !== undefined && { creatrice }),
+                ...(next !== null && { source: next }),
+              },
+            });
+          }}
+        />
+      );
+    },
+    [SourcesPage],
+  ),
 });
 /** Trafic's old address (and every link to it) opens Diffusion › Sources, the creator it names kept. */
 const trafficMoved = createRoute({
@@ -491,66 +528,69 @@ const tracking = createRoute({
       throw redirect({ to: '/suivi/conversations', search, replace: true });
     }
   },
-  component: function Tracking() {
-    const { conversation, creatrice, alerte, fan, chez, filtre } = tracking.useSearch();
-    const navigate = tracking.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    const rail = railOf(user);
-    // A link that names her conversation's creator leaves the selector as it is (A1, 27/11): when the selector is on
-    // another creator, the list shows them all for this visit, so that her line is on screen.
-    const chooses = scopesCreators(user);
-    const chosen = useScopedCreator(chooses);
-    const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
-    const props = {
-      selected: conversation ?? null,
-      selectedCreator: creatrice ?? null,
-      alertAt: alerte ?? null,
-      onSelect: (id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } }),
-      canDecide: user.role !== 'creator',
-      // Only the owner adds a creator (Créatrices): no one else is asked to (DASH-13).
-      canAddCreator: user.role === 'owner',
-      liftsStop: user.role === 'owner',
-    };
-    if (agencyTracking(user)) {
-      const only = CreatorIdSchema.safeParse(chez);
-      // Kept with the line open: its reload and « Précédent » find the same list again.
-      const narrowed = {
-        ...(chez === undefined ? {} : { chez }),
-        ...(filtre === undefined ? {} : { filtre }),
+  component: screen(
+    function Tracking() {
+      const { conversation, creatrice, alerte, fan, chez, filtre } = tracking.useSearch();
+      const navigate = tracking.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      const rail = railOf(user);
+      // A link that names her conversation's creator leaves the selector as it is (A1, 27/11): when the selector is on
+      // another creator, the list shows them all for this visit, so that her line is on screen.
+      const chooses = scopesCreators(user);
+      const chosen = useScopedCreator(chooses);
+      const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
+      const props = {
+        selected: conversation ?? null,
+        selectedCreator: creatrice ?? null,
+        alertAt: alerte ?? null,
+        onSelect: (id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } }),
+        canDecide: user.role !== 'creator',
+        // Only the owner adds a creator (Créatrices): no one else is asked to (DASH-13).
+        canAddCreator: user.role === 'owner',
+        liftsStop: user.role === 'owner',
       };
-      return (
-        <AnswerPage
-          nav={<SuiviNav agency />}
-          canAddCreator={user.role === 'owner'}
-          liftsStop={user.role === 'owner'}
-          opened={openedFan(fan, creatrice)}
-          onOpen={(open) =>
-            void navigate({
-              search:
-                open === null
-                  ? narrowed
-                  : { fan: open.conversationId, creatrice: open.creatorId, ...narrowed },
-            })
-          }
-          view={{ creatorId: only.success ? only.data : null, touched: filtre === 'phrase' }}
-          onView={(view) =>
-            void navigate({
-              search: {
-                ...(view.creatorId === null ? {} : { chez: view.creatorId }),
-                ...(view.touched ? { filtre: 'phrase' } : {}),
-              },
-            })
-          }
-        />
+      if (agencyTracking(user)) {
+        const only = CreatorIdSchema.safeParse(chez);
+        // Kept with the line open: its reload and « Précédent » find the same list again.
+        const narrowed = {
+          ...(chez === undefined ? {} : { chez }),
+          ...(filtre === undefined ? {} : { filtre }),
+        };
+        return (
+          <AnswerPage
+            nav={<SuiviNav agency />}
+            canAddCreator={user.role === 'owner'}
+            liftsStop={user.role === 'owner'}
+            opened={openedFan(fan, creatrice)}
+            onOpen={(open) =>
+              void navigate({
+                search:
+                  open === null
+                    ? narrowed
+                    : { fan: open.conversationId, creatrice: open.creatorId, ...narrowed },
+              })
+            }
+            view={{ creatorId: only.success ? only.data : null, touched: filtre === 'phrase' }}
+            onView={(view) =>
+              void navigate({
+                search: {
+                  ...(view.creatorId === null ? {} : { chez: view.creatorId }),
+                  ...(view.touched ? { filtre: 'phrase' } : {}),
+                },
+              })
+            }
+          />
+        );
+      }
+      // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
+      return rail.kind === 'chatter' ? (
+        <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
+      ) : (
+        <TrackingPage {...props} only={scoped} nav={<SuiviNav />} />
       );
-    }
-    // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
-    return rail.kind === 'chatter' ? (
-      <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
-    ) : (
-      <TrackingPage {...props} only={scoped} nav={<SuiviNav />} />
-    );
-  },
+    },
+    [AnswerPage, ChatterTrackingPage, TrackingPage],
+  ),
 });
 /** The conversations of Suivi, for the agency, now that « À répondre » opens the section. */
 const trackingConversations = createRoute({
@@ -563,28 +603,31 @@ const trackingConversations = createRoute({
       throw redirect({ to: '/suivi', search, replace: true });
     }
   },
-  component: function TrackingConversations() {
-    const { conversation, creatrice, alerte } = trackingConversations.useSearch();
-    const navigate = trackingConversations.useNavigate();
-    const chosen = useScopedCreator(true);
-    const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <TrackingPage
-        selected={conversation ?? null}
-        selectedCreator={creatrice ?? null}
-        alertAt={alerte ?? null}
-        onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
-        canDecide
-        canAddCreator={user.role === 'owner'}
-        liftsStop={user.role === 'owner'}
-        only={scoped}
-        nav={<SuiviNav agency />}
-        section={AGENCY_SUIVI}
-        agency
-      />
-    );
-  },
+  component: screen(
+    function TrackingConversations() {
+      const { conversation, creatrice, alerte } = trackingConversations.useSearch();
+      const navigate = trackingConversations.useNavigate();
+      const chosen = useScopedCreator(true);
+      const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <TrackingPage
+          selected={conversation ?? null}
+          selectedCreator={creatrice ?? null}
+          alertAt={alerte ?? null}
+          onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
+          canDecide
+          canAddCreator={user.role === 'owner'}
+          liftsStop={user.role === 'owner'}
+          only={scoped}
+          nav={<SuiviNav agency />}
+          section={AGENCY_SUIVI}
+          agency
+        />
+      );
+    },
+    [TrackingPage],
+  ),
 });
 /**
  * Suivi › Historique des alertes (P4-01): whoever reads the whole creator, as the server serves it (owner, operator).
@@ -600,21 +643,24 @@ const trackingAlerts = createRoute({
       throw redirect({ to: '/suivi', replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function TrackingAlerts() {
-    const { conversation } = trackingAlerts.useSearch();
-    const navigate = trackingAlerts.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <AlertHistoryPage
-        selected={conversation ?? null}
-        onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
-        canDecide={user.role !== 'creator'}
-        isOwner={user.role === 'owner'}
-        nav={<SuiviNav agency={agencyTracking(user)} />}
-        section={AGENCY_SUIVI}
-      />
-    );
-  },
+  component: screen(
+    function TrackingAlerts() {
+      const { conversation } = trackingAlerts.useSearch();
+      const navigate = trackingAlerts.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <AlertHistoryPage
+          selected={conversation ?? null}
+          onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
+          canDecide={user.role !== 'creator'}
+          isOwner={user.role === 'owner'}
+          nav={<SuiviNav agency={agencyTracking(user)} />}
+          section={AGENCY_SUIVI}
+        />
+      );
+    },
+    [AlertHistoryPage],
+  ),
 });
 
 /** « Tes premiers messages », hers, opened from Aujourd'hui (Charles, 24/12): any other account goes home. */
@@ -631,17 +677,20 @@ const today = createRoute({
   getParentRoute: () => rootRoute,
   path: '/aujourdhui',
   // A creator's day is who chats for her (ADR 0042 § 8); a chatter's, his own shift.
-  component: function Today() {
-    const { user } = rootRoute.useRouteContext();
-    return user.role === 'creator' ? (
-      <>
-        <CreatorTodayPage name={user.name} viewed={user.viewAs !== null} />
-        <CreatorRewardRevealGate user={user} />
-      </>
-    ) : (
-      <TodayPage user={user} />
-    );
-  },
+  component: screen(
+    function Today() {
+      const { user } = rootRoute.useRouteContext();
+      return user.role === 'creator' ? (
+        <>
+          <CreatorTodayPage name={user.name} viewed={user.viewAs !== null} />
+          <CreatorRewardRevealGate user={user} />
+        </>
+      ) : (
+        <TodayPage user={user} />
+      );
+    },
+    [CreatorTodayPage, TodayPage],
+  ),
 });
 const hersOnly = ({ context }: { context: { user: Me } }): void => {
   if (context.user.role === 'creator') return;
@@ -670,45 +719,48 @@ const agenda = createRoute({
   getParentRoute: () => rootRoute,
   path: '/semaine',
   validateSearch: parseAgendaSearch,
-  component: function Agenda() {
-    const { user } = rootRoute.useRouteContext();
-    const search = agenda.useSearch();
-    const phone = usePhone();
-    const navigate = agenda.useNavigate();
-    return (
-      <>
-        <CreatorRewardRevealGate user={user} />
-        {!phone ? (
-          <AgendaPage
-            day={search.jour ?? null}
-            view={viewOf(search)}
-            orders={<HerOrdersEntry />}
-            onDay={(day) =>
-              void navigate({
-                search: ({ vue }) => ({
-                  ...(day === null ? {} : { jour: day }),
-                  ...(vue === undefined ? {} : { vue }),
-                }),
-                replace: true,
-              })
-            }
-            onView={(view) =>
-              void navigate({
-                search: ({ jour }) => ({
-                  ...(jour === undefined ? {} : { jour }),
-                  ...vueOf(view),
-                }),
-              })
-            }
-          />
-        ) : search.vue === 'jour' ? (
-          <HerDayPage day={search.jour ?? null} />
-        ) : (
-          <HerWeek day={search.jour ?? null} />
-        )}
-      </>
-    );
-  },
+  component: screen(
+    function Agenda() {
+      const { user } = rootRoute.useRouteContext();
+      const search = agenda.useSearch();
+      const phone = usePhone();
+      const navigate = agenda.useNavigate();
+      return (
+        <>
+          <CreatorRewardRevealGate user={user} />
+          {!phone ? (
+            <AgendaPage
+              day={search.jour ?? null}
+              view={viewOf(search)}
+              orders={<HerOrdersEntry />}
+              onDay={(day) =>
+                void navigate({
+                  search: ({ vue }) => ({
+                    ...(day === null ? {} : { jour: day }),
+                    ...(vue === undefined ? {} : { vue }),
+                  }),
+                  replace: true,
+                })
+              }
+              onView={(view) =>
+                void navigate({
+                  search: ({ jour }) => ({
+                    ...(jour === undefined ? {} : { jour }),
+                    ...vueOf(view),
+                  }),
+                })
+              }
+            />
+          ) : search.vue === 'jour' ? (
+            <HerDayPage day={search.jour ?? null} />
+          ) : (
+            <HerWeek day={search.jour ?? null} />
+          )}
+        </>
+      );
+    },
+    [AgendaPage, HerOrdersEntry, HerDayPage, HerWeek],
+  ),
 });
 /**
  * Agenda › Commandes de fans, the creator's alone (maquette « Commandes de fans », Charles 06/12/2026): her fans' orders,
@@ -721,35 +773,38 @@ const herOrders = createRoute({
     const parsed = CustomOrderIdSchema.safeParse(search['commande']);
     return parsed.success ? { commande: parsed.data } : {};
   },
-  component: function HerOrders() {
-    const { commande } = herOrders.useSearch();
-    const navigate = herOrders.useNavigate();
-    const phone = usePhone();
-    const { history } = useRouter();
-    // Her phone's one arrow leads from an order to the list: back when she came from it, in its place when a card or a
-    // notification led her here, so that the next one leaves the page.
-    const fromList = useRef(false);
-    useEffect(() => {
-      if (commande === undefined) fromList.current = false;
-    }, [commande]);
-    return (
-      <HerOrdersPage
-        selected={commande ?? null}
-        onSelect={(id) => {
-          if (id !== null) {
-            fromList.current = commande === undefined;
-            void navigate({ search: { commande: id } });
-          } else if (phone && fromList.current) history.back();
-          else void navigate({ search: {}, replace: phone });
-        }}
-        onDeposit={(id) => {
-          // On her phone the sheet opens over the order: she never leaves her page to drop something.
-          if (phone) openDrop({ kind: 'order', order: id });
-          else void navigate({ to: '/contenu', search: { commande: id } });
-        }}
-      />
-    );
-  },
+  component: screen(
+    function HerOrders() {
+      const { commande } = herOrders.useSearch();
+      const navigate = herOrders.useNavigate();
+      const phone = usePhone();
+      const { history } = useRouter();
+      // Her phone's one arrow leads from an order to the list: back when she came from it, in its place when a card or a
+      // notification led her here, so that the next one leaves the page.
+      const fromList = useRef(false);
+      useEffect(() => {
+        if (commande === undefined) fromList.current = false;
+      }, [commande]);
+      return (
+        <HerOrdersPage
+          selected={commande ?? null}
+          onSelect={(id) => {
+            if (id !== null) {
+              fromList.current = commande === undefined;
+              void navigate({ search: { commande: id } });
+            } else if (phone && fromList.current) history.back();
+            else void navigate({ search: {}, replace: phone });
+          }}
+          onDeposit={(id) => {
+            // On her phone the sheet opens over the order: she never leaves her page to drop something.
+            if (phone) openDrop({ kind: 'order', order: id });
+            else void navigate({ to: '/contenu', search: { commande: id } });
+          }}
+        />
+      );
+    },
+    [HerOrdersPage],
+  ),
 });
 /**
  * Chiffres, the creator's alone (ADR 0042 § 8): what her sales leave her, and in Fans her fans, a conversation opened
@@ -765,24 +820,30 @@ const sales = createRoute({
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({ to: '/chiffres/fans', search, replace: true });
   },
-  component: function Gains() {
-    return usePhone() ? <HerGains /> : <EarningsPage />;
-  },
+  component: screen(
+    function Gains() {
+      return usePhone() ? <HerGains /> : <EarningsPage />;
+    },
+    [HerGains, EarningsPage],
+  ),
 });
 const herFans = createRoute({
   getParentRoute: () => rootRoute,
   path: '/chiffres/fans',
   validateSearch: parseSalesSearch,
-  component: function HerFans() {
-    const { conversation } = herFans.useSearch();
-    const navigate = herFans.useNavigate();
-    return (
-      <HerFansPage
-        selected={conversation ?? null}
-        onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
-      />
-    );
-  },
+  component: screen(
+    function HerFans() {
+      const { conversation } = herFans.useSearch();
+      const navigate = herFans.useNavigate();
+      return (
+        <HerFansPage
+          selected={conversation ?? null}
+          onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
+        />
+      );
+    },
+    [HerFansPage],
+  ),
 });
 /** Agenda and Ventes became Semaine and Chiffres (navigation validée le 06/12): their old links keep working. */
 const agendaMoved = createRoute({
@@ -822,71 +883,77 @@ const content = createRoute({
       ...(order.success ? { commande: order.data } : {}),
     };
   },
-  component: function Content() {
-    const { user } = rootRoute.useRouteContext();
-    const navigate = content.useNavigate();
-    const { demande, depot, commande } = content.useSearch();
-    const phone = usePhone();
-    const forget = useCallback(
-      () =>
-        // From a fan's order on a computer, back to it: it says at once what became of it.
-        void (commande === undefined || phone
-          ? navigate({ to: '/contenu', replace: true })
-          : navigate({ to: '/agenda/commandes', search: { commande }, replace: true })),
-      [navigate, commande, phone],
-    );
-    return (
-      <>
-        {phone ? (
-          <HerContents
-            asked={demande ?? null}
-            tile={depot ?? null}
-            orderId={commande ?? null}
-            onAsked={forget}
-          />
-        ) : (
-          <ContentPage
-            onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
-            asked={demande ?? null}
-            tile={depot ?? null}
-            orderId={commande ?? null}
-            onAsked={forget}
-          />
-        )}
-        <CreatorRewardRevealGate user={user} />
-      </>
-    );
-  },
+  component: screen(
+    function Content() {
+      const { user } = rootRoute.useRouteContext();
+      const navigate = content.useNavigate();
+      const { demande, depot, commande } = content.useSearch();
+      const phone = usePhone();
+      const forget = useCallback(
+        () =>
+          // From a fan's order on a computer, back to it: it says at once what became of it.
+          void (commande === undefined || phone
+            ? navigate({ to: '/contenu', replace: true })
+            : navigate({ to: '/agenda/commandes', search: { commande }, replace: true })),
+        [navigate, commande, phone],
+      );
+      return (
+        <>
+          {phone ? (
+            <HerContents
+              asked={demande ?? null}
+              tile={depot ?? null}
+              orderId={commande ?? null}
+              onAsked={forget}
+            />
+          ) : (
+            <ContentPage
+              onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
+              asked={demande ?? null}
+              tile={depot ?? null}
+              orderId={commande ?? null}
+              onAsked={forget}
+            />
+          )}
+          <CreatorRewardRevealGate user={user} />
+        </>
+      );
+    },
+    [HerContents, ContentPage],
+  ),
 });
 /** Mon coffre (ADR 0162 § 5): what she dropped, by use, with what the AI understood of each medium. */
 const contentStock = createRoute({
   getParentRoute: () => rootRoute,
   path: '/contenu/coffre',
   validateSearch: parseStockSearch,
-  component: function ContentStock() {
-    const { categorie } = contentStock.useSearch();
-    const navigate = contentStock.useNavigate();
-    const phone = usePhone();
-    if (phone && categorie === undefined) return <HerContents first="stock" />;
-    return (
-      <MyStockPage
-        opened={
-          categorie === undefined
-            ? null
-            : categorie === TO_VALIDATE
-              ? { kind: 'to_validate' }
-              : { kind: 'category', category: categorie }
-        }
-        onOpen={(next) =>
-          void navigate({
-            search:
-              next === null ? {} : { categorie: next.kind === 'to_validate' ? TO_VALIDATE : next.category },
-          })
-        }
-        onDrop={(depot) => void navigate({ to: '/contenu', search: { depot } })}
-      />
-    );
-  },
+  component: screen(
+    function ContentStock() {
+      const { categorie } = contentStock.useSearch();
+      const navigate = contentStock.useNavigate();
+      const phone = usePhone();
+      if (phone && categorie === undefined) return <HerContents first="stock" />;
+      return (
+        <MyStockPage
+          opened={
+            categorie === undefined
+              ? null
+              : categorie === TO_VALIDATE
+                ? { kind: 'to_validate' }
+                : { kind: 'category', category: categorie }
+          }
+          onOpen={(next) =>
+            void navigate({
+              search:
+                next === null ? {} : { categorie: next.kind === 'to_validate' ? TO_VALIDATE : next.category },
+            })
+          }
+          onDrop={(depot) => void navigate({ to: '/contenu', search: { depot } })}
+        />
+      );
+    },
+    [HerContents, MyStockPage],
+  ),
 });
 /** Her script, card by card (SC-02 lot b2): a drop of hers, by its id; any other address goes back to Contenu. */
 const contentScript = createRoute({
@@ -898,34 +965,40 @@ const contentScript = createRoute({
       throw redirect({ to: '/contenu', replace: true });
     }
   },
-  component: function ContentScript() {
-    const { dropId } = contentScript.useParams();
-    const navigate = contentScript.useNavigate();
-    return (
-      <ScriptPage
-        dropId={ContentDropIdSchema.parse(dropId)}
-        onBack={() => void navigate({ to: '/contenu' })}
-      />
-    );
-  },
+  component: screen(
+    function ContentScript() {
+      const { dropId } = contentScript.useParams();
+      const navigate = contentScript.useNavigate();
+      return (
+        <ScriptPage
+          dropId={ContentDropIdSchema.parse(dropId)}
+          onBack={() => void navigate({ to: '/contenu' })}
+        />
+      );
+    },
+    [ScriptPage],
+  ),
 });
 const myPlanning = createRoute({
   getParentRoute: () => rootRoute,
   path: '/planning',
   validateSearch: (search: Record<string, unknown>): MyPlanningSearch => myPlanningSearch(search),
-  component: function MyPlanning() {
-    const { user } = rootRoute.useRouteContext();
-    const search = myPlanning.useSearch();
-    const navigate = myPlanning.useNavigate();
-    return (
-      <MyPlanningPage
-        userId={user.id}
-        away={myAwayOf(user)}
-        search={search}
-        onSearch={(next) => void navigate({ search: next, replace: true })}
-      />
-    );
-  },
+  component: screen(
+    function MyPlanning() {
+      const { user } = rootRoute.useRouteContext();
+      const search = myPlanning.useSearch();
+      const navigate = myPlanning.useNavigate();
+      return (
+        <MyPlanningPage
+          userId={user.id}
+          away={myAwayOf(user)}
+          search={search}
+          onSearch={(next) => void navigate({ search: next, replace: true })}
+        />
+      );
+    },
+    [MyPlanningPage],
+  ),
 });
 
 /**
@@ -935,13 +1008,16 @@ const myPlanning = createRoute({
 const publications = createRoute({
   getParentRoute: () => rootRoute,
   path: '/publications',
-  component: function Publications() {
-    return (
-      <PublicationsPage>
-        <Outlet />
-      </PublicationsPage>
-    );
-  },
+  component: screen(
+    function Publications() {
+      return (
+        <PublicationsPage>
+          <Outlet />
+        </PublicationsPage>
+      );
+    },
+    [PublicationsPage],
+  ),
 });
 const publicationsIndex = createRoute({
   getParentRoute: () => publications,
@@ -956,15 +1032,18 @@ const publicationsTry = createRoute({
   getParentRoute: () => rootRoute,
   path: '/publications/essayer',
   validateSearch: parseNamedCreator,
-  component: function PublicationsTry() {
-    const { user } = rootRoute.useRouteContext();
-    const { creatrice } = publicationsTry.useSearch();
-    const navigate = publicationsTry.useNavigate();
-    const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
-      void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
-    });
-    return <ChannelPostPage scoped={shown} />;
-  },
+  component: screen(
+    function PublicationsTry() {
+      const { user } = rootRoute.useRouteContext();
+      const { creatrice } = publicationsTry.useSearch();
+      const navigate = publicationsTry.useNavigate();
+      const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
+        void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+      });
+      return <ChannelPostPage scoped={shown} />;
+    },
+    [ChannelPostPage],
+  ),
 });
 const publicationsToday = createRoute({
   getParentRoute: () => publications,
@@ -978,16 +1057,19 @@ const publicationsWeek = createRoute({
     const raw = search['semaine'];
     return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(raw) ? { semaine: raw } : {};
   },
-  component: function PublicationsWeek() {
-    const { semaine } = publicationsWeek.useSearch();
-    const navigate = publicationsWeek.useNavigate();
-    return (
-      <PublicationsWeekPage
-        week={semaine ?? null}
-        onWeek={(monday) => void navigate({ search: monday === null ? {} : { semaine: monday } })}
-      />
-    );
-  },
+  component: screen(
+    function PublicationsWeek() {
+      const { semaine } = publicationsWeek.useSearch();
+      const navigate = publicationsWeek.useNavigate();
+      return (
+        <PublicationsWeekPage
+          week={semaine ?? null}
+          onWeek={(monday) => void navigate({ search: monday === null ? {} : { semaine: monday } })}
+        />
+      );
+    },
+    [PublicationsWeekPage],
+  ),
 });
 /**
  * A release (ADR 0205): the owner and an active manager alone, off the rail since a manager has no Diffusion. An
@@ -1011,11 +1093,14 @@ const release = createRoute({
 const releaseIndex = createRoute({
   getParentRoute: () => release,
   path: '/',
-  component: function OneReleasePage() {
-    const { user } = rootRoute.useRouteContext();
-    const { releaseId } = release.useParams();
-    return <ReleasePage releaseId={ReleaseIdSchema.parse(releaseId)} home={releaseHomeOf(user)} />;
-  },
+  component: screen(
+    function OneReleasePage() {
+      const { user } = rootRoute.useRouteContext();
+      const { releaseId } = release.useParams();
+      return <ReleasePage releaseId={ReleaseIdSchema.parse(releaseId)} home={releaseHomeOf(user)} />;
+    },
+    [ReleasePage],
+  ),
 });
 const releaseSchedule = createRoute({
   getParentRoute: () => release,
@@ -1024,20 +1109,23 @@ const releaseSchedule = createRoute({
     const step = ReleasePartKindSchema.safeParse(search['etape']);
     return step.success ? { etape: step.data } : {};
   },
-  component: function ReleaseSchedule() {
-    const { user } = rootRoute.useRouteContext();
-    const { releaseId } = release.useParams();
-    const { etape } = releaseSchedule.useSearch();
-    const navigate = releaseSchedule.useNavigate();
-    return (
-      <SchedulePage
-        releaseId={ReleaseIdSchema.parse(releaseId)}
-        home={releaseHomeOf(user)}
-        step={etape ?? null}
-        onStep={(step) => void navigate({ search: step === null ? {} : { etape: step }, replace: true })}
-      />
-    );
-  },
+  component: screen(
+    function ReleaseSchedule() {
+      const { user } = rootRoute.useRouteContext();
+      const { releaseId } = release.useParams();
+      const { etape } = releaseSchedule.useSearch();
+      const navigate = releaseSchedule.useNavigate();
+      return (
+        <SchedulePage
+          releaseId={ReleaseIdSchema.parse(releaseId)}
+          home={releaseHomeOf(user)}
+          step={etape ?? null}
+          onStep={(step) => void navigate({ search: step === null ? {} : { etape: step }, replace: true })}
+        />
+      );
+    },
+    [SchedulePage],
+  ),
 });
 const team = createRoute({ getParentRoute: () => rootRoute, path: '/equipe' });
 const teamIndex = createRoute({
@@ -1052,63 +1140,72 @@ const teamPlanning = createRoute({
   getParentRoute: () => team,
   path: '/planning',
   validateSearch: teamPlanningSearch,
-  component: function TeamPlanning() {
-    const { semaine, membre, affichage, mois } = teamPlanning.useSearch();
-    const navigate = teamPlanning.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <PlanningPage
-        userId={user.id}
-        week={semaine ?? null}
-        member={membre ?? null}
-        onWeek={(monday) =>
-          void navigate({ search: (before) => ({ ...before, semaine: monday ?? undefined }) })
-        }
-        onMember={(id) => void navigate({ search: (before) => ({ ...before, membre: id ?? undefined }) })}
-        view={{ affichage, mois }}
-        onView={(patch) => void navigate({ search: (before) => ({ ...before, ...patch }) })}
-      />
-    );
-  },
+  component: screen(
+    function TeamPlanning() {
+      const { semaine, membre, affichage, mois } = teamPlanning.useSearch();
+      const navigate = teamPlanning.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <PlanningPage
+          userId={user.id}
+          week={semaine ?? null}
+          member={membre ?? null}
+          onWeek={(monday) =>
+            void navigate({ search: (before) => ({ ...before, semaine: monday ?? undefined }) })
+          }
+          onMember={(id) => void navigate({ search: (before) => ({ ...before, membre: id ?? undefined }) })}
+          view={{ affichage, mois }}
+          onView={(patch) => void navigate({ search: (before) => ({ ...before, ...patch }) })}
+        />
+      );
+    },
+    [PlanningPage],
+  ),
 });
 const teamReports = createRoute({
   getParentRoute: () => team,
   path: '/rapports',
   validateSearch: parseReportsSearch,
-  component: function TeamReports() {
-    const { quinzaine, membre } = teamReports.useSearch();
-    const navigate = teamReports.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <ReportsPage
-        owner={user.role === 'owner'}
-        period={quinzaine ?? null}
-        member={membre ?? null}
-        onPeriod={(period) =>
-          void navigate({ search: (before) => ({ ...before, quinzaine: period ?? undefined }) })
-        }
-      />
-    );
-  },
+  component: screen(
+    function TeamReports() {
+      const { quinzaine, membre } = teamReports.useSearch();
+      const navigate = teamReports.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <ReportsPage
+          owner={user.role === 'owner'}
+          period={quinzaine ?? null}
+          member={membre ?? null}
+          onPeriod={(period) =>
+            void navigate({ search: (before) => ({ ...before, quinzaine: period ?? undefined }) })
+          }
+        />
+      );
+    },
+    [ReportsPage],
+  ),
 });
 const teamMembers = createRoute({
   getParentRoute: () => team,
   path: '/membres',
   validateSearch: parseTeamSearch,
-  component: function Members() {
-    const { membre } = teamMembers.useSearch();
-    const navigate = teamMembers.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <MembersPage
-        selected={membre ?? null}
-        canManage={user.role === 'owner'}
-        seesSetup={user.role === 'owner' || user.teamScope === 'agency'}
-        viewerId={user.id}
-        onSelect={(id) => void navigate({ search: { membre: id ?? undefined } })}
-      />
-    );
-  },
+  component: screen(
+    function Members() {
+      const { membre } = teamMembers.useSearch();
+      const navigate = teamMembers.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <MembersPage
+          selected={membre ?? null}
+          canManage={user.role === 'owner'}
+          seesSetup={user.role === 'owner' || user.teamScope === 'agency'}
+          viewerId={user.id}
+          onSelect={(id) => void navigate({ search: { membre: id ?? undefined } })}
+        />
+      );
+    },
+    [MembersPage],
+  ),
 });
 
 // Reveal's team reviewed (ADR 0076), the owner's and an active manager's: anyone else is sent back to the members.
@@ -1116,10 +1213,13 @@ const teamMembers = createRoute({
 const teamAnnouncements = createRoute({
   getParentRoute: () => team,
   path: '/annonces',
-  component: function TeamAnnouncements() {
-    const { user } = rootRoute.useRouteContext();
-    return <AnnouncementsPage owner={user.role === 'owner'} />;
-  },
+  component: screen(
+    function TeamAnnouncements() {
+      const { user } = rootRoute.useRouteContext();
+      return <AnnouncementsPage owner={user.role === 'owner'} />;
+    },
+    [AnnouncementsPage],
+  ),
 });
 
 const teamReveal = createRoute({
@@ -1131,18 +1231,21 @@ const teamReveal = createRoute({
       throw redirect({ to: '/equipe/membres', replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function TeamReveal() {
-    const { user } = rootRoute.useRouteContext();
-    const navigate = teamReveal.useNavigate();
-    return (
-      <RevealPage
-        platform="reveal"
-        bounded={user.role !== 'owner'}
-        ownCreatorIds={user.creatorIds}
-        onOpenMember={(id) => void navigate({ to: '/equipe/membres', search: { membre: id } })}
-      />
-    );
-  },
+  component: screen(
+    function TeamReveal() {
+      const { user } = rootRoute.useRouteContext();
+      const navigate = teamReveal.useNavigate();
+      return (
+        <RevealPage
+          platform="reveal"
+          bounded={user.role !== 'owner'}
+          ownCreatorIds={user.creatorIds}
+          onOpenMember={(id) => void navigate({ to: '/equipe/membres', search: { membre: id } })}
+        />
+      );
+    },
+    [RevealPage],
+  ),
 });
 
 // A member's file (EQ-06 lot 8b), the owner's alone: anyone else is sent back to the members.
@@ -1156,11 +1259,14 @@ const teamMemberFile = createRoute({
       throw redirect({ to: '/equipe/membres', replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function MemberFile() {
-    const { memberId } = teamMemberFile.useParams();
-    const { user } = rootRoute.useRouteContext();
-    return <MemberFilePage user={user} memberId={memberId} />;
-  },
+  component: screen(
+    function MemberFile() {
+      const { memberId } = teamMemberFile.useParams();
+      const { user } = rootRoute.useRouteContext();
+      return <MemberFilePage user={user} memberId={memberId} />;
+    },
+    [MemberFilePage],
+  ),
 });
 
 const pay = createRoute({ getParentRoute: () => rootRoute, path: '/paie' });
@@ -1176,90 +1282,105 @@ const payPeriod = createRoute({
   getParentRoute: () => pay,
   path: '/quinzaine',
   validateSearch: parsePaySearch,
-  component: function PayPeriod() {
-    const { quinzaine, membre } = payPeriod.useSearch();
-    const navigate = payPeriod.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <PeriodPage
-        user={user}
-        chosen={quinzaine ?? null}
-        member={membre ?? null}
-        onPeriod={(period) => void navigate({ search: period === null ? {} : { quinzaine: period } })}
-      />
-    );
-  },
+  component: screen(
+    function PayPeriod() {
+      const { quinzaine, membre } = payPeriod.useSearch();
+      const navigate = payPeriod.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <PeriodPage
+          user={user}
+          chosen={quinzaine ?? null}
+          member={membre ?? null}
+          onPeriod={(period) => void navigate({ search: period === null ? {} : { quinzaine: period } })}
+        />
+      );
+    },
+    [PeriodPage],
+  ),
 });
 const payEntries = createRoute({
   getParentRoute: () => pay,
   path: '/primes-malus',
   validateSearch: parsePaySearch,
-  component: function PayEntries() {
-    const { quinzaine } = payEntries.useSearch();
-    const navigate = payEntries.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <EntriesPage
-        user={user}
-        chosen={quinzaine ?? null}
-        onPeriod={(period) => void navigate({ search: period === null ? {} : { quinzaine: period } })}
-      />
-    );
-  },
+  component: screen(
+    function PayEntries() {
+      const { quinzaine } = payEntries.useSearch();
+      const navigate = payEntries.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <EntriesPage
+          user={user}
+          chosen={quinzaine ?? null}
+          onPeriod={(period) => void navigate({ search: period === null ? {} : { quinzaine: period } })}
+        />
+      );
+    },
+    [EntriesPage],
+  ),
 });
 const payGoals = createRoute({
   getParentRoute: () => pay,
   path: '/objectifs',
   validateSearch: parsePaySearch,
-  component: function PayGoals() {
-    const { quinzaine } = payGoals.useSearch();
-    const navigate = payGoals.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <GoalsPage
-        user={user}
-        chosen={quinzaine ?? null}
-        onPeriod={(period) => void navigate({ search: period === null ? {} : { quinzaine: period } })}
-      />
-    );
-  },
+  component: screen(
+    function PayGoals() {
+      const { quinzaine } = payGoals.useSearch();
+      const navigate = payGoals.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <GoalsPage
+          user={user}
+          chosen={quinzaine ?? null}
+          onPeriod={(period) => void navigate({ search: period === null ? {} : { quinzaine: period } })}
+        />
+      );
+    },
+    [GoalsPage],
+  ),
 });
 const payPeriods = createRoute({
   getParentRoute: () => pay,
   path: '/releves',
   // The quinzaine the other tabs showed, kept for the way back to them (GES-02).
   validateSearch: parsePaySearch,
-  component: function PayPeriods() {
-    const { quinzaine } = payPeriods.useSearch();
-    const navigate = payPeriods.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <PeriodsPage
-        user={user}
-        period={quinzaine ?? null}
-        onOpen={(period) => void navigate({ to: '/paie/quinzaine', search: { quinzaine: period } })}
-      />
-    );
-  },
+  component: screen(
+    function PayPeriods() {
+      const { quinzaine } = payPeriods.useSearch();
+      const navigate = payPeriods.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <PeriodsPage
+          user={user}
+          period={quinzaine ?? null}
+          onOpen={(period) => void navigate({ to: '/paie/quinzaine', search: { quinzaine: period } })}
+        />
+      );
+    },
+    [PeriodsPage],
+  ),
 });
 
 const payInvoices = createRoute({
   getParentRoute: () => pay,
   path: '/factures',
   validateSearch: parsePaySearch,
-  component: function PayInvoices() {
-    const { quinzaine, membre } = payInvoices.useSearch();
-    const navigate = payInvoices.useNavigate();
-    const { user } = rootRoute.useRouteContext();
-    return (
-      <InvoicesPage
-        user={user}
-        chosen={quinzaine ?? null}
-        member={membre ?? null}
-        onFilter={(filter) => void navigate({ search: filter })}
-      />
-    );
-  },
+  component: screen(
+    function PayInvoices() {
+      const { quinzaine, membre } = payInvoices.useSearch();
+      const navigate = payInvoices.useNavigate();
+      const { user } = rootRoute.useRouteContext();
+      return (
+        <InvoicesPage
+          user={user}
+          chosen={quinzaine ?? null}
+          member={membre ?? null}
+          onFilter={(filter) => void navigate({ search: filter })}
+        />
+      );
+    },
+    [InvoicesPage],
+  ),
 });
 
 const payExports = createRoute({
@@ -1274,11 +1395,14 @@ const payExports = createRoute({
     }
   },
   validateSearch: parsePaySearch,
-  component: function PayExports() {
-    const { quinzaine } = payExports.useSearch();
-    const { user } = rootRoute.useRouteContext();
-    return <ExportsPage user={user} period={quinzaine ?? null} />;
-  },
+  component: screen(
+    function PayExports() {
+      const { quinzaine } = payExports.useSearch();
+      const { user } = rootRoute.useRouteContext();
+      return <ExportsPage user={user} period={quinzaine ?? null} />;
+    },
+    [ExportsPage],
+  ),
 });
 
 // Commissions (EQ-06 lot 8): « Relevés », the page of the period, and « Factures », one's own documents.
@@ -1286,10 +1410,13 @@ const commissions = createRoute({ getParentRoute: () => rootRoute, path: '/commi
 const commissionsIndex = createRoute({
   getParentRoute: () => commissions,
   path: '/',
-  component: function Commissions() {
-    const { user } = rootRoute.useRouteContext();
-    return <CommissionsPage user={user} />;
-  },
+  component: screen(
+    function Commissions() {
+      const { user } = rootRoute.useRouteContext();
+      return <CommissionsPage user={user} />;
+    },
+    [CommissionsPage],
+  ),
 });
 const commissionsInvoices = createRoute({
   getParentRoute: () => commissions,
@@ -1304,10 +1431,13 @@ const meIndex = createRoute({
   getParentRoute: () => me,
   path: '/',
   // Moi opens on its first tab (names of 06/12), or on Dossier while it holds back his invoices (audit du 21/12).
-  component: function Moi() {
-    const { user } = rootRoute.useRouteContext();
-    return <MyHome user={user} />;
-  },
+  component: screen(
+    function Moi() {
+      const { user } = rootRoute.useRouteContext();
+      return <MyHome user={user} />;
+    },
+    [MyHome],
+  ),
 });
 /**
  * A creator's Moi holds her profile, her persona and her security (ADR 0042 § 8, CRE-03): a team member's screens (his
@@ -1360,10 +1490,13 @@ const meProfile = createRoute({
       throw redirect({ to: '/moi/dossier', replace: true });
     }
   },
-  component: function HerProfile(): JSX.Element {
-    const { user } = rootRoute.useRouteContext();
-    return <HerProfilePage user={user} />;
-  },
+  component: screen(
+    function HerProfile(): JSX.Element {
+      const { user } = rootRoute.useRouteContext();
+      return <HerProfilePage user={user} />;
+    },
+    [HerProfilePage],
+  ),
 });
 // Moi › Trophées (ADR 0108): the chatter's trophy case, or the creator's; anyone else is sent to his first tab of Moi.
 const meTrophies = createRoute({
@@ -1375,29 +1508,38 @@ const meTrophies = createRoute({
       throw redirect({ to: meHomeOf(context.user), replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function MyTrophies() {
-    const { user } = rootRoute.useRouteContext();
-    return <MyTrophiesPage user={user} />;
-  },
+  component: screen(
+    function MyTrophies() {
+      const { user } = rootRoute.useRouteContext();
+      return <MyTrophiesPage user={user} />;
+    },
+    [MyTrophiesPage],
+  ),
 });
 // Moi › Mon bilan (ADR 0170 § 45): a team member's review of a period; a creator is sent to her profile.
 const meReview = createRoute({
   getParentRoute: () => me,
   path: '/bilan',
   beforeLoad: teamRecordAway,
-  component: function MyReview() {
-    const { user } = rootRoute.useRouteContext();
-    return <MyReviewPage user={user} />;
-  },
+  component: screen(
+    function MyReview() {
+      const { user } = rootRoute.useRouteContext();
+      return <MyReviewPage user={user} />;
+    },
+    [MyReviewPage],
+  ),
 });
 const meFile = createRoute({
   getParentRoute: () => me,
   path: '/dossier',
   beforeLoad: teamRecordAway,
-  component: function MyFile() {
-    const { user } = rootRoute.useRouteContext();
-    return <MyFilePage user={user} />;
-  },
+  component: screen(
+    function MyFile() {
+      const { user } = rootRoute.useRouteContext();
+      return <MyFilePage user={user} />;
+    },
+    [MyFilePage],
+  ),
 });
 const meInvoices = createRoute({
   getParentRoute: () => me,
@@ -1411,10 +1553,13 @@ const meInvoices = createRoute({
       throw redirect({ to: '/commissions/factures', replace: true });
     }
   },
-  component: function MyOwnInvoices() {
-    const { user } = rootRoute.useRouteContext();
-    return <MyOwnInvoicesPage user={user} />;
-  },
+  component: screen(
+    function MyOwnInvoices() {
+      const { user } = rootRoute.useRouteContext();
+      return <MyOwnInvoicesPage user={user} />;
+    },
+    [MyOwnInvoicesPage],
+  ),
 });
 
 const meCalendar = createRoute({
@@ -1428,10 +1573,13 @@ const meCalendar = createRoute({
       throw redirect({ to: '/planning', replace: true, state: { notice: CALENDAR_MOVED } });
     }
   },
-  component: function MyCalendarLink() {
-    const { user } = rootRoute.useRouteContext();
-    return <MyCalendarLinkPage user={user} />;
-  },
+  component: screen(
+    function MyCalendarLink() {
+      const { user } = rootRoute.useRouteContext();
+      return <MyCalendarLinkPage user={user} />;
+    },
+    [MyCalendarLinkPage],
+  ),
 });
 
 /**
@@ -1441,10 +1589,13 @@ const meCalendar = createRoute({
 const meAccount = createRoute({
   getParentRoute: () => me,
   path: '/compte',
-  component: function MyAccount() {
-    const { user, onSignOut } = rootRoute.useRouteContext();
-    return <MyAccountPage user={user} onSignOut={onSignOut} />;
-  },
+  component: screen(
+    function MyAccount() {
+      const { user, onSignOut } = rootRoute.useRouteContext();
+      return <MyAccountPage user={user} onSignOut={onSignOut} />;
+    },
+    [MyAccountPage],
+  ),
 });
 const meSecurity = createRoute({
   getParentRoute: () => me,
@@ -1468,10 +1619,13 @@ const meHelp = createRoute({
 const help = createRoute({
   getParentRoute: () => rootRoute,
   path: HELP_PATH,
-  component: function Help() {
-    const { user } = rootRoute.useRouteContext();
-    return <HelpPage user={user} />;
-  },
+  component: screen(
+    function Help() {
+      const { user } = rootRoute.useRouteContext();
+      return <HelpPage user={user} />;
+    },
+    [HelpPage],
+  ),
 });
 
 const mePreferences = createRoute({
@@ -1544,15 +1698,18 @@ const corrections = createRoute({
     }
   },
   validateSearch: parseNamedCreator,
-  component: function Corrections() {
-    const { user } = rootRoute.useRouteContext();
-    const { creatrice } = corrections.useSearch();
-    const navigate = corrections.useNavigate();
-    const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
-      void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
-    });
-    return <CorrectionsPage scoped={shown} />;
-  },
+  component: screen(
+    function Corrections() {
+      const { user } = rootRoute.useRouteContext();
+      const { creatrice } = corrections.useSearch();
+      const navigate = corrections.useNavigate();
+      const shown = useNamedCreator(creatrice, scopesCreators(user), () => {
+        void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+      });
+      return <CorrectionsPage scoped={shown} />;
+    },
+    [CorrectionsPage],
+  ),
 });
 /** Lyah › Coût (ex Réglages › Consommation IA, ADR 0091): the owner's alone, as the server serves the spend. */
 const aiUsage = createRoute({
@@ -1743,10 +1900,13 @@ const settingsSecurity = createRoute({
       throw redirect({ to: '/reglages', replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function Security() {
-    const { user } = rootRoute.useRouteContext();
-    return <SecurityPage userId={user.id} />;
-  },
+  component: screen(
+    function Security() {
+      const { user } = rootRoute.useRouteContext();
+      return <SecurityPage userId={user.id} />;
+    },
+    [SecurityPage],
+  ),
 });
 // The agent's mode changes at the top of the Dashboard: the old address leads to Réglages, not to an orphan line (PRO-25).
 const agentMode = createRoute({
@@ -1777,11 +1937,14 @@ const extensionHelp = createRoute({
       throw redirect({ to: railOf(context.user).home, replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function ExtensionHelp() {
-    const { user } = rootRoute.useRouteContext();
-    // The trend watch is the owner's alone (ADR 0024, amendement du 16/11): the team is shown the copilot instead.
-    return <ExtensionPage watches={user.role === 'owner'} security={securityPathOf(user)} />;
-  },
+  component: screen(
+    function ExtensionHelp() {
+      const { user } = rootRoute.useRouteContext();
+      // The trend watch is the owner's alone (ADR 0024, amendement du 16/11): the team is shown the copilot instead.
+      return <ExtensionPage watches={user.role === 'owner'} security={securityPathOf(user)} />;
+    },
+    [ExtensionPage],
+  ),
 });
 /**
  * /extension/lier (ADR 0067, amendement du 19/11): the page whose address the extension recognises to link itself to
@@ -1814,11 +1977,14 @@ const revealHelp = createRoute({
 const notifications = createRoute({
   getParentRoute: () => rootRoute,
   path: '/notifications',
-  component: function Notifications() {
-    const { user } = rootRoute.useRouteContext();
-    // The creator has no shift (ADR 0049 § 4): her words never speak of one (CREA-12).
-    return <NotificationsPage creator={user.role === 'creator'} owner={user.role === 'owner'} />;
-  },
+  component: screen(
+    function Notifications() {
+      const { user } = rootRoute.useRouteContext();
+      // The creator has no shift (ADR 0049 § 4): her words never speak of one (CREA-12).
+      return <NotificationsPage creator={user.role === 'creator'} owner={user.role === 'owner'} />;
+    },
+    [NotificationsPage],
+  ),
 });
 
 /**
@@ -1838,16 +2004,19 @@ const weeklyReview = createRoute({
       throw redirect({ to: '/', replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function WeeklyReview() {
-    const search = weeklyReview.useSearch();
-    const navigate = weeklyReview.useNavigate();
-    return (
-      <WeeklyReviewPage
-        week={search.semaine}
-        onWeek={(week) => void navigate({ search: { semaine: week }, replace: true })}
-      />
-    );
-  },
+  component: screen(
+    function WeeklyReview() {
+      const search = weeklyReview.useSearch();
+      const navigate = weeklyReview.useNavigate();
+      return (
+        <WeeklyReviewPage
+          week={search.semaine}
+          onWeek={(week) => void navigate({ search: { semaine: week }, replace: true })}
+        />
+      );
+    },
+    [WeeklyReviewPage],
+  ),
 });
 
 // The design system's showcase (Nuit pro, ADR 0179): in development only, the page says « introuvable » elsewhere.
@@ -1867,10 +2036,13 @@ const instagramReturn = createRoute({
       throw redirect({ to: railOf(context.user).home, replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  component: function InstagramReturn() {
-    const { user } = rootRoute.useRouteContext();
-    return <InstagramReturnPage user={user} />;
-  },
+  component: screen(
+    function InstagramReturn() {
+      const { user } = rootRoute.useRouteContext();
+      return <InstagramReturnPage user={user} />;
+    },
+    [InstagramReturnPage],
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -1966,6 +2138,11 @@ const buildRouter = (context: RouterContext, history?: RouterHistory) =>
     defaultNotFoundComponent: NotFoundPage,
     // A screen that throws says so in French, the rail kept, never the router's « Something went wrong! » (CHT-06).
     defaultErrorComponent: ErrorPage,
+    // A screen whose file or data is slow to come shows its shape after a moment. On her phone the page shown stays
+    // until the next one is there, so that it slides once.
+    defaultPendingComponent: ScreenPending,
+    defaultPendingMs: context.user.role === 'creator' && isPhoneWidth() ? Infinity : 200,
+    defaultPendingMinMs: 0,
     // A creator's phone slides from one page to the next; every other screen changes at once (maquette du 24/12).
     ...(pageChangesPlay() ? { defaultViewTransition: { types: pageChange } } : {}),
     ...(history === undefined ? {} : { history }),

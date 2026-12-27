@@ -122,7 +122,9 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
   };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
-    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda, deps.drops),
+    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda, deps.drops, (creatorId, orderId, hour, at) =>
+      deps.ringHer(creatorId, { orderId, about: { hour } }, at),
+    ),
     deps.requireRole,
   );
   const hers = createCreatorOrderRoutes(

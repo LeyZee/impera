@@ -204,6 +204,8 @@ export function createTeamNoticeSource(
                     from domain_events e
                     left join content_drops d on d.id = (e.payload->>'dropId')::uuid
                    where ${within(sql`e.created_at`)} and e.type = 'content_drop_received'
+                     -- A sending of which nothing arrived is no content.
+                     and d.state is distinct from 'blocked'
                   union all
                   select 'corrections', id, creator_id, created_at from persona_corrections
                    where ${within(sql`created_at`)} and state = 'open'

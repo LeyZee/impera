@@ -13,7 +13,14 @@ const session = (intensity: string): ReleaseSession => ({
   sentence: null,
   media: [{ fileId: newId(ContentDropIdSchema), kind: 'image', intensity, description: 'Une robe rouge.' }],
 });
-const SETTINGS = { days: [2, 6], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
+const SETTINGS = {
+  days: [2, 6],
+  storyMinute: 601,
+  postMinute: 1111,
+  massDmMinute: 1222,
+  reviewDays: null,
+  quietDays: null,
+};
 
 /** Invented creator, sessions and hours only (ADR 0010). */
 async function read(

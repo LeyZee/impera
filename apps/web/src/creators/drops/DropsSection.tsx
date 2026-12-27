@@ -19,6 +19,7 @@ import {
   type HerDropRow,
 } from './model';
 
+import { ArchiveLink } from '@/creators/content/ArchiveLink';
 import { Part } from '@/creators/content/Part';
 import { ScriptReview } from '@/creators/scripts/ScriptReview';
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
@@ -263,13 +264,7 @@ function DropCard({
         ) : null}
         {settled ? (
           <>
-            <a
-              className={`nv-btn nv-btn--sm ${row.exportedAt === null ? 'nv-btn--soft' : 'nv-btn--plain'}`}
-              href={dropArchiveHref(creatorId, row.dropId)}
-              download
-            >
-              {row.exportedAt === null ? 'Télécharger l’archive' : 'Télécharger à nouveau'}
-            </a>
+            <ArchiveLink href={dropArchiveHref(creatorId, row.dropId)} isAgain={row.exportedAt !== null} />
             {row.exportedAt === null && !forOrder ? (
               <button
                 type="button"

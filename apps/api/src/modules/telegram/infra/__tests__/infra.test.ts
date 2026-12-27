@@ -7,13 +7,14 @@ import { createTelegramApi, type PostLike } from '../telegram-api';
 interface Call {
   readonly url: string;
   readonly body: unknown;
+  readonly redirect: string;
 }
 
 /** Answers every call with the given status and body, and records what was asked. */
 function fakeFetch(status: number, body: unknown, calls: Call[] = []): PostLike {
   return (url, init) => {
     const sent: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
-    calls.push({ url, body: sent });
+    calls.push({ url, body: sent, redirect: init.redirect });
     return Promise.resolve({ status, text: () => Promise.resolve(JSON.stringify(body)) });
   };
 }
@@ -47,6 +48,7 @@ describe('Telegram API adapter', () => {
     });
     expect(sent).toEqual({ ok: true, value: { messageId: 42 } });
     expect(calls[0]?.url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/sendMessage`);
+    expect(calls[0]?.redirect).toBe('error');
     expect(calls[0]?.body).toMatchObject({
       chat_id: '-100',
       parse_mode: 'HTML',

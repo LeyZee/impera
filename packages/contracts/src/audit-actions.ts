@@ -418,6 +418,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     (d) => creatorLink(d.creatorId),
   ),
   'media.opened': access('a ouvert un média'),
+  'content_drop.archive_opened': access('a téléchargé tous les médias d’un dépôt'),
   'audit.export': action(
     'access',
     z.object({ rows: count }),

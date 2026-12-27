@@ -103,7 +103,7 @@ interface Resolved {
 }
 
 /**
- * `notification_deliveries`: once per account, reason and object (CR-01). `record` writes the request and its decision
+ * `notification_deliveries`: once per account, reason and object (CR-01), her at-once reasons counting as one (`sameNews`). `record` writes the request and its decision
  * in one transaction, one account at a time, and asks for the recap at the end of the quiet hours when it holds it.
  */
 export interface DeliveryRegistry {

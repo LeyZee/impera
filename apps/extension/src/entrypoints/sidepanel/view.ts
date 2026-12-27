@@ -1477,7 +1477,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
           masked: reading.masked,
           newSince: screen.newSince,
           now: screen.now,
-          limitsApart: screen.ask?.answer != null && form === null,
+          limitsApart: screen.ask?.answer != null && withheld === null && form === null,
         };
   // The queue unfolded takes the sheet's room, rather than cut it in two (Design 24/12), unless he types in it.
   const folded = open && !typing;
@@ -1535,7 +1535,10 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     scroll,
     nodes(
       // Her answer comes right under his name, before what is known of him (Design, 25/12).
-      drawn(screen.ask == null ? null : answerBlock(screen.ask, screen.now, actions.ask)),
+      // Nothing to copy for a fan nobody writes to: it stays behind « Demander », as in Messages.
+      drawn(
+        screen.ask == null || withheld !== null ? null : answerBlock(screen.ask, screen.now, actions.ask),
+      ),
       drawn(sheetScreen === null ? null : limitsPart(sheetScreen, actions.sheet)),
       drawn(band(screen, reading, heat)),
       drawn(ageCheckBand(screen.standing?.ageCheck ?? null, screen.ageDoubt ?? 'idle')),

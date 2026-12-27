@@ -172,6 +172,22 @@ const OUTSIDE_THE_CAP: ReadonlySet<NotificationReason> = new Set([
   'creator_now',
 ]);
 
+/** What a creator is told at once: the reason only says how it rings, by the hour of what it is about. */
+const TOLD_AT_ONCE: ReadonlySet<NotificationReason> = new Set([
+  'creator_now',
+  'creator_tonight',
+  'own_cam_change',
+  // How the same things were told before the amendment of 25/12/2026 (ADR 0042 § 7).
+  'decision',
+]);
+
+/**
+ * The reasons under which one thing counts as told already. An order paid last week, its cam moved to this evening,
+ * changes reason: it must not ring « C'est payé » again.
+ */
+export const sameNews = (reason: NotificationReason): readonly NotificationReason[] =>
+  TOLD_AT_ONCE.has(reason) ? [...TOLD_AT_ONCE] : [reason];
+
 export function isCapped(kind: NotificationReason): boolean {
   return !OUTSIDE_THE_CAP.has(kind) && !PASSES_QUIET_HOURS.has(kind);
 }

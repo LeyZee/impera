@@ -410,6 +410,7 @@ export const REVEAL_ENDPOINTS = {
       welcomeMessageDelaySeconds: unread(z.number().int()),
       welcomeSkipIfFanWritesFirst: unread(z.boolean()),
       agencyId: unread(id),
+      agencyMassDmAutoDeleteEnabled: unread(z.boolean()),
       userId: unread(id),
       userName: unread(z.string()),
       status: unread(z.string()),

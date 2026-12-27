@@ -60,22 +60,20 @@ export function HerMorningCard({ morning, now }: { morning: CreatorMorning; now:
         </button>
       </header>
       <div className="hmo__body">
-        <div className="hmo__words">
-          {creatorMinor > 0 ? (
-            <p className="hmo__total">
-              <span className="nv-num">{amountOf(creatorMinor, currency)}</span>{' '}
-              <small>{complete ? 'pour toi' : 'pour toi, pour l’instant'}</small>
-            </p>
-          ) : (
-            // Not read to its end, an empty day is not said yet.
-            <p className="hmo__calm">{complete ? 'Un jour calme' : 'Ton bilan arrive'}</p>
-          )}
-          {beside === null ? null : (
-            <p className="hmo__beside">
-              {beside.gain === null ? null : <b>{beside.gain}</b>} {beside.text}
-            </p>
-          )}
-        </div>
+        {creatorMinor > 0 ? (
+          <p className="hmo__total">
+            <span className="nv-num">{amountOf(creatorMinor, currency)}</span>{' '}
+            <small>{complete ? 'pour toi' : 'pour toi, pour l’instant'}</small>
+          </p>
+        ) : (
+          // Not read to its end, an empty day is not said yet.
+          <p className="hmo__calm">{complete ? 'Un jour calme' : 'Ton bilan arrive'}</p>
+        )}
+        {beside === null ? null : (
+          <p className="hmo__beside">
+            {beside.gain === null ? null : <b>{beside.gain}</b>} {beside.text}
+          </p>
+        )}
         {complete && top > 0 ? (
           <div className="hmo__days">
             <Columns

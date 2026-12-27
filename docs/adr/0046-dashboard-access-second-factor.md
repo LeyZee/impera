@@ -66,3 +66,7 @@ Constat de la recette du 27/11 : au téléphone, la page se recharge souvent pen
 - **§ 1, le mot de passe.** Il n'est pas redemandé tant que la session vient de le prouver : une session ouverte depuis moins de 10 minutes sur un compte sans code actif l'a forcément été par le mot de passe (connexion ou lien), aucune clé d'accès n'existe avant le code. Passé ce délai, il est redemandé, et la clé reste la même.
 - **§ 2, les codes de secours.** « Montrés une seule fois » devient : montrés à l'activation, et encore tant qu'ils n'ont pas été dits notés, sur la session qui vient de donner le mot de passe et le code, 10 minutes au plus. Ensuite ils ne sont plus jamais lus : on en refait dans Sécurité. Chaque réaffichage laisse une ligne d'audit (Charles, 27/11/2026 : « Oui, pendant 10 minutes »).
 - **Deux marqueurs sur le compte** (`user.backup_codes_kept_at`, `user.welcomed_at`) : les codes dits notés, l'accueil vu. L'accueil de première connexion s'affiche tant qu'il n'a pas été vu, quel que soit l'appareil.
+
+## Avenant du 26/12/2026 : l'archive d'un dépôt est une action sensible
+
+Télécharger d'un coup tous les médias d'un dépôt (`GET /v1/creators/:creatorId/drops/:id/export` et `…/script-export`) redemande le mot de passe **et** le code s'ils n'ont pas été donnés depuis moins de 10 minutes sur la session (§ 3 ; Charles, 26/12/2026 : « Oui, redemander »). Le CRM le demande au clic, avant que le navigateur ne lance le téléchargement. Chaque archive laisse une ligne d'audit (`content_drop.archive_opened`). Ouvrir un média seul ne change pas.

@@ -1,0 +1,25 @@
+name: Une idée
+description: Une fonction qui manque, ou un écran à simplifier.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Le problème
+      description: Qui est gêné, et à quel moment de sa journée ?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: L'idée
+      description: Ce que tu verrais à l'écran.
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Avant d'envoyer
+      options:
+        - label: Rien de réel ni de secret dans ce que j'ai écrit ou joint.
+          required: true

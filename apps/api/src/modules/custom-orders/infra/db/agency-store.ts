@@ -456,6 +456,8 @@ export function createDrizzleCustomOrderAgencyStore(
   db: Database,
   agenda: CamAgenda,
   drops: OrderDrops,
+  /** Her phone: the hour of a paid cam the agency set or moved, once each. */
+  tellHour: (creatorId: CreatorId, orderId: CustomOrderId, hour: string, at: Date) => Promise<void>,
 ): CustomOrderAgencyStore {
   /** What she dropped beside each order, read after the orders: the drops have their own module and their own reader. */
   const withDrops = async (
@@ -526,8 +528,9 @@ export function createDrizzleCustomOrderAgencyStore(
         }),
       ),
 
-    agreeCamTime: (creatorId, orderId, body, actor) =>
-      as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {
+    agreeCamTime: async (creatorId, orderId, body, actor) => {
+      const at = new Date();
+      const move = await as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {
         const before = await one(tx, creatorId, orderId);
         if (before === undefined) return { kind: 'not_found' };
         const from = CustomOrderStateSchema.parse(before.state);
@@ -537,7 +540,6 @@ export function createDrizzleCustomOrderAgencyStore(
         // Paused (Charles 18/12/2026): the next run would free the hour again, and nobody may tell it to him.
         if (unreachable(before.fanFlags)) return { kind: 'cam_refused', why: 'paused' };
         await lockCams(tx, creatorId);
-        const at = new Date();
         const agreed = await agreedHour(
           tx,
           agenda,
@@ -564,7 +566,12 @@ export function createDrizzleCustomOrderAgencyStore(
         const after = await one(tx, creatorId, orderId);
         if (after === undefined) throw new Error('custom order vanished after its cam time');
         return { kind: 'moved', order: viewOf(after) };
-      }),
+      });
+      // Someone else chose this hour: she knows it now, not at her reminder.
+      if (move?.kind === 'moved' && move.order.cam !== null)
+        await tellHour(creatorId, orderId, move.order.cam.startsAt, at);
+      return move;
+    },
 
     undoDeposit: (creatorId, orderId, actor) =>
       as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {
