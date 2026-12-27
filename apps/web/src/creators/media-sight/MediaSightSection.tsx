@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 
 import '../copilot/copilot.css';
 
@@ -15,12 +15,12 @@ const WORDS = {
   on: {
     state: 'Elle les voit',
     does: 'Elle regarde ce qu’il envoie, puis prépare sa réponse.',
-    note: 'Vocal, média verrouillé, trop lourd ou illisible : toujours un chatteur. Chaque média regardé compte dans ton plafond IA du jour.',
+    note: 'Chaque média analysé compte dans ton plafond IA du jour.',
   },
   off: {
     state: 'Elle ne les voit pas',
-    does: 'Quand un fan en envoie une, elle s’arrête et un chatteur doit répondre.',
-    note: 'Si tu l’allumes, chaque photo ou vidéo regardée compte dans ton plafond IA du jour.',
+    does: 'Quand un fan envoie une photo ou une vidéo, Lyah s’arrête et un chatteur doit répondre.',
+    note: 'Si tu actives la vision, chaque média analysé compte dans ton plafond IA du jour.',
   },
 } as const;
 
@@ -29,6 +29,7 @@ const WORDS = {
  * It saves at once, without a save bar, and shows the stored state: a refused change leaves the switch where it was.
  */
 export function MediaSightSection({ creatorId }: { creatorId: string }): JSX.Element {
+  const id = useId();
   const query = useMediaSight(creatorId);
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -67,30 +68,43 @@ export function MediaSightSection({ creatorId }: { creatorId: string }): JSX.Ele
   };
 
   return (
-    <section className="nv-plate cc-card" aria-labelledby="ms-title">
+    <section className="nv-plate cc-card" aria-labelledby={id}>
       <div className="cc-row ms-row" data-on={on ? 'true' : 'false'}>
         <span className="cc-row__icon">
           <Icon name="photo" size={20} />
         </span>
         <div className="cc-row__words">
           <div className="cc-row__title">
-            <h3 id="ms-title" className="nv-h3 cc-title">
+            <h3 id={id} className="nv-h3 cc-title">
               {TITLE}
             </h3>
             <span className="cc-state">{words.state}</span>
           </div>
-          <p className="cc-muted ms-does">{words.does}</p>
-          <p className="cc-muted">{words.note}</p>
         </div>
         <input
           type="checkbox"
           role="switch"
           className="nv-switch"
+          aria-describedby={`${id}-details`}
           checked={on}
           disabled={busy}
           aria-label={`${TITLE} : ${words.state.toLocaleLowerCase('fr-FR')}`}
           onChange={(event) => void toggle(event.target.checked)}
         />
+      </div>
+      <div id={`${id}-details`} className="ms-details">
+        <p>{words.does}</p>
+        {on ? (
+          <p className="cc-muted">
+            Un chatteur prend le relais pour un vocal ou un média verrouillé, trop lourd ou illisible.
+          </p>
+        ) : null}
+        <p className="ms-cost">
+          <strong>Budget IA</strong> · {words.note}
+        </p>
+        <p className="cc-muted" role="status">
+          {busy ? 'Enregistrement…' : 'Le changement s’enregistre immédiatement.'}
+        </p>
       </div>
       {failed === null ? null : (
         <p className="cc-failed" role="alert">

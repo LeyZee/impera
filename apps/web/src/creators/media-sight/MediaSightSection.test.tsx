@@ -55,12 +55,21 @@ describe('Lyah › Selon le fan › Photos et vidéos des fans (ADR 0199)', () =
     show();
     expect(checked(await screen.findByRole('switch', OFF))).toBe(false);
     expect(screen.getByText(/un chatteur doit répondre/u)).toBeTruthy();
-    expect(screen.getByText(/compte dans ton plafond IA du jour/u)).toBeTruthy();
+    const details = screen.getByRole('switch', OFF).getAttribute('aria-describedby');
+    expect(document.getElementById(details ?? '')?.textContent).toContain(
+      'compte dans ton plafond IA du jour',
+    );
+    expect(screen.getByRole('status').textContent).toContain('immédiatement');
+    expect(puts).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('switch', OFF));
     expect(checked(await screen.findByRole('switch', ON))).toBe(true);
     expect(puts).toEqual([{ enabled: true }]);
     expect(screen.getByText(/média verrouillé, trop lourd ou illisible/u)).toBeTruthy();
+    expect(screen.getByText(/compte dans ton plafond IA du jour/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', ON));
+    expect(checked(await screen.findByRole('switch', OFF))).toBe(false);
+    expect(puts).toEqual([{ enabled: true }, { enabled: false }]);
   });
 
   it.each([
