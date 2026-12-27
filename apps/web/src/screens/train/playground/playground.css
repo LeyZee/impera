@@ -1177,7 +1177,7 @@
   font-size: 13px;
 }
 .pg-desire__head b {
-  font-size: 22px;
+  font-size: var(--nv-text-body);
   color: var(--nv-ink);
   font-variant-numeric: tabular-nums;
 }

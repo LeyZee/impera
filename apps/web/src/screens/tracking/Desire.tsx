@@ -46,6 +46,12 @@ export function DesireSheet({
   });
   if (desire === null) return null;
   const band = DESIRE_BAND_LABELS[desire.band];
+  const latest = query.data?.at(-1);
+  const previous = latest?.score === desire.score ? latest.before : latest?.score;
+  const delta =
+    open && previous != null && previous !== desire.score
+      ? movementOf({ before: previous, score: desire.score })
+      : null;
   return (
     <details
       className="tr-limits tr-desire"
@@ -70,7 +76,8 @@ export function DesireSheet({
           >
             <span className="nv-gauge__fill" />
           </span>
-          <span>{band}</span>
+          <strong className="nv-num">{desire.score}/100</strong>
+          {delta === null ? <span>{band}</span> : <span className="tr-desire__delta nv-num">{delta}</span>}
         </span>
       </summary>
       <div className="tr-limits__body">
@@ -92,12 +99,9 @@ export function DesireSheet({
 
 const CHART = { left: 30, right: 44, top: 10, bottom: 8, height: 132 } as const;
 
-/** Above this height (px from the top), a tip opened over its point would run out of the chart. */
-const TIP_ROOM = 72;
-
-/** Arrow keys walk the points, as the pointer does. */
 /** What the tip says of a point: when, what moved, and why. */
 interface Reading {
+  readonly score: number;
   readonly when: string;
   readonly movement: string;
   readonly why: string;
@@ -148,6 +152,7 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
     if (point === undefined) {
       return index === points.length && cooled
         ? {
+            score: now,
             when: 'Maintenant',
             movement: movementOf({ before: recorded, score: now }),
             why: `${now < recorded ? 'Retombée depuis' : 'Depuis'} son dernier message\u00a0: ${DESIRE_BAND_LABELS[desireBandOf(recorded)]} ${String(recorded)} → ${DESIRE_BAND_LABELS[desireBandOf(now)]} ${String(now)}`,
@@ -156,6 +161,7 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
     }
     const day = dayOf(point.at, zone);
     return {
+      score: point.score,
       when: day === today ? clockAt(point.at, zone) : `${shortDay(day)} · ${clockAt(point.at, zone)}`,
       movement: movementOf(point),
       why: signalsLine(point.signals),
@@ -244,20 +250,12 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
         </svg>
       )}
       {reading === undefined || dot === undefined ? null : (
-        <div
-          className={`nv-chart__tip tr-desire__tip${dot.y < TIP_ROOM ? ' is-below' : ''}`}
-          role="status"
-          style={{
-            '--nv-tip-x': `${String(Math.min(Math.max(dot.x + CHART.left, 110), width - 110))}px`,
-            '--nv-tip-y': `${String(dot.y)}px`,
-          }}
-        >
-          <span className="nv-chart__tip-l">{reading.when}</span>
-          <span className="nv-chart__tip-v">{reading.movement}</span>
+        <div className="tr-desire__tip" role="status">
+          <span>{reading.when}</span>
+          <strong className="nv-num">{reading.score}/100</strong>
+          <span className="nv-num">{reading.movement}</span>
           {/* A point with no signal (a first score, a reset) says no why: no empty line in the tip. */}
-          {reading.why === '' ? null : (
-            <span className="nv-chart__tip-l tr-desire__signals">{reading.why}</span>
-          )}
+          {reading.why === '' ? null : <span className="tr-desire__signals">{reading.why}</span>}
         </div>
       )}
     </div>

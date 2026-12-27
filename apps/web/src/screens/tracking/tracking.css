@@ -760,7 +760,14 @@
 }
 
 /* « Désir » in the reader's sheet of the fan (P3-12): a neutral gauge and the band in a word, then the curve. */
+.tr-desire > summary {
+  align-items: center;
+  min-height: var(--nv-target-min);
+}
 .tr-desire__sum {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
@@ -769,8 +776,15 @@
   color: var(--nv-ink-muted);
 }
 .tr-desire__gauge {
-  flex: none;
-  width: 72px;
+  flex: 1 1 48px;
+  max-width: 72px;
+  min-width: 24px;
+}
+.tr-desire__sum strong {
+  color: var(--nv-ink);
+}
+.tr-desire__delta {
+  color: var(--nv-ink-muted);
 }
 .tr-desire__empty {
   margin: 0;
@@ -800,19 +814,26 @@
 .tr-desire__floor {
   stroke-dasharray: 3 4;
 }
-/* The signals can be long: the tip wraps them instead of running off the reader. */
+/* Keep the point and the summary visible even when the explanation wraps. */
 .tr-desire__tip {
-  /* Its own width, not what is left of the chart: near the right edge, an absolute box would shrink to a column. */
-  width: max-content;
-  max-width: 220px;
-  white-space: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-2);
+  align-items: baseline;
+  padding: var(--nv-space-2);
+  margin-top: var(--nv-space-2);
+  border-top: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
 }
-/* A point high on the curve opens its tip below it, or the tip would cover the sheet's summary. */
-.tr-desire__tip.is-below {
-  transform: translate(-50%, 12px);
+.tr-desire__tip strong {
+  margin-left: auto;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-body);
 }
 .tr-desire__signals {
-  white-space: normal;
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* The why of a line of « À traiter » says what to do: two lines rather than cut. */
@@ -1591,6 +1612,7 @@
   font-weight: 500;
 }
 .tr-aside .tr-desire__gauge {
+  max-width: none;
   flex: 1;
   width: auto;
 }

@@ -85,7 +85,7 @@ describe('desire in the playground', () => {
   it('reads the score against her own script threshold', () => {
     expect(desireVerdict(59, { script: 60 })).toBe('Il manque 1 point pour un script');
     expect(desireVerdict(72, { script: 75 })).toBe('Il manque 3 points pour un script');
-    expect(desireVerdict(60, { script: 60 })).toBe('Assez chaud pour un script');
+    expect(desireVerdict(60, { script: 60 })).toBe('Seuil de la note atteint');
     render(<DesireGauge desire={{ ...DESIRE, score: 69 }} thresholds={{ script: 70 }} />);
     expect(screen.getByText('69/100')).toBeTruthy();
     expect(screen.getByText('Script à 70')).toBeTruthy();
@@ -104,6 +104,16 @@ describe('desire in the playground', () => {
         missing: [{ code: 'availability_unconfirmed', label: 'Il n’a pas dit être seul et libre' }],
       },
     };
+    const gauge = render(
+      <DesireGauge desire={{ ...DESIRE, score: 70, availability }} thresholds={{ script: 60 }} />,
+    );
+    const decision = screen.getByText('Pas de script pour le moment');
+    expect(
+      decision.compareDocumentPosition(screen.getByText('Seuil de la note atteint')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText('Il n’a pas dit être seul et libre')).toBeTruthy();
+    gauge.unmount();
     render(<DesireTag desire={{ ...DESIRE, availability }} />);
     expect(screen.getByRole('button').textContent).toBe('Désir joueur40/100−30· Disponible : inconnue');
     fireEvent.click(screen.getByRole('button'));

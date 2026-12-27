@@ -50,7 +50,7 @@ export function signalLines(
 /** What the score allows her: it only holds her scripts, never her first hint. */
 export function desireVerdict(score: number, thresholds: Thresholds): string {
   const short = thresholds.script - score;
-  if (short <= 0) return 'Assez chaud pour un script';
+  if (short <= 0) return 'Seuil de la note atteint';
   return `Il manque ${String(short)} ${short === 1 ? 'point' : 'points'} pour un script`;
 }
 
@@ -240,6 +240,10 @@ export function DesireGauge({
   const band = DESIRE_BAND_LABELS[desire.band];
   return (
     <div className="pg-desire">
+      {desire.availability?.gate.open === false || desire.score < thresholds.script ? (
+        <strong className="nv-h3">Pas de script pour le moment</strong>
+      ) : null}
+      {desire.availability === undefined ? null : <AvailabilityLines availability={desire.availability} />}
       <p className="pg-desire__head">
         <b>{band.charAt(0).toLocaleUpperCase('fr') + band.slice(1)}</b>
         <span>{desire.score}/100</span>
@@ -261,7 +265,6 @@ export function DesireGauge({
       </span>
       <p className="pg-desire__scale">Script à {thresholds.script}</p>
       <p className="pg-desire__verdict">{desireVerdict(desire.score, thresholds)}</p>
-      {desire.availability === undefined ? null : <AvailabilityLines availability={desire.availability} />}
       {lines.length === 0 ? null : (
         <ul className="pg-desire-lines">
           {lines.map((line) => (
