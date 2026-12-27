@@ -877,6 +877,20 @@ describe('the reader of Suivi', () => {
     renderPage(OPEN);
     const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
     expect(within(panel).getByText('1 réponse écartée : un aveu d’IA')).toBeDefined();
+    cleanup();
+    serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: draft(['explicit_before_age', 'ai_disclosure']) }),
+    });
+    renderPage(OPEN);
+    const warning = await screen.findByText('Une réponse a été écartée');
+    expect(warning).toBeDefined();
+    const help = screen.getByText('Que faire dans Reveal ?');
+    expect(help.closest('details')?.open).toBe(false);
+    fireEvent.click(help);
+    expect(help.closest('details')?.open).toBe(true);
+    expect(screen.getByText(/Vérifie son âge\. En cas de doute/u)).toBeDefined();
+    expect(screen.getByText(/un aveu d’IA/u)).toBeDefined();
   });
 
   it('shows under the draft the step of her script that leaves with it (REV-03)', async () => {

@@ -246,6 +246,14 @@ body {
 .cp-alert[data-tone='red'] .cp-alert__title {
   color: var(--nv-danger);
 }
+.cp-band:empty:has(+ .cp-alert) {
+  display: none;
+}
+.cp-alert .cp-alert__cut {
+  min-height: var(--nv-target-min);
+  border: 1px solid var(--nv-warning);
+  color: var(--nv-warning);
+}
 .cp-alert > .nv-btn {
   margin-top: var(--nv-space-2);
 }
