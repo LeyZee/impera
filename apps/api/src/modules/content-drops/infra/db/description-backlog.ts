@@ -29,7 +29,7 @@ export const BACKLOG_QUEUES = {
 } as const;
 
 /**
- * Each medium of a live drop with no description of now: none for a drop, or only the vision's of an older prompt,
+ * Each medium of a live drop but a fan's order with no description of now: none for a drop, or only the vision's of an older prompt,
  * and none a human wrote or validated (ADR 0083 § 2, ADR 0030 § 3), nor one the vision failed on at each of its tries
  * (left to the agency, recette créatrice 2). Enqueued under the medium's key, keeping the time of a job waiting.
  */
@@ -58,7 +58,7 @@ async function enqueueMedia(
          and exists (
            select 1 from content_drop_files f join content_drops d on d.id = f.drop_id
             where f.media_asset_id = m.id and f.state in ('kept', 'duplicate') and f.replaced_at is null
-              and d.state <> 'withdrawn')
+              and d.category <> 'custom_order' and d.state <> 'withdrawn')
          and not exists (
            select 1 from media_descriptions md
             where md.media_asset_id = m.id and md.content ? 'detailed'

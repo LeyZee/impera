@@ -6,6 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HerInstagramCard } from './HerInstagramCard';
 import { InstagramCard } from './InstagramCard';
 
+// No router here: only what the address aims at.
+let hash = '';
+vi.mock('@tanstack/react-router', () => ({
+  useLocation: ({ select }: { select: (location: { hash: string }) => string }) => select({ hash }),
+}));
+
 interface Call {
   readonly method: string;
   readonly path: string;
@@ -103,6 +109,28 @@ describe('Réglages › Plateformes, Instagram read only (INS-01)', () => {
     });
     expect(screen.queryByLabelText('Secret de l’application')).toBeNull();
     expect(document.body.innerHTML).not.toContain(SECRET);
+  });
+
+  it('is on screen for whoever followed « Brancher Instagram » (recette 25/12)', async () => {
+    const shown: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this.id);
+    };
+    serve(owner('configured', NOT_CONNECTED));
+    render(<InstagramCard />);
+    await screen.findByRole('button', { name: 'Connecter avec Instagram' });
+    expect(shown).toEqual([]);
+    cleanup();
+
+    hash = 'instagram';
+    serve(owner('configured', NOT_CONNECTED));
+    render(<InstagramCard />);
+    await screen.findByRole('button', { name: 'Connecter avec Instagram' });
+    // The button is drawn before the page moves.
+    await waitFor(() => {
+      expect(shown).toContain('instagram');
+    });
+    hash = '';
   });
 
   it('opens Instagram in one click', async () => {

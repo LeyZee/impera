@@ -16,6 +16,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
+import { BigSales } from './BigSales';
 import { LateUnlock } from './LateUnlock';
 import { MinimumPayout } from './MinimumPayout';
 import { PayoutDelay } from './PayoutDelay';
@@ -139,6 +140,7 @@ export function PayRulesSection(): JSX.Element {
         <MinimumPayout />
         <PayoutDelay />
         <LateUnlock />
+        <BigSales />
         <ReportGap />
       </SettingCard>
       {accounts.length === 0 ? (

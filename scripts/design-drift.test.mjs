@@ -75,4 +75,11 @@ test('a coloured bar on the left edge and a bare native control are counted', ()
     ),
     ['native-control', 'native-control'],
   );
+  // Our own box and switch are bricks, wherever their class is written.
+  assert.deepEqual(
+    scanMarkup(
+      '<input className="nv-check" type="checkbox" /><input type="checkbox" className="nv-switch" />',
+    ),
+    [],
+  );
 });

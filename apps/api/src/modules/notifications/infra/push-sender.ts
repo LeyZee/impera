@@ -4,10 +4,8 @@ import type { DeliveryOutcome, PushSender } from '../domain/ports';
 
 import { outcomeOf, pushRequest } from './web-push';
 
-/** A push service that does not answer within this is tried again later. */
+/** A push service that does not answer within this may still have taken the message. */
 const TIMEOUT_MS = 10_000;
-/** An offline device gets the message for a day; after that it is stale. */
-const TTL_SECONDS = 24 * 60 * 60;
 
 /**
  * Sends over HTTP with `fetch`. `subject` is how a push service reaches whoever sends (RFC 8292): the dashboard's own
@@ -18,7 +16,7 @@ export function createPushSender(
   fetchFn: typeof fetch = (input, init) => fetch(input, init),
 ): PushSender {
   return {
-    async send(subscription, key, message): Promise<DeliveryOutcome> {
+    async send(subscription, key, message, timing): Promise<DeliveryOutcome> {
       const request = pushRequest({
         target: {
           endpoint: subscription.endpoint,
@@ -29,8 +27,8 @@ export function createPushSender(
         keys: { publicKey: key.publicKey, privateKey: key.privateKey },
         subject,
         now: new Date(),
-        ttlSeconds: TTL_SECONDS,
-        urgency: 'normal',
+        ttlSeconds: timing.ttlSeconds,
+        urgency: timing.urgency,
       });
       try {
         const response = await fetchFn(request.url, {
@@ -41,8 +39,8 @@ export function createPushSender(
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         return outcomeOf(response.status).kind;
-      } catch {
-        return 'retry';
+      } catch (error) {
+        return error instanceof DOMException && error.name === 'TimeoutError' ? 'unknown' : 'retry';
       }
     },
   };

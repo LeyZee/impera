@@ -42,6 +42,12 @@ import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
 import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
 import { GuidesBesideProvider } from '@/help/beside';
+import { HerDrop } from '@/her-phone/HerDrop';
+import { HerSheets } from '@/her-phone/HerSheets';
+import { HerWord } from '@/her-phone/HerWord';
+import { HerAppContext, useHerApp } from '@/her-phone/app-context';
+import { herParentOf } from '@/her-phone/pages';
+import { markHerApp, usePhone } from '@/her-phone/phone';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
 import { useOnline } from '@/pwa/online';
@@ -127,14 +133,25 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     },
   });
   const current = notFound ? null : sectionOf(pathname);
-  // Notifications and the guides light Moi, which leads to them, in the rail and the phone's bar (CHA-26, CRE-28).
-  // On a computer the notifications have their bell in the menu, lit on their page (L07-15).
-  const lit = notFound
+  // The menu follows the touch at once, while the next screen is on its way: its own tab is lit by the address asked,
+  // never two at a time. On her phone it is the only sign that her gesture was taken. Notifications and the guides
+  // light Moi, which leads to them (CHA-26, CRE-28); on a computer the notifications have their bell (L07-15).
+  const asked = useRouterState({ select: (state) => state.location.pathname });
+  const tab = notFound
     ? null
-    : (current ??
-      (trimSlash(pathname) === '/notifications' ? '/notifications' : offRailSectionOf(pathname, rail)));
+    : (sectionOf(asked) ??
+      (trimSlash(asked) === '/notifications' ? '/notifications' : offRailSectionOf(asked, rail)));
   const main = useRef<HTMLElement>(null);
   const shown = useRef(current);
+  // A creator's phone has its own sheets, corners and page changes (maquette du 24/12): the windows on the body too.
+  const hers = rail.kind === 'creator';
+  const herPhone = usePhone() && hers;
+  useLayoutEffect(() => {
+    markHerApp(hers);
+    return () => {
+      markHerApp(false);
+    };
+  }, [hers]);
 
   // The tab's title names the screen and its section, so that several open tabs read apart (NAV-12). Laid before the
   // screen's own effects: a screen that knows more (a creator's sheet, NAV-06) says it after, and is not overwritten.
@@ -209,77 +226,86 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   // The hold outlives the screens: a report sent on leaving Aujourd'hui says its refusal in Suivi, and « Rouvrir »
   // takes the reader back to it (EQ-03).
   return (
-    <HoldProvider>
-      <ReopenProvider>
-        <div className="nv-app">
-          <a className="nv-skip" href="#contenu">
-            Aller au contenu
-          </a>
-          <div className="nv-ambient" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <RailNav
-            rail={rail}
-            current={lit}
-            onSignOut={onSignOut}
-            account={account}
-            head={
-              scopesCreators(user) || goto ? (
-                <>
-                  {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
-                  {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
-                </>
-              ) : undefined
-            }
-            creatorSheet={creatorSheet}
-          >
-            <UserMenu account={account} onSignOut={onSignOut} />
-          </RailNav>
-          <GuidesBesideProvider user={user} pathname={pathname}>
-            <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
-              <Stage
-                key={current ?? 'none'}
-                pathname={pathname}
-                stage={main}
-                scoped={scopesCreators(user)}
-                home={rail.home}
-                user={user}
-                goto={goto ? pages : null}
-              />
-            </SectionTitleProvider>
-          </GuidesBesideProvider>
-          {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
-              already knows. */}
-          <div className="nv-offline-region" role="status">
-            {offline ? (
-              <p className="nv-offline nv-glass nv-glass--thick">
-                <span className="nv-dot nv-tone--warn" aria-hidden="true" />
-                {user.role === 'creator' ? (
+    <HerAppContext value={herPhone}>
+      <HoldProvider>
+        <ReopenProvider>
+          <div className="nv-app">
+            <a className="nv-skip" href="#contenu">
+              Aller au contenu
+            </a>
+            <div className="nv-ambient" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <RailNav
+              rail={rail}
+              // On her phone Contenu is « + », and her contents are in Moi: their page lights it, as her notifications.
+              current={
+                herPhone && (tab === '/contenu' || tab === '/notifications' || herParentOf(asked) === '/moi')
+                  ? '/moi'
+                  : tab
+              }
+              onSignOut={onSignOut}
+              account={account}
+              head={
+                scopesCreators(user) || goto ? (
                   <>
-                    <span>Hors ligne : ta semaine reste consultable.</span>
-                    <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
-                      Ouvrir ma semaine
-                    </Link>
+                    {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
+                    {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
                   </>
-                ) : (
-                  <span>Hors ligne : Impera revient dès que le réseau revient.</span>
-                )}
-              </p>
-            ) : null}
+                ) : undefined
+              }
+              creatorSheet={creatorSheet}
+            >
+              <UserMenu account={account} onSignOut={onSignOut} />
+            </RailNav>
+            <GuidesBesideProvider user={user} pathname={pathname}>
+              <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
+                <Stage
+                  key={current ?? 'none'}
+                  pathname={pathname}
+                  stage={main}
+                  scoped={scopesCreators(user)}
+                  home={rail.home}
+                  user={user}
+                  goto={goto ? pages : null}
+                />
+              </SectionTitleProvider>
+            </GuidesBesideProvider>
+            {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
+              already knows. */}
+            <div className="nv-offline-region" role="status">
+              {offline ? (
+                <p className="nv-offline nv-glass nv-glass--thick">
+                  <span className="nv-dot nv-tone--warn" aria-hidden="true" />
+                  {user.role === 'creator' ? (
+                    <>
+                      <span>Hors ligne : ta semaine reste consultable.</span>
+                      <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
+                        Ouvrir ma semaine
+                      </Link>
+                    </>
+                  ) : (
+                    <span>Hors ligne : Impera revient dès que le réseau revient.</span>
+                  )}
+                </p>
+              ) : null}
+            </div>
+            {hers ? <HerSheets /> : null}
+            {hers ? <HerWord /> : null}
+            <RewardOwedNotice user={user} pathname={pathname} />
+            <p className="nv-notice-region" role="status">
+              {said === null ? null : (
+                <span className="nv-notice nv-glass nv-glass--thick" key={said.at}>
+                  {said.text}
+                </span>
+              )}
+            </p>
           </div>
-          <RewardOwedNotice user={user} pathname={pathname} />
-          <p className="nv-notice-region" role="status">
-            {said === null ? null : (
-              <span className="nv-notice nv-glass nv-glass--thick" key={said.at}>
-                {said.text}
-              </span>
-            )}
-          </p>
-        </div>
-      </ReopenProvider>
-    </HoldProvider>
+        </ReopenProvider>
+      </HoldProvider>
+    </HerAppContext>
   );
 }
 
@@ -312,6 +338,7 @@ function Stage({
   scoped: boolean;
   user: Me;
 }): JSX.Element {
+  const herPhone = useHerApp();
   const [first] = useState(pathname);
   const [within, setWithin] = useState(false);
   if (!within && pathname !== first) setWithin(true);
@@ -331,8 +358,8 @@ function Stage({
       {/* In a view (EQ-19) the banner heads every screen and stays in sight while the page scrolls. */}
       <ViewAsBanner user={user} />
       {/* On a phone the install card heads the role's home screen, in its flow: it never covers what the page shows
-          (recette 11/11, SOC-14). A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
-      {user.viewAs === null ? <InstallNudge home={home} /> : null}
+          (recette 11/11, SOC-14). In the creator's app it closes Aujourd'hui, what waits on her first. A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
+      {user.viewAs === null && !herPhone ? <InstallNudge home={home} /> : null}
       {goto === null ? null : <GotoLauncher user={user} pages={goto} place="page" />}
       {scoped ? <CreatorScope place="page" /> : null}
       <Outlet />
@@ -379,7 +406,7 @@ export function RailNav({
   creatorSheet?: CreatorSheet;
   /** Under the mark, before the tabs: the creator selector of the accounts that choose one (ADR 0134 § 3). */
   head?: JSX.Element | undefined;
-  /** The section on screen, or null outside every section (an unknown address): no tab is lit. */
+  /** The section asked for, or null outside every section (an unknown address): no tab is lit. */
   current: string | null;
   /**
    * On the phone the account's menu is hidden: « Plus » says who is signed in, the appearance and the way out, and
@@ -453,6 +480,8 @@ export function RailNav({
   }, [current]);
 
   const { chosen: scoped } = useCreatorScope();
+  const phone = usePhone();
+  const herPhone = phone && rail.kind === 'creator';
   const playIcon = (event: { readonly currentTarget: Element }): void => {
     const icon = event.currentTarget.querySelector('svg');
     if (icon !== null) playOnce(icon, 'is-playing');
@@ -491,7 +520,8 @@ export function RailNav({
       ) : (
         <span className="nv-rail__label">{item.label}</span>
       )}
-      <RailCount section={item.to} kind={rail.kind} />
+      {/* On her phone the bell stands on Aujourd'hui: its news are not counted a second time on Moi. */}
+      {herPhone && item.to === '/moi' ? null : <RailCount section={item.to} kind={rail.kind} />}
       {item.to === '/' ? <RevealCutMark /> : null}
     </Link>
   );
@@ -538,7 +568,8 @@ export function RailNav({
                 <span className="nv-rail__gap" aria-hidden="true" />
               )
             ) : null}
-            {link(item)}
+            {/* On her phone Contenu is the « + » of the bar: she drops from any page (maquette du 24/12). */}
+            {herPhone && item.to === '/contenu' ? <HerDrop /> : link(item)}
           </Fragment>
         );
       })}

@@ -396,6 +396,8 @@ export interface AgencyContentStore {
    * `published` yet, or one whose original is already erased.
    */
   sentDrop(creatorId: string, userId: string, dropId: string): Promise<SentDrop>;
+  /** Writes who takes a drop's archive, one audit line each time: called once nothing refuses it, before its first byte. */
+  archiveOpened(creatorId: string, userId: string, dropId: string): Promise<void>;
   /**
    * The team says it put her drop out by hand (ADR 0044: published by hand until the connector does): said once, with
    * its audit line; her originals of it go 30 days later (ADR 0044 § 2). Refused like `sentDrop`.
@@ -746,3 +748,6 @@ export interface Thumbnailer {
  * line, offered or not, in his order; none when no grid is saved. Never shown to her with a price.
  */
 export type ReadyVideoLines = (creatorId: string) => Promise<readonly ReadyVideoLine[]>;
+
+/** Whether a fan's order waits for her drop now (custom orders, the module that owns it): hers, made, to do. */
+export type OrderTakesDrop = (creatorId: string, orderId: string) => Promise<boolean>;

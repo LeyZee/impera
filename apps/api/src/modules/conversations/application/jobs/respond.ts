@@ -3,6 +3,7 @@ import {
   DraftIdSchema,
   isBrainOnlyFact,
   jobKeyFor,
+  KYC_SLOT_LABELS,
   KycSlotSchema,
   newId,
   nextReplyOpening,
@@ -35,6 +36,7 @@ import type {
   UnitOfWork,
 } from '../../domain/ports';
 import { deferredRespondAt, waitLeftMs } from '../../domain/rules';
+import { ageInDigits } from '../../domain/team-note';
 import { closeAutomaticIfLocked } from '../automatic';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
@@ -58,7 +60,7 @@ export interface RespondDeps {
   /** The voice version the server writes with now: an answer in automatic needs its lock open (ADR 0019). */
   readonly voice: DraftVoice;
   /** Her facts about the fan, read for the engine (P3-02), and her memory of him (ADR 0198 § 4). */
-  readonly fans: Pick<FanDirectory, 'activeFacts' | 'memoryLines'>;
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'platformNote' | 'memoryLines'>;
   /** `FAN_MEMORY` (ADR 0198 § 8): on, her memory of him is read before she answers. */
   readonly fanMemory?: boolean;
   /** The engine; without it the draft stays empty and the operator writes it (P0-05 behaviour). */
@@ -143,6 +145,10 @@ function statedAge(
 /**
  * Her notes about the fan, split by who reads them (ADR 0085 § 9): when he has money, his attachment and his moods
  * go to the brain only (`brainNotes`), never to the voice; the rest to both.
+ *
+ * The team's note on the platform completes them (ADR 0018, avenant du 25/12/2026): a canvas line his card does not
+ * hold yet reads as that field would, his card wins otherwise; every other line is free text, so the brain's only. An
+ * age written there counts as a guess: it raises a doubt, never settles one.
  */
 export function fanNotesOf(
   facts: readonly (Parameters<typeof isBrainOnlyFact>[0] & {
@@ -154,6 +160,7 @@ export function fanNotesOf(
   })[],
   /** The messages the engine reads: a declared age confirms only when the fan's own message that gave it is here. */
   history: readonly { readonly id: string; readonly author: string; readonly text: string }[] = [],
+  platformNote: Awaited<ReturnType<FanDirectory['platformNote']>> = null,
 ): {
   readonly notes: string[];
   readonly brainNotes: string[];
@@ -166,20 +173,36 @@ export function fanNotesOf(
   // age counts as much as a confirmed one: under 18, the doubt goes against him (relecture Bilan, #784).
   // Only one a human noted, or one he stated with the same proof as at the message (relecture Sécurité, #798), confirms
   // an adult age (Charles, 16/11): never the brain's guess alone.
-  const ages = facts.flatMap((fact) => {
-    const digits = fact.key === 'age' ? /^\s*(\d{1,2})\s*(?:ans?)?\s*$/u.exec(fact.value)?.[1] : undefined;
-    return digits === undefined ? [] : [{ years: Number(digits), stated: statedAge(fact, history) }];
+  const canvas = platformNote?.canvas ?? [];
+  const noted = canvas.map(({ slot, value }) => ({ key: slot, value, kind: 'inferred' }));
+  const ages = [...facts, ...noted].flatMap((fact) => {
+    const years = fact.key === 'age' ? ageInDigits(fact.value) : undefined;
+    return years === undefined ? [] : [{ years, stated: statedAge(fact, history) }];
   });
+  if (platformNote?.doubtedAge !== undefined) ages.push({ years: platformNote.doubtedAge, stated: false });
   // The lines of his card with a value, and when each was learned: a fan resumed learns what her persona allows a day.
   const kyc = facts.filter(
     (fact) => fact.value.trim() !== '' && KycSlotSchema.options.some((slot) => slot === fact.key),
   );
+  const missing = noted.filter((line) => !kyc.some((fact) => fact.key === line.key));
+  const free = [
+    ...canvas
+      .filter(({ slot }) => !missing.some((line) => line.key === slot))
+      .map(({ slot, value }) => `${KYC_SLOT_LABELS[slot]} : ${value}`),
+    ...(platformNote?.others ?? []),
+  ];
   const learned = kyc.flatMap((fact) => (fact.observedAt === undefined ? [] : [fact.observedAt.getTime()]));
   return {
-    kycKnown: [...new Set(kyc.map((fact) => fact.key))],
+    kycKnown: [...new Set([...kyc, ...missing].map((fact) => fact.key))],
     kycLearnedAt: learned.map((at) => new Date(at)),
-    notes: facts.filter((fact) => !isBrainOnlyFact(fact)).map(noteLine),
-    brainNotes: facts.filter(isBrainOnlyFact).map(noteLine),
+    notes: [
+      ...facts.filter((fact) => !isBrainOnlyFact(fact)).map(noteLine),
+      ...missing.map((line) => `${line.key} : ${line.value}`),
+    ],
+    brainNotes: [
+      ...facts.filter(isBrainOnlyFact).map(noteLine),
+      ...free.map((line) => `Note de l’équipe : ${line}`),
+    ],
     ...(ages.length > 0 && {
       cardAge: Math.min(...ages.map((age) => age.years)),
       cardAgeStated: ages.some((age) => age.stated),
@@ -267,6 +290,7 @@ async function stillPending(
   tx: Transaction,
   conversation: Conversation | null,
   logger: JobLogger,
+  now: Date,
   waitedFor: Date | null = null,
 ) {
   if (conversation === null) {
@@ -284,7 +308,13 @@ async function stillPending(
     return false;
   }
   const blocked = await tx.gate.blockedReason(conversation);
-  if (blocked !== null) {
+  // Her session expired, his messages still come with the agency key (ADR 0050): in Copilote a person places the
+  // draft by hand at the platform, so it is written. Nothing else is, and no send leaves (`send` reads the same gate).
+  const drafted =
+    blocked === 'session_expired' &&
+    conversation.mode === 'copilot' &&
+    (await tx.gate.isReadByKey(conversation, now));
+  if (blocked !== null && !drafted) {
     logger.info({ blocked }, 'respond: blocked');
     return false;
   }
@@ -575,7 +605,8 @@ export function createRespondJob({
     const until = closedUntil(hours, clock.now());
     const read = await uow.inTenant(payload.creatorId, async (tx) => {
       const conversation = await tx.conversations.lock(payload.conversationId);
-      if (conversation === null || !(await stillPending(tx, conversation, logger, waitedFor))) return null;
+      if (conversation === null || !(await stillPending(tx, conversation, logger, clock.now(), waitedFor)))
+        return null;
       if (until !== null && !(await answersOutOfHours(tx, conversation))) {
         await deferReply(tx, conversation, until, payload, clock.now());
         logger.info({ until: until.toISOString() }, 'respond: out of her hours, deferred');
@@ -641,7 +672,7 @@ export function createRespondJob({
       const until = wait.until;
       await uow.inTenant(payload.creatorId, async (tx) => {
         const locked = await tx.conversations.lock(payload.conversationId);
-        if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
+        if (locked === null || !(await stillPending(tx, locked, logger, clock.now(), waitedFor))) return;
         const at = clock.now();
         const conversation =
           change === null
@@ -659,6 +690,7 @@ export function createRespondJob({
     }
     // Her facts come from the `fans` module, which reads them in its own transaction: outside the lock above.
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
+    const platformNote = await fans.platformNote(read.conversation.creatorId, read.conversation.fanId);
     const now = clock.now();
     const memories = fanMemory
       ? await fans.memoryLines(read.conversation.creatorId, read.conversation.fanId, now)
@@ -675,7 +707,7 @@ export function createRespondJob({
       history: read.history,
       fan: {
         ...read.stats,
-        ...fanNotesOf(notes, read.history),
+        ...fanNotesOf(notes, read.history, platformNote),
         ...(memories.length > 0 && { memories }),
       },
       // His control group is answered as usual (ADR 0135 § E): only his signs are still read.
@@ -738,7 +770,7 @@ export function createRespondJob({
                 return (
                   current !== null &&
                   lastInboundKey(current) === read.lastInbound &&
-                  (await stillPending(tx, current, logger, waitedFor))
+                  (await stillPending(tx, current, logger, clock.now(), waitedFor))
                 );
               }),
             waitLeftMs: () => waitLeftMs(read.conversation.lastInboundAt, clock.now()),
@@ -751,7 +783,7 @@ export function createRespondJob({
 
     await uow.inTenant(payload.creatorId, async (tx) => {
       const locked = await tx.conversations.lock(payload.conversationId);
-      if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
+      if (locked === null || !(await stillPending(tx, locked, logger, clock.now(), waitedFor))) return;
       if (lastInboundKey(locked) !== read.lastInbound) {
         logger.info({ draftId }, 'respond: fan wrote again, result dropped');
         return;

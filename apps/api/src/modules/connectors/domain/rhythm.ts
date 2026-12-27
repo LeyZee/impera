@@ -16,6 +16,12 @@ export function nextPollAt(
   return new Date(Math.max(due, now.getTime()));
 }
 
+/**
+ * A fan's message older than this when it is read is caught up, not answered (P2-02): after the PC slept, a whole
+ * night of messages never sets off one model call per fan at once. A fresh message of his still starts the answer.
+ */
+export const CATCH_UP_AFTER_HOURS = 6;
+
 /** Overlap re-read on every poll: ingestion is idempotent, a message dated on the boundary is never missed. */
 export const POLL_OVERLAP_SECONDS = 60;
 

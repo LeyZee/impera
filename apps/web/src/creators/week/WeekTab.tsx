@@ -9,6 +9,7 @@ import { useIdeas } from '../ideas/api';
 import { useCreatorsOverview } from '../overview/api';
 import { ideasSum, requestsState } from '../overview/sheet-model';
 import { RequestsSection } from '../requests/RequestsSection';
+import { ScriptStock } from '../requests/ScriptStock';
 import { useCadence } from '../requests/api';
 import { creatorsSearch, type CreatorSheet } from '../search';
 import { ShootSection } from '../shoot/ShootSection';
@@ -30,11 +31,14 @@ export function WeekTab({
   shown,
   sheets,
   isOwner,
+  day = null,
 }: {
   creator: CreatorSummary;
   shown: CreatorSheet;
   sheets: readonly CreatorSheet[];
   isOwner: boolean;
+  /** A day of the week it opens on; null, this week. */
+  day?: string | null;
 }): JSX.Element {
   const { id, displayName: name, timezone } = creator;
   if (shown === 'shoot' || shown === 'ideas')
@@ -57,9 +61,13 @@ export function WeekTab({
           timezone={timezone}
           canValidate={isOwner}
           canAsk={sheets.includes('requests')}
+          day={day}
         />
       ) : null}
       {sheets.includes('shoot') ? <RhythmCard creatorId={id} /> : null}
+      {sheets.includes('requests') ? (
+        <ScriptStock creatorId={id} creatorName={name} isOwner={isOwner} />
+      ) : null}
       {sheets.includes('ideas') ? <IdeasDoor creatorId={id} timezone={timezone} /> : null}
       {sheets.includes('requests') ? (
         <RequestsPart creator={creator} isOwner={isOwner} open={shown === 'requests'} />

@@ -38,7 +38,7 @@ type WriteResult = Awaited<ReturnType<MemoryWriter['write']>>;
 /** The brain's memory, scripted: what it was given, and what it answers. */
 class ScriptedWriter implements MemoryWriter {
   readonly inputs: WriteInput[] = [];
-  next: WriteResult = { ok: false, reason: 'failed' };
+  next: WriteResult = { ok: false, reason: 'failed', outcomes: [] };
 
   write(input: WriteInput): Promise<WriteResult> {
     this.inputs.push(input);
@@ -342,6 +342,32 @@ describe('fans.refresh_summary, her memory of an evening', () => {
     const calls = writer.inputs.length;
     await run(id);
     expect(writer.inputs).toHaveLength(calls);
+  });
+
+  it('fails a cut memory so the queue tries again, never loses it, and reads the same evening on the next try', async () => {
+    const id = await write('c-cut', 'Salut');
+    for (const text of ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq']) await write('c-cut', text);
+    const warned: unknown[] = [];
+    const logger = { info: () => undefined, warn: (fields: unknown) => warned.push(fields) };
+    const payload = { creatorId, conversationId: id, fanId: await fanOf(id), correlationId: 'test' };
+    writer.next = { ok: false, reason: 'failed', outcomes: ['invalid_output', 'timeout'] };
+
+    await expect(conversations.jobs.writeMemory(payload, logger)).rejects.toThrow('invalid_output, timeout');
+    expect(warned).toEqual([{ reason: 'failed', outcomes: ['invalid_output', 'timeout'] }]);
+    expect(await fans.memoryLines(creatorId, payload.fanId, new Date())).toEqual([]);
+
+    writer.next = memory();
+    await conversations.jobs.writeMemory(payload, NO_LOG);
+    expect(writer.inputs.at(-1)?.messages).toHaveLength(6);
+    expect(await fans.memoryLines(creatorId, payload.fanId, new Date())).toHaveLength(1);
+  });
+
+  it('waits for the next evening at the budget’s alert, without failing', async () => {
+    const id = await write('c-budget', 'Salut');
+    for (const text of ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq']) await write('c-budget', text);
+    writer.next = { ok: false, reason: 'budget', outcomes: [] };
+    await run(id);
+    expect(await fans.memoryLines(creatorId, await fanOf(id), new Date())).toEqual([]);
   });
 
   it('drops her memories of a fan with his facts, a year after he was last seen', async () => {

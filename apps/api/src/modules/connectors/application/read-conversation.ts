@@ -2,9 +2,10 @@ import type { CreatorId, JobPayload, Platform } from '@impera/contracts';
 
 import { ConnectorError } from '../domain/platform-connector';
 import type { AccountJobs, AccountStore, Clock, JobLogger } from '../domain/ports';
+import { CATCH_UP_AFTER_HOURS } from '../domain/rhythm';
 
 import { ingestConversation } from './ingest-conversation';
-import { CATCH_UP_AFTER_HOURS, loadActiveAccount, type AccountJobDeps } from './poll';
+import { loadActiveAccount, type AccountJobDeps } from './poll';
 
 /** Last messages read from a conversation the polls never read: what the copilot needs, never her whole history. */
 const READ_MESSAGES = 20;

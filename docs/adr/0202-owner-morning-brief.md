@@ -32,3 +32,14 @@ Le Dashboard dit où en est le mois. Pour savoir si hier était bon, il faut ouv
 - Une ligne de créatrice ouvre le plus ancien de ses fans qui attendent, sinon sa fiche sur la journée d'hier : `/creatrices` accepte `jour` dans son adresse.
 - La brique `Stepper` sait revenir à « vide » sous sa plus petite valeur.
 - Un fan qui attend est compté à l'instant, pas à la fin de la journée d'hier : c'est ce qui reste à faire.
+
+## Avenant du 24/12/2026 : le matin de la créatrice
+
+Demande de Charles (« elle aussi, elle doit avoir un bilan »), puis « OK, montants affichés » sur la maquette. Sa carte reprend la mécanique du sien, avec d'autres règles, parce qu'elle n'a rien à piloter :
+
+1. **Sa part, et rien d'autre.** Jamais le prix payé, l'agence, qui a vendu, un fan ni un agent (ADR 0021, 0023, 0042).
+2. **Une bonne nouvelle ou rien.** Le code ne rend un écart que s'il est en sa faveur : mois d'avant dépassé, meilleure journée du mois, au-dessus d'un même jour moyen ; sinon la somme des sept jours d'avant. Une journée sans vente est « un jour calme » : jamais un zéro, jamais « de moins ».
+3. **Allumé au départ**, à une heure qu'elle change ou coupe. Éteint, la carte reste dans son Aujourd'hui : seule la notification s'arrête.
+4. **La notification porte le montant du jour**, jamais un total du mois. Un interrupteur, « Notifications discrètes », remplace les montants et les mots du métier par un texte neutre, écrit par le serveur.
+5. Rien à dire (aucune vente jamais lue), rien d'envoyé. Le § 7 vaut aussi pour elle : un jour lu en partie ne se compare à rien.
+6. Sa carte part au premier « C'est vu », ou quand la suivante la remplace.

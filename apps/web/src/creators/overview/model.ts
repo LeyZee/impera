@@ -1,7 +1,12 @@
-import type { CreatorOverview, CreatorSetup, CreatorTodoCount } from '@impera/contracts';
+import {
+  DROP_CATEGORY_LABELS,
+  type CreatorOverview,
+  type CreatorSetup,
+  type CreatorTodoCount,
+} from '@impera/contracts';
 
 import { clockAt } from '@/scheduling/time';
-import { categoryName, dueOf } from '@/screens/content/model';
+import { dueOf } from '@/screens/content/model';
 import { eur } from '@/screens/dashboard/logic';
 
 /*
@@ -75,7 +80,7 @@ export function requestOf(
   const due = dueOf(requests.next.dueOn, today);
   const more = requests.open - 1;
   return {
-    value: categoryName(requests.next.category),
+    value: DROP_CATEGORY_LABELS[requests.next.category],
     note:
       more > 0
         ? `${due.text} · ${String(more)} autre${more > 1 ? 's' : ''} attendu${more > 1 ? 's' : ''}`

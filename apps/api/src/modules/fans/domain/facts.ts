@@ -1,4 +1,5 @@
 import {
+  FAN_NOTE_MAX,
   FactCategorySchema,
   FanCardFieldSchema,
   fanCardFieldSpec,
@@ -18,7 +19,7 @@ export const MAX_ACTIVE_FACTS = 40;
 export const MAX_FACT_VALUE_LENGTH = 300;
 
 /** A chatter's note is kept whole, as long as `release` accepts it. */
-export const MAX_OPERATOR_NOTE_LENGTH = 1_000;
+export const MAX_OPERATOR_NOTE_LENGTH = FAN_NOTE_MAX;
 
 /** A fact as stored (`fan_facts`): never changed in place, a newer one supersedes it. */
 export interface StoredFact {

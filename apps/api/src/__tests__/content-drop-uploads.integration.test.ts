@@ -769,6 +769,8 @@ describe('/v1/…/drops/:id/files/:fileId: her bytes to the media storage', () =
       .from(schema.auditLog)
       .where(eq(schema.auditLog.entityId, one.dropId));
     expect(audit.map((line) => line.details)).toEqual([
+      // The archive taken, then « Publié », once.
+      {},
       expect.objectContaining({ category: 'feed_shoot', originals: 1 }),
     ]);
     const hers = CreatorContentSchema.parse((await call('GET', '/v1/creator-space/content', 'nora')).json());
@@ -795,11 +797,30 @@ describe('/v1/…/drops/:id/files/:fileId: her bytes to the media storage', () =
     const today = hers.filter(
       (drop) => new Intl.DateTimeFormat('en-CA', { timeZone: PARIS }).format(drop.createdAt) === day,
     ).length;
-    const archive = await call('GET', `/v1/creators/${nora}/drops/${one.dropId}/export`, 'manager');
+    // All her media at once: the password and the code again (Charles, 26/12).
+    const url = `/v1/creators/${nora}/drops/${one.dropId}/export`;
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now() - interval '11 minutes'` });
+    const stale = await call('GET', url, 'manager');
+    expect(stale.statusCode).toBe(403);
+    expect(stale.json()).toMatchObject({ error: { code: 'reauthentication_forbidden' } });
+    await test.admin.db.update(schema.session).set({ reauthenticatedAt: sql`now()` });
+    const archive = await call('GET', url, 'manager');
     expect(archive.statusCode, archive.body).toBe(200);
     expect(String(archive.headers['content-disposition'])).toBe(
       `attachment; filename="feed-seance-${day}-${String(today)}.zip"`,
     );
+    // Who took her media, written down each time (audit de sécurité du 26/12).
+    const taken = await test.admin.db
+      .select({ userId: schema.auditLog.userId })
+      .from(schema.auditLog)
+      .where(
+        and(
+          eq(schema.auditLog.action, 'content_drop.archive_opened'),
+          eq(schema.auditLog.entityId, one.dropId),
+        ),
+      );
+    expect(taken).toHaveLength(1);
+    expect(taken[0]?.userId).toEqual(expect.any(String));
   });
 
   it('takes no more bytes once her drop is withdrawn, and the job erases what had arrived', async () => {

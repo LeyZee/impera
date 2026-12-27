@@ -12,13 +12,15 @@ import type { QuayStep } from '@/shell/figures/quay/Quay';
  */
 
 export interface HerMonth {
-  /** « 499 € », « 499 € et 12 $ »: her part of the month, every currency she sold in. */
+  /** « 499 € »: her part of the month in the currency of the curve, the one figure in large. */
   readonly total: string;
   /** Before the month's first sale. */
   readonly unsold: boolean;
+  /** « 12 $ ce mois-ci » when she sold in another currency too: the figure in large leaves it out. */
+  readonly beside: string | null;
   /** « 86 € de plus » « que novembre au même jour »; one sentence when her register covers only part of it. */
   readonly against: { readonly gap: string | null; readonly text: string; readonly up: boolean } | null;
-  /** « 24 € aujourd'hui », « 33 € hier »; none before the month's first sale. */
+  /** What stands beside, then « 24 € aujourd'hui », « 33 € hier »; none before the month's first sale. */
   readonly facts: readonly string[];
   readonly currency: Currency;
   readonly steps: readonly QuayStep[];
@@ -78,6 +80,8 @@ export function herMonth(month: CreatorEarnings, previous: CreatorEarnings | nul
   const whom = `${/^[ao]/u.test(beforeName) ? 'qu’' : 'que '}${beforeName} au même jour`;
   const none =
     month.totals.every((total) => total.creatorMinor === 0) && totals.every((total) => total === 0);
+  const others = month.totals.filter((total) => total.currency !== currency && total.creatorMinor !== 0);
+  const beside = none || others.length === 0 ? null : `${said(others)} ce mois-ci`;
   const partOf = (day: string): string =>
     said([...(previous?.days ?? []), ...month.days].filter((one) => one.day === day));
   // A gap is read at a glance, to the euro; her part stays exact.
@@ -94,12 +98,15 @@ export function herMonth(month: CreatorEarnings, previous: CreatorEarnings | nul
             up: gap > 0,
           };
   return {
-    total: said(month.totals),
+    // Two amounts in large run out of a phone (recette 25/12).
+    total: said(month.totals.filter((total) => total.currency === currency)),
     unsold: none,
+    beside,
     against,
     facts: none
       ? []
       : [
+          ...(beside === null ? [] : [beside]),
           `${partOf(today)} aujourd’hui`,
           // Yesterday was another month, not read: nothing is made up of it.
           ...(today > month.from || previous !== null ? [`${partOf(addDays(today, -1))} hier`] : []),

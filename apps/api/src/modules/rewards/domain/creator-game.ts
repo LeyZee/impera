@@ -1,4 +1,4 @@
-import type { TrophyCase, TrophyCaseItem } from '@impera/contracts';
+import type { TrophyCase, TrophyCaseItem, TrophyCaseRun } from '@impera/contracts';
 
 /*
  * The creator's game (ADR 0107), pure: her streak medals on the day streak she already has, her delivery streak, and
@@ -101,10 +101,17 @@ export function deliveryStreakOf(requests: readonly GameRequest[], today: string
   return { current, best, anyOnTime };
 }
 
+/** Her day streak as her agenda counts it; `run` is what her screen draws of it, never a rule of the game. */
+interface DayStreak {
+  readonly current: number;
+  readonly best: number;
+  readonly run: TrophyCaseRun;
+}
+
 /** What the job reads of her, from her agenda and her drops. */
 export interface CreatorFacts {
   /** Her day streak today and the best of it on the days read (ADR 0042 § 3). */
-  readonly dayStreak: { readonly current: number; readonly best: number };
+  readonly dayStreak: DayStreak;
   /** One of her days had every daily task done, essential and her own. */
   readonly perfectDay: boolean;
   readonly requests: readonly GameRequest[];
@@ -121,7 +128,7 @@ export interface CreatorFacts {
 }
 
 export interface CreatorStreaks {
-  readonly day: { readonly current: number; readonly best: number };
+  readonly day: DayStreak;
   readonly delivery: { readonly current: number; readonly best: number };
 }
 
@@ -211,7 +218,12 @@ export function creatorTrophyCaseOf(
   return {
     items,
     streaks: [
-      { kind: 'day', current: streaks.day.current, best: Math.max(streaks.day.best, streaks.day.current) },
+      {
+        kind: 'day',
+        current: streaks.day.current,
+        best: Math.max(streaks.day.best, streaks.day.current),
+        run: streaks.day.run,
+      },
       { kind: 'delivery', current: streaks.delivery.current, best: streaks.delivery.best },
     ],
     level: null,

@@ -306,13 +306,14 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     const [signalsBefore, stateBefore] = [await signals(), await feedState()];
     const before = await chatterPhoto();
 
-    // A changed shape: the days by account are written, nothing by chatter, no alert, the feed's state unchanged.
+    // A changed shape: the days by account are written, nothing by chatter, the links read all the same, no alert, the
+    // feed's state unchanged.
     crm.sell({ id: 'sale_stats_07', createdAt: at(today) });
     crm.breakChatterStatsShape(1);
     await run();
     expect((await photo()).find((row) => row.day === today)?.ppvPurchased).toBe(3);
     expect(await chatterPhoto()).toEqual(before);
-    expect(await counted()).toBe(20);
+    expect(await counted()).toBe(22);
     expect(await signals()).toBe(signalsBefore);
     expect(await feedState()).toEqual(stateBefore);
 
@@ -326,7 +327,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     // The next hour reads the same days again.
     await run();
     expect((await chatterPhoto()).find((row) => row.day === today)?.ppvPurchased).toBe(3);
-    expect(await counted()).toBe(26);
+    expect(await counted()).toBe(28);
   });
 
   it('calls no more once fewer than 100 of the day’s 500 calls are left', async () => {

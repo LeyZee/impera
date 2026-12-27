@@ -1,10 +1,19 @@
-import { FAN_MEMORY, FactCategorySchema, FanThreadKindSchema, StoredFactKindSchema } from '@impera/contracts';
+import {
+  FAN_MEMORY,
+  FactCategorySchema,
+  FanThreadKindSchema,
+  StoredFactKindSchema,
+  type KycSlot,
+} from '@impera/contracts';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   real,
   text,
@@ -14,7 +23,16 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { createdAt, creatorReadsOnly, enumCheck, enumText, id, tenantPolicy, timestampTz } from './columns';
+import {
+  closedToCreator,
+  createdAt,
+  creatorReadsOnly,
+  enumCheck,
+  enumText,
+  id,
+  tenantPolicy,
+  timestampTz,
+} from './columns';
 import { conversations, messages } from './conversations';
 import { fans } from './fans';
 import { creators } from './tenancy';
@@ -56,6 +74,64 @@ export const fanFacts = pgTable(
       .where(sql`${t.supersededBy} is null`),
     tenantPolicy(t.creatorId),
     ...creatorReadsOnly(),
+  ],
+);
+
+/**
+ * The note the team writes about a fan on the platform, copied (ADR 0018, avenant du 25/12/2026): one per fan, replaced
+ * when it changes there, empty once emptied there. The agency's words: a creator's account never reads them (ADR 0063).
+ * Purged with his facts.
+ */
+export const fanPlatformNotes = pgTable(
+  'fan_platform_notes',
+  {
+    fanId: uuid('fan_id').primaryKey(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    text: text('text').notNull(),
+    /** When Impera last saw it change. */
+    changedAt: timestampTz('changed_at').notNull(),
+    /** The canvas lines a person settled on his sheet, by slot, word for word: a line written anew there counts again. */
+    setAside: jsonb('set_aside').$type<Partial<Record<KycSlot, string>>>().notNull().default({}),
+  },
+  (t) => [
+    foreignKey({
+      name: 'fan_platform_notes_fan_fk',
+      columns: [t.fanId, t.creatorId],
+      foreignColumns: [fans.id, fans.creatorId],
+    }),
+    check('fan_platform_notes_text_check', sql`char_length(${t.text}) <= 4000`),
+    tenantPolicy(t.creatorId),
+    closedToCreator(),
+  ],
+);
+
+/**
+ * Where a fan stands on the platform, as last read there (ADR 0018, avenant « présence » du 25/12/2026): blocked by her
+ * side, and when he was last seen on it. One per fan. Closed to a creator's account, as the note; purged with his facts.
+ */
+export const fanPlatformPresence = pgTable(
+  'fan_platform_presence',
+  {
+    fanId: uuid('fan_id').primaryKey(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    blocked: boolean('blocked').notNull(),
+    /** `null` while the platform never said it. */
+    lastOnlineAt: timestampTz('last_online_at'),
+    /** When Impera last read it: what it says is true up to then. */
+    readAt: timestampTz('read_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'fan_platform_presence_fan_fk',
+      columns: [t.fanId, t.creatorId],
+      foreignColumns: [fans.id, fans.creatorId],
+    }),
+    tenantPolicy(t.creatorId),
+    closedToCreator(),
   ],
 );
 

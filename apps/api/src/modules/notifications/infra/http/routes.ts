@@ -1,5 +1,9 @@
 import {
+  NOTIFICATION_PAUSE_MAX_HOURS,
+  NotificationChoicesReadSchema,
+  NotificationChoicesSchema,
   NotificationKindsSchema,
+  NotificationPauseBodySchema,
   NOTIFICATION_INBOX_DAYS,
   NOTIFICATION_INBOX_MAX,
   NotificationInboxSchema,
@@ -9,6 +13,8 @@ import {
   PushTestResultSchema,
   PushUnsubscribeBodySchema,
   DomainError,
+  type NotificationChoicesRead,
+  type NotificationErrorCode,
   type UserRole,
 } from '@impera/contracts';
 import type { preValidationAsyncHookHandler } from 'fastify';
@@ -16,9 +22,18 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { preferencesOf, publicKey, sendTest, subscribe, type DevicesDeps } from '../../application/devices';
-import type { InboxReader } from '../../domain/ports';
+import type { ChoicesStore, InboxReader } from '../../domain/ports';
 
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
+
+class NotificationPauseInvalid extends DomainError {
+  constructor() {
+    super(
+      'notification_pause_unprocessable' satisfies NotificationErrorCode,
+      `Une pause dure ${String(NOTIFICATION_PAUSE_MAX_HOURS)}\u00a0heures au plus`,
+    );
+  }
+}
 
 const EVERY_ROLE: readonly UserRole[] = ['owner', 'operator', 'creator'];
 
@@ -35,6 +50,7 @@ export function createNotificationRoutes(
   deps: DevicesDeps | null,
   requireRole: RequireRole,
   inbox: InboxReader,
+  choices: ChoicesStore,
   now: () => Date = () => new Date(),
 ): FastifyPluginAsyncZod {
   const ready = (): DevicesDeps => {
@@ -107,6 +123,61 @@ export function createNotificationRoutes(
       async (request) => {
         await ready().preferences.putKinds(signedIn(request.user), request.body);
         return request.body;
+      },
+    );
+
+    // What rings of her sales, her discretion, her pause (Charles, 24/12/2026): hers alone, her agency reads none of it.
+    const choicesOf = async (userId: string): Promise<NotificationChoicesRead> => {
+      const { pausedUntil, ...chosen } = await choices.get(userId);
+      return {
+        ...chosen,
+        pausedUntil: pausedUntil !== null && pausedUntil > now() ? pausedUntil.toISOString() : null,
+      };
+    };
+    app.get(
+      '/notifications/choices',
+      { preValidation: creatorOnly, schema: { response: { 200: NotificationChoicesReadSchema } } },
+      (request) => choicesOf(signedIn(request.user)),
+    );
+
+    app.put(
+      '/notifications/choices',
+      {
+        preValidation: creatorOnly,
+        schema: { body: NotificationChoicesSchema, response: { 200: NotificationChoicesReadSchema } },
+      },
+      async (request) => {
+        const userId = signedIn(request.user);
+        await choices.put(userId, request.body);
+        return choicesOf(userId);
+      },
+    );
+
+    app.put(
+      '/notifications/pause',
+      {
+        preValidation: creatorOnly,
+        schema: { body: NotificationPauseBodySchema, response: { 200: NotificationChoicesReadSchema } },
+      },
+      async (request) => {
+        const userId = signedIn(request.user);
+        const until = request.body.until === null ? null : new Date(request.body.until);
+        if (until !== null) {
+          const ahead = until.getTime() - now().getTime();
+          if (ahead <= 0 || ahead > NOTIFICATION_PAUSE_MAX_HOURS * 3_600_000)
+            throw new NotificationPauseInvalid();
+        }
+        await choices.pause(userId, until);
+        return choicesOf(userId);
+      },
+    );
+
+    app.put(
+      '/notifications/inbox/seen',
+      { preValidation: creatorOnly, schema: { response: { 204: z.null() } } },
+      async (request, reply) => {
+        await choices.inboxSeen(signedIn(request.user), now());
+        return reply.code(204).send(null);
       },
     );
 

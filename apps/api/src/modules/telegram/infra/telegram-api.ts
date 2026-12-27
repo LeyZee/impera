@@ -12,7 +12,13 @@ import type { ChannelFile } from '../domain/week-ports';
 
 export type PostLike = (
   url: string,
-  init: { method: 'POST'; headers?: Record<string, string>; body: string | FormData; signal: AbortSignal },
+  init: {
+    method: 'POST';
+    headers?: Record<string, string>;
+    body: string | FormData;
+    redirect: 'error';
+    signal: AbortSignal;
+  },
 ) => Promise<{ readonly status: number; text(): Promise<string> }>;
 
 export interface TelegramApiOptions {
@@ -223,6 +229,8 @@ export function createTelegramApi(options: TelegramApiOptions): BotChannel {
       // A file goes as an upload (multipart, its boundary set by fetch); everything else as JSON.
       const response = await options.fetch(`${baseUrl}/bot${token}/${method}`, {
         method: 'POST',
+        // The Bot API never redirects: an answer that does is not Telegram's.
+        redirect: 'error',
         ...(body instanceof FormData
           ? { body }
           : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),

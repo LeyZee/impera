@@ -1,6 +1,7 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
 
+import { cn } from '@/lib/utils';
 import { Icon } from '@/shell/Icon';
 import './content.css';
 
@@ -8,6 +9,10 @@ import './content.css';
 export interface PartState {
   readonly text: string;
   readonly warn: boolean;
+  /** A sentence: on a phone it goes under the title, whole, rather than cut beside it. */
+  readonly long?: boolean;
+  /** Open, the part opens on the same words: the line stops saying them. */
+  readonly echoed?: boolean;
 }
 
 /** A part of a tab, folded on one line that says its answer: opened by a tap, or by the address that names it. */
@@ -23,11 +28,18 @@ export function Part({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <details className="nv-disclosure nv-plate cr-part" open={open || undefined}>
+    <details
+      className={cn('nv-disclosure nv-plate cr-part', state?.long === true && 'cr-part--long')}
+      open={open || undefined}
+    >
       <summary>
         <span className="nv-disclosure__title">{title}</span>
         {state === null ? null : (
-          <span className="nv-disclosure__sum cr-part__sum" data-warn={state.warn ? 'true' : undefined}>
+          <span
+            className="nv-disclosure__sum cr-part__sum"
+            data-warn={state.warn ? 'true' : undefined}
+            data-echoed={state.echoed === true ? 'true' : undefined}
+          >
             {state.text}
           </span>
         )}
@@ -48,7 +60,11 @@ export function Door({
   search: NonNullable<LinkProps['search']>;
 }): JSX.Element {
   return (
-    <Link to="/creatrices" search={search} className="nv-plate cr-door">
+    <Link
+      to="/creatrices"
+      search={search}
+      className={cn('nv-plate cr-door', state?.long === true && 'cr-door--long')}
+    >
       <span className="cr-door__title">{title}</span>
       {state === null ? null : (
         <span className="cr-part__sum" data-warn={state.warn ? 'true' : undefined}>

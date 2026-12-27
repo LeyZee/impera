@@ -115,6 +115,13 @@ export function readRefusals(): number {
   }
 }
 
+/** Dismissed for this opening of the app (module state: a reload or a new opening offers it again). */
+let dismissedThisOpening = false;
+export const isNudgeDismissed = (): boolean => dismissedThisOpening;
+export const dismissNudge = (): void => {
+  dismissedThisOpening = true;
+};
+
 export function addRefusal(): void {
   try {
     window.localStorage.setItem(INSTALL_REFUSALS_KEY, String(readRefusals() + 1));

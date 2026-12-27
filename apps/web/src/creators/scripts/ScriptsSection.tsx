@@ -4,20 +4,14 @@ import { useId, useState, type JSX } from 'react';
 
 import { ScriptReview } from './ScriptReview';
 import { archiveHref, confirmCopied, contentKey, useCreatorContent } from './api';
-import {
-  BLOCKER_TEXTS,
-  MOMENT_EMOJIS,
-  MOMENT_LABELS,
-  dayLabel,
-  mediaLine,
-  sentScripts,
-  type SentScriptRow,
-} from './model';
+import { BLOCKER_TEXTS, MOMENT_LABELS, dayLabel, mediaLine, sentScripts, type SentScriptRow } from './model';
 import './scripts.css';
 
+import { ArchiveLink } from '@/creators/content/ArchiveLink';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import '@/creators/agenda/agency-agenda.css';
+import { Icon } from '@/shell/Icon';
 import { Failure } from '@/shell/states';
 
 /**
@@ -147,7 +141,8 @@ function ScriptCard({
         <span className="sx-code nv-num">{row.code}</span>
         {row.moment === null ? null : (
           <span className="sx-moment">
-            <span aria-hidden="true">{MOMENT_EMOJIS[row.moment]}</span>
+            {row.moment === 'night' ? null : <Icon name="day" />}
+            {row.moment === 'day' ? null : <Icon name="night" />}
             {MOMENT_LABELS[row.moment]}
           </span>
         )}
@@ -187,13 +182,7 @@ function ScriptCard({
         </button>
         {row.blocker === null ? (
           <>
-            <a
-              className={`nv-btn nv-btn--sm ${row.exportedAt === null ? 'nv-btn--soft' : 'nv-btn--plain'}`}
-              href={archiveHref(creatorId, row.dropId)}
-              download
-            >
-              {row.exportedAt === null ? 'Télécharger l’archive' : 'Télécharger à nouveau'}
-            </a>
+            <ArchiveLink href={archiveHref(creatorId, row.dropId)} isAgain={row.exportedAt !== null} />
             {row.exportedAt === null ? (
               <button
                 type="button"

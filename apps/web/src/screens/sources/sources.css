@@ -10,6 +10,9 @@
   justify-content: space-between;
   gap: var(--nv-space-6);
 }
+.src-answer > .nv-seg {
+  flex: none;
+}
 .src-answer p,
 .src-note,
 .src-fine,
@@ -267,6 +270,7 @@ button.src-line {
   color: var(--nv-ink-muted);
 }
 .src-facts dd {
+  flex: none;
   margin: 0;
   font-weight: 600;
   text-align: right;
@@ -428,8 +432,9 @@ button.src-line {
 .src-reels {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px var(--nv-space-4);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3) var(--nv-space-4);
 }
 .src-reels h2 {
   margin: 0;

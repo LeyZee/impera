@@ -28,7 +28,12 @@ type MemoryWriteResult =
       /** Elements of the memory left out by code (§ 3.5), counted only. */
       readonly withheld: number;
     }
-  | { readonly ok: false; readonly reason: 'budget' | 'failed' };
+  | {
+      readonly ok: false;
+      readonly reason: 'budget' | 'failed';
+      /** What each model tried did (`invalid_output` for a cut answer), never its text. */
+      readonly outcomes: readonly string[];
+    };
 
 /** Her memory of an evening with him (ADR 0198 § 2): `conversations`' `MemoryWriter` port, matched by shape. */
 export interface AgentMemoryWriter {
@@ -78,7 +83,11 @@ export function createMemoryWriter(deps: {
           withheld: screened.withheld,
         };
       }
-      return { ok: false, reason: result.error.code === 'all_models_failed' ? 'failed' : 'budget' };
+      return {
+        ok: false,
+        reason: result.error.code === 'all_models_failed' ? 'failed' : 'budget',
+        outcomes: result.error.attempts.map((attempt) => attempt.outcome),
+      };
     },
   };
 }

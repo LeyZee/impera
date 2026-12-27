@@ -71,7 +71,7 @@ export const ALERT_TEXT: Readonly<
   },
   session_expired: {
     title: 'Session expirée',
-    sentence: 'La connexion à la plateforme a expiré : Lyah ne lit plus rien.',
+    sentence: 'La connexion à la plateforme a expiré : Lyah ne répond plus aux fans.',
   },
   uncovered_account: {
     title: 'Compte sans personne',
@@ -105,7 +105,7 @@ export const MODE_LABELS: Readonly<Record<CreatorAlertMode, string>> = {
   off: 'Rien',
 };
 
-/** What each mode does, said once in the legend and in each button's bubble. */
+/** What each mode does, in each button's bubble. */
 export const MODE_SENTENCES: Readonly<Record<CreatorAlertMode, string>> = {
   deliver: 'notification avec son',
   muted: 'notification sans son ni vibration',
@@ -130,6 +130,24 @@ export function byFamily(lines: readonly CreatorAlertLine[]): readonly FamilyGro
 /** Every role on « Rien »: the alert reaches nobody, said in amber on its line. */
 export const reachesNobody = (routes: CreatorAlertRouting): boolean =>
   CREATOR_ALERT_ROLES.every((role) => routes[role] === 'off');
+
+const ROLE_SHORT: Readonly<Record<CreatorAlertRole, string>> = {
+  owner: 'toi',
+  manager: 'manager',
+  chatter_on_shift: 'chatteur',
+};
+
+/** Who an alert reaches, read without opening its line: « Toi, manager · chatteur en sourdine ». */
+export function reachWords(line: CreatorAlertLine): string {
+  if (line.locked) return 'Tout le monde, toujours';
+  const of = (mode: CreatorAlertMode): string =>
+    CREATOR_ALERT_ROLES.filter((role) => line.routes[role] === mode)
+      .map((role) => ROLE_SHORT[role])
+      .join(', ');
+  const [rings, muted] = [of('deliver'), of('muted')];
+  const said = [rings, muted === '' ? '' : `${muted} en sourdine`].filter((part) => part !== '').join(' · ');
+  return said === '' ? 'Personne' : `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
+}
 
 /** The routing with one role changed. */
 export const withMode = (

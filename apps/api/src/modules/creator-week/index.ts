@@ -1,11 +1,12 @@
 /** Public entry point of the `creator-week` module (ADR 0140, her week). Other modules import this file only. */
-import type { DeliveryRecord } from '@impera/contracts';
+import type { DeliveryRecord, HerDay } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { WeekAgendaStore } from '../creator-tasks';
 
 import { deliveryRecords } from './application/deliveries';
+import { herDay } from './application/her-day';
 import { planWeeks, type PlanWeeksRun } from './application/plan-weeks';
 import type { AcceptSuggestion, WeekFactsReader } from './domain/ports';
 import { createDrizzleDayTickStore } from './infra/db/day-store';
@@ -26,6 +27,8 @@ export interface CreatorWeekModule {
     plan(now: Date): Promise<PlanWeeksRun>;
   };
   readonly reads: {
+    /** Her day today as she reads it, in her own account: what her morning says is left to do. */
+    herDay(userId: string, now: Date): Promise<HerDay>;
     /**
      * Her delivery over her last `count` weeks up to `lastWeek`, oldest first (ADR 0194 § 2, item 8), read under
      * `userId` on her team's doors: anyone outside her team is refused. The owner-only reading is the caller's.
@@ -57,11 +60,12 @@ export interface CreatorWeekDeps {
 
 export function createCreatorWeekModule(deps: CreatorWeekDeps): CreatorWeekModule {
   const drafts = createDrizzleWeekDraftStore(deps.db, deps.adminDb);
+  const days = createDrizzleDayTickStore(deps.db);
   return {
     name: 'creator-week',
     routes: createWeekRoutes({
       drafts,
-      days: createDrizzleDayTickStore(deps.db),
+      days,
       rhythms: createDrizzleRhythmStore(deps.db),
       adjustments: createDrizzleWeekAdjustmentStore(deps.db),
       agenda: deps.agenda,
@@ -72,6 +76,7 @@ export function createCreatorWeekModule(deps: CreatorWeekDeps): CreatorWeekModul
     }),
     jobs: { plan: (now) => planWeeks({ drafts, facts: deps.facts }, now) },
     reads: {
+      herDay: (userId, now) => herDay({ days, facts: deps.facts }, userId, null, now),
       deliveries: (creatorId, userId, lastWeek, count, now) =>
         deliveryRecords({ agenda: deps.agenda, facts: deps.facts }, creatorId, userId, lastWeek, count, now),
     },

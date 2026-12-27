@@ -6,6 +6,7 @@ import {
   type CreatorSummary,
   type PayPeriod,
   type TeamMember,
+  type MemberDepartureErrorCode,
   type TeamMemberErrorCode,
   type TeamMemberStatus,
   type TeamPlatformRemoval,
@@ -245,7 +246,7 @@ const DAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', hour: 'numeric',
 export const deadline = (at: Date): string => DAY.format(at).replace(':', '\u00a0h\u00a0');
 
 /** A refusal the screen words: the module's codes, and the role guard when a manager's access changed meanwhile. */
-export type TeamRefusalCode = TeamMemberErrorCode | 'role_forbidden';
+export type TeamRefusalCode = TeamMemberErrorCode | MemberDepartureErrorCode | 'role_forbidden';
 
 /** What each refusal says, in the words of the screen (contracts `TEAM_MEMBER_ERROR_CODES`). */
 export const ERROR_MESSAGES: Readonly<Record<TeamRefusalCode, string>> = {
@@ -261,6 +262,11 @@ export const ERROR_MESSAGES: Readonly<Record<TeamRefusalCode, string>> = {
   creator_not_found: 'Une des créatrices n’existe plus. Recharge la page.',
   role_date_invalid: 'Un changement de rôle commence le 1er ou le 16 d’un mois, aujourd’hui ou plus tard.',
   role_change_conflict: 'Ce membre a déjà un rôle à partir de ce jour.',
+  member_departure_required_conflict: 'Un départ se choisit dans « Parti ». Recharge la page.',
+  member_departure_conflict: 'Un départ est déjà prévu, ou vient de changer. Recharge la page.',
+  member_departure_date_invalid: 'Le départ se prévoit d’ici 31 jours, jamais dans le passé.',
+  member_departure_not_found: 'Ce départ n’existe plus. Recharge la page.',
+  departure_space_forbidden: 'Ton accès à l’équipe a changé. Recharge la page.',
 };
 
 /** A calendar day, `YYYY-MM-DD`, in the reader's own zone: today's date for « Arrivé le ». */

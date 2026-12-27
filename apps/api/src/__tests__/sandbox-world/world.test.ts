@@ -8,7 +8,7 @@ import { createAppLlm, type AppLlm } from '../../llm';
 import { createLogger } from '../../logger';
 import { revealSalesFeed } from '../../modules/connectors';
 import { createMemoryCredentialStore, createProvidersModule } from '../../modules/providers';
-import { revealSignature } from '../fake-reveal/crm';
+import { standardSignature } from '../fake-reveal/crm';
 import { testConfig } from '../support/config';
 
 import { SANDBOX_TRANSCRIPT } from './ai-generation';
@@ -203,6 +203,20 @@ describe('the control routes', () => {
     expect(state.monde).toContain('rien n’est réel');
   });
 
+  it('give a conversation to the key’s export, and take its access away', async () => {
+    const message = { id: 'm_1', from: 'member', content: 'Coucou', createdAt: '2026-12-01T18:00:00.000Z' };
+    const set = await control('/reveal/conversations', { id: 'c_1', memberId: 'f_1', messages: [message] });
+    expect(set.status).toBe(200);
+    const list = () =>
+      fetch(`${base}/reveal-crm/v1/export/conversations?modelId=model_recette_lina&take=10`, {
+        headers: { 'x-api-key': 'rvl_recette_ok_0001' },
+      });
+    expect(await (await list()).text()).toContain('c_1');
+    await control('/reveal/key', { state: 'no_export' });
+    expect((await list()).status).toBe(403);
+    await control('/reveal/key', { state: 'restored' });
+  });
+
   it('refuse what they do not understand', async () => {
     expect((await control('/services/openai', { mode: 'down' })).status).toBe(400);
     expect((await control('/reveal/sell', { euros: -3 })).status).toBe(400);
@@ -212,18 +226,15 @@ describe('the control routes', () => {
 
 describe('Reveal’s webhooks, delivered for real on this machine', () => {
   it('posts each sale signed to the webhook, and tries again 30 s later when the receiver failed', async () => {
-    const received: { signature: string; event: string; body: string }[] = [];
+    const received: { headers: Record<string, unknown>; body: string }[] = [];
     let failures = 1;
     const receiver = Fastify();
     receiver.addContentTypeParser('application/json', { parseAs: 'string' }, (_request, body, done) => {
       done(null, body);
     });
     receiver.post('/v1/webhooks/sales-feeds/reveal', (request, reply) => {
-      const signature = request.headers['x-reveal-signature'];
-      const event = request.headers['x-reveal-event'];
       received.push({
-        signature: typeof signature === 'string' ? signature : '',
-        event: typeof event === 'string' ? event : '',
+        headers: request.headers,
         body: typeof request.body === 'string' ? request.body : '',
       });
       if (failures > 0) {
@@ -249,11 +260,12 @@ describe('Reveal’s webhooks, delivered for real on this machine', () => {
       expect(received).toHaveLength(2);
 
       const last = received[1];
-      const t = Number(/t=(\d+)/u.exec(last?.signature ?? '')?.[1]);
-      expect(last?.signature).toBe(revealSignature(secret, t, last?.body ?? ''));
+      const t = Number(last?.headers['webhook-timestamp']);
+      const id = String(last?.headers['webhook-id']);
+      expect(last?.headers).toMatchObject(standardSignature(secret, id, t, last?.body ?? ''));
       // Signed at the real time, not the world's moved clock: Impera refuses a `t` more than 5 minutes off.
       expect(Math.abs(t - Date.now() / 1000)).toBeLessThan(300);
-      expect(last?.event).toBe('sale_created');
+      expect(last?.headers['x-reveal-event']).toBe('sale_created');
       expect(last?.body).toContain('sale_hook_01');
       const state = z
         .object({

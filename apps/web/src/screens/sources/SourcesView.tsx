@@ -11,6 +11,7 @@ import { useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import { DaysCard } from './DaysCard';
 import { Glyph } from './Glyph';
+import { ReelsCard } from './ReelsCard';
 import { SourceView } from './SourceView';
 import { VisibilityCard } from './VisibilityCard';
 import { useFanSources } from './api';
@@ -405,14 +406,7 @@ export function SourcesView({
 
       <VisibilityCard creatorId={creatorId} read={read} />
 
-      <section className="nv-plate nv-plate--pad src-reels" aria-labelledby="src-reels">
-        <h2 className="nv-h3" id="src-reels">
-          Ce qui a attiré du monde
-        </h2>
-        <p className="src-note">
-          Instagram n’est pas encore branché. Une fois fait, tu verras ici quel Reel remplit ses pages.
-        </p>
-      </section>
+      <ReelsCard creatorId={creatorId} />
 
       <section className="nv-plate nv-plate--pad src-links">
         <Fold

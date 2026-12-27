@@ -7,7 +7,8 @@ import { useAgeCase } from '../age-case/api';
 /**
  * The owner's or a manager's decision on a fan's age, on his own conversation (Charles, 24/12: « notifié sur le fan
  * directement »): « Vérifier » unfolds what Impera read, « Réactiver » and « Bloquer et signaler » with its guide.
- * Nobody else sees it; the server decides who (`mayConfirmDisputedAge`).
+ * Nobody else sees it; the server decides who: `mayConfirmDisputedAge` on a doubt, and once « Bloquer et signaler » is
+ * decided, where nobody may confirm any more, whether it gives this reader the open case.
  */
 export function AgeDecision({
   creatorId,
@@ -19,12 +20,17 @@ export function AgeDecision({
   const [open, setOpen] = useState(false);
   // The report ticked to its end leaves the open cases: its trace stays until « Fermer ».
   const [finished, setFinished] = useState<AgeCase | null>(null);
-  const { item, read } = useAgeCase(creatorId, view.fanId, view.mayConfirmDisputedAge && open);
-  if (!view.mayConfirmDisputedAge) return null;
-  // Settled already, and nothing of it on the screen: no button that would open on nothing.
-  if (!open && view.flags.minorReport?.reportedAt !== undefined) return null;
-  const shown = finished ?? item;
   const { ageLiftRequest, minorReport } = view.flags;
+  const settled = minorReport?.reportedAt !== undefined;
+  const { item, read } = useAgeCase(
+    creatorId,
+    view.fanId,
+    minorReport === undefined ? view.mayConfirmDisputedAge && open : !settled,
+  );
+  const shown = finished ?? item;
+  if (minorReport === undefined && !view.mayConfirmDisputedAge) return null;
+  // Settled already, or not his to finish: no button that would open on nothing.
+  if (minorReport !== undefined && !open && (settled || item === undefined)) return null;
   const label =
     minorReport !== undefined
       ? 'Finir le signalement'

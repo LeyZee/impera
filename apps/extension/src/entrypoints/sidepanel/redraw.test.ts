@@ -1,18 +1,26 @@
 import { FanIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { SHEET_AT_REST, type SheetNote } from '../../lib/copilot/sheet-desk';
+
 import { DONE_KEPT_MS, drawnKey, keepsDone } from './redraw';
 import type { GestureDone, PanelScreen } from './view';
 
-const screen = (now: string, text = ''): PanelScreen => ({
+const screen = (now: string, text = '', note: SheetNote | null = null): PanelScreen => ({
   kind: 'conversation',
   fanName: 'marc_lyon',
   money: null,
   standing: null,
   cardOn: true,
   opensCreators: false,
-  card: { fanId: FanIdSchema.parse('0199f2a0-0000-7000-8000-000000000003'), fields: [], others: [] },
-  tab: 'him',
+  card: {
+    fanId: FanIdSchema.parse('0199f2a0-0000-7000-8000-000000000003'),
+    fields: [],
+    others: [],
+    note: null,
+  },
+  flags: null,
+  sheet: { ...SHEET_AT_REST, note },
   newSince: null,
   draft: {
     kind: 'ready',
@@ -27,8 +35,6 @@ const screen = (now: string, text = ''): PanelScreen => ({
     done: null,
   },
   assist: null,
-  discoverOpen: false,
-  signalsOpen: false,
   now: new Date(now),
 });
 
@@ -39,7 +45,11 @@ describe('what makes the panel draw again', () => {
     expect(drawnKey(screen('2026-11-08T18:00:55Z'))).toBe(base);
     expect(drawnKey(screen('2026-11-08T18:01:00Z'))).not.toBe(base);
     expect(drawnKey(screen('2026-11-08T18:00:05Z', 'coucou toi'))).toBe(base);
-    expect(base).toContain('"tab":"him"');
+    const noting = (text: string, busy = false): string =>
+      drawnKey(screen('2026-11-08T18:00:05Z', '', { text, busy, problem: null }));
+    expect(noting('Aime')).toBe(noting('Aime rire'));
+    expect(noting('Aime')).not.toBe(noting('Aime', true));
+    expect(noting('Aime')).not.toBe(base);
   });
 
   // EXT-23: « Refusé… » vanished in less than 5 s with the draft.

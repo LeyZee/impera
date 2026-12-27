@@ -49,6 +49,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '15 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_link_hours'] },
   },
+  // The team's notes about the fans (ADR 0018, avenant du 25/12/2026): the job reads an account once a day, and tries
+  // again each hour until it went through. No backfill: the next hour does it.
+  {
+    task: 'connector.read_fan_notes',
+    match: '37 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_fan_notes'] },
+  },
   // Her Instagram numbers (ADR 0120 § 2): hourly, so that the step of one hour is filled without knowing when she
   // publishes. No backfill: the next hour reads what is still due.
   {
@@ -202,6 +209,12 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '2 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['morning_brief.announce'] },
   },
+  // « Ton matin » (ADR 0202, avenant): the same, each creator at her own hour, in her own zone.
+  {
+    task: 'morning_brief.announce_creators',
+    match: '2 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['morning_brief.announce_creators'] },
+  },
   {
     task: 'scripts.ask_scripts',
     match: '25 * * * *',
@@ -291,12 +304,26 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['notifications.creator_notices'] },
   },
+  // What the team is told on its phones (EQ-12, audit du 24/12/2026): a shift given, moved or starting, a swap, a leave,
+  // what a creator told her agency. Every minute, since a shift starts on one. The run looks back half an hour.
+  {
+    task: 'notifications.team_notices',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['notifications.team_notices'] },
+  },
   // The agency's net on a fan's order (audit du 06/12, point 1): each order past her « Temps pour répondre », one event per
   // order; nothing while no delay is typed. No backfill: the next run sees them all.
   {
     task: 'custom_orders.unanswered',
     match: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['custom_orders.unanswered'] },
+  },
+  // « Demander à la modèle » (ADR 0210): her phone once at each of her moments, the agency's once when a question drags.
+  // No backfill: a moment missed by the worker is left to her next one.
+  {
+    task: 'creator_questions.tick',
+    match: '0,5,10,15,20,25,30,35,40,45,50,55 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['creator_questions.tick'] },
   },
   // « Chatteur pas là » (ADR 0094 § 1): the shifts whose member has not taken them the agency's delay after their start,
   // one event per shift; nothing while no delay is set. No backfill: the next run looks back.

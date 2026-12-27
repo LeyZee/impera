@@ -16,6 +16,8 @@
   .nv-disclosure.fold--long > summary {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--nv-space-3);
+    padding-block: var(--nv-space-3);
   }
   .nv-disclosure.fold--long > summary > .nv-disclosure__sum {
     grid-row: 2;

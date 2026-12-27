@@ -53,6 +53,8 @@ async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly
       ) shown on true
      where d.creator_id = ${creatorId}
        and d.state in ('received', 'ready', 'scheduled', 'published')
+       -- What a fan ordered is his alone, never her stock.
+       and d.category <> 'custom_order'
        and f.state in ('kept', 'duplicate')
        and f.replaced_at is null
        -- A medium the team asked again is not usable until she sends its replacement (audit du 03/12).

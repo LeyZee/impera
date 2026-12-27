@@ -13,6 +13,9 @@ import {
   CustomPriceGridViewSchema,
   DomainError,
   SaveCustomPriceGridBodySchema,
+  TicketInfoAskBodySchema,
+  TicketSlotsQuerySchema,
+  TicketSlotsSchema,
   UserIdSchema,
   type CamTimeRefusal,
   type CustomOrderErrorCode,
@@ -313,6 +316,27 @@ export function createCreatorOrderRoutes(
       },
     );
 
+    // « Il me manque une info » (ADR 0211): one thing asked to whoever has the fan, before she answers a ticket.
+    app.post(
+      '/creator-space/custom-orders/:orderId/info',
+      { ...creatorOnly, schema: { params: HerOrderParams, body: TicketInfoAskBodySchema } },
+      async (request, reply) => {
+        const { userId } = actorOf(request);
+        await asCreator(() => store.askInfo(userId, request.params.orderId, request.body.question, clock()));
+        return reply.code(204).send();
+      },
+    );
+
+    // « Une autre heure »: where a cam of these minutes fits in her own dispos.
+    app.get(
+      '/creator-space/custom-orders/slots',
+      {
+        ...creatorOnly,
+        schema: { querystring: TicketSlotsQuerySchema, response: { 200: TicketSlotsSchema } },
+      },
+      (request) => asCreator(() => store.slots(actorOf(request).userId, request.query.minutes, clock())),
+    );
+
     // « Le soir de la cam »: once her paid cam has started, « C'est fait » or « Il n'est pas venu ».
     app.post(
       '/creator-space/custom-orders/:orderId/cam-outcome',
@@ -328,6 +352,24 @@ export function createCreatorOrderRoutes(
         const actor = actorOf(request);
         const { move, order } = await asCreator(() =>
           store.camOutcome(actor.userId, actor.ip, request.params.orderId, request.body, clock()),
+        );
+        movedOrThrow(move);
+        if (order === null) throw new CustomOrderNotFound();
+        return order;
+      },
+    );
+
+    // « J'ai un empêchement »: a paid cam still to come, its hour freed and the agency told.
+    app.post(
+      '/creator-space/custom-orders/:orderId/away',
+      {
+        ...creatorOnly,
+        schema: { params: HerOrderParams, response: { 200: CreatorCustomOrderSchema } },
+      },
+      async (request) => {
+        const actor = actorOf(request);
+        const { move, order } = await asCreator(() =>
+          store.away(actor.userId, actor.ip, request.params.orderId, clock()),
         );
         movedOrThrow(move);
         if (order === null) throw new CustomOrderNotFound();

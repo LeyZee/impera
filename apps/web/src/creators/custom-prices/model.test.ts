@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   changesBetween,
   draftOf,
+  euros,
   eurosOfMinor,
   minorOfEuros,
   newReadyVideo,
@@ -26,6 +27,13 @@ describe('what the owner types', () => {
     expect(minorOfEuros('20000')).toBe('invalid');
     expect(eurosOfMinor(4_050)).toBe('40,50');
     expect(eurosOfMinor(4_000)).toBe('40');
+    // A field takes back what it shows; a sentence groups its thousands.
+    expect(eurosOfMinor(1_236_550)).toBe('12365,50');
+    expect([4_050, 1_236_500, 1_236_550].map(euros)).toEqual([
+      '40,50 €',
+      '12\u202f365 €',
+      '12\u202f365,50 €',
+    ]);
   });
 
   it('reads a percent between 0 and 1000', () => {
@@ -102,6 +110,7 @@ describe('the draft of the grid', () => {
       supplements: [...draft.supplements, { ...newSupplement(), percent: '20' }],
       readyVideos: draft.readyVideos,
       delays: draft.delays,
+      askHim: draft.askHim,
     };
     const read = readDraft(typed);
     expect(read.grid).toBeNull();

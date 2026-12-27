@@ -65,7 +65,7 @@ export interface RailPlan {
   readonly phone: readonly CrmSection[];
   /** What the extension's popup offers, four at most, each in this menu (ADR 0066 § 6). */
   readonly shortcuts: readonly CrmSection[];
-  /** A section this menu calls by another name than `CRM_SECTION_LABELS`; none since the names of 06/12. */
+  /** A section this menu calls by another name than `CRM_SECTION_LABELS`. */
   readonly labels?: Readonly<Partial<Record<CrmSection, string>>>;
 }
 
@@ -119,7 +119,7 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     shortcuts: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
   },
   // Her three questions, in Charles's order (navigation validée le 06/12): what is expected of her (Aujourd'hui, Semaine),
-  // what she drops (Contenu, CR-06 d, ADR 0055 § 8), what she makes (Chiffres, ex Ventes); her persona lives in Moi.
+  // what she drops (Contenu, CR-06 d, ADR 0055 § 8), what she makes (Gains, ex Chiffres, ex Ventes); her persona lives in Moi.
   // Five: all on the bar.
   creator: {
     sections: [
@@ -132,6 +132,8 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     settings: false,
     phone: ['/aujourdhui', '/semaine', '/contenu', '/chiffres', '/moi'],
     shortcuts: ['/aujourdhui', '/semaine', '/contenu', '/chiffres'],
+    // Her word for what her sales leave her (maquette de son appli, validée par Charles le 24/12).
+    labels: { '/chiffres': 'Gains' },
   },
 };
 

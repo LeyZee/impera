@@ -5,6 +5,7 @@ import {
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   ContentRequestIdSchema,
+  CustomOrderIdSchema,
   MediaAssetIdSchema,
   MediaDescriptionIdSchema,
   ScriptDropSummaryIdSchema,
@@ -44,17 +45,30 @@ export const DROP_CATEGORIES = [
   'voice_real',
   // Videos kept aside to sell, out of every script (Charles, 21/11): priced by the grid, never offered.
   'sale_video',
+  // What a fan ordered and paid (audit des workflows, 24/12): bound to his order, sent to him alone, never stock.
+  'custom_order',
 ] as const;
 export const DropCategorySchema = z.enum(DROP_CATEGORIES);
 export type DropCategory = z.infer<typeof DropCategorySchema>;
 
 /**
- * The categories an idea or a shoot suggestion may ask (ADR 0060 § 4): every drop category but `script`. A script is
+ * The categories an idea or a shoot suggestion may ask (ADR 0060 § 4): every drop category but `script`
+ * and `custom_order`, which only a fan's paid order asks. A script is
  * asked with a structure of the library and its frozen version (ADR 0056), chosen by the team: an idea, written by the
  * model or corrected by the agency, never asks one, and neither does a shoot the agency suggests by hand.
  */
-export const IdeaDropCategorySchema = DropCategorySchema.exclude(['script']);
+export const IdeaDropCategorySchema = DropCategorySchema.exclude(['script', 'custom_order']);
 export type IdeaDropCategory = z.infer<typeof IdeaDropCategorySchema>;
+
+/** The categories the agency asks of her by hand and moves a drop to: all but a fan's order, answered from the order. */
+export const AskedDropCategorySchema = DropCategorySchema.exclude(['custom_order']);
+
+/** The categories an archive holds outside the scripts, which have their own. */
+export const SentDropCategorySchema = DropCategorySchema.exclude(['script']);
+
+/** The categories of her stock (ADR 0163): what is one fan's is nobody's stock. */
+export const StockDropCategorySchema = DropCategorySchema.exclude(['custom_order']);
+export type StockDropCategory = z.infer<typeof StockDropCategorySchema>;
 
 /**
  * The categories that leave for a public output (ADR 0055 § 1: feed, stories, Instagram, Telegram), where « jamais de
@@ -98,6 +112,7 @@ export const DROP_CATEGORY_LABELS: Readonly<Record<DropCategory, string>> = {
   // Non-breaking spaces inside the quotes: the closing one never falls alone on a line (Design, 27/11).
   voice_real: 'Vocal «\u00a0bien réelle\u00a0»',
   sale_video: 'Vidéos à vendre',
+  custom_order: 'Commande d’un fan',
 };
 
 export const DROP_MEDIA_KINDS = ['image', 'video', 'audio'] as const;
@@ -245,6 +260,14 @@ export const DROP_FORMAT_RULES: Readonly<Record<DropCategory, DropFormatRule>> =
     vertical: false,
     maxVideoSeconds: 600,
     maxAudioSeconds: null,
+    maxFiles: 10,
+  },
+  // A photo, a video or her voice, as he ordered it: its length is between them, never this list's.
+  custom_order: {
+    kinds: ['image', 'video', 'audio'],
+    vertical: false,
+    maxVideoSeconds: 3600,
+    maxAudioSeconds: 600,
     maxFiles: 10,
   },
 };
@@ -468,6 +491,11 @@ export const CreateContentDropBodySchema = z.strictObject({
    * of that category alone; any other category takes none (422 `content_drop_ready_video_unprocessable`).
    */
   readyVideoId: ReadyVideoIdSchema.nullable().default(null),
+  /**
+   * The fan's order it answers (`custom_order` alone, and always for it): hers, to do now, without a live drop yet
+   * (422 `content_drop_order_unprocessable`).
+   */
+  customOrderId: CustomOrderIdSchema.nullable().default(null),
   files: z.array(DeclaredDropFileSchema).min(1).max(60),
 });
 export type CreateContentDropBody = z.infer<typeof CreateContentDropBodySchema>;
@@ -549,7 +577,7 @@ export const ContentDropRefusalsSchema = z.strictObject({
 });
 
 /** `PATCH /v1/creators/:creatorId/drops/:id` (owner, operator): her category corrected (ADR 0055 § 1), at the journal. */
-export const CorrectDropCategoryBodySchema = z.strictObject({ category: DropCategorySchema });
+export const CorrectDropCategoryBodySchema = z.strictObject({ category: AskedDropCategorySchema });
 
 /**
  * Where a request comes from (ADR 0055 § 4): by hand (`agency`, its author), the stock, the scripts' cadence, or a
@@ -573,7 +601,7 @@ export const ContentRequestReasonSchema = z.string().trim().min(1).max(160);
  */
 export const ContentRequestSchema = z.strictObject({
   id: ContentRequestIdSchema,
-  category: DropCategorySchema,
+  category: AskedDropCategorySchema,
   dueOn: z.iso.date(),
   reason: ContentRequestReasonSchema,
   structureId: ScriptStructureIdSchema.nullable(),
@@ -603,7 +631,7 @@ export type ContentRequest = z.infer<typeof ContentRequestSchema>;
 export const CreateContentRequestBodySchema = z
   .strictObject({
     id: ContentRequestIdSchema,
-    category: DropCategorySchema,
+    category: AskedDropCategorySchema,
     dueOn: z.iso.date(),
     reason: ContentRequestReasonSchema,
     structureId: ScriptStructureIdSchema.nullable().default(null),
@@ -665,6 +693,7 @@ export const CONTENT_DROP_SCRIPT_UNPROCESSABLE = 'content_drop_script_unprocessa
 export const CONTENT_DROP_REQUEST_UNPROCESSABLE = 'content_drop_request_unprocessable';
 /** A video to sell without a type still offered, or a type given to another category (ADR 0163 § 7). */
 export const CONTENT_DROP_READY_VIDEO_UNPROCESSABLE = 'content_drop_ready_video_unprocessable';
+export const CONTENT_DROP_ORDER_UNPROCESSABLE = 'content_drop_order_unprocessable';
 export const CONTENT_DROP_SETTLED_CONFLICT = 'content_drop_settled_conflict';
 export const CONTENT_DROP_FORBIDDEN = 'content_drop_forbidden';
 /** The slot named is not one of her script's (SC-02 lot b). */

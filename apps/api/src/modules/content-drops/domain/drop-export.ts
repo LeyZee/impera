@@ -74,6 +74,7 @@ const FOLDERS: Readonly<Record<SentDrop['category'], string>> = {
   voice_beep: 'vocal-bip',
   voice_real: 'vocal-reelle',
   sale_video: 'video-a-vendre',
+  custom_order: 'commande-fan',
 };
 
 const KIND_NAMES: Readonly<Record<DropMediaKind, string>> = {
@@ -99,6 +100,7 @@ const OUTPUTS: Readonly<Record<SentDrop['category'], string>> = {
     'À ranger dans Reveal, dossier des vocaux de Lyah : la preuve qu’elle est bien réelle, jamais vendue.',
   sale_video:
     'À ranger dans Reveal, dossier des vidéos à vendre : vendue au prix de la grille, jamais offerte.',
+  custom_order: 'À envoyer au fan qui l’a commandée, et à lui seul : sa commande est dans Commandes de fans.',
 };
 
 /** Whether her drop's media fit in one archive (a ZIP without ZIP64). */

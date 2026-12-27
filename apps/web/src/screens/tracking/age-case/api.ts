@@ -13,7 +13,8 @@ import {
   type MessageView,
   type MinorReportBody,
 } from '@impera/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { flagError } from '@/screens/tracking/flags-model';
 
@@ -42,6 +43,28 @@ export function useAgeCase(
     enabled,
   });
   return { item: query.data?.find((one) => one.fanId === fanId), read: query.isFetched };
+}
+
+/**
+ * After a gesture on his age: his limits as the server answered them, and every list that says who waits or who is cut
+ * read again at once, so that his line never contradicts the banner beside it.
+ */
+export function useAgeSettled(creatorId: string): (view: FanFlagsView) => void {
+  const client = useQueryClient();
+  return useCallback(
+    (view) => {
+      client.setQueryData(['fan-flags', creatorId, view.fanId], view);
+      for (const key of [
+        ['conversation', creatorId],
+        ['conversations', creatorId],
+        ['fans'],
+        ['fans-waiting'],
+        ['dashboard'],
+      ])
+        void client.invalidateQueries({ queryKey: key });
+    },
+    [client, creatorId],
+  );
 }
 
 /** His limits after the gesture, or what the screen says when it was refused (nothing changed). */

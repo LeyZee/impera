@@ -1,12 +1,10 @@
-import { CopilotAssistSchema, type CopilotAssist, type FanStanding } from '@impera/contracts';
+import { CopilotAssistSchema, type CopilotAssist } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { HEAT_MARK, heatOf, type HeatInput } from './heat';
 import { standingOf } from './standing';
 
 /* Invented data (ADR 0010). */
-const NOW = new Date('2026-11-27T21:00:00Z');
-
 const assist = (patch: Partial<CopilotAssist> = {}): CopilotAssist =>
   CopilotAssistSchema.parse({
     nextMove: null,
@@ -19,18 +17,10 @@ const assist = (patch: Partial<CopilotAssist> = {}): CopilotAssist =>
     ...patch,
   });
 
-const money = (lastPurchaseAt: string | null): FanStanding => ({
-  tier: null,
-  spentMinor: 4_500,
-  lastPurchaseAt,
-});
-
 const input = (patch: Partial<HeatInput> = {}): HeatInput => ({
   standing: standingOf({}, 'hot'),
-  money: money(null),
   assist: assist(),
   cut: null,
-  now: NOW,
   ...patch,
 });
 
@@ -39,7 +29,7 @@ const good = assist({
   saleMoment: { verdict: 'good', conditions: [{ code: 'fan_asks_for_paid', met: true }] },
 });
 
-describe('his desire as fire (maquette v4, 27/11)', () => {
+describe('his desire on a track (« ok maquette » du 24/12)', () => {
   it('places each band under the line and says it in the glossary’s words', () => {
     for (const [band, word] of [
       ['neutral', 'neutre'],
@@ -47,8 +37,7 @@ describe('his desire as fire (maquette v4, 27/11)', () => {
       ['hot', 'chaud'],
     ] as const) {
       const heat = heatOf(input({ standing: standingOf({}, band) }));
-      expect(heat?.word).toBe(word);
-      expect(heat?.lit).toBe(false);
+      expect(heat?.word).toBe(band === 'hot' ? word : `${word}, trop tôt pour vendre`);
       expect(heat?.level).toBeLessThan(HEAT_MARK);
     }
   });
@@ -60,9 +49,9 @@ describe('his desire as fire (maquette v4, 27/11)', () => {
     expect(levels).toEqual([...levels].sort((a, b) => a - b));
   });
 
-  it('crosses the line and burns only when the code says it is the moment to sell', () => {
+  it('crosses the line only when the code says it is the moment to sell', () => {
     const heat = heatOf(input({ assist: good }));
-    expect(heat).toMatchObject({ lit: true, rest: false, word: 'brûlant' });
+    expect(heat).toMatchObject({ rest: false, word: 'chaud, tu peux vendre' });
     expect(heat?.level).toBeGreaterThan(HEAT_MARK);
   });
 
@@ -80,9 +69,7 @@ describe('his desire as fire (maquette v4, 27/11)', () => {
         }),
       }),
     );
-    expect(heat?.word).toBe('chaud');
-    // Under the track, so the track keeps its width (Design 27/11).
-    expect(heat?.note).toBe('il manque sa dispo');
+    expect(heat?.word).toBe('chaud, il manque sa dispo');
     expect(heat?.label).not.toMatch(/\d/u);
   });
 
@@ -96,22 +83,18 @@ describe('his desire as fire (maquette v4, 27/11)', () => {
     expect(up?.label).toContain('en hausse');
   });
 
-  it('counts no pause of its own after a purchase: only the server says one (audit des règles, 25/12/2026)', () => {
-    const bought = money('2026-11-27T20:40:00Z');
-    expect(heatOf(input({ money: bought }))?.rest).toBe(false);
-    expect(heatOf(input({ money: bought, assist: good }))?.lit).toBe(true);
-  });
-
-  it('rests when the server says the pause after a purchase, whatever its length', () => {
+  it('rests only for the server’s after-purchase block', () => {
     const paused = assist({
       nextMove: { kind: 'no_sale', label: 'Ne rien vendre', priceMinor: null, block: 'after_purchase' },
     });
-    expect(heatOf(input({ money: money('2026-11-24T20:00:00Z'), assist: paused }))).toMatchObject({
-      rest: true,
-      lit: false,
-      color: null,
-      word: 'après achat · en pause',
+    expect(heatOf(input({ assist: paused }))).toMatchObject({ rest: true, word: 'en pause' });
+    expect(heatOf(input({ assist: paused, cut: 'sales_frozen' }))).toBeNull();
+    expect(heatOf(input({ assist: null }))?.rest).toBe(false);
+    expect(heatOf(input({ assist: good }))?.rest).toBe(false);
+    const other = assist({
+      nextMove: { kind: 'no_sale', label: 'Ne rien vendre', priceMinor: null, block: 'low_desire' },
     });
+    expect(heatOf(input({ assist: other }))?.rest).toBe(false);
   });
 
   it('says nothing of his desire under a cut, a contested age, or before his band is known', () => {

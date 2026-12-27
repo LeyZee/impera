@@ -60,7 +60,7 @@ const STEP: Record<AgendaView, readonly [string, string]> = {
 };
 
 /** What is open over the agenda: one dialog at a time. */
-type Open =
+export type Open =
   | { readonly kind: 'add'; readonly preset: AddPreset }
   | { readonly kind: 'task'; readonly task: CreatorTask; readonly day: string }
   | { readonly kind: 'decline'; readonly suggestion: CreatorSuggestion }
@@ -438,7 +438,7 @@ function Views({
   return <MonthView agenda={agenda} day={day} shifts={shifts} onOpenDay={openDay} />;
 }
 
-function Dialogs({
+export function Dialogs({
   agenda,
   open,
   onOpen,

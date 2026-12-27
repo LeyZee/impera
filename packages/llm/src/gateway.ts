@@ -77,6 +77,12 @@ export type * from './gateway-types';
 /** The texts of a release are three and its two lines for the agency: more room than a bubble of the voice. */
 const RELEASE_MAX_OUTPUT_TOKENS = 1_200;
 
+/**
+ * A memory of an evening (ADR 0198 § 2): a summary, a tone, keywords and up to five threads in JSON, about 700 tokens at
+ * most, with Grok's short reasoning sharing the same budget. The brain's 800 could cut a full one (verified 25/12).
+ */
+const MEMORY_MAX_OUTPUT_TOKENS = 2_000;
+
 /** « Réponds seulement : ok » needs two; Grok's short reasoning shares the budget, and a cut answer still proves the call. */
 const PROBE_MAX_OUTPUT_TOKENS = 16;
 const PROBE_TIMEOUT_MS = 20_000;
@@ -583,6 +589,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         () => Promise.resolve([{ role: 'user', content }]),
         FanMemoryWriteSchema,
         input.trace,
+        MEMORY_MAX_OUTPUT_TOKENS,
       );
     },
 

@@ -10,6 +10,7 @@ import { fetchCreators } from '@/creators/api';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import { isForbidden, showError, type ShownError } from '@/settings/services/api';
 import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
+import { useAimed } from '@/shell/setting/useAimed';
 import '@/settings/services/services.css';
 import '@/settings/sales-feed/sales-feed.css';
 import '@/settings/link-service/link-service.css';
@@ -33,6 +34,9 @@ async function readRows(app: InstagramAppStatus): Promise<readonly Row[]> {
   );
 }
 
+/** Its place in Réglages › Plateformes, for a link elsewhere: it is the last card there, under the screen. */
+const ANCHOR = 'instagram';
+
 /**
  * Réglages › Plateformes, « Instagram » (ADR 0120): her account read only. The agency's Meta application is given
  * once; after that, one button opens Instagram, she accepts, and the readings run on their own.
@@ -41,6 +45,7 @@ export function InstagramCard(): JSX.Element | null {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [isChangingApp, setIsChangingApp] = useState(false);
   const actions = useInstagramActions();
+  useAimed(ANCHOR, load.kind === 'ready');
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -102,7 +107,7 @@ export function InstagramCard(): JSX.Element | null {
   );
 
   return (
-    <SettingCard title="Instagram, lecture seule" lead={headLineOf(app, rows)}>
+    <SettingCard anchor={ANCHOR} title="Instagram, lecture seule" lead={headLineOf(app, rows)}>
       {app.state === 'off' ? <SettingLine name="Branchement" value="Indisponible" /> : null}
       {needsApp ? (
         <SettingLine

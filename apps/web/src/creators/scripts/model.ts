@@ -18,7 +18,6 @@ export const MOMENT_LABELS: Readonly<Record<ShotMoment, string>> = {
   night: 'Nuit',
   both: 'Jour et nuit',
 };
-export const MOMENT_EMOJIS: Readonly<Record<ShotMoment, string>> = { day: '☀️', night: '🌙', both: '☀️🌙' };
 
 /** Why the archive of a script is not offered yet, or not at all; each one is a server refusal never sent for. */
 export type ExportBlocker = 'not_ready' | 'redo_pending' | 'moment_unknown' | 'too_large';

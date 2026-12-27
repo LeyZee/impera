@@ -1,6 +1,6 @@
 import type { Transaction } from '@impera/db';
 
-import { anyPerfectDay, bestStreakOf, streakOf } from '../../domain/streak';
+import { anyPerfectDay, bestStreakOf, streakRunOf, type StreakPause } from '../../domain/streak';
 
 import { herDayRecords, zoneOf } from './agenda-store';
 
@@ -10,6 +10,10 @@ export interface CreatorDaysForGame {
   readonly today: string;
   readonly current: number;
   readonly best: number;
+  /** The last milestone her streak reached, the next one, and the missed day it was forgiven. */
+  readonly milestone: number | null;
+  readonly next: number | null;
+  readonly pause: StreakPause | null;
   readonly perfectDay: boolean;
 }
 
@@ -25,9 +29,13 @@ export async function creatorDaysForGameUnscoped(
 ): Promise<CreatorDaysForGame> {
   const zone = await zoneOf(tx, creatorId);
   const { today, records } = await herDayRecords(tx, zone, now, creatorId);
+  const { streak, pause } = streakRunOf(records, today);
   return {
     today,
-    current: streakOf(records, today).days,
+    current: streak.days,
+    milestone: streak.milestone,
+    next: streak.next,
+    pause,
     best: bestStreakOf(records, today),
     perfectDay: anyPerfectDay(records),
   };

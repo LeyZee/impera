@@ -47,7 +47,9 @@ export function ForYou({
   const [filling, setFilling] = useState<Hole | null>(null);
   const zone = calendar?.settings.timeZone ?? readerZone();
   const today = dayOf(now, zone);
-  const { items, written } = useTodoLines(false, reviewsReports);
+  const members = useMembers();
+  const ownMemberId = members.data?.find((member) => member.userId === userId)?.id ?? null;
+  const { items, written } = useTodoLines(false, reviewsReports, ownMemberId);
   const urgent = useFansWaiting(opensTracking);
   const fans = useWaiting(opensTracking);
   const reports = useReports(null, reviewsReports);
@@ -56,7 +58,6 @@ export function ForYou({
     from: zonedInstant(today, 0, zone).toISOString(),
     to: zonedInstant(addDays(today, LEAVES_AHEAD), 0, zone).toISOString(),
   });
-  const members = useMembers();
   const tonight = calendar === undefined ? null : tonightOf(calendar, now);
   const waits = waitsOf({
     hole: holeWait(tonight?.holes ?? [], now, zone),
@@ -68,7 +69,7 @@ export function ForYou({
     leaves: leaves.data,
     later: calendar === undefined || tonight === null ? [] : laterHoles(calendar, tonight.to, zone, now),
     written: written.length,
-    ownMemberId: members.data?.find((member) => member.userId === userId)?.id ?? null,
+    ownMemberId,
     zone,
   });
   const pending =

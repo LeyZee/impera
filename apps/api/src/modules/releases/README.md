@@ -4,7 +4,7 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 
 **Peut dépendre de.** `content-drops` et `scheduling`, par leur `pure.ts` seulement : les règles d'une légende, les jours et les heures. Les séances prêtes, celles retirées, le droit d'un média à sortir, la voix de la créatrice et la notification aux propriétaires sont branchés par `wiring/releases.ts`.
 
-**État.** Serveur et écrans d'une sortie, préparation automatique et réglage par l'API. Pas encore d'écran pour ce réglage : sans lui, rien n'est préparé.
+**État.** Serveur et écrans d'une sortie, préparation automatique, réglage et bilan. Sans réglage saisi, rien n'est préparé et aucun bilan n'est fait.
 
 ## Où en est une partie
 
@@ -28,6 +28,8 @@ Une séance de la créatrice sort en trois **parties** au plus : une story, un p
 
 - `GET /v1/release-days` : pour chaque créatrice à portée, ses jours et ses heures, le prochain jour sans sortie et ce qui lui manque (une séance, ou une séance déjà demandée qu'on attend, une fiche active). Le propriétaire et le manager de sa liste lisent.
 - `PUT /v1/creators/:creatorId/release-settings` : les jours et les heures, par le propriétaire seul.
+- `GET /v1/release-reviews` : le bilan de la dernière sortie de chaque créatrice à portée (ADR 0205 § 8). `running` : ses jours courent ; `done` : tout est lu ; `stopped` : la session Reveal s'est fermée avant la fin. Les règles sont dans `domain/review.ts`, sans base.
+- `GET /v1/creator-space/release-review` : le sien, sans montant.
 
 ## Tâches
 

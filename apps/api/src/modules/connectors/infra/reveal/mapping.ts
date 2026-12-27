@@ -58,6 +58,15 @@ export function snapshotOf(item: ConversationItem): ConversationSnapshot {
     lastMessageAt: lastMessage?.createdAt ?? conversation.lastMessageAt,
     // When the conversation started on Reveal: before Impera's first read, people followed him first (« fan repris »).
     startedAt: conversation.createdAt,
+    ...(conversation.note === undefined ? {} : { note: conversation.note }),
+    ...(conversation.isBlockedByModel === undefined
+      ? {}
+      : {
+          fanPresence: {
+            blocked: conversation.isBlockedByModel,
+            lastOnlineAt: item.memberLastSeenAt ?? null,
+          },
+        }),
     ...(lastMessage === null || lastMessage === undefined ? {} : { lastMessagePreview: lastMessage.content }),
   };
 }
@@ -104,7 +113,7 @@ const matches = (pattern: RegExp | null, text: string): boolean => pattern?.test
  * her reminder sent by Reveal on her side. Our own messages and a chatter's carry none.
  */
 export function originOf(
-  item: Pick<MessageItem, 'message' | 'storyReply'>,
+  item: { readonly message: Pick<MessageItem['message'], 'content'>; readonly storyReply: unknown },
   side: 'fan' | 'ai' | 'human',
   automations: Automations,
 ): MessageOrigin | undefined {

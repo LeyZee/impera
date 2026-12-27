@@ -61,6 +61,7 @@ import {
 } from './tabs';
 
 import { fullDay } from '@/scheduling/time';
+import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
@@ -629,6 +630,10 @@ function Editor({
               show(`sheet.${panelOfCorrection(section)}`);
             }}
           />
+        ) : null}
+
+        {tab === 'sheet' && creatorId !== null && readsCorrections ? (
+          <HerTold creatorId={creatorId} creatorName={creatorName ?? 'La créatrice'} />
         ) : null}
 
         <div className="ps-tabpanel" id={`ps-panel-${tab}`} ref={panelRef}>

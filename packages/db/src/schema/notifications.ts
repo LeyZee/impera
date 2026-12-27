@@ -146,6 +146,8 @@ export const notificationDeliveries = pgTable(
     holdUntil: timestampTz('hold_until'),
     title: text('title').notNull(),
     url: text('url').notNull(),
+    /** The rest of what was sent, composed by the server from its own sentences; null for the older ones. */
+    body: text('body'),
     decidedAt: timestampTz('decided_at').notNull().defaultNow(),
   },
   (t) => [
@@ -157,8 +159,41 @@ export const notificationDeliveries = pgTable(
     ),
     check(
       'notification_deliveries_reason_check',
-      sql`${t.reason} in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start')`,
+      sql`${t.reason} in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start', 'creator_morning', 'creator_moment', 'creator_now', 'creator_tonight', 'own_cam_change')`,
     ),
+    pgPolicy('own_rows', {
+      for: 'all',
+      using: sql`${t.userId} = ${currentUser}`,
+      withCheck: sql`${t.userId} = ${currentUser}`,
+    }),
+  ],
+);
+
+/**
+ * What a creator chose of her notifications in Moi › Notifications: which sales ring, from which part one always does,
+ * whether a locked screen stays discreet, a pause under way, and when she last read her list (the number on the app's
+ * icon counts from there). No row means the defaults. Each account reads and writes its own row only.
+ */
+export const notificationChoices = pgTable(
+  'notification_choices',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Null until she chooses: a pause or a reading of her list also writes this row. */
+    sales: text('sales'),
+    bigSaleMinor: integer('big_sale_minor'),
+    discreet: boolean('discreet').notNull().default(false),
+    /** Null: as her « Commandes » settings say. */
+    camReminderMinutes: integer('cam_reminder_minutes'),
+    pausedUntil: timestampTz('paused_until'),
+    inboxSeenAt: timestampTz('inbox_seen_at'),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('notification_choices_sales_check', sql`${t.sales} in ('all', 'first', 'none')`),
+    check('notification_choices_big_sale_check', sql`${t.bigSaleMinor} between 1 and 1000000`),
+    check('notification_choices_cam_reminder_check', sql`${t.camReminderMinutes} between 1 and 10080`),
     pgPolicy('own_rows', {
       for: 'all',
       using: sql`${t.userId} = ${currentUser}`,

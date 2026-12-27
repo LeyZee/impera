@@ -128,9 +128,9 @@ describe('railOf, with the screens of today', () => {
     // overflows, keeps it.
     expect(railOf(chatter).phoneMenu).toBe(false);
     expect(railOf(manager).phoneMenu).toBe(true);
-    // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Semaine, Contenu, Chiffres and Moi (navigation du
+    // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Semaine, Contenu, Gains and Moi (navigation du
     // 06/12); never Messages nor the agency's Dashboard, her persona being in Moi.
-    expect(labels(creator)).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Chiffres', 'Moi']);
+    expect(labels(creator)).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Gains', 'Moi']);
     expect(railOf(creator).home).toBe('/aujourdhui');
   });
 

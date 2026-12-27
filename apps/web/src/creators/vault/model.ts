@@ -57,14 +57,14 @@ export const folderName = (folder: Pick<VaultFolderView, 'folderName' | 'folderR
   folder.folderName ?? (folder.folderRef === null ? 'Hors dossier' : 'Dossier sans nom');
 
 /**
- * The pill of a folder's moment (PRO1-04): « ☀️ Jour », « 🌙 Nuit » from its name, « À classer » when it says neither;
+ * The pill of a folder's moment (PRO1-04): « Jour », « Nuit » from its name, « À classer » when it says neither;
  * nothing for the vault's root, which has no name to change. `declared` when its name says it, `inferred` when not.
  */
 export function momentTag(
   folder: Pick<VaultFolderView, 'folderRef' | 'moment'>,
 ): { readonly label: string; readonly tone: 'declared' | 'inferred' } | null {
-  if (folder.moment === 'day') return { label: '☀️ Jour', tone: 'declared' };
-  if (folder.moment === 'night') return { label: '🌙 Nuit', tone: 'declared' };
+  if (folder.moment === 'day') return { label: 'Jour', tone: 'declared' };
+  if (folder.moment === 'night') return { label: 'Nuit', tone: 'declared' };
   return unmarked(folder) ? { label: 'À classer', tone: 'inferred' } : null;
 }
 

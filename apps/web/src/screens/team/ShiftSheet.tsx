@@ -132,6 +132,8 @@ export function ShiftSheet({
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'fr'));
 
   const [memberId, setMemberId] = useState(shift.memberId);
+  // Still in the name of a member who left: there is nothing to save until another one takes it.
+  const gone = record?.status === 'left' && memberId === shift.memberId;
   const [from, setFrom] = useState(inputOf(minuteOf(shift.startsAt, agency)));
   const [to, setTo] = useState(inputOf(minuteOf(shift.endsAt, agency)));
   const [arming, setArming] = useState<Arming>(null);
@@ -172,7 +174,7 @@ export function ShiftSheet({
   const save = (): void => {
     const hours = typed();
     // Enter submits the form even while « Enregistrer » is off.
-    if (hours === null) return;
+    if (hours === null || gone) return;
     const body: UpdateShiftBody = {};
     if (memberId !== shift.memberId) body.memberId = memberId;
     if (phase === 'later') {
@@ -474,7 +476,7 @@ export function ShiftSheet({
               <button
                 type="submit"
                 className="nv-btn nv-btn--soft"
-                disabled={busy || hours === null}
+                disabled={busy || hours === null || gone}
                 aria-busy={busy}
               >
                 {busy ? 'Enregistrement…' : 'Enregistrer'}

@@ -38,6 +38,7 @@ import {
 } from '../modules/scripts';
 
 import { agentScriptViewOf, familyOfScript } from './agent-scripts';
+import type { WiredPersona } from './persona';
 import { createScriptsAtPlatform } from './scripts-at-platform';
 import type { Routes, Shared, TasksOf } from './shared';
 
@@ -57,6 +58,8 @@ export function wireScripts(
   shared: Shared,
   deps: {
     readonly persona: PersonaModule;
+    /** Her active persona with what she no longer does (`wirePersona`): nothing is written nor kept against it. */
+    readonly activePersona: WiredPersona['activePersona'];
     readonly contentDrops: ContentDropsModule;
     /** The platform's scripts of an account (fiche vault-sync, `platformReads`), for the import (ADR 0099 § 1 time 2). */
     readonly connectors: Pick<ConnectorsModule, 'platformReads' | 'scriptsWriterOf'>;
@@ -99,7 +102,7 @@ export function wireScripts(
     }
     if (synchronised === 0) return null;
     // Her languages, in her order (ADR 0168); none known (no active persona): her scripts in any language count.
-    const active = await deps.persona.versions.active(creatorId);
+    const active = await deps.activePersona(creatorId);
     const spoken = active === null ? [] : asPersonaV2(active.persona).sheet.identity.spoken_languages;
     const short = buyers.filter((buyer) => {
       const language = LanguageSchema.safeParse(buyer.language);
@@ -127,19 +130,19 @@ export function wireScripts(
     creationOpen: deps.creationOpen,
     scriptTexts: {
       personaOf: async (creatorId) => {
-        const active = await deps.persona.versions.active(creatorId);
+        const active = await deps.activePersona(creatorId);
         return active === null ? null : scriptWriterPersona(active, (deps.now ?? (() => new Date()))());
       },
       scriptStyle: async () => (await deps.persona.agencyStyle.activeUnscoped())?.scriptStyle ?? '',
       write: createGatewayTextsWriter(deps.textsVoice),
     },
     limitsOf: async (creatorId) => {
-      const active = await deps.persona.versions.active(creatorId);
+      const active = await deps.activePersona(creatorId);
       // Her strict rules, wherever the format keeps them (ADR 0079 § 4).
       return active === null ? null : asPersonaV2(active.persona).agent.rules;
     },
     lightRiseFromOf: async (creatorId) => {
-      const active = await deps.persona.versions.active(creatorId);
+      const active = await deps.activePersona(creatorId);
       return active === null
         ? null
         : (asPersonaV2(active.persona).agent.strategies.script_launch.light_rise_from_step ?? null);
@@ -192,7 +195,7 @@ export function wireScripts(
             );
             catalogue.push(...scripts.flatMap((script) => agentScriptViewOf(script) ?? []));
           }
-          const active = await deps.persona.versions.active(creatorId);
+          const active = await deps.activePersona(creatorId);
           const rules = active === null ? null : asPersonaV2(active.persona).agent.rules;
           const terms = rules === null ? [] : [...rules.never_do, ...rules.never_show, ...rules.disgusts];
           return {

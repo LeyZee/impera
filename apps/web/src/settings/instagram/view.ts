@@ -1,6 +1,6 @@
 import type { InstagramAccountStatus } from '@impera/contracts';
 
-import { dayTime } from '@/settings/sales-feed/view';
+import { clockAt } from '@/scheduling/time';
 import type { StateTone } from '@/shell/StateWord';
 
 /** Red when she has to connect again, amber when something will stop or has stopped reading, grey otherwise. */
@@ -9,18 +9,16 @@ export function toneOf(account: InstagramAccountStatus): StateTone {
   return account.state === 'expiring' || account.readingAlert ? 'warn' : 'quiet';
 }
 
-const PARIS_DAY = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short' });
-const PARIS_HOUR = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', timeStyle: 'short' });
+const PARIS = 'Europe/Paris';
+const PARIS_DAY = new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, dateStyle: 'short' });
+const PARIS_DATE = new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, day: 'numeric', month: 'short' });
 
-/** « 14:05 » as recent screens write it, « 14 h 05 ». */
-const spacedHour = (text: string): string => text.replace(/(\d{2}):(\d{2})/u, '$1 h $2');
-
-/** « lu aujourd’hui à 14:25 », « lu le 2 nov. à 14:05 ». */
+/** « lu aujourd’hui à 14 h 25 », « lu le 2 nov. à 9 h », an hour written as everywhere else. */
 function lastReadOf(iso: string, now: Date): string {
   const at = new Date(iso);
   return PARIS_DAY.format(at) === PARIS_DAY.format(now)
-    ? `lu aujourd’hui à ${spacedHour(PARIS_HOUR.format(at))}`
-    : `lu le ${spacedHour(dayTime(iso))}`;
+    ? `lu aujourd’hui à ${clockAt(at, PARIS)}`
+    : `lu le ${PARIS_DATE.format(at).replace(/^1 /u, '1er ')} à ${clockAt(at, PARIS)}`;
 }
 
 /** The line under her name: the account, then what is true of its reading. */

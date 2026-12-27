@@ -140,6 +140,7 @@ describe('our scripts created at the platform with the key', () => {
     await crm.fetch(`${FAKE_CRM_BASE_URL}/v1/scripts/${id}?modelId=model_test_01`, {
       method: 'DELETE',
       headers: { 'x-api-key': FAKE_CRM_KEY },
+      redirect: 'error',
       signal: AbortSignal.timeout(5_000),
     });
   };

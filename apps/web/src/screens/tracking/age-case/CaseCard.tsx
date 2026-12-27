@@ -5,7 +5,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { showAlertingMessage } from '../age/AlertContext';
 
-import { ageCasesKey, decideLift, reportMinor, type AgeChange } from './api';
+import { ageCasesKey, decideLift, reportMinor, useAgeSettled, type AgeChange } from './api';
 import {
   REASON_LINES,
   conversationLink,
@@ -55,6 +55,7 @@ export function CaseCard({
   const zone = readerZone();
   const stage = stageOf(item.flags);
   const client = useQueryClient();
+  const settled = useAgeSettled(creatorId);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [why, setWhy] = useState(false);
@@ -68,7 +69,7 @@ export function CaseCard({
       setError(result.message);
       return false;
     }
-    client.setQueryData(['fan-flags', creatorId, item.fanId], result.view);
+    settled(result.view);
     if (result.view.flags.minorReport?.reportedAt !== undefined) onFinished(result.view);
     await client.invalidateQueries({ queryKey: ageCasesKey(creatorId) });
     return true;

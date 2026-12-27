@@ -54,6 +54,9 @@ export const TimeWasterMeasureSettingSchema = z.object({
 });
 export type TimeWasterMeasureSetting = z.infer<typeof TimeWasterMeasureSettingSchema>;
 
+/** A proven time-waster let go of this many times the scripts of a first sign (ADR 0135 § B). */
+export const TIME_WASTER_PROVEN_FACTOR = 3;
+
 /**
  * A time-waster and his scarce attention (ADR 0135), per creator: no value in the repository, the agency enters them.
  * The waits are drawn in a range, capped at 8 h for « slowed » (§ 6) and a day for « dormant ».
@@ -89,6 +92,7 @@ export type TimeWasterBody = z.infer<typeof TimeWasterBodySchema>;
 export const TimeWasterInputBodySchema = z.strictObject({
   settings: TimeWasterSettingSchema.omit({ stoppedAt: true }).nullable(),
 });
+export type TimeWasterInputBody = z.infer<typeof TimeWasterInputBodySchema>;
 
 export const CreatorSettingsSchema = z.object({
   llm: z

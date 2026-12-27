@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { useRevealAlerts } from './reveal';
 
+import { useSheetDrag } from '@/her-phone/sheet-drag';
 import { cn } from '@/lib/utils';
 
 import './dialog.css';
@@ -58,6 +59,9 @@ export function Dialog({
     if (!busy) onClose();
   };
 
+  // On a creator's phone the window is a sheet, pulled down by its head to close (maquette du 24/12).
+  const drag = useSheetDrag(dialog, close);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -102,7 +106,7 @@ export function Dialog({
         onKeyDown={onKeyDown}
       >
         <div ref={scroller} className="tm-dialog__scroll">
-          <header className="tm-dialog__head">
+          <header className="tm-dialog__head" {...drag}>
             <div className="tm-dialog__title">
               <h2 className="nv-h2" id={`${id}-title`}>
                 {title}

@@ -103,6 +103,14 @@ const DELIVERY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** With a working webhook, the minute's reading becomes an hourly catch-up; a delivery wakes it in between. */
 const CATCH_UP_MS = 60 * 60 * 1000;
+/** A sale read this long after it was made, and that no delivery announced: the webhook is not doing its work. */
+const DELIVERY_LATE_MS = 5 * 60 * 1000;
+/**
+ * A refused key is tried again after an hour, then twice as long each time, up to a day: the platform also refuses while
+ * its API is cut (403), and nobody has to paste the same key again for that.
+ */
+const RETRY_REFUSED_MS = 60 * 60 * 1000;
+const RETRY_REFUSED_MAX_MS = DAY_MS;
 /** A mismatch of the automatic check is looked at again a day later: a late line or refund may have come since. */
 const RECHECK_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -283,6 +291,10 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   /** When each platform's model list was last looked at, in the worker that reads; a restart looks at once. */
   const watchedAt = new Map<Platform, number>();
   const teamWatchedAt = new Map<Platform, number>();
+  /** When a refused key is tried again, in the worker that reads. */
+  const refusedRetry = new Map<Platform, { readonly at: number; readonly wait: number }>();
+  /** When a sale came that the webhook had not announced: read each minute again, until a delivery comes. */
+  const webhookSilentAt = new Map<Platform, number>();
   /** The refunds being decided as last read, ids only (`nextPayout`). */
   const askedRefunds = new Map<
     Platform,
@@ -498,14 +510,16 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         },
         'chatter statistics not read this time: the feed is left as it is',
       );
-      return;
+      // Asked to slow down, nothing more is asked; any other failure here says nothing of the links read next.
+      if (failure.kind === 'rate_limited') return;
+    } else {
+      const chatterRows = chatterStatsRows(platform, byChatter.value, links);
+      await store.recordChatters(chatterRows, clock.now());
+      logger.info(
+        { platform, from: range.from, to: range.to, rows: chatterRows.length },
+        'chatter statistics read',
+      );
     }
-    const chatterRows = chatterStatsRows(platform, byChatter.value, links);
-    await store.recordChatters(chatterRows, clock.now());
-    logger.info(
-      { platform, from: range.from, to: range.to, rows: chatterRows.length },
-      'chatter statistics read',
-    );
 
     // The tracking links and their days (ADR 0177 § 6): two more calls, counted and kept under the same reserve. They
     // only serve steering: missed, the rest of the reading stays, and the next hour reads the same days again.
@@ -738,6 +752,69 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     }
   }
 
+  /** The webhook at the platform with this key, in place of the one kept, which only the key that made it can remove. */
+  async function registerWebhook(
+    platform: Platform,
+    feed: PlatformSalesFeed,
+    maker: PlatformSalesFeed,
+    by: KeyActor,
+  ): Promise<SalesFeedFailure | null> {
+    const store = webhooksOrThrow();
+    const url = deps.webhookUrl(platform);
+    if (url === null) throw new SalesFeedWebhookUrlUnprocessable();
+    const existing = await store.find(platform);
+    const created = await feed.createWebhook(url);
+    // Webhooks not opened by the support (403), key refused, platform away: nothing changes here.
+    if (!created.ok) return created.failure;
+    if (existing !== null) await maker.deleteWebhook(existing.platformWebhookId);
+    await store.save(platform, created.value, url, clock.now(), by);
+    return null;
+  }
+
+  /**
+   * Another key took the place of the one that made the webhook: revoked, it would take the deliveries with it without
+   * a word. Made again with the new key; refused, it is removed, the screen offers it again and the minute reads.
+   */
+  async function moveWebhook(
+    platform: Platform,
+    feed: PlatformSalesFeed,
+    replaced: string | null,
+    by: KeyActor,
+  ): Promise<void> {
+    const kept = (await deps.webhooks?.find(platform)) ?? null;
+    if (kept === null || replaced === null) return;
+    const maker = factoryOf(platform).create(replaced);
+    const failure =
+      deps.webhookUrl(platform) === null
+        ? 'no_url'
+        : await registerWebhook(platform, feed, maker, by).catch(() => 'unsaved');
+    if (failure === null) return;
+    await maker.deleteWebhook(kept.platformWebhookId);
+    await webhooksOrThrow().remove(platform, by);
+  }
+
+  /** A key refused before, tried again once its wait is over; `true` when the platform takes it again. */
+  async function takenAgain(
+    stored: StoredSalesFeedKey,
+    feed: PlatformSalesFeed,
+    correlationId: string,
+  ): Promise<boolean> {
+    const { platform } = stored;
+    const now = clock.now().getTime();
+    const retry = refusedRetry.get(platform);
+    if (retry === undefined || now < retry.at) {
+      if (retry === undefined)
+        refusedRetry.set(platform, { at: now + RETRY_REFUSED_MS, wait: RETRY_REFUSED_MS });
+      return false;
+    }
+    const wait = Math.min(retry.wait * 2, RETRY_REFUSED_MAX_MS);
+    refusedRetry.set(platform, { at: now + wait, wait });
+    if (!(await feed.verify()).ok) return false;
+    if ((await keysOrThrow().markState(stored, 'connected', null)) === null) return false;
+    await tell(platform, { state: 'back' }, correlationId);
+    return true;
+  }
+
   async function onFailure(
     platform: Platform,
     stored: StoredSalesFeedKey,
@@ -748,8 +825,9 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     const keys = keysOrThrow();
     const kind = errorKindOf(failure);
     if (failure.kind === 'refused') {
-      const before = await keys.markState(platform, 'needs_reconnect', kind);
-      if (before?.state !== 'needs_reconnect') {
+      const before = await keys.markState(stored, 'needs_reconnect', kind);
+      if (before === null) return;
+      if (before.state !== 'needs_reconnect') {
         await ledger.signal(platform, { kind: 'needs_reconnect', errorKind: kind }, false, correlationId);
       }
       await tell(platform, { state: 'down', reason: 'refused' }, correlationId);
@@ -766,9 +844,10 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     if (failure.kind === 'rate_limited') {
       await ledger.pause(platform, new Date(clock.now().getTime() + failure.retryAfterMs));
     }
-    const before = await keys.markState(platform, stored.state, kind);
+    const before = await keys.markState(stored, stored.state, kind);
+    if (before === null) return;
     if (failure.kind === 'unexpected_answer') {
-      if (before?.lastErrorKind !== 'unexpected_answer') {
+      if (before.lastErrorKind !== 'unexpected_answer') {
         await ledger.signal(platform, { kind: 'unexpected_answer' }, false, correlationId);
       }
       // Paths only, never values (adapter): nothing of a fan reaches the log.
@@ -786,11 +865,13 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
   ): Promise<void> {
     const { platform } = stored;
     const factory = registry[platform];
-    if (factory === undefined || stored.key === null || stored.state !== 'connected') return;
+    if (factory === undefined || stored.key === null) return;
     const cursor = await ledger.cursorOf(platform);
     const now = clock.now();
     if (cursor.pausedUntil !== null && cursor.pausedUntil > now) return;
     const feed = factory.create(stored.key);
+    if (stored.state === 'connected') refusedRetry.delete(platform);
+    else if (!(await takenAgain(stored, feed, correlationId))) return;
     if (now.getTime() - (watchedAt.get(platform) ?? 0) >= WATCH_MODELS_MS) {
       watchedAt.set(platform, now.getTime());
       const listed = await feed.listModels();
@@ -807,10 +888,13 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     if (!woken && cursor.readAt !== null && now.getTime() - cursor.readAt.getTime() < CATCH_UP_MS) {
       const webhook = await deps.webhooks?.find(platform);
       // A webhook whose secret still opens: its deliveries wake the reading, the minute has nothing to add.
-      if (webhook?.secret != null) return;
+      const silentAt = webhookSilentAt.get(platform);
+      const isSilent = silentAt !== undefined && (webhook?.lastDeliveryAt?.getTime() ?? 0) <= silentAt;
+      if (webhook?.secret != null && !isSilent) return;
     }
     let position = cursor.position;
     const totals = { pages: 0, recorded: 0, quarantined: 0, duplicates: 0 };
+    let isLate = false;
     for (let page = 0; page < MAX_PAGES_PER_RUN; page += 1) {
       const read = await feed.readSales(position);
       if (!read.ok) {
@@ -823,6 +907,9 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         break;
       }
       totals.pages += 1;
+      isLate ||=
+        result.recorded + result.quarantined > 0 &&
+        read.value.sales.some((sale) => now.getTime() - Date.parse(sale.occurredAt) > DELIVERY_LATE_MS);
       totals.recorded += result.recorded;
       totals.quarantined += result.quarantined;
       totals.duplicates += result.duplicates;
@@ -839,8 +926,13 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       if (!read.value.hasMore) break;
     }
     unreachable.delete(platform);
+    // The first reading ever, or after a stop, finds old sales too: read each minute until a delivery comes, no more.
+    if (!woken && isLate && (await deps.webhooks?.find(platform)) != null) {
+      webhookSilentAt.set(platform, now.getTime());
+      logger.warn({ platform }, 'sales came that the webhook had not announced: read each minute again');
+    }
     if (stored.lastErrorKind !== null) {
-      await keysOrThrow().markState(platform, 'connected', null);
+      await keysOrThrow().markState(stored, 'connected', null);
       // An answer after a failure: back, if a `down` was published.
       await tell(platform, { state: 'back' }, correlationId);
     }
@@ -996,7 +1088,9 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       const verified = await feed.verify();
       // Refused, rate-limited or unreachable: nothing is kept, a key already saved stays as it was.
       if (!verified.ok) return err(refusal(errorKindOf(verified.failure)));
+      const replaced = (await keys.find(platform))?.key ?? null;
       await keys.save(platform, key, verified.value, clock.now(), by);
+      if (replaced !== key) await moveWebhook(platform, feed, replaced, by);
       unreachable.delete(platform);
       await tell(platform, { state: 'back' }, `sales_feed_key:${platform}`);
       await linkByHandle(platform, feed);
@@ -1013,17 +1107,11 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
 
     async connectWebhook(platform, by) {
       factoryOf(platform);
-      const store = webhooksOrThrow();
+      webhooksOrThrow();
       const feed = await liveFeed(platform);
       if (feed === null) throw new SalesFeedNotConnected();
-      const url = deps.webhookUrl(platform);
-      if (url === null) throw new SalesFeedWebhookUrlUnprocessable();
-      const existing = await store.find(platform);
-      const created = await feed.createWebhook(url);
-      // Webhooks not opened by the support (403), key refused, platform away: nothing changes here.
-      if (!created.ok) return err(refusal(errorKindOf(created.failure)));
-      if (existing !== null) await feed.deleteWebhook(existing.platformWebhookId);
-      await store.save(platform, created.value, url, clock.now(), by);
+      const failure = await registerWebhook(platform, feed, feed, by);
+      if (failure !== null) return err(refusal(errorKindOf(failure)));
       return ok(await statusOf(platform));
     },
 

@@ -1,4 +1,10 @@
-import type { CreatorId, CustomPriceGrid, CustomPriceGridView, UserId } from '@impera/contracts';
+import type {
+  CreatorId,
+  CustomOrderDrop,
+  CustomPriceGrid,
+  CustomPriceGridView,
+  UserId,
+} from '@impera/contracts';
 
 /** Who saves her grid: the owner, checked again in the base on each call. */
 export interface CustomPriceActor {
@@ -22,4 +28,10 @@ export interface CustomPriceGridStore {
     grid: CustomPriceGrid,
     actor: CustomPriceActor,
   ): Promise<SaveGridResult | null>;
+}
+
+/** What she dropped for an order, or why it is hers to make again (`CustomOrderView.drop`, `CreatorCustomOrder.redo`). */
+export interface OrderAnswer {
+  readonly drop: CustomOrderDrop | null;
+  readonly redo: string | null;
 }

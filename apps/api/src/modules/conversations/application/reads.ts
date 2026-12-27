@@ -124,6 +124,12 @@ export interface ConversationReads {
   ): Promise<DesireCurve>;
 }
 
+/** His tier alone: neither what he spent nor when he last bought. */
+const withoutAmounts = (summary: ConversationSummary): ConversationSummary =>
+  summary.standing === null
+    ? summary
+    : { ...summary, standing: { ...summary.standing, spentMinor: null, lastPurchaseAt: null } };
+
 /** Messages shown on each side of the one that raised a doubt on his age: enough to read it in its context. */
 const AROUND_SPAN = 12;
 
@@ -173,7 +179,11 @@ export function createConversationReads(reader: ConversationReader): Conversatio
     async list(viewer, creatorId, page) {
       const heldOnly = !treatsEveryConversation(viewer, creatorId);
       if (heldOnly && !viewer.routedCreators.includes(creatorId)) throw new CreatorForbidden();
-      return reader.list(creatorId, page, { userId: viewer.userId, heldOnly });
+      const read = await reader.list(creatorId, page, { userId: viewer.userId, heldOnly });
+      if (readsWholeCreator(viewer, creatorId)) return read;
+      // Read page after page without a trace, a chatter's list ranks his fans and never prices them (Sécurité, 24/12):
+      // what one spent is in his conversation, whose opening is written down (ADR 0025).
+      return { ...read, items: read.items.map(withoutAmounts) };
     },
     async toTalk(viewer, creatorId, now) {
       const heldOnly = !treatsEveryConversation(viewer, creatorId);

@@ -4,7 +4,7 @@ import { useState, type JSX } from 'react';
 import { AddMemberPanel } from './AddMemberPanel';
 import { MemberSheet } from './MemberSheet';
 import { TeamNav } from './TeamNav';
-import { useExtensionVersions, useMembers, usePlatformRemovals, usePresets } from './api';
+import { useDepartures, useExtensionVersions, useMembers, usePlatformRemovals, usePresets } from './api';
 import {
   extensionLineOf,
   invitationState,
@@ -18,6 +18,7 @@ import { useSoldThisMonth } from './sold';
 import './team.css';
 
 import { useCreators } from '@/creators/api';
+import { dayOf, readerZone, shortDay } from '@/scheduling/time';
 import { euros } from '@/screens/dashboard/agency/view';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
@@ -53,6 +54,10 @@ export function MembersPage({
   // ADR 0076 § 5: who is still here though his platform account was removed; nothing said while it cannot be read,
   // nor for one who left, even before the list is read again.
   const removals = usePlatformRemovals();
+  // Who leaves on a day already set (ADR 0166 § 1), said in the list as on the member's page.
+  const departures = useDepartures(canManage);
+  const leavesAt = (member: TeamMember): string | null =>
+    departures.data?.find((one) => one.memberId === member.id && one.state === 'scheduled')?.endsAt ?? null;
   // Each member's extension version, the owner's alone (Charles 06/12): who must put the new one in place.
   const extension = useExtensionVersions(canManage);
   const extensionOf = (member: TeamMember): ExtensionLine | null =>
@@ -158,6 +163,7 @@ export function MembersPage({
                       removals={removalsOf(member)}
                       sold={sold === null ? null : (sold.get(member.id) ?? 0)}
                       extension={extensionOf(member)}
+                      leavesAt={leavesAt(member)}
                       isOpen={member.id === open?.id}
                       onOpen={() => {
                         onSelect(member.id);
@@ -240,6 +246,7 @@ function Row({
   member,
   removals,
   extension = null,
+  leavesAt = null,
   sold,
   isOpen,
   onOpen,
@@ -249,6 +256,8 @@ function Row({
   removals: readonly TeamPlatformRemoval[];
   /** His extension's version, for the owner (Charles 06/12); null when not read or never said. */
   extension?: ExtensionLine | null;
+  /** When his planned departure takes effect; null without one. */
+  leavesAt?: string | null;
   /** His sales of the month, in euro cents; null when they cannot be read. */
   sold: number | null;
   isOpen: boolean;
@@ -296,7 +305,9 @@ function Row({
               the row keeps its width (recette visuelle 16/11, GES-21). */}
           {pills === null ? null : <span className="tm-row__pills">{pills}</span>}
           <span className="nv-convo__preview">
-            {ROLE_LABELS[member.teamRole]}
+            {leavesAt === null
+              ? ROLE_LABELS[member.teamRole]
+              : `Part le ${shortDay(dayOf(leavesAt, readerZone()))}`}
             {access !== null || member.status === 'active' ? null : (
               <>
                 {' · '}

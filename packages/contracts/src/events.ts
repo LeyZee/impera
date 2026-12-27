@@ -907,12 +907,15 @@ export const EVENT_PAYLOADS = {
   /**
    * A paid cam the agency takes back (maquette « Commandes de fans » v4, Charles 06/12 and 18/12/2026): `paused` when
    * the fan may no longer be met (the slot is freed, the owner decides of a refund), `no_show` when he did not come and
-   * another slot is owed to him, `lost` when he missed past her « Reports si le fan ne vient pas ». Neither the fan
-   * nor an amount.
+   * another slot is owed to him, `lost` when he missed past her « Reports si le fan ne vient pas », `no_slot` when he
+   * paid once the hour she agreed to was past or no longer free, `her_away` when she cannot make it, `unsaid` when it is
+   * over and she has not said how it went. Neither the fan nor an amount.
    */
   custom_order_held: z.strictObject({
     orderId: CustomOrderIdSchema,
-    why: z.enum(['paused', 'no_show', 'lost']),
+    why: z.enum(['paused', 'no_show', 'lost', 'no_slot', 'her_away', 'unsaid']),
+    /** With `paused`: when the slot just freed was to start, for her phone. */
+    startsAt: z.iso.datetime().optional(),
   }),
   /**
    * A made video will not be delivered in time (maquette « Commandes de fans » v4, « Une vidéo à faire »): she says so

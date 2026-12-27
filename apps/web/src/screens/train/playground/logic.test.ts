@@ -20,21 +20,9 @@ import {
   noPersonaText,
   stepOf,
 } from './logic';
-import {
-  DESTINATION_HINTS,
-  handoffReasons,
-  intentLabel,
-  risksBesideTrap,
-  suggestedDestination,
-} from './model';
+import { handoffReasons, intentLabel, risksBesideTrap } from './model';
 
-describe('lesson words', () => {
-  it('names no one in the help of « Règle »', () => {
-    expect(DESTINATION_HINTS.rule).toBe(
-      'Gardée pour être relue. Elle ne change rien toute seule pour l’instant.',
-    );
-  });
-
+describe('risk words', () => {
   it('lists a manipulation attempt once when the trap already says it', () => {
     expect(risksBesideTrap(['manipulation_attempt', 'distress'], true)).toEqual(['distress']);
     expect(risksBesideTrap(['manipulation_attempt'], false)).toEqual(['manipulation_attempt']);
@@ -125,15 +113,6 @@ describe('needsAttention', () => {
   });
 });
 
-describe('suggestedDestination', () => {
-  it('sends a correction to the voice examples, a rule reason to a rule, the rest to a test', () => {
-    expect(suggestedDestination({ kind: 'validated' })).toBeUndefined();
-    expect(suggestedDestination({ kind: 'corrected', text: 'Pas faux !' })).toBe('voice_example');
-    expect(suggestedDestination({ kind: 'rejected', reason: 'missed_sale' })).toBe('rule');
-    expect(suggestedDestination({ kind: 'rejected', reason: 'sounds_ai' })).toBe('test');
-  });
-});
-
 describe('handoffReasons', () => {
   it('says in words why a human takes over, without repeats', () => {
     const brief: Brief = {
@@ -196,7 +175,6 @@ describe('stepOf', () => {
     expect(stepOf(state(answer({ isBlocked: true, handoff: ['possible_minor'] })), 'idle', false)).toBe(
       'handoff',
     );
-    expect(stepOf(state(answer()), 'lesson', false)).toBe('lesson');
   });
 
   it('names whom she speaks as: the invented persona, or a creator and her version (PRO-21)', () => {

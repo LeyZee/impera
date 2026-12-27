@@ -13,7 +13,7 @@ import {
   AGE_IN_DOUBT_TEXT,
   decisionError,
   retriedLine,
-  scriptStepLine,
+  offerOf,
   draftsOf,
   endsRun,
   isOutdated,
@@ -132,7 +132,7 @@ describe('threadOf', () => {
       'creator: Je suis là',
     ]);
     expect(items[0]).toMatchObject({ ppv: { price: '15 €', isPaid: true } });
-    expect(items[3]).toMatchObject({ byHuman: true });
+    expect(items[3]).toMatchObject({ author: 'human' });
   });
 
   it('notes an alert that let the agent go on, as calmly as the other notes', () => {
@@ -490,32 +490,28 @@ describe('the times and notes of the thread (CHAT-24)', () => {
 });
 
 describe('what leaves with a draft of her script (REV-03)', () => {
-  it('says the script, the step, its media and its price under the bubbles', () => {
-    expect(
-      scriptStepLine({
-        scriptName: 'Café inventé',
-        stepIndex: 1,
-        stepName: null,
-        priceMinor: 900,
-        currency: 'EUR',
-        hasMedia: true,
-      }),
-    ).toBe('Part avec : étape 2 de « Café inventé » · un média · 9\u00a0€');
-    expect(
-      scriptStepLine({
-        scriptName: null,
-        stepIndex: 0,
-        stepName: 'Teaser',
-        priceMinor: 0,
-        currency: 'EUR',
-        hasMedia: false,
-      }),
-    ).toBe('Part avec : étape 1 de son script (Teaser) · offerte');
+  it('says what it sells and for how much, the script and the step', () => {
+    const step = { scriptName: 'Café inventé', stepIndex: 1, currency: 'EUR' as const, hasMedia: true };
+    expect(offerOf({ ...step, stepName: 'Deuxième tasse', priceMinor: 900 })).toEqual({
+      title: 'Propose « Deuxième tasse » à 9\u00a0€',
+      step: 'Café inventé, étape 2',
+      media: true,
+      price: '9\u00a0€',
+    });
+    expect(offerOf({ ...step, stepName: null, priceMinor: 900 }).title).toBe(
+      'Propose « Café inventé » à 9\u00a0€',
+    );
+    // An offered step sells nothing; a script gone from the catalogue is still hers.
+    expect(offerOf({ ...step, scriptName: null, stepName: 'Teaser', priceMinor: 0 })).toMatchObject({
+      title: null,
+      step: 'Son script, étape 2',
+      price: null,
+    });
   });
 
   it('says nothing for words only, nor while the server does not say it', () => {
-    expect(scriptStepLine(null)).toBeNull();
-    expect(scriptStepLine(undefined)).toBeNull();
+    expect(offerOf(null)).toEqual({ title: null, step: null, media: false, price: null });
+    expect(offerOf(undefined).title).toBeNull();
     const words = { id: DRAFT, status: 'pending', bubbles: ['Coucou'], finalBubbles: null };
     expect(DraftViewSchema.parse({ ...words, createdAt: '2026-10-19T12:01:00Z' }).scriptStep).toBeUndefined();
   });

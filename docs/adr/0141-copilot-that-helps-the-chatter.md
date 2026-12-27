@@ -1,6 +1,6 @@
 # 0141. Un copilote qui aide vraiment le chatteur : quoi faire, pourquoi, où en est la vente, et des accroches à la demande
 
-Statut : accepted (« ok 0141 » de Charles, 16/11/2026 à 15 h 54 ; choix « Gratuit + accroches » sur carte à 15 h 44 ; relu par Agent, Sécurité et Design le 16/11) ; amendé le 21/11/2026 (§ 7 : réécrire avec une consigne, choix de Charles sur carte à 15 h 49) ; § 14 amendé par l'ADR 0086 le 21/11/2026 (la vente devient un onglet, choix « C, onglets » de Charles sur carte)
+Statut : accepted (« ok 0141 » de Charles, 16/11/2026 à 15 h 54 ; choix « Gratuit + accroches » sur carte à 15 h 44 ; relu par Agent, Sécurité et Design le 16/11) ; amendé le 21/11/2026 (§ 7 : réécrire avec une consigne, choix de Charles sur carte à 15 h 49) ; § 14 amendé par l'ADR 0086 le 21/11/2026 (la vente devient un onglet, choix « C, onglets » de Charles sur carte) ; présentation (§ 4, § 4 bis, § 11, § 12, § 14) amendée par l'ADR 0086 le 24/12/2026 (« ok maquette » de Charles sur carte)
 Date : 2026-11-16
 Précise : ADR 0086 § 3 (ce que montre le panneau) et § 10 (un copilote qui fait gagner du temps) ; l'ordre du panneau est amendé dans l'ADR 0086 (amendement du 16/11/2026, brouillon au-dessus de la fiche). S'appuie sur ADR 0021 (rester en personnage), 0025 (accès pendant le shift), 0063 (la créatrice ne voit pas la fiche), 0098 (le cerveau choisit parmi ce que le code permet), 0112 (scripts à branches). Ne remplace aucun ADR.
 
@@ -87,3 +87,7 @@ Charles a demandé, en relisant les captures du panneau, que le chatteur puisse 
 ## Amendement du 10/12/2026 : le média à joindre avec l'étape proposée
 
 Carte « À joindre dans Reveal » validée par Charles le 06/12 (fil Extension). Quand le geste est « proposer une étape », il porte le média que le chatteur joint (`CopilotNextMove.media`, facultatif) : le dossier du coffre, le libellé court du média, sa durée pour une vidéo, et son genre (`photo`, `video`, ou `bundle` quand l'étape en vend plusieurs). La trace garde seulement les références des médias de l'étape suivante (identifiants plateforme du coffre, `CopilotTrace.sale.nextStep.mediaRefs`), lues à l'écriture du brouillon dans le catalogue que la vente lit déjà ; jamais une URL ni un chemin de stockage (Sécurité, 10/12). Le panneau ne lit pas la structure des scripts (lecture réservée au propriétaire et à l'agence) : il joint ces références à son coffre au chargement, sous sa créatrice. Un média retiré du coffre entre-temps : rien n'est montré. Les mots viennent de ses données ; aucun n'est écrit dans le code. Étape introuvable ou sans média vendu, coupure en cours, autre geste : pas de champ, et le panneau reste comme avant.
+
+## Amendement du 25/12/2026 : plus d'onglets
+
+Les onglets du panneau (§ 4, § 11 et § 12) sont remplacés par la fiche du fan au-dessus du brouillon et par un pli « Vente » sous le geste ; les touches 1 à 5 n'existent plus. Le masque de l'intime pendant un doute sur son âge (§ 9) ne change pas. Détail dans l'ADR 0086, amendement du même jour.

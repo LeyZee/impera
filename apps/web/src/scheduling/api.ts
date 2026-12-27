@@ -51,6 +51,8 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 import { useCallback } from 'react';
 import { z } from 'zod';
 
+import { addDays, dayOf, readerZone, zonedInstant } from './time';
+
 /**
  * `/v1/scheduling` as the screens read it (EQ-02): the planning of a week, who is on shift, the member's own shifts,
  * the leaves and the swaps (ADR 0031), and the writes. Every answer is parsed with the contract.
@@ -187,6 +189,28 @@ export function useLeaves(range: {
       ),
     placeholderData: (before) => before,
   });
+}
+
+/** How far ahead a leave asked for is read, in days. */
+const PENDING_LEAVES_AHEAD = 365;
+
+/** The leaves from today on, for the lists of what waits on the agency; `undefined` while they are unread. */
+export function usePendingLeaves(enabled: boolean): LeaveRequestList | undefined {
+  const zone = readerZone();
+  const today = dayOf(new Date(), zone);
+  const from = zonedInstant(today, 0, zone).toISOString();
+  const to = zonedInstant(addDays(today, PENDING_LEAVES_AHEAD), 0, zone).toISOString();
+  return useQuery({
+    queryKey: [...SCHEDULING_KEY, 'leaves', from, to],
+    queryFn: () =>
+      read(`/v1/scheduling/leave-requests?${new URLSearchParams({ from, to }).toString()}`, (body) =>
+        LeaveRequestListSchema.parse(body),
+      ),
+    enabled,
+    // Asked for from a phone, without a write here: read again every minute.
+    refetchInterval: 60_000,
+    retry: 1,
+  }).data;
 }
 
 /** The open swaps and those of the last two weeks: the reader's own, or every one for the owner and a manager. */
