@@ -41,7 +41,7 @@ describe('her absences and what she no longer does, in words', () => {
           },
         ],
         stops: [
-          { id: '00000000-0000-4000-8000-0000000000a1', what: 'les vidéos en extérieur', createdAt: at },
+          { id: '00000000-0000-4000-8000-0000000000a1', what: 'Les vidéos en extérieur', createdAt: at },
         ],
       }),
     );

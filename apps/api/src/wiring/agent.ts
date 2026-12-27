@@ -27,6 +27,7 @@ import type {
   KeywordWatch,
   MemoryWriter,
 } from '../modules/conversations';
+import { scriptStepsRunWith } from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { FansModule } from '../modules/fans';
 import type { PersonaModule } from '../modules/persona';
@@ -92,6 +93,8 @@ export function wireAgent(
     scripts: deps.scripts.forJobs,
     reads: deps.connectors.platformReads,
     fans: deps.fans,
+    // What her runs sent him, for a script of ours deleted at Reveal since (ADR 0161 § 13).
+    stepsRun: (creatorId: string, fanId: string) => scriptStepsRunWith(shared.db, creatorId, fanId),
     // Her switch of the agency's texts (ADR 0112 § 9 bis), the owner's: off, her scripts play as before them.
     scriptTextsOn: async (creatorId: string) =>
       (await persona.creators.scriptTexts(CreatorIdSchema.parse(creatorId)))?.enabled === true,

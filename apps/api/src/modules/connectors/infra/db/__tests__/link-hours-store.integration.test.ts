@@ -1,4 +1,10 @@
-import { CreatorIdSchema, LinkRefSchema, newId, RedirectLinkIdSchema } from '@impera/contracts';
+import {
+  CreatorIdSchema,
+  LinkRefSchema,
+  newId,
+  PlatformAccountIdSchema,
+  RedirectLinkIdSchema,
+} from '@impera/contracts';
 import { schema } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -152,8 +158,8 @@ describe('the hours of her redirect links, kept by the hourly reading', () => {
         .seedHours(ref(1), [{ hour: hour('14'), pageviews: 3, clicks: 1 }])
         .seedHours(ref(4), [{ hour: hour('14'), pageviews: 50, clicks: 5 }]);
       const pass = await passOf(stats);
-      expect(pass).toMatchObject({ outcome: 'done', creators: 2, links: 2, calls: 6, failedCreators: 0 });
-      expect(new Set(stats.calls.map((call) => call.link))).toEqual(new Set([ref(1), ref(4)]));
+      expect(pass).toMatchObject({ outcome: 'done', creators: 2, links: 2, calls: 7, failedCreators: 0 });
+      expect(new Set(stats.calls.map((call) => call.link))).toEqual(new Set([null, ref(1), ref(4)]));
       expect((await kept(inesStory)).at(-1)).toEqual([hour('14'), 50, 5, 0, true]);
       expect((await kept(noraStory)).at(-1)).toEqual([hour('14'), 3, 1, 0, true]);
       // Neither a key nor a reference in what is logged.
@@ -170,9 +176,53 @@ describe('the hours of her redirect links, kept by the hourly reading', () => {
       const before = await kept(inesStory);
       const stats = new FakeLinkStats().failWith(new LinkServiceError('rate_limited', 60));
       const pass = await passOf(stats);
-      expect(pass).toMatchObject({ outcome: 'stopped', creators: 1, links: 0, calls: 2 });
+      expect(pass).toMatchObject({ outcome: 'stopped', creators: 0, links: 0, calls: 1 });
       expect(stats.calls).toHaveLength(1);
       expect(await kept(inesStory)).toEqual(before);
+    });
+
+    it('keeps where each link leads, by the addresses of her own tracking links', async () => {
+      const address = (platformLinkId: string) => `https://reveal.example/${platformLinkId}`;
+      await test.admin.db.insert(schema.platformAccounts).values(
+        [nora, ines].map((creatorId) => ({
+          id: newId(PlatformAccountIdSchema),
+          creatorId,
+          platform: 'reveal',
+          handle: `compte-${creatorId.slice(-6)}`,
+        })),
+      );
+      const accounts = await test.admin.db.select().from(schema.platformAccounts);
+      await test.admin.db.insert(schema.platformTrackingLinks).values(
+        accounts.map((account) => ({
+          platform: 'reveal',
+          platformLinkId: account.creatorId === nora ? 'piste_nora' : 'piste_ines',
+          creatorId: account.creatorId,
+          platformAccountId: account.id,
+          name: 'Bio',
+          url: address(account.creatorId === nora ? 'piste_nora' : 'piste_ines'),
+          linkCreatedAt: at('00:00:00'),
+          clicks: 1,
+          newSubscribers: 1,
+          paidSubscribers: 0,
+          revenueInclVat: 0,
+          revenueNet: 0,
+          readAt: at('00:00:00'),
+        })),
+      );
+      const ends = [`reveal.example/piste_nora`];
+      const stats = new FakeLinkStats().seedTrails(
+        { ref: ref(1), direct: false, ends, through: [ref(4)] },
+        { ref: ref(4), direct: true, ends, through: [] },
+      );
+      await passOf(stats);
+      const rows = await test.admin.db.select().from(schema.redirectLinks);
+      const trailOf = (id: string) => {
+        const row = rows.find((one) => one.id === id);
+        return [row?.direct, row?.leadsTo, row?.trackingLinkId, row?.fed, row?.relays];
+      };
+      expect(trailOf(noraStory)).toEqual([false, 'tracking_link', 'piste_nora', false, false]);
+      // The address of another creator's tracking link is nothing of hers, nor is a chain through her links.
+      expect(trailOf(inesStory)).toEqual([true, 'unknown', null, false, false]);
     });
 
     it('goes on to the next creator when one fails on our side', async () => {

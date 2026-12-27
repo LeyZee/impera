@@ -7,6 +7,7 @@ import { App } from './App';
 import { forgetTakenToken } from './auth/api';
 import { railOf } from './shell/nav';
 import { OWNER } from './test/pay';
+import '@/test/screens';
 
 const SIGNED_OUT = 'signed out';
 
@@ -37,7 +38,7 @@ describe('App before any session', () => {
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
     render(<App />);
-    expect(screen.getByRole('status', { name: 'Chargement d’Impera' })).toBeDefined();
+    expect(screen.getByRole('main', { name: 'Chargement d’Impera' })).toBeDefined();
   });
 
   it('asks to sign in only when the server says there is no session', async () => {
@@ -596,6 +597,8 @@ describe('App on the screens of a contractor’s file', () => {
     await vi.waitFor(() => {
       expect(window.location.pathname).not.toBe('/aide/reveal');
     });
+    // His own screen is drawn, its file fetched, before he leaves: a load still under way would move the next address.
+    await screen.findByRole('navigation', { name: 'Navigation' });
     expect(screen.queryByRole('heading', { name: 'Reconnecter Reveal' })).toBeNull();
     cleanup();
     serveAs(OWNER);
@@ -648,10 +651,20 @@ describe('App on the screens of a contractor’s file', () => {
 
   it('links a manager’s extension for the copilot alone, in Moi › Sécurité', async () => {
     serveAs(member('manager'));
+    // What a link does is said once his browsers are read.
+    const waiting = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        input.startsWith('/v1/trends/extension-links')
+          ? Promise.resolve(Response.json({ items: [] }))
+          : waiting(input),
+      ),
+    );
     window.history.replaceState(null, '', '/moi/securite');
     render(<App />);
-    expect(await screen.findByText(/tes gestes du copilote comptent alors à ton nom/u)).toBeDefined();
-    expect(screen.queryByText(/relève les posts qui marchent/u)).toBeNull();
+    expect(await screen.findByText('Tes gestes du copilote comptent à ton nom.')).toBeDefined();
+    expect(screen.queryByText(/relève les posts/u)).toBeNull();
     expect(screen.queryByText(/copilote et veille/u)).toBeNull();
   });
 });

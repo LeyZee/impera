@@ -117,15 +117,62 @@ const PERCENT = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFracti
 /** A share in basis points as she reads it: « 70 % », « 66,7 % »; a dash when there is none. */
 export const shareText = (bp: number | null): string => (bp === null ? '–' : PERCENT.format(bp / 10_000));
 
+/** The families of what is sold, as the ring says them: a message unlocked is one, however it went out. */
+const FAMILY: Readonly<Record<SaleType, 'messages' | 'subscriptions' | 'tips' | 'other'>> = {
+  ppv: 'messages',
+  mass_dm: 'messages',
+  paid_message: 'messages',
+  subscription: 'subscriptions',
+  renewal: 'subscriptions',
+  tip: 'tips',
+  payment_link: 'other',
+  boudoir: 'other',
+  other: 'other',
+};
+const FAMILIES = [
+  { key: 'messages', label: 'Messages débloqués', colour: 'var(--nv-kind-1)' },
+  { key: 'subscriptions', label: 'Abonnements', colour: 'var(--nv-kind-2)' },
+  { key: 'tips', label: 'Pourboires', colour: 'var(--nv-kind-3)' },
+  { key: 'other', label: 'Le reste', colour: 'var(--nv-series-other)' },
+] as const;
+
 /**
- * Her part on every 100 of what her fans paid: « Sur 100 € payés par tes fans, 50 € pour toi. »; `null` without a
- * share to tell.
+ * Her part by what was sold. Only when every sale of the period is in the answer, in one currency, and no family gave
+ * back more than it brought: otherwise the parts would not add up to her part, and nothing is drawn (`null`).
  */
-export function per100(total: Pick<CreatorEarningsTotal, 'shareOfPaidBp' | 'currency'>): string | null {
-  if (total.shareOfPaidBp === null) return null;
-  const hundred = amountOf(10_000, total.currency);
-  // Rounded to the cent: 100 × bp / 10 000 in units is bp / 100 in units, bp in cents.
-  return `Sur ${hundred} payés par tes fans, ${amountOf(total.shareOfPaidBp, total.currency)} pour toi.`;
+export function kindsOf(earnings: Pick<CreatorEarnings, 'lines' | 'linesOmitted' | 'totals'>): {
+  readonly currency: Currency;
+  readonly parts: readonly { key: string; label: string; colour: string; minor: number }[];
+} | null {
+  const total = earnings.totals[0];
+  if (total === undefined || earnings.totals.length > 1 || earnings.linesOmitted > 0) return null;
+  const sums = { messages: 0, subscriptions: 0, tips: 0, other: 0 };
+  for (const line of earnings.lines)
+    sums[FAMILY[line.saleType]] += line.event === 'refund' ? -line.creatorMinor : line.creatorMinor;
+  const parts = FAMILIES.map((family) => ({ ...family, minor: sums[family.key] }));
+  const sum = parts.reduce((all, part) => all + part.minor, 0);
+  if (sum <= 0 || sum !== total.creatorMinor || parts.some((part) => part.minor < 0)) return null;
+  return { currency: total.currency, parts };
+}
+
+/** Her part each day of the period up to today, in one currency (the euro when she sold in it), a day without at 0. */
+export function daysOf(
+  earnings: Pick<CreatorEarnings, 'days' | 'totals' | 'from' | 'to'>,
+  today: string,
+): readonly { readonly day: string; readonly minor: number; readonly currency: Currency }[] {
+  const currency =
+    earnings.totals.find((total) => total.currency === 'EUR')?.currency ??
+    earnings.totals[0]?.currency ??
+    'EUR';
+  const last = today < earnings.to ? today : earnings.to;
+  const days: { day: string; minor: number; currency: Currency }[] = [];
+  for (let day = earnings.from; day <= last; day = addDays(day, 1))
+    days.push({
+      day,
+      minor: earnings.days.find((one) => one.day === day && one.currency === currency)?.creatorMinor ?? 0,
+      currency,
+    });
+  return days;
 }
 
 /** An amount in a currency, for the steps of a path. */

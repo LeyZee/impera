@@ -84,7 +84,7 @@ afterEach(() => {
 });
 
 describe('Moi › Mes liens', () => {
-  it('shows one card per link, with where it goes and what it is for, and no figure', async () => {
+  it('shows one line per link, with where it goes and what it is for, and no figure', async () => {
     serve(() => new Response(JSON.stringify({ links: [STORY, CANAL] })));
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Story du jour' })).toBeTruthy();
@@ -126,7 +126,9 @@ describe('Moi › Mes liens', () => {
   it('says so when the agency placed no link yet', async () => {
     serve(() => new Response(JSON.stringify({ links: [] })));
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Pas encore de lien.' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'L’agence ajoute tes liens ici, prêts à copier.' }),
+    ).toBeTruthy();
   });
 
   it('says the server does not answer, and reads again on « Réessayer »', async () => {

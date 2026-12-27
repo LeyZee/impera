@@ -1,11 +1,12 @@
 import {
   FaultLevelSchema,
   RemarkRulingSchema,
+  ShiftIdSchema,
   TeamMemberIdSchema,
   type FaultCode,
   type FaultLevel,
 } from '@impera/contracts';
-import { and, eq, inArray, onCreatorList, schema, withTenantMember, type Database } from '@impera/db';
+import { and, eq, inArray, onCreatorList, schema, sql, withTenantMember, type Database } from '@impera/db';
 
 import type { ReviewStore, StoredContest } from '../application/review';
 
@@ -14,9 +15,13 @@ const {
   chatterFaultLevels,
   chatterRemarkContests,
   chatterRemarkRulings,
+  chatterRemarks,
   shifts,
   teamMembers,
 } = schema;
+
+/** As many shifts as « Mon bilan » offers to reopen. */
+const SHIFTS_LISTED = 12;
 
 /**
  * The `team` side of the chatter review (migration 0283), each read and write under `withTenantMember`: the policies
@@ -44,6 +49,28 @@ export function createDrizzleReviewStore(db: Database): ReviewStore {
           .where(and(eq(shifts.id, shiftId), eq(shifts.creatorId, creatorId), eq(teamMembers.userId, userId)))
           .limit(1);
         return row === undefined ? null : TeamMemberIdSchema.parse(row.id);
+      });
+    },
+
+    async reviewedShifts(creatorId, userId) {
+      return withTenantMember(db, creatorId, userId, async (tx) => {
+        const rows = await tx
+          .selectDistinct({ id: shifts.id, startsAt: shifts.startsAt, endsAt: shifts.endsAt })
+          .from(chatterRemarks)
+          .innerJoin(shifts, eq(shifts.id, chatterRemarks.shiftId))
+          // His own shift still: one reassigned since is no longer his to open.
+          .innerJoin(teamMembers, eq(teamMembers.id, shifts.memberId))
+          .where(
+            and(
+              eq(chatterRemarks.creatorId, creatorId),
+              eq(chatterRemarks.memberId, teamMembers.id),
+              eq(chatterRemarks.decision, 'sent'),
+              eq(teamMembers.userId, userId),
+            ),
+          )
+          .orderBy(sql`${shifts.startsAt} desc`, sql`${shifts.id} desc`)
+          .limit(SHIFTS_LISTED);
+        return rows.map((r) => ({ ...r, id: ShiftIdSchema.parse(r.id) }));
       });
     },
 

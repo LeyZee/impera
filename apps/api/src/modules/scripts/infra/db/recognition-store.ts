@@ -29,6 +29,9 @@ export function createDrizzlePreparedRecognitionStore(adminDb: Database): Prepar
             and(
               eq(preparedScripts.platformAccountId, account.id),
               eq(preparedScripts.state, 'ready_to_copy'),
+              // Created with the key, or on its way: its own scripts there are not a copy made by hand.
+              sql`not exists (select 1 from ${schema.preparedScriptCreations} c
+                where c.prepared_script_id = ${preparedScripts.id} and c.status in ('asked', 'created', 'retiring'))`,
             ),
           )
           .orderBy(sql`${preparedScripts.updatedAt}`, sql`${preparedScripts.id}`)

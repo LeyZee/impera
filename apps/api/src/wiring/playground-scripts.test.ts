@@ -94,6 +94,7 @@ function script(ref: string, steps: readonly HerStep[], over: Partial<HerScript>
 
 /** Ours as an import recognised it on Reveal (ADR 0161): the same steps at the same prices. */
 const oursOf = (steps: readonly HerStep[]) => ({
+  offered: true,
   preparedScriptId: PreparedScriptIdSchema.parse(newId(PreparedScriptIdSchema)),
   description: 'Une soirée complice inventée.',
   moment: 'night' as const,

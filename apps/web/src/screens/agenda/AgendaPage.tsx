@@ -14,6 +14,7 @@ import { FreshnessNote } from './FreshnessNote';
 import { HerWeekList } from './HerWeekList';
 import { MonthView } from './MonthView';
 import { PhoneDialog } from './PhoneDialog';
+import { RepliesCard } from './ReplyLines';
 import { SuggestionDialog, UndatedSuggestions } from './SuggestionCard';
 import { DeclineDialog, PlaceDialog } from './SuggestionDialogs';
 import { TaskDialog } from './TaskDialog';
@@ -28,8 +29,9 @@ import './agenda.css';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
 import { useCreatorShifts } from '@/scheduling/api';
-import { addDays, dayOf, mondayOf, readerZone, weekLabel, longDay } from '@/scheduling/time';
-import { NavIcon } from '@/shell/NavIcon';
+import '@/scheduling/scheduling.css';
+import { addDays, dayOf, longDay, mondayOf, readerZone, weekLabel, weekOf } from '@/scheduling/time';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -58,7 +60,7 @@ const STEP: Record<AgendaView, readonly [string, string]> = {
 };
 
 /** What is open over the agenda: one dialog at a time. */
-type Open =
+export type Open =
   | { readonly kind: 'add'; readonly preset: AddPreset }
   | { readonly kind: 'task'; readonly task: CreatorTask; readonly day: string }
   | { readonly kind: 'decline'; readonly suggestion: CreatorSuggestion }
@@ -85,7 +87,7 @@ export function AgendaPage({
   view: AgendaView;
   onDay: (day: string | null) => void;
   onView: (view: AgendaView) => void;
-  /** Her fans' orders, a line under the head that leads to them (maquette « Commandes de fans »). */
+  /** Her fans' orders, a line under her week that leads to them. */
   orders?: ReactNode;
 }): JSX.Element {
   const client = useQueryClient();
@@ -147,7 +149,6 @@ export function AgendaPage({
   return (
     <Page className="ag-page">
       <PageHeader
-        eyebrow={seen === 'day' ? longDay(shown) : seen === 'month' ? monthLabel(shown) : weekLabel(monday)}
         title="Semaine"
         actions={
           // Unread (loading or the server silent), « Ajouter » cannot work: off, and not the screen's neon, so that the
@@ -166,74 +167,74 @@ export function AgendaPage({
             Ajouter
           </button>
         }
-      />
-      {orders}
-      <div className="ag-bar">
-        <div
-          className="nv-seg nv-glass nv-glass--thin ag-views"
-          role="radiogroup"
-          aria-label="Affichage"
-          style={{
-            '--nv-seg-count': views.length,
-            '--nv-seg-index': views.findIndex(([one]) => one === seen),
-          }}
-        >
-          <span className="nv-seg__thumb nv-glass nv-glass--thin" aria-hidden="true" />
-          {views.map(([one, label]) => (
-            <button
-              key={one}
-              type="button"
-              role="radio"
-              className="nv-seg__opt"
-              aria-checked={one === seen}
-              onClick={() => {
-                onView(one);
+        controls={
+          <div className="ag-bar">
+            <div
+              className="nv-seg nv-glass nv-glass--thin ag-views"
+              role="radiogroup"
+              aria-label="Affichage"
+              style={{
+                '--nv-seg-count': views.length,
+                '--nv-seg-index': views.findIndex(([one]) => one === seen),
               }}
             >
-              {label}
+              <span className="nv-seg__thumb nv-glass nv-glass--thin" aria-hidden="true" />
+              {views.map(([one, label]) => (
+                <button
+                  key={one}
+                  type="button"
+                  role="radio"
+                  className="nv-seg__opt"
+                  aria-checked={one === seen}
+                  onClick={() => {
+                    onView(one);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {/* Its place is kept on today too, hidden: nothing moves under her thumb (CRE-20). */}
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm ag-today"
+              data-away={shown === herToday ? undefined : 'true'}
+              aria-hidden={shown === herToday ? true : undefined}
+              tabIndex={shown === herToday ? -1 : undefined}
+              onClick={() => {
+                onDay(null);
+              }}
+            >
+              Aujourd’hui
             </button>
-          ))}
-        </div>
-        <div className="ag-nav">
-          {/* Its place is kept on today too, hidden: the arrows never move under her thumb (CRE-20). */}
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm ag-today"
-            data-away={shown === herToday ? undefined : 'true'}
-            aria-hidden={shown === herToday ? true : undefined}
-            tabIndex={shown === herToday ? -1 : undefined}
-            onClick={() => {
-              onDay(null);
-            }}
-          >
-            Aujourd’hui
-          </button>
-          <button
-            type="button"
-            className="ag-arrow"
-            aria-label={STEP[seen][0]}
-            onClick={() => {
-              step(false);
-            }}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="ag-icon">
-              <path d="m10 3-5 5 5 5" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="ag-arrow"
-            aria-label={STEP[seen][1]}
-            onClick={() => {
-              step(true);
-            }}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="ag-icon">
-              <path d="m6 3 5 5-5 5" />
-            </svg>
-          </button>
-        </div>
-      </div>
+            <div className="ag-nav">
+              <button
+                type="button"
+                className="sc-arrow"
+                aria-label={STEP[seen][0]}
+                onClick={() => {
+                  step(false);
+                }}
+              >
+                <Icon name="back" />
+              </button>
+              <p className="ag-nav__label" aria-live="polite">
+                {seen === 'day' ? longDay(shown) : seen === 'month' ? monthLabel(shown) : weekLabel(monday)}
+              </p>
+              <button
+                type="button"
+                className="sc-arrow"
+                aria-label={STEP[seen][1]}
+                onClick={() => {
+                  step(true);
+                }}
+              >
+                <Icon name="next" />
+              </button>
+            </div>
+          </div>
+        }
+      />
       <FreshnessNote read={read} from={range.from} to={range.to} waiting={waiting} />
       {view === 'month' && !wide ? (
         <p className="ag-updating">Le mois se voit sur un ordinateur : voici ta semaine.</p>
@@ -315,31 +316,48 @@ export function AgendaPage({
         </>
       )}
       {agenda === undefined ? null : (
-        <p className="ag-foot">
-          {/* The layer's switch, only once there is something to hide (or to bring back). */}
-          {repliesShown && shifts.length === 0 ? null : (
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm"
-              onClick={() => {
-                setRepliesShown(!repliesShown);
+        <div className="ag-beside">
+          {/* The month says it by day already, a dot and its names. */}
+          {seen === 'month' ? null : (
+            <RepliesCard
+              shifts={shifts}
+              days={seen === 'day' ? [shown] : weekOf(monday).filter((one) => one >= herToday)}
+              today={herToday}
+              zone={agenda.timeZone}
+              onHide={() => {
+                setRepliesShown(false);
               }}
-            >
-              <NavIcon name="people" />
-              {repliesShown ? 'Masquer qui répond à tes fans' : 'Voir qui répond à tes fans'}
-            </button>
+            />
           )}
-          <button
-            type="button"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            onClick={() => {
-              setOpen({ kind: 'phone' });
-            }}
-          >
-            <NavIcon name="phone" />
-            Mon agenda dans mon téléphone
-          </button>
-        </p>
+          <ul className="nv-plate ag-doors">
+            {orders === null ? null : <li>{orders}</li>}
+            {repliesShown && !(seen === 'month' && shifts.length > 0) ? null : (
+              <li>
+                <button
+                  type="button"
+                  className="ag-door"
+                  onClick={() => {
+                    setRepliesShown(!repliesShown);
+                  }}
+                >
+                  {repliesShown ? 'Masquer qui répond à tes fans' : 'Voir qui répond à tes fans'}
+                </button>
+              </li>
+            )}
+            <li>
+              <button
+                type="button"
+                className="ag-door"
+                onClick={() => {
+                  setOpen({ kind: 'phone' });
+                }}
+              >
+                Mon agenda dans mon téléphone
+                <Icon name="next" />
+              </button>
+            </li>
+          </ul>
+        </div>
       )}
       {agenda === undefined || open === null ? null : (
         <Dialogs
@@ -410,7 +428,6 @@ function Views({
         day={day}
         monday={monday}
         wide={wide}
-        shifts={shifts}
         onDay={onDay}
         onSuggestion={(suggestion) => {
           onOpen({ kind: 'suggestion', suggestion });
@@ -421,7 +438,7 @@ function Views({
   return <MonthView agenda={agenda} day={day} shifts={shifts} onOpenDay={openDay} />;
 }
 
-function Dialogs({
+export function Dialogs({
   agenda,
   open,
   onOpen,

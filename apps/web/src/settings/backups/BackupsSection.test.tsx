@@ -107,11 +107,9 @@ describe('Réglages › Sauvegardes', () => {
       }),
     });
     renderPage();
-    const button = await screen.findByRole('button', { name: 'Noter un essai' });
-    expect(button).toHaveProperty('disabled', true);
-    expect(screen.getByText('Il faut d’abord une sauvegarde réussie à restaurer.')).toBeTruthy();
-    // The missing copy leads the page, the restore test steps back (recette 05/11, PRO-19).
-    expect(button.closest('section')?.getAttribute('data-first')).toBe('copy');
+    expect(await screen.findByText('Il faut d’abord une sauvegarde réussie à restaurer.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Noter un essai' })).toBeNull();
+    expect(screen.getByText('Comment se joue un essai').closest('details')?.open).toBe(false);
   });
 
   it('says the server does not answer, after one quiet retry, and tries again', async () => {

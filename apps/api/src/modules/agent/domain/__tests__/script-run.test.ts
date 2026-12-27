@@ -183,6 +183,21 @@ describe('permittedScripts', () => {
     expect(ids(sentTo(['gone', [0]]))).toEqual(['script-both']);
     expect(ids(sentTo(['script-night', [9]]))).toEqual(['script-both']);
   });
+
+  it('opens no script closed to new fans, nor the version after one he had (ADR 0161 § 13)', () => {
+    const catalogue: PlatformScriptView[] = [
+      { ...BOTH, scriptRef: 'v2', family: 'script' },
+      { ...BOTH, scriptRef: 'waiting', closedToNewFans: true },
+    ];
+    const ids = (history: ScriptHistoryView): string[] =>
+      permittedScripts(catalogue, { moment: 'night', history }).map((script) => script.scriptRef);
+    expect(ids(NO_HISTORY)).toEqual(['v2']);
+    expect(
+      ids({
+        scripts: [{ scriptRef: 'v1', sentStepIndexes: [0], boughtStepIndexes: [], family: 'script' }],
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe('his language (ADR 0168 § 8)', () => {

@@ -8,8 +8,6 @@ import type { CopilotAssist, FanStanding } from '@impera/contracts';
 
 /** How long the line « Vendu » stays after the sale was seen. */
 export const SOLD_SHOWN_MS = 8_000;
-/** The sparks fly only when the panel draws the sale right after seeing it, never again on a later draw. */
-export const SPARKS_WITHIN_MS = 1_500;
 
 export interface MoneySeen {
   readonly fanId: string;

@@ -107,13 +107,13 @@ describe('MyProgressCard', () => {
         },
       ],
     });
-    expect(await screen.findByText('À ta portée')).toBeTruthy();
+    expect(await screen.findByText('Ton prochain trophée')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Série de 5 : Encore 1 shift' }).textContent).toBe('4/5');
     const names = [...document.querySelectorAll('.rw-quest__goal-what')].map((one) => one.textContent);
-    expect(names).toEqual(['Série de 5', 'Série de 10']);
+    expect(names).toEqual(['Série de 10']);
     expect(screen.getByText('Encore 1 shift')).toBeTruthy();
-    expect(screen.getByText('Presque')).toBeTruthy();
     expect(screen.getByText('Encore 6 shifts')).toBeTruthy();
-    // Neither rank nor series: no empty head, « Mes trophées » beside « Ma progression » (CHAT-11).
+    // Neither rank nor series: no empty head, « Mes trophées » beside the card's name (CHAT-11).
     expect(document.querySelector('.rw-quest__head')).toBeNull();
     expect(document.querySelector('.nv-panel__head .rw-quest__go')?.textContent).toBe('Mes trophées');
   });
@@ -144,12 +144,12 @@ describe('MyProgressCard', () => {
       expect(urls).toContain('/v1/rewards/my-trophy-case');
     });
     await Promise.resolve();
-    expect(screen.queryByText('Ma progression')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Voir mes trophées' })).toBeNull();
   });
 
   it('asks nothing and shows nothing for who does not play', () => {
     const { urls } = show(OWNER, NOTHING);
     expect(urls).toEqual([]);
-    expect(screen.queryByText('Ma progression')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Voir mes trophées' })).toBeNull();
   });
 });

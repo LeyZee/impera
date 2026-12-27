@@ -190,7 +190,7 @@ export function MediaSheet({
 /**
  * A media's description on its sheet, whole, and the person's say on it (REV-02): « Valider la description » as it is,
  * or « Corriger » it and validate the words written. A script made of her vault asks this of each of its media before
- * it can be « Prêt à copier ». One gesture at a time: a second click while one goes asks nothing.
+ * it can be « Prêt pour Reveal ». One gesture at a time: a second click while one goes asks nothing.
  */
 function DescriptionReview({
   creatorId,
@@ -292,7 +292,7 @@ function DescriptionReview({
         <span className="vx-review__said">Validée : les scripts peuvent la lire.</span>
       ) : (
         <span className="vx-review__said">
-          À valider : un script ne peut pas passer « Prêt à copier » sans elle.
+          À valider : un script ne peut pas passer « Prêt pour Reveal » sans elle.
         </span>
       )}
       <div className="vx-review__actions">

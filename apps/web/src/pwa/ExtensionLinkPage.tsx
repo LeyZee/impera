@@ -1,6 +1,7 @@
 import { Link, useCanGoBack, useRouter } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { Fold } from '../shell/Fold';
 import { Icon } from '../shell/Icon';
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 
@@ -65,7 +66,7 @@ export function ExtensionLinkPage(): JSX.Element {
   // This computer's CRM in http is allowed at the install: the browser asks nothing (EXT-09).
   const asks = !(local && window.location.protocol === 'http:');
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         eyebrow={
           // Reached from the guide: the way back is the guide (avis Design du 19/11), not the rail's. Going back in
@@ -91,7 +92,7 @@ export function ExtensionLinkPage(): JSX.Element {
         title="Relier l’extension à ce CRM"
         lead="Clique sur l’icône Impera en haut à droite de ton navigateur."
       />
-      <div className="nv-help-install nv-ext-link">
+      <div className="nv-help-split nv-ext-link">
         <Panel>
           <PanelSection className="nv-ext-link__cases">
             {/* Each caption above its sketch, as a small title, on one line on both sides (avis Design du 19/11). */}
@@ -111,18 +112,28 @@ export function ExtensionLinkPage(): JSX.Element {
             </p>
           </PanelSection>
         </Panel>
-        <p className="nv-help-install__note">
-          Rien ne se passe ? Ton extension est peut-être déjà reliée : regarde la pastille en haut du popup.
-          Pas d’icône Impera du tout ? Installe-la d’abord :{' '}
-          <Link to="/aide/extension" hash="telecharger-extension">
-            le guide de l’extension
-          </Link>
-          .
-        </p>
-        {/* An extension already set on an old address does not offer « Relier » here: this address, to carry over. */}
-        <Panel title="Elle dit «&nbsp;Le CRM ne répond pas&nbsp;» ?">
-          <PanelSection>
-            <ExtensionAddressRecovery />
+        <Panel title="Si ça coince">
+          <PanelSection className="nv-help-ext__offers">
+            <p className="nv-help-ext__offer">
+              <strong>Rien ne se passe ?</strong>
+              <span>Ton extension est peut-être déjà reliée : regarde la pastille en haut du popup.</span>
+            </p>
+            <p className="nv-help-ext__offer">
+              <strong>Pas d’icône Impera du tout ?</strong>
+              <span>
+                Installe-la d’abord :{' '}
+                <Link to="/aide/extension" hash="telecharger-extension">
+                  le guide de l’extension
+                </Link>
+                .
+              </span>
+            </p>
+          </PanelSection>
+          {/* An extension already set on an old address does not offer « Relier » here: this address, to carry over. */}
+          <PanelSection className="nv-help-folds">
+            <Fold title={'Elle dit «\u00a0Le CRM ne répond pas\u00a0»'}>
+              <ExtensionAddressRecovery />
+            </Fold>
           </PanelSection>
         </Panel>
       </div>

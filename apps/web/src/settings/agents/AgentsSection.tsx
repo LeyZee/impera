@@ -32,7 +32,7 @@ import { ago, dayText } from '@/security/view';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { CopyButton } from '@/shell/CopyButton';
 import { Panel, PanelSection } from '@/shell/layout';
-import { Empty } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 
 const DAY_MS = 86_400_000;
 /** An access that ends within a week says so in amber. */
@@ -56,7 +56,7 @@ const LABEL_MAX = McpGrantLabelSchema.maxLength ?? 40;
 
 /** Why the name cannot be sent as it is; `null` when it can. */
 export function labelProblem(label: string): string | null {
-  if (label.trim() === '') return 'Donne un nom à cet agent.';
+  if (label.trim() === '') return 'Donne un nom à cet assistant.';
   return McpGrantLabelSchema.safeParse(label).success ? null : `${String(LABEL_MAX)} caractères au plus.`;
 }
 
@@ -75,11 +75,6 @@ export function daysLeft(grant: McpGrant, now: Date): number {
   const dayOf = (at: Date): number => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
   // Rounded: a day of a clock change lasts 23 or 25 hours.
   return Math.max(0, Math.round((dayOf(new Date(grant.expiresAt)) - dayOf(now)) / DAY_MS));
-}
-
-/** The dot of a live access: green once it called within a day, grey while it never called or keeps quiet. */
-function calledToday(grant: McpGrant, now: Date): boolean {
-  return grant.lastUsedAt !== null && now.getTime() - Date.parse(grant.lastUsedAt) < DAY_MS;
 }
 
 function scopeText(creatorId: CreatorId | null, creators: readonly CreatorSummary[]): string {
@@ -127,7 +122,7 @@ export function summarySentence(
   return `${name} ${what}, pour ${scope}, pendant ${String(days)} jours. ${writes}`;
 }
 
-/** One line of what an access opens, its word before its tags; nothing when it opens none of them. */
+/** One line of what an access opens, its word first; nothing when it opens none of them. */
 function CapabilityLine({
   word,
   capabilities,
@@ -137,14 +132,9 @@ function CapabilityLine({
 }): JSX.Element | null {
   if (capabilities.length === 0) return null;
   return (
-    <div className="nv-tags" role="group" aria-label={word}>
-      <span className="mca-row__word">{word}</span>
-      {capabilities.map((one) => (
-        <span key={one} className="nv-tag nv-tag--declared">
-          {capabilityLabel(one)}
-        </span>
-      ))}
-    </div>
+    <p className="mca-row__meta" role="group" aria-label={word}>
+      {word}&nbsp;: {capabilities.map(capabilityLabel).join(', ')}
+    </p>
   );
 }
 
@@ -294,8 +284,7 @@ export function AgentsSection(): JSX.Element {
       )}
 
       <Panel
-        title="Tes agents"
-        eyebrow="Serveur MCP"
+        title="Tes assistants"
         actions={
           ready && !creating ? (
             <button
@@ -307,41 +296,29 @@ export function AgentsSection(): JSX.Element {
                 setNotice(null);
               }}
             >
-              Connecter un agent
+              Connecter un assistant
             </button>
           ) : undefined
         }
       >
         <PanelSection>
           {loadError !== null ? (
-            <p className="text-sm text-[var(--nv-warning)]" role="alert">
-              {loadError}
-            </p>
+            <Failure inline onRetry={() => void load()} />
           ) : grants === null ? (
             <p className="text-sm text-[var(--nv-ink-muted)]">Chargement…</p>
           ) : live.length === 0 ? (
-            <Empty title="Aucun agent branché.">
+            <Empty title="Aucun assistant branché.">
               {gesturesOpen
                 ? 'Il lirait tes chiffres et ne ferait que les gestes que tu actives.'
                 : 'Il lirait tes chiffres, sans jamais rien écrire.'}
             </Empty>
           ) : (
-            <ul className="mca-list" aria-label="Agents connectés">
+            <ul className="mca-list" aria-label="Assistants connectés">
               {live.map((grant) => {
                 const left = daysLeft(grant, now);
                 const suspended = grantState(grant, now) === 'suspended';
                 return (
                   <li key={grant.id} className={grant.id === fresh ? 'mca-row nv-enter' : 'mca-row'}>
-                    <span
-                      className={
-                        suspended
-                          ? 'nv-dot nv-tone--warn'
-                          : calledToday(grant, now)
-                            ? 'nv-dot nv-tone--ok'
-                            : 'nv-dot'
-                      }
-                      aria-hidden="true"
-                    />
                     <div className="min-w-0">
                       <p className="mca-row__name">{grant.label}</p>
                       <p className="mca-row__meta">
@@ -419,7 +396,7 @@ export function AgentsSection(): JSX.Element {
           <PanelSection>
             <button
               type="button"
-              className="nv-btn nv-btn--plain nv-btn--sm self-start"
+              className="nv-btn nv-btn--plain nv-btn--sm mca-past"
               aria-expanded={showPast}
               onClick={() => {
                 setShowPast((open) => !open);
@@ -428,7 +405,7 @@ export function AgentsSection(): JSX.Element {
               {`${showPast ? 'Masquer' : 'Voir'} les révoqués ou expirés (${String(past.length)})`}
             </button>
             {showPast ? (
-              <ul className="flex flex-col gap-1" aria-label="Agents révoqués ou expirés">
+              <ul className="flex flex-col gap-1" aria-label="Assistants révoqués ou expirés">
                 {past.map((grant) => (
                   <li key={grant.id} className="text-sm text-[var(--nv-ink-muted)]">
                     {grant.label} ·{' '}
@@ -447,9 +424,8 @@ export function AgentsSection(): JSX.Element {
         <section ref={newCard} className="nv-plate nv-panel" aria-labelledby={`${labelId}-title`}>
           <div className="nv-panel__head">
             <div className="min-w-0 flex-1">
-              <p className="nv-eyebrow">Nouvel agent</p>
               <h2 id={`${labelId}-title`} className="nv-h2">
-                Connecter un agent
+                Connecter un assistant
               </h2>
             </div>
           </div>
@@ -468,7 +444,7 @@ export function AgentsSection(): JSX.Element {
               id={`${labelId}-form`}
               className="mca-steps"
               noValidate
-              aria-label="Connecter un agent"
+              aria-label="Connecter un assistant"
               onSubmit={(event) => void create(event)}
             >
               <div className="mca-step">
@@ -502,7 +478,7 @@ export function AgentsSection(): JSX.Element {
                   <span className="mca-step__num">2</span>Son nom et ce qu’il voit
                 </p>
                 <label className="nv-field" htmlFor={labelId}>
-                  <span className="nv-field__label">Nom de l’agent</span>
+                  <span className="nv-field__label">Nom de l’assistant</span>
                   <input
                     id={labelId}
                     className={reauth ? 'nv-field__control nv-field__control--readonly' : 'nv-field__control'}
@@ -620,7 +596,7 @@ export function AgentsSection(): JSX.Element {
               {ticked.length === 0 || mixed ? null : (
                 <p className="nv-note" aria-label="Résumé">
                   {summarySentence(
-                    label.trim() === '' ? 'Cet agent' : label.trim(),
+                    label.trim() === '' ? 'Cet assistant' : label.trim(),
                     ticked,
                     creatorId === null ? 'toute l’agence' : scopeText(creatorId, creators),
                     days,
@@ -635,14 +611,14 @@ export function AgentsSection(): JSX.Element {
               {needsCreator && !mixed ? (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
                   {ticked.some(isGesture)
-                    ? 'Un agent n’agit que pour une créatrice\u00a0: choisis-la à l’étape 2.'
+                    ? 'Un assistant n’agit que pour une créatrice\u00a0: choisis-la à l’étape 2.'
                     : 'Les fans simulés ne tournent que pour une créatrice\u00a0: choisis-la à l’étape 2.'}
                 </p>
               ) : null}
               {mixed ? (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
-                  Un agent qui lit les mots des fans ne propose pas de tâche&nbsp;: un fan pourrait la lui
-                  souffler. Éteins l’un des deux, ou crée deux agents.
+                  Un assistant qui lit les mots des fans ne propose pas de tâche&nbsp;: un fan pourrait la lui
+                  souffler. Éteins l’un des deux, ou crée deux assistants.
                 </p>
               ) : null}
               {problem === null ? null : (
@@ -727,18 +703,17 @@ function CreatedToken({ created, onDone }: { created: McpGrantCreated; onDone: (
     <section ref={card} className="nv-plate nv-panel nv-enter" aria-label={`Jeton de ${created.label}`}>
       <div className="nv-panel__head">
         <div className="min-w-0 flex-1">
-          <p className="nv-eyebrow">Jeton créé</p>
           <h2 className="nv-h2">{`Branche ${created.label}`}</h2>
         </div>
       </div>
       <PanelSection>
         <p className="nv-note nv-note--warn" role="note">
-          Montré une seule fois. Colle-le seulement dans ton agent, jamais dans un fil de discussion.
-          Perdu&nbsp;: révoque cet agent et crée-en un autre.
+          Montré une seule fois. Colle-le seulement dans ton assistant, jamais dans un fil de discussion.
+          Perdu&nbsp;: révoque cet assistant et crée-en un autre.
         </p>
         <p className="nv-eyebrow">Dans un logiciel (Clairière…)</p>
         <CopyField name="Adresse du serveur" value={url} />
-        <CopyField name="Jeton de l’agent" value={created.token} />
+        <CopyField name="Jeton de l’assistant" value={created.token} />
         <p className="nv-eyebrow">Ou dans Claude Code, sur ce PC</p>
         <CopyField name="Commande pour Claude Code" value={command} small />
       </PanelSection>

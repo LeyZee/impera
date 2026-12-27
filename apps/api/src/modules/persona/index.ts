@@ -23,6 +23,11 @@ import {
   type RequireRole,
 } from './infra/http/routes';
 
+/** The short sheet her team reads (ADR 0153), for whoever must say what it says. */
+export { chatterSheetOf } from './domain/sheet';
+/** Her persona with what she said she no longer does, for whoever writes in her name. */
+export { withStopped } from './domain/stopped';
+
 export interface PersonaModule {
   readonly name: 'persona';
   /** The creators (one creator, one persona): listed by the dashboard, created by `pnpm creator:create`. */

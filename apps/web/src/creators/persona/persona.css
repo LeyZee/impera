@@ -193,15 +193,11 @@
     transform var(--nv-dur-slow) var(--nv-ease-spring-bouncy);
 }
 [data-changed='true'] > .ps-field__head > .ps-changed,
-[data-changed='true'] .ps-switch__label > .ps-changed,
-.ps-changed--on {
+[data-changed='true'] .ps-switch__label > .ps-changed {
   width: 6px;
   margin-right: 0;
   opacity: 1;
   transform: scale(1);
-}
-.ps-changed--on {
-  display: inline-block;
 }
 .ps-dot {
   flex: none;

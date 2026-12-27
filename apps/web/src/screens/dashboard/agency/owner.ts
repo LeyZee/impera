@@ -107,20 +107,6 @@ export function goesParts(
   }));
 }
 
-/** Today's revenue and yesterday's, read in the steering's last days (its last day is today). */
-export function todayAndYesterday(
-  steering: AgencySteering | undefined,
-): { readonly today: number; readonly yesterday: number | null } | null {
-  if (steering === undefined) return null;
-  const days = steering.daily.days;
-  const last = days.at(-1);
-  const before = days.at(-2);
-  return {
-    today: steering.daily.todayMinor,
-    yesterday: last?.day === steering.today && before !== undefined ? before.revenueMinor : null,
-  };
-}
-
 const SELLER_SHORT: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
   agent: 'Lyah',
   unlinked: 'Un chatteur non relié',

@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe('LyahMascotToggle', () => {
   it('switches her face on and off from the account menu', () => {
-    render(<LyahMascotToggle variant="menu" />);
+    render(<LyahMascotToggle />);
     const button = screen.getByRole('switch', { name: 'Visage de Lyah' });
     expect(button.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText('Masqué')).toBeTruthy();
@@ -20,11 +20,5 @@ describe('LyahMascotToggle', () => {
     expect(localStorage.getItem(LYAH_MASCOT_KEY)).toBe('on');
     expect(button.getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText('Affiché')).toBeTruthy();
-  });
-
-  it('keeps the panel switch in Moi › Préférences', () => {
-    render(<LyahMascotToggle />);
-    fireEvent.click(screen.getByRole('switch', { name: 'Visage de Lyah : masqué' }));
-    expect(localStorage.getItem(LYAH_MASCOT_KEY)).toBe('on');
   });
 });

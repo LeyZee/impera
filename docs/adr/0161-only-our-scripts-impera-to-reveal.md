@@ -46,9 +46,9 @@ L'ADR 0099 (12/11) disait l'inverse sur un point. Son deuxième temps importait 
    - **Agent** : `agentScriptViewOf` n'accepte qu'une copie reconnue, avec la description de notre script ; c'est un petit lot après son lot 1. Le module des scripts expose, par son index, la lecture « copie reconnue vers son script préparé ».
    - **Routes d'identité des scripts natifs** (valider, corriger) : elles restent au serveur, propriétaire seul comme aujourd'hui, et partent avec le lot d'Agent.
 
-## Amendement du 24/12/2026 : nos scripts créés dans Reveal avec la clé (proposé)
+## Amendement du 24/12/2026 : nos scripts créés dans Reveal avec la clé (accepté)
 
-Proposé : Charles a retenu ce chantier le 24/12/2026 ; l'écran et les tables attendent son accord sur la maquette. D'ici là, seul le client de la clé existe, testé contre FakeReveal, et rien ne l'appelle. Aucun script n'est créé dans le vrai Reveal sans un mot écrit de Charles.
+Accepté : Charles a retenu ce chantier le 24/12/2026, puis validé la maquette de l'écran le même jour (carte « OK maquette »). Tout est testé contre FakeReveal. Aucun script n'est créé dans le vrai Reveal sans un mot écrit de Charles.
 
 La documentation de la clé d'agence, relue le 24/12/2026, permet de lire, créer et supprimer des scripts. Elle ne crée aucune séquence et n'envoie aucun message.
 
@@ -59,6 +59,16 @@ La documentation de la clé d'agence, relue le 24/12/2026, permet de lire, crée
 10. **Une réponse perdue n'est jamais suivie d'une seconde création à l'aveugle.** Impera relit d'abord la liste de Reveal autour de l'heure de l'appel. Tous retrouvés : leurs numéros sont pris. Aucun script de cette heure-là : la création peut être redemandée. Dans tout autre cas, un humain regarde.
 11. **La recopie à la main reste en secours** (ADR 0112 § 22), et la reconnaissance avec elle, tant que la création n'a pas fait ses preuves dans le vrai Reveal.
 12. **Un script créé par la clé se lit et se vend comme les autres.** Reveal garde ses branches une par une, hors de toute séquence. L'import les remet ensemble sous un numéro à nous, stable, dans notre ordre, avant toute autre lecture : la suite (§ 5, l'escalier, l'envoi) ne voit qu'un script. À l'envoi, une branche garde tous les contrôles de l'envoi d'une étape : déjà envoyée, prix changé, tarif réduit, média retiré. Si une branche a disparu de Reveal ou a été mise à la main dans une séquence, le script entier est lu comme parti et n'est plus proposé.
+13. **Une personne crée, active, remplace et retire ; Impera ne fait que finir ce qui est demandé.** L'écran est « Vers Reveal » (Créatrices › Contenu › Scripts).
+    - **Un interrupteur du serveur, éteint au départ** : `REVEAL_SCRIPT_CREATION`. Éteint, créer, activer, retirer et réessayer sont refusés avec un message clair, la tâche ne fait aucun appel, et l'écran ne propose que la recopie à la main. Il s'allume en production sur le mot écrit de Charles ; l'aide « Écrire un script » (`help/guides.ts`), qui décrit la recopie à la main, change le même jour.
+    - **Une ligne par création** (`prepared_script_creations`) garde le script tel qu'il a été envoyé, le numéro de chaque branche et où il en est. Une seule est en route à la fois : la base le tient, pas seulement l'écran. Une tâche régulière reprend celles qui attendent.
+    - **Créer** se demande sur la version que la personne a sous les yeux, et tous les manques sont recomptés juste avant l'appel. Une réponse perdue suit le § 10 : Impera cherche d'abord, et ne redemande qu'une fois la liste de Reveal à jour. Reveal muet : Impera réessaie seul, toutes les cinq minutes. Un retrait que Reveal refuse depuis une heure se dit à l'écran, et l'essai passe à une fois par heure. Une copie en double ou incomplète : la personne n'efface que ce qui a été créé à l'heure de la demande, jamais l'ancienne version. Clé refusée : il s'arrête et le dit, une personne change la clé.
+    - **Activer** est un geste à part. Un script créé n'est proposé à personne avant, et ne l'est plus dès que son texte, ses médias ou ses prix changent dans Impera, ou qu'il n'est plus entier dans Reveal.
+    - **Remplacer** crée la nouvelle version, qui reprend l'activation de l'ancienne. Un fan qui a joué une version ne se voit pas proposer la suivante : c'est le même script pour lui.
+    - **Retirer ou remplacer n'efface de Reveal que lorsqu'aucun fan n'est au milieu du script.** Il le finit dans la version qu'il a commencée. Impera n'efface jamais un script qu'il n'a pas créé.
+    - **« Je l'ai recopié »** arrête vraiment les essais. Si la création aboutit malgré tout, ses scripts sont retirés : la copie à la main fait foi.
+    - Quand Reveal a une partie seulement des scripts, ou des scripts du même nom en double, Impera ne devine pas : la personne regarde, puis relance.
+    - Le propriétaire et les managers actifs de sa liste ont ces gestes, sur les mêmes portées que l'éditeur. Chacun est écrit dans `audit_log`.
 
 ## Conséquences
 

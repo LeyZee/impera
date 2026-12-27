@@ -1,6 +1,6 @@
 import type { TelegramBotId, TelegramChatKind } from '@impera/contracts';
 
-import type { BotChannel, BotsStore, ChannelUpdate, UpdatesBatch } from '../domain/ports';
+import type { Arrival, BotChannel, BotsStore, ChannelUpdate, UpdatesBatch } from '../domain/ports';
 
 export interface PollDeps {
   readonly bots: BotsStore;
@@ -13,7 +13,7 @@ export const LISTEN_SECONDS = 20;
 
 /**
  * `telegram.poll_updates`, in the serial queue of the bot: one reader per token, so our own jobs never cut each
- * other off (409). Reads membership facts only: the bot acts on no message (ADR 0020 §13).
+ * other off (409). Reads who is in only: the bot acts on no message (ADR 0020 §13).
  */
 export async function pollBot(deps: PollDeps, botId: TelegramBotId, waitSeconds: number): Promise<void> {
   const bot = await deps.bots.findBot(botId);
@@ -45,6 +45,7 @@ export function foldUpdates(offset: number, updates: readonly ChannelUpdate[]): 
   const chats = new Map<string, UpdatesBatch['chats'][number]>();
   const migrations: { fromChatId: string; toChatId: string }[] = [];
   const titles = new Map<string, string>();
+  const arrivals: Arrival[] = [];
   for (const update of updates) {
     nextOffset = Math.max(nextOffset, update.updateId + 1);
     switch (update.kind) {
@@ -64,6 +65,9 @@ export function foldUpdates(offset: number, updates: readonly ChannelUpdate[]): 
       case 'title':
         titles.set(update.telegramChatId, update.title);
         break;
+      case 'arrival':
+        arrivals.push({ updateId: update.updateId, invite: update.invite, at: update.at });
+        break;
       case 'other':
         break;
     }
@@ -73,6 +77,7 @@ export function foldUpdates(offset: number, updates: readonly ChannelUpdate[]): 
     chats: [...chats.values()],
     migrations,
     titles: [...titles].map(([telegramChatId, title]) => ({ telegramChatId, title })),
+    arrivals,
   };
 }
 

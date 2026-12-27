@@ -761,6 +761,14 @@ export const PLATFORM_SCRIPT_STEP_MEDIA_MAX = 50;
 export const PLATFORM_SCRIPT_REF_MAX = 200;
 
 /**
+ * The start of the number Impera gives a script of ours created with the agency's key (ADR 0161 § 12): the platform
+ * holds its branches one by one and has none for the whole. What follows is the id of the creation.
+ */
+export const OUR_SCRIPT_REF_PREFIX = 'impera:';
+export const ourScriptRef = (creationId: string): string => `${OUR_SCRIPT_REF_PREFIX}${creationId}`;
+export const isOurScriptRef = (scriptRef: string): boolean => scriptRef.startsWith(OUR_SCRIPT_REF_PREFIX);
+
+/**
  * A script's identity (SC-04 lot c8, ADR 0056 § 6, ADR 0098 § 6): what it is and when it fits, for the brain and the
  * chatters to choose among the scripts the code allows. One schema, whatever the script's origin (made in the
  * platform, or shot in the workshop then uploaded): it is about the script as a whole, never a step nor an order of

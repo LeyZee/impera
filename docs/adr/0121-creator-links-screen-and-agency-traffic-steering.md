@@ -25,7 +25,7 @@ Le connecteur de plateforme lit déjà les nouveaux abonnés et les ventes par j
 
 ### 2. Un lien de suivi par endroit
 
-- Un lien de redirection peut être rattaché à **un lien de suivi de la plateforme**, choisi à l'écran dans la liste que le connecteur de plateforme lit déjà. Un lien de suivi n'est rattaché qu'à un seul lien de redirection.
+- Un lien de redirection peut être rattaché à **un lien de suivi de la plateforme**, choisi à l'écran dans la liste que le connecteur de plateforme lit déjà. Un lien de suivi n'est rattaché qu'à un seul lien de redirection. *(Précisé par l'ADR 0206 § 7, 24/12/2026 : le rattachement est lu tout seul en suivant le lien, et plusieurs liens de redirection peuvent mener au même lien de suivi.)*
 - Quand le rattachement existe, les abonnés et les ventes de cet endroit viennent du lien de suivi : ce sont des faits. Sinon l'écran dit « non rattaché » et ne répartit rien : aucune attribution n'est fabriquée (comme l'ADR 0120 § 3).
 - La lecture passe par le connecteur de plateforme existant et par les statistiques par jour déjà en place. Cette ADR n'ajoute aucun appel d'écriture vers la plateforme.
 

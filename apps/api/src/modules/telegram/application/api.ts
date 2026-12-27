@@ -6,9 +6,12 @@ import type {
   ChannelWeek,
 } from '@impera/contracts';
 import type {
+  ChannelInvite,
+  ChannelInviteRefusalKind,
   ChannelRefusal,
   ChannelTryRefusalKind,
   CreatorId,
+  LinkPlacement,
   Result,
   TelegramBot,
   TelegramBotId,
@@ -20,6 +23,8 @@ import type {
   TriedChannelPost,
   TryChannelPostBody,
 } from '@impera/contracts';
+
+import type { DaysIn, InviteArrivals } from '../domain/ports';
 
 import type { Reviewer } from './channel-week';
 
@@ -40,6 +45,14 @@ export interface TelegramApi {
     config: TelegramChannelConfig,
     userId: string,
   ): Promise<Result<TelegramChannelView, ChannelRefusal> | null>;
+  /** The invitation to her channel for a place (ADR 0206 § 9), the same each time; null when she is not. */
+  channelInvite(
+    creatorId: CreatorId,
+    place: LinkPlacement,
+    userId: string,
+  ): Promise<Result<ChannelInvite, ChannelInviteRefusalKind> | null>;
+  /** How many came into her channel by each invitation over those days; null when she has no channel. */
+  channelArrivals(creatorId: CreatorId, days: DaysIn): Promise<readonly InviteArrivals[] | null>;
   /**
    * A post of her channel written as production will, never sent (ADR 0080 § 7, « Post du canal »); null when she
    * does not exist or is archived.

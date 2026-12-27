@@ -74,7 +74,7 @@ export async function routeAgencyAlerts(deps: AgencyAlertDeps, now: Date): Promi
 /**
  * `alerts.remind_safety` (every minute): a safety relay nobody took (no `takeover_started` nor `takeover_ended` after
  * it) rings again every 5 minutes for an hour, to whom it reached the first time: the owners, her managers, the
- * chatters on shift on her. A relay for his age, while nobody decided, to the owners and her managers only. Through the quiet hours, outside the cap (`safety_alert`). Returns the reminders asked.
+ * chatters on shift on her. A relay for his age rings again only when the mark that cuts him is missing, to the owners and her managers. Through the quiet hours, outside the cap (`safety_alert`). Returns the reminders asked.
  */
 export async function remindSafety(deps: AgencyAlertDeps, now: Date): Promise<number> {
   const waiting = await deps.reads.waitingSafety(new Date(now.getTime() - REMINDER_WINDOW_MS));
@@ -105,7 +105,7 @@ export async function remindSafety(deps: AgencyAlertDeps, now: Date): Promise<nu
       ),
     );
     const message = relay.minor
-      ? minorReminderMessage(nameOf.get(relay.creatorId) ?? null, reminder)
+      ? minorReminderMessage(nameOf.get(relay.creatorId) ?? null, relay.conversationId, reminder)
       : safetyReminderMessage(nameOf.get(relay.creatorId) ?? null, relay.conversationId, reminder);
     for (const recipient of recipients.values()) {
       try {

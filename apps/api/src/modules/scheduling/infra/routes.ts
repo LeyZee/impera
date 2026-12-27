@@ -72,6 +72,7 @@ import {
   ValidateShiftReportsResultSchema,
   type UserId,
   type UserRole,
+  ChatterWorkSampleSchema,
   VatSampleSchema,
 } from '@impera/contracts';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
@@ -722,6 +723,23 @@ export function createSchedulingRoutes(
       '/scheduling/vat-sample',
       { preValidation: owner, schema: { body: VatSampleSchema, response: { 200: VatSampleSchema } } },
       (request) => payRules.saveVatSample(actorOf(request), request.body),
+    );
+
+    // The minimum under which a chatter's figure is not compared (ADR 0092, avenant du 24/12/2026): the owner's alone, as
+    // the figures come already compared. Not a rate: no password asked again.
+    app.get(
+      '/scheduling/chatter-work-sample',
+      { preValidation: owner, schema: { response: { 200: ChatterWorkSampleSchema } } },
+      (request) => payRules.chatterWorkSample(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/chatter-work-sample',
+      {
+        preValidation: owner,
+        schema: { body: ChatterWorkSampleSchema, response: { 200: ChatterWorkSampleSchema } },
+      },
+      (request) => payRules.saveChatterWorkSample(actorOf(request), request.body),
     );
 
     // 200 when the same rules were already recorded: a retry of the panel records them once.

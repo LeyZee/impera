@@ -7,6 +7,7 @@ import { saveAiBudget, useAiBudget, useSetAiBudget, type SaveOutcome } from './a
 import { amountOf, boundsText, consequenceOf, eurOf, todayOf, typedOf, type Field } from './view';
 
 import { Dialog } from '@/shell/Dialog';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 import { Failure } from '@/shell/states';
 import './ai-budget.css';
 
@@ -30,56 +31,45 @@ export function BudgetSection({
   const budget = query.data;
   if (budget === undefined) {
     return query.isError && !quiet ? (
-      <div className="nv-plate aib-card">
-        <p className="nv-h3 sv-lead">Budget IA</p>
+      <div className="nv-plate nv-plate--pad">
+        <h2 className="nv-h2">Budget IA</h2>
         <Failure inline onRetry={() => void query.refetch()} />
       </div>
     ) : null;
   }
-  const reached = budget.state === 'reached';
+  const tone = budget.state === 'reached' ? 'danger' : budget.state === 'alert' ? 'warn' : 'quiet';
   return (
-    <div className="nv-plate aib-card" aria-live="polite">
-      <div className="aib-card__head">
-        <div className="aib-card__text">
-          <p className="nv-h3 sv-lead">Budget IA</p>
-          <p className="sv-muted">
-            Pour toutes les créatrices. Au plafond, Lyah s’arrête et les chatteurs prennent le relais jusqu’à
-            minuit.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="nv-btn nv-btn--soft nv-btn--sm"
-          onClick={() => {
-            setEditing(true);
-          }}
+    <>
+      <SettingCard
+        title="Budget IA"
+        lead="Pour toutes les créatrices. Au plafond, Lyah s’arrête et les chatteurs prennent le relais jusqu’à minuit."
+        action={
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            Modifier
+          </button>
+        }
+      >
+        <SettingLine
+          name="Plafond du jour"
+          value={<span aria-live="polite">{todayOf(budget)}</span>}
+          tone={tone}
+          below={<DayBar budget={budget} />}
         >
-          Modifier
-        </button>
-      </div>
-      <dl className="aib-figures">
-        <div className="aib-figure">
-          <dt>Plafond du jour</dt>
-          <dd className="nv-num">{eurOf(budget.dailyCapMinor)}</dd>
-          <span className="aib-figure__note">
-            {budget.isCustom.dailyCap
-              ? `par défaut ${eurOf(budget.defaults.dailyCapMinor)}`
-              : 'valeur par défaut'}
-          </span>
-        </div>
-        <div className="aib-figure">
-          <dt>Plafond de veille</dt>
-          <dd className="nv-num">{eurOf(budget.trendWatchCapMinor)}</dd>
-          <span className="aib-figure__note">
-            {budget.isCustom.trendWatchCap
-              ? `par défaut ${eurOf(budget.defaults.trendWatchCapMinor)}`
-              : 'valeur par défaut'}
-          </span>
-        </div>
-      </dl>
-      <p className="aib-today" data-tone={reached ? 'bad' : budget.state === 'alert' ? 'warn' : 'ok'}>
-        {todayOf(budget)}
-      </p>
+          <span className="nv-num aib-cap">{eurOf(budget.dailyCapMinor)}</span>
+        </SettingLine>
+        <SettingLine
+          name="Plafond de veille"
+          value="Compté dans celui du jour. Au-delà, seule la veille s’arrête."
+        >
+          <span className="nv-num aib-cap">{eurOf(budget.trendWatchCapMinor)}</span>
+        </SettingLine>
+      </SettingCard>
       {editing ? (
         <BudgetDialog
           budget={budget}
@@ -88,6 +78,17 @@ export function BudgetSection({
           }}
         />
       ) : null}
+    </>
+  );
+}
+
+/** What went today out of the day's cap; the line above says it in figures. */
+function DayBar({ budget }: { budget: AiBudget }): JSX.Element {
+  const share =
+    budget.dailyCapMinor === 0 ? 100 : Math.min(100, (budget.spentTodayMinor / budget.dailyCapMinor) * 100);
+  return (
+    <div className="aib-bar" data-state={budget.state} aria-hidden="true">
+      <span style={{ '--_w': `${String(share)}%` }} />
     </div>
   );
 }

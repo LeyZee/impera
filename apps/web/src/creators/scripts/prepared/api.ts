@@ -14,7 +14,8 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 /**
  * Créatrices › Scripts › Scripts (ADR 0112 §§ 20-22): her scripts in preparation, read and written by the owner and an
- * active manager of her list. Every answer is parsed with the contract; nothing is written at Reveal from here.
+ * active manager of her list. Every answer is parsed with the contract. Only the gestures of « Vers Reveal » write at
+ * Reveal, by the server: scripts, never a message (ADR 0161 § 13).
  */
 
 export const preparedKey = (creatorId: CreatorId) => ['creators', creatorId, 'prepared-scripts'] as const;
@@ -28,10 +29,20 @@ export async function fetchPreparedScripts(creatorId: CreatorId): Promise<readon
   return PreparedScriptListSchema.parse(await response.json());
 }
 
-export function usePreparedScripts(creatorId: CreatorId): UseQueryResult<readonly PreparedScriptView[]> {
+/** While Impera checks a creation or waits to take one away, the screen reads again by itself. */
+const FOLLOW_MS = 20_000;
+const moving = (view: PreparedScriptView): boolean =>
+  view.creation?.state === 'checking' || view.creation?.state === 'retiring';
+
+export function usePreparedScripts(
+  creatorId: CreatorId,
+  /** « Vers Reveal » alone follows a creation on its way. */
+  { follow = false }: { readonly follow?: boolean } = {},
+): UseQueryResult<readonly PreparedScriptView[]> {
   return useQuery({
     queryKey: preparedKey(creatorId),
     queryFn: () => fetchPreparedScripts(creatorId),
+    refetchInterval: (query) => (follow && query.state.data?.some(moving) === true ? FOLLOW_MS : false),
     retry: 1,
     retryDelay: 400,
   });
@@ -48,14 +59,15 @@ export const WRITE_ERRORS = {
   forbidden: 'Seuls le propriétaire et un manager actif écrivent ses scripts.',
 } as const;
 
-async function write(url: string, method: 'POST' | 'PUT', body: unknown): Promise<WriteOutcome> {
+async function write(url: string, method: 'POST' | 'PUT', body?: unknown): Promise<WriteOutcome> {
   let response: Response;
   try {
     response = await fetch(url, {
       method,
       credentials: 'include',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      ...(body === undefined
+        ? {}
+        : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     });
   } catch {
     return { kind: 'refused', message: WRITE_ERRORS.failed };
@@ -91,13 +103,36 @@ export const savePrepared = (
   content: PreparedScriptContent,
 ): Promise<WriteOutcome> => write(`${base(creatorId)}/${id}`, 'PUT', { basedOnRevision, content });
 
-/** « Prêt à copier dans Reveal », or back to editing. */
+/** « Prêt pour Reveal », or back to editing. */
 export const changePreparedState = (
   creatorId: CreatorId,
   id: PreparedScriptId,
   basedOnRevision: number,
   to: 'ready' | 'editing',
 ): Promise<WriteOutcome> => write(`${base(creatorId)}/${id}/${to}`, 'POST', { basedOnRevision });
+
+/**
+ * « Créer dans Reveal », « Remplacer dans Reveal », and « Annuler ma modification » (ADR 0161 § 13), on the revision
+ * the person saw. An answer lost says nothing of what Reveal did: the caller reads the script again.
+ */
+export const createAtReveal = (
+  creatorId: CreatorId,
+  id: PreparedScriptId,
+  basedOnRevision: number,
+): Promise<WriteOutcome> => write(`${base(creatorId)}/${id}/creation`, 'POST', { basedOnRevision });
+export const undoRevealChange = (
+  creatorId: CreatorId,
+  id: PreparedScriptId,
+  basedOnRevision: number,
+): Promise<WriteOutcome> => write(`${base(creatorId)}/${id}/creation/undo`, 'POST', { basedOnRevision });
+
+/** « Activer pour Lyah », « Retirer de Reveal », « Je l’ai recopié », « Réessayer maintenant ». */
+export type RevealMove = 'activate' | 'retire' | 'stop' | 'retry';
+export const moveAtReveal = (
+  creatorId: CreatorId,
+  id: PreparedScriptId,
+  to: RevealMove,
+): Promise<WriteOutcome> => write(`${base(creatorId)}/${id}/creation/${to}`, 'POST');
 
 export type TextsOutcome =
   | { readonly kind: 'ok'; readonly texts: BranchTexts }

@@ -29,3 +29,4 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0163** · [Coffre Impera : le stock de ce qu'elle dépose, compté par usage, décrit et relu par les trois](../adr/0163-coffre-impera-content-stock.md) — acceptée
 
 Retour au [sommaire des règles](README.md).
+- **0210** · [Demander à la modèle : une question posée une fois, sa réponse sert à toute l'équipe](../adr/0210-ask-the-creator-once-for-everybody.md) — acceptée

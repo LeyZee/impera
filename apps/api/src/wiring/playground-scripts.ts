@@ -26,7 +26,7 @@ export function playgroundCatalogueOf(scripts: readonly HerScript[]): HerCatalog
   if (scripts.length === 0) return { kind: 'none', reason: 'no_script' };
   const ready = scripts.flatMap((script) => {
     const view = agentScriptViewOf(script);
-    return view === null ? [] : [{ script, view }];
+    return view === null || view.closedToNewFans === true ? [] : [{ script, view }];
   });
   if (ready.length === 0) return { kind: 'none', reason: 'none_ready' };
   if (new Set(ready.map(({ script }) => script.platformAccountId)).size > 1)

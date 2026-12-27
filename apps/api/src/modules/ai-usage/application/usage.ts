@@ -8,6 +8,7 @@ import {
 
 import { aiForecast } from '../domain/forecast';
 import type { Clock, CreditActor, CreditAlerts, CreditLedger, UsageReader } from '../domain/ports';
+import { aiSimulator, chattingTokens, type PricedModel } from '../domain/simulator';
 import { aiUsage, countFrom, type CapReading, type VoiceQuotaReading } from '../domain/usage';
 
 export interface UsageDeps {
@@ -22,6 +23,11 @@ export interface UsageDeps {
   readonly usdPerEur: number;
   /** ElevenLabs' month (ADR 0091 § 7), from the providers module; absent, the screen shows no voice card. */
   readonly voice?: () => Promise<VoiceQuotaReading | null>;
+  /** The catalog's priced models and the chatting's own, for « Combien coûte une créatrice ». */
+  readonly simulator: {
+    readonly models: readonly PricedModel[];
+    readonly current: { readonly provider: string; readonly model: string };
+  };
 }
 
 /** How far ahead of the server's clock a line may be dated. */
@@ -89,15 +95,23 @@ export async function readUsage(deps: UsageDeps): Promise<AiUsage> {
     quotaRefusedAt: Object.fromEntries(refused),
     voice,
   });
+  const forecast = aiForecast({
+    rows: forecastRead.rows,
+    sales: forecastRead.sales,
+    creatorNames: forecastRead.creatorNames,
+    today: day,
+    usdPerEur: deps.usdPerEur,
+    capEur: cap.capEur,
+  });
   return {
     ...usage,
-    forecast: aiForecast({
-      rows: forecastRead.rows,
-      sales: forecastRead.sales,
-      creatorNames: forecastRead.creatorNames,
-      today: day,
+    forecast,
+    simulator: aiSimulator({
+      tokens: chattingTokens(forecastRead.rows, day),
+      models: deps.simulator.models,
+      current: deps.simulator.current,
       usdPerEur: deps.usdPerEur,
-      capEur: cap.capEur,
+      forecast,
     }),
   };
 }

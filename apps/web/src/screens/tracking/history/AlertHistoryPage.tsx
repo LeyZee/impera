@@ -205,7 +205,7 @@ export function AlertHistoryPage({
           </div>
           {selected !== null ? (
             open === null ? (
-              <section className="nv-plate tr-reader" aria-label="Conversation">
+              <section className="tr-reader" aria-label="Conversation">
                 <Empty title="Cette conversation n’est pas dans la liste." />
               </section>
             ) : (

@@ -14,18 +14,6 @@
 .bk-page > * {
   flex-shrink: 0;
 }
-.bk-lede {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--nv-ink-muted);
-}
-.bk-eyebrow {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 600;
-  color: var(--nv-ink-faint);
-}
 .bk-text {
   margin: 0;
   max-width: 62ch;
@@ -43,16 +31,9 @@
   align-self: flex-start;
 }
 
-/* A state at a glance: green when proven, amber when not. */
-.bk-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-success);
-}
-.bk-dot[data-tone='warn'] {
-  background: var(--nv-warning);
+/* Late, never made, never proven: the title says it, in amber. */
+:is(.bk-strip__title, .bk-card__title)[data-tone='warn'] {
+  color: var(--nv-warning);
 }
 
 /* The nightly export: a strip, read first, quieter than the test below it. */
@@ -61,12 +42,6 @@
   align-items: flex-start;
   gap: var(--nv-space-3);
   padding: var(--nv-plate-pad);
-  transition:
-    transform var(--nv-dur-slow) var(--nv-ease-spring),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out);
-}
-.bk-strip:hover {
-  transform: translateY(-1px);
 }
 .bk-strip__body {
   min-width: 0;
@@ -85,15 +60,6 @@
   flex-direction: column;
   gap: var(--nv-space-3);
   padding: var(--nv-plate-pad);
-  transition: transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-.bk-card:hover {
-  transform: translateY(-1px);
-}
-.bk-card__head {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
 }
 .bk-card__title {
   margin: 0;
@@ -366,10 +332,6 @@
   .bk-dialog,
   .bk-skeleton {
     animation: none;
-  }
-  .bk-strip:hover,
-  .bk-card:hover {
-    transform: none;
   }
 }
 

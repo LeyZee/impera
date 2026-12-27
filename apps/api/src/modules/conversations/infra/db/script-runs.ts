@@ -220,3 +220,48 @@ export function scriptBuyersForJob(
     };
   });
 }
+
+/** The step indexes her runs with a fan sent, by script, under her RLS (ADR 0161 § 13): ours, whatever Reveal keeps. */
+export function scriptStepsRunWith(
+  db: Database,
+  creatorId: string,
+  fanId: string,
+): Promise<ReadonlyMap<string, readonly number[]>> {
+  return withTenant(db, creatorId, async (tx) => {
+    const rows = await tx
+      .select({ scriptRef: scriptRuns.scriptRef, steps: scriptRuns.steps })
+      .from(scriptRuns)
+      .innerJoin(schema.conversations, eq(schema.conversations.id, scriptRuns.conversationId))
+      .where(and(eq(scriptRuns.creatorId, creatorId), eq(schema.conversations.fanId, fanId)));
+    const byScript = new Map<string, number[]>();
+    for (const row of rows) {
+      const indexes = ScriptRunStepsSchema.parse(row.steps).map((step) => step.stepIndex);
+      byScript.set(row.scriptRef, [...(byScript.get(row.scriptRef) ?? []), ...indexes]);
+    }
+    return byScript;
+  });
+}
+
+/** Whether a fan of hers is in the middle of a script, his run moved since `since` (ADR 0161 § 13), for a job. */
+export function scriptRunGoingOn(
+  db: Database,
+  creatorId: string,
+  scriptRef: string,
+  since: Date,
+): Promise<boolean> {
+  return withTenant(db, creatorId, async (tx) => {
+    const rows = await tx
+      .select({ id: scriptRuns.id })
+      .from(scriptRuns)
+      .where(
+        and(
+          eq(scriptRuns.creatorId, creatorId),
+          eq(scriptRuns.scriptRef, scriptRef),
+          eq(scriptRuns.status, 'open'),
+          sql`${scriptRuns.updatedAt} >= ${since}`,
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  });
+}

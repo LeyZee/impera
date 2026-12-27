@@ -16,6 +16,8 @@ import { Card, Fact } from './parts';
 import '@/reports/reports.css';
 import '@/scheduling/scheduling.css';
 import '@/screens/team/team.css';
+import { Answer } from '@/shell/answer/Answer';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 import { Failure } from '@/shell/states';
 import './billing.css';
 
@@ -71,10 +73,6 @@ export function BillingSection(): JSX.Element {
   const { settings } = view;
   return (
     <section className="rp-rules bf">
-      <p className="rp-rules__lede nv-enter">
-        Ce que chaque facture et chaque avoir disent de l’agence, qui les établit au nom de chaque
-        prestataire. Une facture émise garde sa copie : un changement ne vaut que pour les suivantes.
-      </p>
       {settings === null ? (
         <Setup
           onStart={() => {
@@ -98,67 +96,36 @@ export function BillingSection(): JSX.Element {
   );
 }
 
+/** What an invoice asks for, said before it is asked. */
+const ASKED = [
+  { name: 'L’agence', where: 'Raison sociale, siège, SIREN et TVA. Garde le Kbis sous la main.' },
+  { name: 'Désignation de la prestation', where: 'Au-dessus des lignes de chaque facture.' },
+  { name: 'Paiement', where: 'L’échéance, et les conditions validées par ton comptable.' },
+] as const;
+
 /**
- * Nothing saved yet (recette visuelle 16/11, GES-26): a one-line notice with the screen's one neon, then the cards the
- * owner will fill, empty, so that what an invoice asks for is seen before it is asked. Each opens the first filling,
- * which walks every step.
+ * Nothing saved yet (recette visuelle 16/11, GES-26): what stops, the screen's one neon, then what the first filling
+ * walks through, step by step.
  */
 function Setup({ onStart }: { onStart: () => void }): JSX.Element {
-  const missing = <span className="bf-missing">À remplir</span>;
   return (
     <>
-      <div className="nv-note nv-note--warn bf-setup nv-enter" style={{ '--nv-i': 1 }}>
-        <p className="nv-note__title">Aucune facture ne part tant que ces réglages ne sont pas enregistrés</p>
-        <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
-          Remplir les réglages
-        </button>
-      </div>
-      <Card
-        index={1}
-        title={CARDS.agency.title}
-        sub="En tête de chaque facture, et en pied de chaque page"
-        action="Remplir"
-        onChange={onStart}
+      <Answer
+        value="Aucune facture ne part"
+        action={
+          <button type="button" className="nv-btn nv-btn--neon" onClick={onStart}>
+            Remplir les réglages
+          </button>
+        }
       >
-        <dl className="bf-facts">
-          <Fact label="Raison sociale">{missing}</Fact>
-          <Fact label="Siège">{missing}</Fact>
-          <Fact label="SIREN">{missing}</Fact>
-          <Fact label="TVA intracommunautaire">{missing}</Fact>
-        </dl>
-        <p className="tm-hint">Garde le Kbis sous la main.</p>
-      </Card>
-      <Card
-        index={2}
-        title={CARDS.service.title}
-        sub="Au-dessus des lignes de chaque facture"
-        action="Remplir"
-        onChange={onStart}
-      >
-        <p className="bf-missing">À écrire</p>
-      </Card>
-      <Card
-        index={3}
-        title={CARDS.payment.title}
-        sub="Sous le total de chaque facture"
-        action="Remplir"
-        onChange={onStart}
-      >
-        <dl className="bf-facts">
-          <Fact label="Échéance">{missing}</Fact>
-          <Fact label="Conditions">{missing}</Fact>
-        </dl>
-        <p className="tm-hint">Les conditions de paiement validées par ton comptable.</p>
-      </Card>
-      <Card
-        index={4}
-        title={CARDS.logo.title}
-        sub="En tête de chaque facture et de chaque avoir"
-        action="Remplir"
-        onChange={onStart}
-      >
-        <p className="tm-hint">Facultatif : sans logo, la facture imprime la raison sociale seule.</p>
-      </Card>
+        Il manque ce que chaque facture dit de l’agence.
+      </Answer>
+      <SettingCard title="Ce qu’on te demande">
+        {ASKED.map((one) => (
+          <SettingLine key={one.name} name={one.name} value={one.where} />
+        ))}
+        <SettingLine name="Logo" value="Facultatif : sans lui, la facture imprime la raison sociale seule." />
+      </SettingCard>
     </>
   );
 }
@@ -178,97 +145,109 @@ function Cards({
   return (
     <>
       {isReady(settings) ? null : (
-        <div className="nv-note nv-note--warn nv-enter" style={{ '--nv-i': 1 }}>
-          <p className="nv-note__title">Aucune facture ne part</p>
-          <p className="rp-notice__text">
-            La désignation de la prestation manque : sans elle, un relevé validé reste sans facture.
-          </p>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon tm-self-start"
-            onClick={() => {
-              onChange(CARDS.service);
-            }}
-          >
-            Écrire la désignation
-          </button>
-        </div>
+        <Answer
+          value="Aucune facture ne part"
+          action={
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon"
+              onClick={() => {
+                onChange(CARDS.service);
+              }}
+            >
+              Écrire la désignation
+            </button>
+          }
+        >
+          Sans la désignation de la prestation, un relevé validé reste sans facture.
+        </Answer>
       )}
-      <Card
-        index={1}
-        title={CARDS.agency.title}
-        sub="En tête de chaque facture, et en pied de chaque page"
-        onChange={() => {
-          onChange(CARDS.agency);
-        }}
-      >
-        <dl className="bf-facts">
-          <Fact label="Raison sociale">{agency.legalName}</Fact>
-          <Fact label="Forme et capital">{form ?? <span className="bf-missing">À remplir</span>}</Fact>
-          <Fact label="Siège">
-            <span className="bf-lines">{agency.address}</span>
-          </Fact>
-          <Fact label="SIREN">
-            <span className="nv-num">{sirenWords(agency.siren)}</span>
-          </Fact>
-          <Fact label="RCS">{agency.rcsCity ?? <span className="bf-missing">À remplir</span>}</Fact>
-          <Fact label="TVA intracommunautaire">
-            <span className="nv-num">{agency.vatNumber}</span>
-          </Fact>
-          <Fact label="Clôture de l’exercice">{closeChoiceText(settings.fiscalYearEndMonth)}</Fact>
-        </dl>
-        <p className="bf-label">Pied de chaque page</p>
-        <p className="bf-paper bf-paper--foot">{invoiceFooterOf(agency)}</p>
-      </Card>
-      <Card
-        index={2}
-        title={CARDS.service.title}
-        sub="Au-dessus des lignes de chaque facture"
-        onChange={() => {
-          onChange(CARDS.service);
-        }}
-      >
-        {settings.serviceDescription === null ? (
-          <p className="bf-missing">À écrire</p>
-        ) : (
-          <p className="bf-quote">{settings.serviceDescription}</p>
-        )}
-      </Card>
-      <Card
-        index={3}
-        title={CARDS.payment.title}
-        sub="Sous le total de chaque facture"
-        onChange={() => {
-          onChange(CARDS.payment);
-        }}
-      >
-        <dl className="bf-facts">
-          <Fact label="Échéance">{dueText(settings.dueDays)}</Fact>
-          <Fact label="Conditions">
-            <span className="bf-terms">{settings.paymentTerms}</span>
-          </Fact>
-        </dl>
-      </Card>
-      <Card
-        index={4}
-        title={CARDS.logo.title}
-        sub="En tête de chaque facture et de chaque avoir"
-        onChange={() => {
-          onChange(CARDS.logo);
-        }}
-      >
-        {logo === null ? (
-          <p className="tm-hint">Aucun logo : la facture imprime la raison sociale seule.</p>
-        ) : (
-          <>
-            <div className="bf-paper bf-paper--logo">
-              <img src={logoUrl(logo.sha256)} alt={`Logo de ${agency.legalName}`} />
-            </div>
-            <p className="tm-hint nv-num">{logoLine(logo)}</p>
-          </>
-        )}
-        {warning === null ? null : <p className="tm-warn">{warning}</p>}
-      </Card>
+      <section className="nv-plate nv-plate--pad" aria-labelledby="bf-each">
+        <h2 id="bf-each" className="nv-h2">
+          Sur chaque facture
+        </h2>
+        <p className="tm-hint">
+          Une facture émise garde sa copie : un changement ne vaut que pour les suivantes.
+        </p>
+        <Card
+          title={CARDS.agency.title}
+          sum={form === null || agency.rcsCity === null ? 'À compléter' : agency.legalName}
+          warn={form === null || agency.rcsCity === null}
+          sub="En tête de chaque facture, et en pied de chaque page"
+          onChange={() => {
+            onChange(CARDS.agency);
+          }}
+        >
+          <dl className="bf-facts">
+            <Fact label="Raison sociale">{agency.legalName}</Fact>
+            <Fact label="Forme et capital">{form ?? <span className="bf-missing">À remplir</span>}</Fact>
+            <Fact label="Siège">
+              <span className="bf-lines">{agency.address}</span>
+            </Fact>
+            <Fact label="SIREN">
+              <span className="nv-num">{sirenWords(agency.siren)}</span>
+            </Fact>
+            <Fact label="RCS">{agency.rcsCity ?? <span className="bf-missing">À remplir</span>}</Fact>
+            <Fact label="TVA intracommunautaire">
+              <span className="nv-num">{agency.vatNumber}</span>
+            </Fact>
+            <Fact label="Clôture de l’exercice">{closeChoiceText(settings.fiscalYearEndMonth)}</Fact>
+          </dl>
+          <p className="bf-label">Pied de chaque page</p>
+          <p className="bf-paper bf-paper--foot">{invoiceFooterOf(agency)}</p>
+        </Card>
+        <Card
+          title={CARDS.service.title}
+          sum={settings.serviceDescription === null ? 'À écrire' : 'Écrite'}
+          warn={settings.serviceDescription === null}
+          sub="Au-dessus des lignes de chaque facture"
+          onChange={() => {
+            onChange(CARDS.service);
+          }}
+        >
+          {settings.serviceDescription === null ? (
+            <p className="bf-missing">À écrire</p>
+          ) : (
+            <p className="bf-quote">{settings.serviceDescription}</p>
+          )}
+        </Card>
+        <Card
+          title={CARDS.payment.title}
+          sum={dueText(settings.dueDays)}
+          sub="Sous le total de chaque facture"
+          onChange={() => {
+            onChange(CARDS.payment);
+          }}
+        >
+          <dl className="bf-facts">
+            <Fact label="Échéance">{dueText(settings.dueDays)}</Fact>
+            <Fact label="Conditions">
+              <span className="bf-terms">{settings.paymentTerms}</span>
+            </Fact>
+          </dl>
+        </Card>
+        <Card
+          title={CARDS.logo.title}
+          sum={logo === null ? 'Aucun' : warning === null ? 'En place' : 'À revoir'}
+          warn={warning !== null}
+          sub="En tête de chaque facture et de chaque avoir"
+          onChange={() => {
+            onChange(CARDS.logo);
+          }}
+        >
+          {logo === null ? (
+            <p className="tm-hint">Aucun logo : la facture imprime la raison sociale seule.</p>
+          ) : (
+            <>
+              <div className="bf-paper bf-paper--logo">
+                <img src={logoUrl(logo.sha256)} alt={`Logo de ${agency.legalName}`} />
+              </div>
+              <p className="tm-hint nv-num">{logoLine(logo)}</p>
+            </>
+          )}
+          {warning === null ? null : <p className="tm-warn">{warning}</p>}
+        </Card>
+      </section>
       <LegalCards
         settings={settings}
         onReminder={() => {

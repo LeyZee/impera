@@ -47,14 +47,14 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
     label: 'Messages et brouillons',
     detail: 'Le texte des messages des fans et des brouillons en attente.',
     warning:
-      'Les messages des fans partent chez le fournisseur de cet agent. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
+      'Les messages des fans partent chez le fournisseur de cet assistant. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
   },
   {
     capability: 'read:fans',
     label: 'Fiches des fans',
     detail: 'Fiche d’un fan et ses limites : jamais les notes des chatteurs.',
     warning:
-      'La fiche d’un fan reprend ses propres mots, et ils partent chez le fournisseur de cet agent. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
+      'La fiche d’un fan reprend ses propres mots, et ils partent chez le fournisseur de cet assistant. Un fan peut essayer de le manipuler\u00a0: ne le relie ni à ta boîte mail, ni à un outil qui agit pour toi.',
   },
   {
     capability: 'read:media',
@@ -65,14 +65,14 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
     capability: 'read:script_content',
     label: 'Texte des scripts',
     detail: 'Les mots de chaque étape d’un script.',
-    warning: 'La méthode de l’agence part chez le fournisseur du modèle de cet agent.',
+    warning: 'La méthode de l’agence part chez le fournisseur du modèle de cet assistant.',
   },
   {
     capability: 'run:fan_sim',
     label: 'Fans simulés',
     detail:
       'Fait écrire un fan inventé à sa persona active, avec les clés IA du serveur. La part du budget gardée pour ses vrais fans n’est jamais entamée.',
-    warning: `Chaque passage dépense l’IA de l’agence, jusqu’à ${String(FAN_SIM_MAX_CAP_EUR)} €. Les réponses écrites depuis sa persona partent chez le fournisseur du modèle de cet agent : elles laissent lire sa fiche et le style de l’agence.`,
+    warning: `Chaque passage dépense l’IA de l’agence, jusqu’à ${String(FAN_SIM_MAX_CAP_EUR)} €. Les réponses écrites depuis sa persona partent chez le fournisseur du modèle de cet assistant : elles laissent lire sa fiche et le style de l’agence.`,
   },
 ];
 

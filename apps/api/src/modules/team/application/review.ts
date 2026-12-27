@@ -3,6 +3,7 @@ import type {
   CreatorId,
   FaultCode,
   FaultLevel,
+  MyReviewedShifts,
   MyShiftReview,
   ReviewCard,
   RuleRemarkBody,
@@ -35,12 +36,20 @@ export interface StoredContest {
   readonly ruling: 'upheld' | 'dropped' | null;
 }
 
+interface ReviewedShift {
+  readonly id: ShiftId;
+  readonly startsAt: Date;
+  readonly endsAt: Date;
+}
+
 /** The `team` side of the review, under `withTenantMember` (migration 0283). */
 export interface ReviewStore {
   /** The signed-in account's member, or null for the owner or a creator. */
   memberOf(creatorId: CreatorId, userId: UserId): Promise<TeamMemberId | null>;
   /** The signed-in account's member when this shift of the creator is his, else null. */
   shiftMember(creatorId: CreatorId, userId: UserId, shiftId: ShiftId): Promise<TeamMemberId | null>;
+  /** The signed-in account's shifts of the creator holding a remark sent to it, the latest first. */
+  reviewedShifts(creatorId: CreatorId, userId: UserId): Promise<readonly ReviewedShift[]>;
   levels(
     creatorId: CreatorId,
     userId: UserId,
@@ -81,6 +90,8 @@ export interface ReviewStore {
 }
 
 export interface ReviewService {
+  /** His shifts of the creator that hold a point sent to him, the latest first (§ 54). */
+  myReviewedShifts(userId: UserId, creatorId: CreatorId): Promise<MyReviewedShifts>;
   /** « Mon bilan » of one of his shifts (ADR 0170 §§ 12, 26 to 30): his remarks only. */
   myShiftReview(userId: UserId, creatorId: CreatorId, shiftId: ShiftId): Promise<MyShiftReview>;
   /** He has read it: each fault shown is explained from now on (§ 29). */
@@ -132,6 +143,17 @@ export function createReviewService(deps: {
   ];
 
   return {
+    async myReviewedShifts(userId, creatorId) {
+      const shifts = await deps.store.reviewedShifts(creatorId, userId);
+      return {
+        shifts: shifts.map((s) => ({
+          id: s.id,
+          startsAt: s.startsAt.toISOString(),
+          endsAt: s.endsAt.toISOString(),
+        })),
+      };
+    },
+
     async myShiftReview(userId, creatorId, shiftId) {
       const memberId = await myShift(userId, creatorId, shiftId);
       const remarks = await shiftRemarks(userId, creatorId, shiftId, memberId);
@@ -171,7 +193,7 @@ export function createReviewService(deps: {
           kind: r.kind,
           faultCode: r.faultCode,
           label: saved?.label ?? null,
-          tone: r.kind === 'fault' ? faultTone(level, explainedAt) : null,
+          tone: r.kind === 'fault' ? faultTone(level, r.occurredAt, explainedAt) : null,
           counted,
           occurredAt: r.occurredAt.toISOString(),
           fanFeeling: r.fanFeeling,

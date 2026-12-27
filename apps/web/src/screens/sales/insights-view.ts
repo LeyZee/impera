@@ -97,10 +97,10 @@ export const TIER_LABELS: Readonly<Record<SpendingTier | Other, string>> = {
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
 export const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;
 
-/** « 21h–0h » for the slot of three hours that starts at 21h. */
+/** « 21 h – 0 h » for the slot of three hours that starts at 21h. */
 export function slotLabel(slot: number): string {
   const from = slot * 3;
-  return `${String(from)}h–${String((from + 3) % 24)}h`;
+  return `${String(from)}\u00a0h – ${String((from + 3) % 24)}\u00a0h`;
 }
 
 /**

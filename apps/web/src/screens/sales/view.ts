@@ -55,6 +55,8 @@ const MEDIA_LABELS: Readonly<Record<CreatorMessage['media'][number]['kind'], str
   image: 'Photo',
   video: 'Vidéo',
   audio: 'Audio',
+  // Read with the agency key, which gives no kind: said once the session has read it.
+  unknown: 'Média',
 };
 
 export interface Bubble {

@@ -15,6 +15,7 @@ import { newcomersLine, removalsLine } from '@/screens/team/reveal';
 import { SignInAgain } from '@/settings/services/PasswordPrompt';
 import type { ShownError } from '@/settings/services/api';
 import { Select } from '@/shell/Select';
+import { SettingCard, SettingLine } from '@/shell/setting/SettingLine';
 
 /** The list's value for a model tied to no account: the API's `null`. */
 const NO_ACCOUNT = '';
@@ -50,7 +51,7 @@ function RowError({ id, rows }: { id: string; rows: RowState }): JSX.Element | n
   if (rows.failed?.id !== id) return null;
   return (
     <>
-      <p className="sv-notice sf-row__msg" role="alert" data-tone="error">
+      <p className="sv-notice" role="alert" data-tone="error">
         {rows.failed.error.message}
       </p>
       {rows.failed.error.isSessionExpired ? <SignInAgain /> : null}
@@ -77,22 +78,10 @@ export function ModelLinks({
   if (models.length === 0) return null;
   const name = platformName(platform);
   return (
-    <section className="nv-plate sf-links" aria-labelledby={`sf-models-${platform}`}>
-      <header className="sf-links__head">
-        <h3 id={`sf-models-${platform}`} className="nv-h3 sf-links__title">
-          Modèles {name}
-        </h3>
-        <p className="sv-muted">
-          Chaque modèle de {name} compte pour un compte d’Impera. Tant qu’un modèle n’est relié à aucun, ses
-          ventes attendent à part et ne comptent nulle part.
-        </p>
-        {models.some((model) => model.linkedBy?.kind === 'auto') ? (
-          <p className="sv-muted">
-            «&nbsp;Relié par pseudo identique&nbsp;» : relié tout seul à la connexion, parce que le pseudo est
-            le même. Vérifie que c’est le bon compte, puis confirme-le : le lien devient le tien.
-          </p>
-        ) : null}
-      </header>
+    <SettingCard
+      title="Créatrices reliées"
+      lead={`Chaque modèle de ${name} compte pour un compte d’Impera. Sans lien, ses ventes attendent à part et ne comptent nulle part.`}
+    >
       {models.map((model) => {
         const id = model.platformModelId;
         const label = modelLabel(model);
@@ -101,31 +90,52 @@ export function ModelLinks({
         const archived =
           model.platformAccountId !== null &&
           !accounts.some((account) => account.platformAccountId === model.platformAccountId);
+        /** Linked on its own, the handle being the same: to be confirmed. */
+        const auto = model.linkedBy?.kind === 'auto' && !archived;
         return (
-          <div className="sf-row" key={id}>
-            <div className="sf-row__name">
-              <span>{label}</span>
-              {archived ? <span className="nv-tag">Créatrice archivée</span> : null}
-              {model.linkedBy?.kind === 'auto' && !archived ? (
-                <>
-                  <span className="nv-tag nv-tag--inferred">Relié par pseudo identique</span>
-                  {/* The same link posed again by the owner confirms it (#413): nothing moves. */}
-                  <button
-                    type="button"
-                    className="nv-btn nv-btn--soft nv-btn--sm"
-                    aria-label={`Confirmer le compte de ${label}`}
-                    disabled={rows.busy !== null}
-                    onClick={() => {
-                      save(id, `${label} n’a pas été confirmé.`, () =>
-                        linkModel(platform, id, model.platformAccountId),
-                      );
-                    }}
-                  >
-                    {rows.busy === id ? 'Confirmation…' : 'Confirmer'}
-                  </button>
-                </>
-              ) : null}
-            </div>
+          <SettingLine
+            key={id}
+            name={label}
+            value={
+              auto
+                ? 'Relié par pseudo identique'
+                : archived
+                  ? 'Créatrice archivée'
+                  : model.platformAccountId === null
+                    ? 'Reliée à aucun compte'
+                    : 'Reliée'
+            }
+            tone={auto || model.platformAccountId === null ? 'warn' : 'quiet'}
+            hint={auto ? 'Vérifie que c’est le bon compte, puis confirme.' : undefined}
+            below={
+              model.quarantined > 0 || rows.failed?.id === id ? (
+                <div className="sf-below">
+                  {model.quarantined > 0 ? (
+                    <p className="sf-warn">{modelQuarantineLine(model.quarantined)}</p>
+                  ) : null}
+                  <RowError id={id} rows={rows} />
+                </div>
+              ) : undefined
+            }
+          >
+            {auto ? (
+              <>
+                {/* The same link posed again by the owner confirms it (#413): nothing moves. */}
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--soft nv-btn--sm"
+                  aria-label={`Confirmer le compte de ${label}`}
+                  disabled={rows.busy !== null}
+                  onClick={() => {
+                    save(id, `${label} n’a pas été confirmé.`, () =>
+                      linkModel(platform, id, model.platformAccountId),
+                    );
+                  }}
+                >
+                  {rows.busy === id ? 'Confirmation…' : 'Confirmer'}
+                </button>
+              </>
+            ) : null}
             <Select
               className="sf-select"
               ariaLabel={`Compte de ${label}`}
@@ -149,14 +159,10 @@ export function ModelLinks({
                 save(id, `${label} n’a pas été relié.`, () => linkModel(platform, id, account));
               }}
             />
-            {model.quarantined > 0 ? (
-              <p className="sf-warn sf-row__msg">{modelQuarantineLine(model.quarantined)}</p>
-            ) : null}
-            <RowError id={id} rows={rows} />
-          </div>
+          </SettingLine>
         );
       })}
-    </section>
+    </SettingCard>
   );
 }
 
@@ -168,28 +174,22 @@ export function TeamLink({ platform }: { platform: Platform }): JSX.Element | nu
   const counts = useTeamImportCounts(platform, platform === 'reveal').data;
   if (platform !== 'reveal') return null;
   const name = platformName(platform);
+  const waits =
+    counts === undefined
+      ? []
+      : [
+          ...(counts.newCount > 0 ? [newcomersLine(counts.newCount, name)] : []),
+          ...(counts.removalCount > 0 ? [removalsLine(counts.removalCount, name)] : []),
+        ];
   return (
-    <section className="nv-plate sf-links" aria-labelledby={`sf-team-${platform}`}>
-      <header className="sf-links__head">
-        <h3 id={`sf-team-${platform}`} className="nv-h3 sf-links__title">
-          Équipe {name}
-        </h3>
-        <p className="sv-muted">
-          Chaque compte de l’équipe {name} se relie à un membre, à Lyah ou à personne dans Équipe › Comptes{' '}
-          {name}, où tes managers actifs relient et invitent aussi. La paie lit ces liens.
-        </p>
-        {counts === undefined || counts.newCount === 0 ? null : (
-          <p className="sv-muted">{newcomersLine(counts.newCount, name)}.</p>
-        )}
-        {counts === undefined || counts.removalCount === 0 ? null : (
-          <p className="sf-warn">{removalsLine(counts.removalCount, name)}.</p>
-        )}
-      </header>
-      <div className="sf-import__foot">
-        <Link to="/equipe/reveal" className="nv-btn nv-btn--soft">
-          Ouvrir Équipe › Comptes {name}
-        </Link>
-      </div>
-    </section>
+    <SettingLine
+      name={`Équipe ${name}`}
+      value={waits.length === 0 ? 'Qui est qui dans l’équipe : la paie lit ces liens.' : waits.join(' · ')}
+      tone={counts !== undefined && counts.removalCount > 0 ? 'warn' : 'quiet'}
+    >
+      <Link to="/equipe/reveal" className="nv-btn nv-btn--soft nv-btn--sm">
+        Ouvrir
+      </Link>
+    </SettingLine>
   );
 }

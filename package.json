@@ -2,9 +2,9 @@
   "name": "impera",
   "private": true,
   "version": "0.0.0",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "type": "module",
-  "description": "Agent de chatting pour créatrice de contenu : connecteurs de plateformes, moteur IA supervisé, mémoire fan, dashboard.",
+  "description": "Le CRM d'une agence de créatrices de contenu : conversations, équipe, contenu et paie au même endroit.",
   "packageManager": "pnpm@10.17.0",
   "engines": {
     "node": ">=22.13.0 <23",

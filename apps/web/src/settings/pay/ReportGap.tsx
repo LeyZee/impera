@@ -16,7 +16,7 @@ import '@/payroll/pay.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Dialog } from '@/shell/Dialog';
 import '@/screens/team/team.css';
-import { Failure } from '@/shell/states';
+import { SettingLine } from '@/shell/setting/SettingLine';
 
 const STEPS = ['Remplir', 'Relire'] as const;
 
@@ -57,47 +57,27 @@ export function ReportGap(): JSX.Element {
   const data = threshold.data;
 
   return (
-    <div className="nv-plate rp-account rp-account--setting nv-enter">
-      <div className="rp-account__head">
-        <div className="rp-account__who">
-          <p className="nv-h3 rp-account__name">Seuil d’écart des rapports</p>
-          <p className="rp-account__handle">comparés aux ventes lues sur la plateforme</p>
-        </div>
-        {data === undefined ? null : (
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            Changer
-          </button>
-        )}
-      </div>
-      {data === undefined ? (
-        threshold.isError ? (
-          <Failure
-            inline
-            onRetry={() => {
-              void threshold.refetch();
-            }}
-          />
-        ) : (
-          <div className="sc-skeleton" aria-hidden="true">
-            <i />
-          </div>
-        )
-      ) : (
-        <div className="rp-account__now">
-          <span className="rp-chip rp-chip--ok">En vigueur</span>
-          <p className="rp-account__rules nv-num">{thresholdText(data)}</p>
-          <p className="rp-account__since">
-            Sur un compte dont les ventes sont lues, {thresholdSentence(data)} Au-delà, ou au-dessus, il
-            attend que son membre le corrige ou l’explique, 48 h au plus, puis l’agence décide. Jamais de
-            retenue automatique.
-          </p>
-        </div>
+    <SettingLine
+      name="Écart accepté dans un rapport"
+      value={data === undefined ? undefined : thresholdText(data)}
+
+      hint="Au-delà, ou au-dessus des ventes lues, le membre corrige ou explique en 48 h, puis l’agence décide. Jamais de retenue automatique."
+      failed={threshold.isError}
+      onRetry={() => {
+        void threshold.refetch();
+      }}
+    >
+      {data === undefined ? null : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          aria-label="Écart accepté dans un rapport : changer"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Changer
+        </button>
       )}
       {open && data !== undefined ? (
         <GapDialog
@@ -107,7 +87,7 @@ export function ReportGap(): JSX.Element {
           }}
         />
       ) : null}
-    </div>
+    </SettingLine>
   );
 }
 

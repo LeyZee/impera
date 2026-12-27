@@ -1,14 +1,13 @@
-import type { CopilotAssist, CopilotCut, FanStanding } from '@impera/contracts';
-import { fireAt } from '@impera/design-system';
+import type { CopilotAssist, FanStanding } from '@impera/contracts';
 
-import { missingWords } from './assist';
+import { missingWords, type PanelCut } from './assist';
 import { DESIRE_WORDS, type Standing } from './standing';
 
 /**
- * His desire as fire, on top of the panel (maquette v4, « ok maquette » de Charles le 27/11): a flame, a track that warms
- * from cold to burning, the line where it becomes the moment to sell, and one word. Never a figure (ADR 0141 § 4): the
- * fill is placed from his band and the code's verdict, never from his score. Under a cut or a contested age nothing of
- * his desire is said; after a purchase it rests for the pause of the method.
+ * His desire, the last line of the header (« ok maquette » de Charles le 24/12): a track, the line where it becomes the
+ * moment to sell, and what it means in words. Never a figure (ADR 0141 § 4): the fill is placed from his band and the
+ * code's verdict, never from his score. Under a cut or a contested age nothing of his desire is said; after a purchase it
+ * rests for the pause of the method.
  */
 
 /** Where the line of the moment to sell sits on the track, in %. */
@@ -27,16 +26,10 @@ const PAUSE_AFTER_PURCHASE_MS = 48 * 60 * 60 * 1000;
 export interface Heat {
   /** The fill, 0 to 100, for `--_w`: a place on the track, never shown as a number. */
   readonly level: number;
-  /** The colour at the tip of the fill, shared by the flame and the word. */
-  readonly color: string | null;
-  /** Above the line: the moment to sell. */
-  readonly lit: boolean;
-  /** After a purchase: neutral, the pause. */
+  /** After a purchase: the pause. */
   readonly rest: boolean;
-  /** « chaud », « brûlant », « après achat · en pause ». */
+  /** « joueur, trop tôt pour vendre », « chaud, tu peux vendre », « en pause ». */
   readonly word: string;
-  /** What is missing to sell, said under the track when there is one (« il manque sa dispo »). */
-  readonly note: string | null;
   /** What a screen reader says. */
   readonly label: string;
 }
@@ -45,7 +38,7 @@ export interface HeatInput {
   readonly standing: Standing | null;
   readonly money: FanStanding | null;
   readonly assist: CopilotAssist | null;
-  readonly cut: CopilotCut | null;
+  readonly cut: PanelCut | null;
   readonly now: Date;
 }
 
@@ -53,7 +46,7 @@ const recentPurchase = (money: FanStanding | null, now: Date): boolean =>
   money?.lastPurchaseAt != null && now.getTime() - Date.parse(money.lastPurchaseAt) < PAUSE_AFTER_PURCHASE_MS;
 
 export function heatOf({ standing, money, assist, cut, now }: HeatInput): Heat | null {
-  // What forbids the sale (a stop in red) takes the fire's place: nothing of his desire next to it (maquette v4, cadre 6).
+  // What forbids the sale (a stop in red) takes its place: nothing of his desire next to it (maquette v4, cadre 6).
   // His age to check (a weak signal, Design 10/12): no desire gauge next to it either.
   if (cut !== null || standing === null || standing.ageDisputed || standing.ageCheck !== null) return null;
   if (standing.stops.length > 0) return null;
@@ -64,41 +57,25 @@ export function heatOf({ standing, money, assist, cut, now }: HeatInput): Heat |
   const paused =
     assist?.nextMove?.block === 'after_purchase' ||
     (recentPurchase(money, now) && !offering && verdict !== 'good');
-  if (paused)
-    return {
-      level: REST,
-      color: null,
-      lit: false,
-      rest: true,
-      word: 'après achat · en pause',
-      note: null,
-      label: 'Son envie : en pause après un achat',
-    };
-  if (verdict === 'good')
-    return {
-      level: BURNING,
-      color: fireAt(BURNING),
-      lit: true,
-      rest: false,
-      word: 'brûlant',
-      note: null,
-      label: 'Son envie : brûlant, c’est le moment de vendre',
-    };
+  if (paused) return { level: REST, rest: true, word: 'en pause', label: 'Désir en pause après un achat' };
+  const said = (level: number, word: string, way = ''): Heat => ({
+    level,
+    rest: false,
+    word,
+    label: `Désir ${word}${way}. Le trait marque le moment où tu peux vendre.`,
+  });
+  if (verdict === 'good') return said(BURNING, `${DESIRE_WORDS.hot}, tu peux vendre`);
   const band = standing.band;
   if (band === null) return null;
   const trend = assist?.signals.desireTrend ?? null;
   const nudge = trend === 'up' ? NUDGE : trend === 'down' ? -NUDGE : 0;
   const level = Math.min(HEAT_MARK - 2, Math.max(4, LEVELS[band] + nudge));
+  // Hot and still under the line: what is missing says why. Under it, his desire itself is what is missing.
   const missing = assist?.saleMoment == null ? null : missingWords(assist.saleMoment);
-  const word = DESIRE_WORDS[band];
-  const note = missing === null ? null : `il manque ${missing}`;
-  return {
+  const next = band !== 'hot' ? 'trop tôt pour vendre' : missing === null ? null : `il manque ${missing}`;
+  return said(
     level,
-    color: fireAt(level),
-    lit: false,
-    rest: false,
-    word,
-    note,
-    label: `Son envie : ${word}${note === null ? '' : `, ${note}`}${trend === 'up' ? ', en hausse' : trend === 'down' ? ', en baisse' : ''}`,
-  };
+    next === null ? DESIRE_WORDS[band] : `${DESIRE_WORDS[band]}, ${next}`,
+    trend === 'up' ? ', en hausse' : trend === 'down' ? ', en baisse' : '',
+  );
 }

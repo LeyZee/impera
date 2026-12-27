@@ -10,12 +10,11 @@ import {
   type FanCardValue,
   type FanCardView,
   type FanFlagsView,
+  type FanPlatformNoteView,
 } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { fanKycKey } from '../api';
 
 import { FanCard } from './FanCard';
 
@@ -50,13 +49,18 @@ function card(entries: Partial<Record<FanCardEntry['field'], Omit<FanCardEntry, 
 
 let view: FanCardView;
 let flagsView: FanFlagsView;
+let written: FanPlatformNoteView['canvas'];
 let puts: { path: string; body: unknown }[];
+/** A field whose value the server refuses. */
+let refused: string | null;
 let answer: { status: number; body: unknown } | null;
 
 beforeEach(() => {
   flagsView = { fanId, flags: {}, mayConfirmDisputedAge: false };
   puts = [];
+  written = [];
   answer = null;
+  refused = null;
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string, init?: RequestInit) => {
@@ -71,10 +75,17 @@ beforeEach(() => {
       if (init?.method === 'PUT') {
         const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
         puts.push({ path: input, body });
-        if (answer !== null)
-          return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
         const parsed = SetFanCardFieldBodySchema.parse(body);
         const field = input.split('/card/')[1]?.split('?')[0];
+        if (field === refused)
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                error: { code: 'fan_card_value_unprocessable', message: 'x', requestId: 'r' },
+              }),
+              { status: 422 },
+            ),
+          );
         view = {
           ...view,
           fields: view.fields.map((entry) =>
@@ -88,6 +99,8 @@ beforeEach(() => {
           ),
         };
       }
+      if (input.includes('/platform-note'))
+        return Promise.resolve(new Response(JSON.stringify({ fanId, canvas: written, others: [] })));
       if (input.includes('/flags'))
         return Promise.resolve(new Response(JSON.stringify(flagsView), { status: 200 }));
       return Promise.resolve(new Response(JSON.stringify(view), { status: 200 }));
@@ -102,204 +115,302 @@ afterEach(() => {
 function renderCard(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })): void {
   render(
     <QueryClientProvider client={client}>
-      <FanCard creatorId={creatorId} fanId={fanId} />
+      <FanCard creatorId={creatorId} fanId={fanId} fanName="fan_17" bar={document.body} />
     </QueryClientProvider>,
   );
 }
 
-const group = async (title: string): Promise<HTMLElement> => {
-  const titles = await screen.findAllByText(title, { selector: '.tr-limits__title' });
-  const details = titles[0]?.closest('details') ?? null;
-  if (details === null) throw new Error(`No group ${title}`);
-  details.open = true;
-  return details;
-};
-
-const essentials = (): Promise<HTMLElement> => screen.findByRole('list', { name: 'L’essentiel' });
-
-const field = (within_: HTMLElement, label: RegExp): HTMLElement => {
-  const row = within(within_).getByText(label).closest<HTMLElement>('.tr-card__field');
+/** A line of his sheet by its label, once read. */
+const line = async (label: string, name = 'Corriger'): Promise<HTMLElement> => {
+  await screen.findByRole('button', { name });
+  const row = screen.getByText(label, { selector: 'dt' }).closest<HTMLElement>('.nv-fan__row');
   if (row === null) throw new Error('No row');
   return row;
 };
+const click = (name: string | RegExp): void => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+const fill = (label: string, text: string): void => {
+  fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value: text } });
+};
+const labels = (): (string | null)[] => screen.queryAllByRole('term').map((term) => term.textContent);
 
-describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', () => {
-  it('shows each group folded with how full it is, and a value with where it comes from', async () => {
+describe('his sheet in « Messages » (Charles, 25/12)', () => {
+  it('says who he is, then his lines in order, a guess as a guess; the sources wait in « Toute sa fiche »', async () => {
     view = card({
-      first_name: { current: value(['Marc']), toCheck: [] },
+      first_name: { current: value(['Karim']), toCheck: [] },
+      location: { current: value(['Metz']), toCheck: [] },
+      hobbies: { current: value(['la moto', 'la pêche'], { source: 'inferred' }), toCheck: [] },
+      job: { current: value(['cuisinier']), toCheck: [] },
+      limits: { current: value(['les vocaux']), toCheck: [] },
       payday: {
-        current: value(['début du mois'], {
-          source: 'inferred',
-          sourceQuote: 'je suis payé le 1er, on verra',
-        }),
+        current: value(['début du mois'], { source: 'inferred', sourceQuote: 'je suis payé le 1er' }),
         toCheck: [],
       },
     });
     renderCard();
-    const him = await group('Le reste sur lui');
-    // The first name shows on top among the essentials: the fold counts what it holds, and says it is the rest (Design
-    // 21/11).
-    expect(within(him).getByText('1 sur 9')).toBeTruthy();
-    const name = field(await essentials(), /^Son prénom/u);
-    expect(within(name).getByText('Marc')).toBeTruthy();
-    expect(within(name).getByText('Dit par lui, il y a 3 jours')).toBeTruthy();
-    expect(within(field(him, /^Quand il a de l’argent/u)).getByText('Deviné, il y a 3 jours')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Karim' })).toBeTruthy();
+    expect(screen.getByText('Metz')).toBeTruthy();
+    const hobbies = await line('Passions');
+    expect(within(hobbies).getByText('Deviné')).toBeTruthy();
+    expect(within(await line('Métier')).queryByText(/Dit par lui/u)).toBeNull();
+    // His limits read: what to ask him comes last.
+    await screen.findByText('sa situation et son âge');
+    expect(labels()).toEqual(['Il ne veut pas', 'Métier', 'Passions', 'À lui demander']);
+
+    click('Toute sa fiche');
+    expect(within(await line('Métier')).getByText('Dit par lui, il y a 3 jours')).toBeTruthy();
     // A guess shows his words it rests on, as his words.
-    expect(
-      within(field(him, /^Quand il a de l’argent/u)).getByText('je suis payé le 1er, on verra').tagName,
-    ).toBe('Q');
-    expect(within(field(him, /^Son métier/u)).getByText('Pas encore su')).toBeTruthy();
-    expect(within(field(him, /^Ses humeurs fréquentes/u)).getByText('Pas encore deviné')).toBeTruthy();
+    expect(within(await line('A de l’argent')).getByText('je suis payé le 1er').tagName).toBe('Q');
+    expect(within(await line('Pseudo')).getByText('fan_17')).toBeTruthy();
+    click('Voir moins');
+    expect(labels()).not.toContain('Pseudo');
   });
 
   it('says he is an adult when a human confirmed his age and the card gives none (IA-12)', async () => {
     view = card({});
     flagsView = { fanId, flags: { ageConfirmedAt: '2026-10-23T10:00:00.000Z' }, mayConfirmDisputedAge: true };
     renderCard();
-    expect(await within(field(await essentials(), /^Son âge/u)).findByText('Majeur (confirmé)')).toBeTruthy();
+    expect(await screen.findByText('Majeur')).toBeTruthy();
   });
 
-  it('corrects a field in one gesture and shows the card the server answers', async () => {
-    view = card({ location: { current: value(['Lyon']), toCheck: [] } });
-    renderCard();
-    const row = field(await essentials(), /^Sa ville ou sa région/u);
-    // The hint guides the writing: it waits for the field to be opened.
-    expect(within(row).queryByText(/jamais une adresse/u)).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: 'Corriger' }));
-    expect(within(row).getByText(/jamais une adresse/u)).toBeTruthy();
-    const input = within(row).getByRole('textbox', { name: 'Sa ville ou sa région' });
-    fireEvent.change(input, { target: { value: ' Villeurbanne ' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(await within(row).findByText('Villeurbanne')).toBeTruthy();
-    expect(puts).toEqual([
-      {
-        path: `/v1/fans/${fanId}/card/location?creatorId=${creatorId}`,
-        body: { items: ['Villeurbanne'] },
-      },
-    ]);
-    expect(within(row).getByText(/^Noté par un chatteur/u)).toBeTruthy();
-  });
-
-  it('reads again what is left to learn once a case is filled, not 30 s later (recette 11/11)', async () => {
-    view = card({});
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
-    renderCard(client);
-    const row = field(await essentials(), /^Sa ville ou sa région/u);
-    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter' }));
-    const input = within(row).getByRole('textbox', { name: 'Sa ville ou sa région' });
-    fireEvent.change(input, { target: { value: 'Grenoble' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(await within(row).findByText('Grenoble')).toBeTruthy();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: fanKycKey(creatorId, fanId) });
-  });
-
-  it('writes a list one item per line, and keeps the save shut on an empty field', async () => {
-    view = card({});
-    renderCard();
-    const her = await group('Ce qu’il aime chez elle');
-    const row = field(her, /^Les tenues qu’il aime la voir porter/u);
-    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter' }));
-    expect(within(row).getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
-    fireEvent.change(within(row).getByRole('textbox'), { target: { value: 'lingerie noire\n\ncosplay' } });
-    fireEvent.click(within(row).getByRole('button', { name: 'Enregistrer' }));
-    expect(await within(row).findByText('lingerie noire · cosplay')).toBeTruthy();
-    expect(puts[0]?.body).toEqual({ items: ['lingerie noire', 'cosplay'] });
-  });
-
-  it('sets a closed value in one tap', async () => {
-    view = card({});
-    renderCard();
-    const intimate = await group('Le reste, côté intime');
-    const row = field(intimate, /^L’intensité qu’il cherche/u);
-    fireEvent.click(within(row).getByRole('radio', { name: 'Coquin' }));
-    await act(() => Promise.resolve());
-    expect(puts[0]?.body).toEqual({ items: ['naughty'] });
-    expect((await within(row).findByRole('radio', { name: 'Coquin' })).getAttribute('aria-checked')).toBe(
-      'true',
-    );
-  });
-
-  it('shows what the AI read against a chatter’s note in amber, and keeps one or the other in one gesture', async () => {
+  it('hides what is intimate while his age is in doubt, but not what he does not want, and leaves the word to the alert', async () => {
     view = card({
-      job: {
-        current: value(['infirmier'], { source: 'noted' }),
-        toCheck: [value(['aide-soignant'], { source: 'inferred' })],
-      },
+      first_name: { current: value(['Théo']), toCheck: [] },
+      location: { current: value(['Nantes']), toCheck: [] },
+      limits: { current: value(['les surnoms']), toCheck: [] },
+      desires: { current: value(['les tenues rouges']), toCheck: [] },
     });
-    renderCard();
-    const him = await group('Le reste sur lui');
-    expect(within(him).getByText('1 à vérifier ·')).toBeTruthy();
-    const check = within(field(him, /^Son métier/u)).getByRole('group', { name: 'Son métier : à vérifier' });
-    expect(within(check).getByText(/« aide-soignant »/u)).toBeTruthy();
-    fireEvent.click(within(check).getByRole('button', { name: 'Garder la note' }));
-    await act(() => Promise.resolve());
-    expect(puts[0]?.body).toEqual({ items: ['infirmier'] });
-    expect(within(him).queryByRole('group', { name: 'Son métier : à vérifier' })).toBeNull();
-  });
-
-  it('says why a value is refused, and writes nothing', async () => {
-    view = card({});
-    answer = {
-      status: 422,
-      body: { error: { code: 'fan_card_value_unprocessable', message: 'x', requestId: 'r' } },
+    flagsView = {
+      fanId,
+      flags: { ageDisputed: { since: '2026-12-24T10:00:00.000Z', by: 'human' } },
+      mayConfirmDisputedAge: true,
     };
     renderCard();
-    const row = field(await essentials(), /^Sa ville ou sa région/u);
-    fireEvent.click(within(row).getByRole('button', { name: 'Ajouter' }));
-    fireEvent.change(within(row).getByRole('textbox'), { target: { value: '12 rue des Lilas' } });
-    fireEvent.click(within(row).getByRole('button', { name: 'Enregistrer' }));
-    expect((await within(row).findByRole('alert')).textContent).toBe(
-      'La fiche ne garde ni adresse, ni numéro, ni e‑mail, ni compte ailleurs : rien n’a été écrit.',
-    );
-    expect(within(row).getByRole('textbox')).toBeTruthy();
+    expect(await screen.findByText('Nantes')).toBeTruthy();
+    expect(screen.queryByText(/contesté/u)).toBeNull();
+    expect(labels()).toEqual(['Il ne veut pas']);
+    click('Toute sa fiche');
+    expect(await screen.findByText('Masqué tant que son âge n’est pas vérifié.')).toBeTruthy();
+    expect(screen.queryByText(/tenues rouges/iu)).toBeNull();
+    click('Corriger');
+    click('Tout remplir');
+    expect(screen.getByRole('textbox', { name: 'Il ne veut pas' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Fantasmes' })).toBeNull();
   });
 
-  describe('« Autres » (trou béant 17)', () => {
+  it('asks nothing of a fan to spare', async () => {
+    view = card({});
+    flagsView = { fanId, flags: { fragile: true }, mayConfirmDisputedAge: false };
+    renderCard();
+    await screen.findByRole('button', { name: 'Noter ce qu’il t’a dit' });
+    await act(() => Promise.resolve());
+    expect(screen.queryByText('À lui demander')).toBeNull();
+  });
+
+  it('says his last visit on the platform, and asks nothing of a fan blocked there', async () => {
+    view = card({});
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <FanCard
+          creatorId={creatorId}
+          fanId={fanId}
+          fanName="fan_17"
+          seen="Passé sur Reveal il y a 3 j"
+          blocked
+          bar={document.body}
+        />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: 'Noter ce qu’il t’a dit' });
+    await act(() => Promise.resolve());
+    expect(screen.getByText('Passé sur Reveal il y a 3 j')).toBeTruthy();
+    expect(screen.queryByText('À lui demander')).toBeNull();
+  });
+
+  it('notes what a fan nobody knows said: what to ask first, the rest behind one line', async () => {
+    view = card({});
+    renderCard();
+    expect(await screen.findByText('Prénom pas encore connu')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'fan_17' })).toBeTruthy();
+    // Nothing more to read.
+    expect(screen.queryByRole('button', { name: 'Toute sa fiche' })).toBeNull();
+    click('Noter ce qu’il t’a dit');
+    expect(screen.getAllByRole('textbox')).toHaveLength(3);
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Prénom' }));
+    fill('Prénom', ' Marc ');
+    click('Tout remplir');
+    fill('Tenues', 'lingerie noire, cosplay');
+    click('Coquin');
+    click('Enregistrer');
+    expect(await screen.findByRole('heading', { name: 'Marc' })).toBeTruthy();
+    // Only what changed, a field at a time.
+    expect(puts).toEqual([
+      { path: `/v1/fans/${fanId}/card/first_name?creatorId=${creatorId}`, body: { items: ['Marc'] } },
+      {
+        path: `/v1/fans/${fanId}/card/outfits?creatorId=${creatorId}`,
+        body: { items: ['lingerie noire', 'cosplay'] },
+      },
+      { path: `/v1/fans/${fanId}/card/intensity?creatorId=${creatorId}`, body: { items: ['naughty'] } },
+    ]);
+  });
+
+  it('says why a value is refused, keeps it in its field, and never writes twice what was written', async () => {
+    view = card({ first_name: { current: value(['Marc']), toCheck: [] } });
+    renderCard();
+    await screen.findByRole('button', { name: 'Corriger' });
+    click('Corriger');
+    fill('Métier', 'cuisinier');
+    fill('Ville', '12 rue des Lilas');
+    refused = 'location';
+    click('Enregistrer');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'La fiche ne garde ni adresse, ni numéro, ni e‑mail, ni compte ailleurs : rien n’a été écrit.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Ville' })).toHaveProperty('value', '12 rue des Lilas');
+    refused = null;
+    fill('Ville', 'Metz');
+    click('Enregistrer');
+    expect(await screen.findByText('Metz')).toBeTruthy();
+    expect(puts.map(({ body }) => body)).toEqual([
+      { items: ['12 rue des Lilas'] },
+      { items: ['cuisinier'] },
+      { items: ['Metz'] },
+    ]);
+  });
+
+  it('asks once more before taking away what he does not want', async () => {
+    view = card({
+      first_name: { current: value(['Marc']), toCheck: [] },
+      limits: { current: value(['les vocaux', 'les appels']), toCheck: [] },
+    });
+    renderCard();
+    await screen.findByRole('button', { name: 'Corriger' });
+    click('Corriger');
+    // The first thing of the form.
+    const field = screen.getByRole('textbox', { name: 'Il ne veut pas' });
+    expect(document.activeElement).toBe(field);
+    fill('Il ne veut pas', '');
+    click('Enregistrer');
+    const ask = screen.getByRole('alertdialog');
+    expect(puts).toEqual([]);
+    fireEvent.click(within(ask).getByRole('button', { name: 'Le remettre' }));
+    expect(field).toHaveProperty('value', 'les vocaux, les appels');
+    fill('Il ne veut pas', '');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    click('Oui, effacer');
+    await screen.findByRole('button', { name: 'Corriger' });
+    expect(puts.map(({ body }) => body)).toEqual([{ clear: true }]);
+  });
+
+  describe('what the AI read otherwise', () => {
+    beforeEach(() => {
+      view = card({
+        first_name: { current: value(['Marc']), toCheck: [] },
+        job: {
+          current: value(['infirmier'], { source: 'noted' }),
+          toCheck: [value(['aide-soignant'], { source: 'inferred' })],
+        },
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('is said under its line, and undone it leaves no trace', async () => {
+      renderCard();
+      const job = await line('Métier');
+      expect(within(job).getByText('Lyah a lu « Aide-soignant »')).toBeTruthy();
+      vi.useFakeTimers();
+      click(/^Remplacer/u);
+      expect(within(job).getByText('Aide-soignant')).toBeTruthy();
+      expect(within(job).getByText('Remplacé')).toBeTruthy();
+      expect(document.activeElement).toBe(within(job).getByRole('button', { name: 'Annuler : Métier' }));
+      click('Annuler : Métier');
+      expect(within(job).getByText('Infirmier')).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+      expect(puts).toEqual([]);
+    });
+
+    it('is written once the way back has gone, or at once when the screen is left', async () => {
+      renderCard();
+      await line('Métier');
+      vi.useFakeTimers();
+      click('Garder Infirmier');
+      expect(puts).toEqual([]);
+      await act(() => vi.advanceTimersByTimeAsync(8_000));
+      expect(puts.map(({ body }) => body)).toEqual([{ items: ['infirmier'] }]);
+      cleanup();
+      view = {
+        ...view,
+        fields: view.fields.map((entry) =>
+          entry.field === 'job' ? { ...entry, toCheck: [value(['serveur'])] } : entry,
+        ),
+      };
+      vi.useRealTimers();
+      renderCard();
+      await line('Métier');
+      click(/^Remplacer/u);
+      cleanup();
+      expect(puts.at(-1)?.body).toEqual({ items: ['serveur'] });
+    });
+  });
+
+  describe('what does not fit a field (trou béant 17)', () => {
     const note: FanCardOther = {
       factId: id(9),
       key: 'note_1',
       value: 'Ne jamais parler de sa femme',
-      source: 'noted',
+      source: 'inferred',
       observedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
-      notedBy: UserIdSchema.parse(id(7)),
-      notedByName: 'Léa',
+      notedBy: null,
+      notedByName: null,
+    };
+    const open = async (): Promise<HTMLElement> => {
+      renderCard();
+      fireEvent.click(await screen.findByRole('button', { name: 'Toute sa fiche' }));
+      return screen.getByRole('listitem');
     };
 
-    it('names who left a note, and « Retirer » takes it off in two steps', async () => {
-      view = { ...card({}), others: [note] };
+    it('leaves a note of the team to « Notes »', async () => {
+      view = {
+        ...card({}),
+        others: [{ ...note, source: 'noted', notedBy: UserIdSchema.parse(id(7)), notedByName: 'Léa' }],
+      };
       renderCard();
-      const others = await group('Autres');
-      const row = field(others, /^Ne jamais parler de sa femme$/u);
-      expect(within(row).getByText(/^Noté par Léa, /u)).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Noter ce qu’il t’a dit' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Toute sa fiche' })).toBeNull();
+    });
 
+    it('« Retirer » takes a line off in two steps', async () => {
+      view = { ...card({}), others: [note] };
+      const row = await open();
       fireEvent.click(within(row).getByRole('button', { name: 'Retirer' }));
       // The first click only asks: « Garder » leaves it as it was.
       expect(puts).toEqual([]);
       fireEvent.click(within(row).getByRole('button', { name: 'Garder' }));
       fireEvent.click(within(row).getByRole('button', { name: 'Retirer' }));
       fireEvent.click(within(row).getByRole('button', { name: 'Oui, retirer' }));
-      await act(() => Promise.resolve());
+      await waitFor(() => {
+        expect(screen.queryByText('Ne jamais parler de sa femme')).toBeNull();
+      });
       expect(puts).toEqual([
         {
           path: `/v1/fans/${fanId}/card/others/retract?creatorId=${creatorId}`,
           body: { factId: note.factId },
         },
       ]);
-      // The line leaves with the card the server answers, whenever it comes.
-      await waitFor(() => {
-        expect(screen.queryByText('Ne jamais parler de sa femme')).toBeNull();
-      });
     });
 
     it('says why a line was not retracted, and keeps it', async () => {
-      view = { ...card({}), others: [{ ...note, notedBy: null, notedByName: null, source: 'inferred' }] };
+      view = { ...card({}), others: [note] };
       answer = {
         status: 404,
         body: { error: { code: 'fan_card_other_not_found', message: 'x', details: {}, requestId: 'r' } },
       };
-      renderCard();
-      const row = field(await group('Autres'), /^Ne jamais parler de sa femme$/u);
+      const row = await open();
       expect(within(row).queryByText(/Noté par/u)).toBeNull();
       fireEvent.click(within(row).getByRole('button', { name: 'Retirer' }));
       fireEvent.click(within(row).getByRole('button', { name: 'Oui, retirer' }));
@@ -308,5 +419,42 @@ describe('Suivi › Fiche du fan › ce qu’on sait de lui (ADR 0085, lot c)', 
       );
       expect(within(row).getByText('Ne jamais parler de sa femme')).toBeTruthy();
     });
+  });
+
+  it('fills what is empty from the note written on the platform, and settles a gap for good', async () => {
+    view = card({
+      first_name: { current: value(['Marc']), toCheck: [] },
+      job: { current: value(['cuisinier']), toCheck: [] },
+      hobbies: { current: value(['la moto']), toCheck: [] },
+    });
+    written = [
+      { slot: 'job', value: 'serveur' },
+      { slot: 'hobbies', value: 'la pêche' },
+      { slot: 'situation', value: 'marié' },
+    ];
+    renderCard();
+    expect((await line('Situation')).textContent).toContain('Marié');
+    const job = await line('Métier');
+    expect(job.textContent).toContain('Cuisinier');
+    // One line until it is opened, and one open at a time.
+    expect(screen.queryByRole('button', { name: /^Garder/u })).toBeNull();
+    click(/^Reveal.*La pêche/u);
+    expect(screen.getByRole('button', { name: /^Ignorer/u })).toBeTruthy();
+    click(/^Reveal.*Serveur/u);
+    expect(screen.queryByRole('button', { name: /^Ignorer/u })).toBeNull();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    click('Garder Cuisinier');
+    vi.advanceTimersByTime(8_000);
+    vi.useRealTimers();
+    // The server still sends the line until its next read: settled here at once.
+    await waitFor(() => {
+      expect(puts).toEqual([
+        { path: `/v1/fans/${fanId}/card/job?creatorId=${creatorId}`, body: { items: ['cuisinier'] } },
+      ]);
+    });
+    await waitFor(async () => {
+      expect((await line('Métier')).textContent).toBe('MétierCuisinier');
+    });
+    expect((await line('Situation')).textContent).toContain('Marié');
   });
 });

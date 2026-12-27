@@ -109,8 +109,10 @@ describe('ExtensionPage', () => {
 
   it('puts the steps of the browser that opens the page first', async () => {
     await renderAs(EDGE);
-    const titles = screen.getAllByRole('heading').map((heading) => heading.textContent);
-    expect(titles.indexOf('Dans Edge')).toBeLessThan(titles.indexOf('Dans Chrome'));
+    expect(screen.getByRole('heading', { name: 'Dans Edge' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Dans Chrome' })).toBeNull();
+    // The other browser's wait folded.
+    expect(screen.getByText('Dans Chrome').closest('details')?.open).toBe(false);
     expect(screen.getByText(/edge:\/\/extensions/u)).toBeTruthy();
   });
 
@@ -127,7 +129,7 @@ describe('ExtensionPage', () => {
     expect(offers).toContain('Tes raccourcis');
     expect(offers).toContain('Le copilote sur Reveal');
     expect(offers).toContain('La veille Instagram');
-    expect(screen.getByRole('heading', { name: 'Le copilote sur Reveal' })).toBeDefined();
+    expect(screen.getByText('Ouvrir le copilote sur Reveal')).toBeDefined();
     expect(screen.getByText(/Trois touches : A copie le brouillon pour Reveal/u)).toBeDefined();
   });
 
@@ -173,29 +175,38 @@ describe('ExtensionPage', () => {
   // The extension of the version deployed off main (28/11) still reads an old address: this one, to carry over.
   it('gives this CRM’s address to copy for an extension that reads an old one, in the popup’s words', async () => {
     await renderAs(CHROME);
-    const panel = screen
-      .getByRole('heading', { name: /^Si l’extension dit «\s*Le CRM ne répond pas\s*»$/u })
-      .closest('section');
+    const panel = screen.getByText('Elle dit « Le CRM ne répond pas »').closest('details');
     expect(panel?.textContent).toContain(window.location.origin);
     expect(panel?.textContent).toMatch(
       /«\s*Changer l’adresse\s*».*«\s*Adresse du CRM\s*».*«\s*Enregistrer\s*»/su,
     );
-    expect(screen.getByRole('button', { name: 'Copier l’adresse d’Impera' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Copier l’adresse d’Impera', hidden: true })).toBeDefined();
   });
 
   it('says « Adresse copiée » for a moment once the address is copied', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await renderAs(CHROME);
-    screen.getByRole('button', { name: 'Copier l’adresse d’Impera' }).click();
-    expect(await screen.findByRole('button', { name: 'Adresse copiée' })).toBeDefined();
+    screen.getByRole('button', { name: 'Copier l’adresse d’Impera', hidden: true }).click();
+    expect(await screen.findByRole('button', { name: 'Adresse copiée', hidden: true })).toBeDefined();
     expect(writeText).toHaveBeenCalledWith(window.location.origin);
   });
 
   it('anchors the download and the copilot for the pages that link to them', async () => {
     await renderAs(CHROME);
     expect(document.getElementById('telecharger-extension')).not.toBeNull();
-    expect(document.getElementById('activer-copilote')?.textContent).toContain('Le copilote sur Reveal');
+    expect(document.getElementById('activer-copilote')?.textContent).toContain('Ouvrir le copilote');
+  });
+
+  it('opens the folded part an address leads to: the popup’s « Nouvelle version »', async () => {
+    window.location.hash = '#nouvelle-version';
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await renderAs(CHROME);
+    expect(document.getElementById('nouvelle-version')?.closest('details')?.open).toBe(true);
+    expect(document.getElementById('activer-copilote')?.closest('details')?.open).toBe(false);
+    expect(scroll).toHaveBeenCalled();
+    window.location.hash = '';
   });
 
   it('sends the owner to his own Sécurité', async () => {

@@ -239,8 +239,10 @@ describe('Lien de calendrier de la créatrice (CR-05 lot c2)', () => {
         .replace(/\.\d{3}/u, '')}`,
     );
     // Only a name in the team and a range: never another creator's shift, never a handle.
-    expect(lines.join('\n')).not.toContain('Yao');
-    expect(lines.join('\n')).not.toContain('Kofi-compte');
+    // UID lines carry random ids, which can spell a name by chance.
+    const readable = lines.filter((line) => !line.startsWith('UID:')).join('\n');
+    expect(readable).not.toContain('Yao');
+    expect(readable).not.toContain('Kofi-compte');
 
     const renewed = await create('nora');
     expect((await feed(renewed)).body).toContain('SUMMARY:👥 Kofi répond à tes fans');

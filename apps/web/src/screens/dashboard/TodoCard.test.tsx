@@ -8,11 +8,13 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TodoCard } from './TodoCard';
 
 import { CREATOR, viewOf } from '@/creators/scripts/prepared/fixtures';
+import { usePendingLeaves } from '@/scheduling/api';
 import { documentOf } from '@/test/contractors';
 import { invoiceOf, LOU, MEMBERS, OCT1, OCT2, THEO } from '@/test/pay';
 import { PAST, sent, WITHIN } from '@/test/reports';
@@ -26,7 +28,8 @@ function serve(answers: Record<string, unknown>): void {
       const url = new URL(input, 'http://localhost');
       const key = `${url.pathname}${url.search}`;
       reads.push(key);
-      const body = answers[key];
+      // The leaves are read from today on: their dates move, their address does not.
+      const body = answers[key] ?? answers[url.pathname];
       return Promise.resolve(
         body === undefined
           ? new Response('null', { status: 404 })
@@ -36,7 +39,15 @@ function serve(answers: Record<string, unknown>): void {
   );
 }
 
-function renderCard(forOwner: boolean, reviewsReports = false): void {
+/** A manager's own list, which reads the leaves beside this card. */
+function OwnLines(): JSX.Element | null {
+  const leaves = usePendingLeaves(true);
+  return leaves === undefined ? null : (
+    <p>{`${String(leaves.leaveRequests.length)} congé lu dans sa liste`}</p>
+  );
+}
+
+function renderCard(forOwner: boolean, reviewsReports = false, beside: ReactNode = null): void {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -44,6 +55,7 @@ function renderCard(forOwner: boolean, reviewsReports = false): void {
     component: () => (
       <div>
         <p>Dashboard</p>
+        {beside}
         <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
       </div>
     ),
@@ -75,6 +87,7 @@ const BACKUP_LATE = {
 };
 const BACKUP_OK = { ...BACKUP_LATE, state: 'ok' };
 const NOTHING = {
+  '/v1/releases': { releases: [] },
   '/v1/payroll/invoices?due=soon%2Coverdue': { today: '2026-11-05', documents: [] },
   '/v1/payroll/invoices?acceptance=contested': { today: '2026-11-05', documents: [] },
   '/v1/payroll/contractors/documents?review=pending': { documents: [], more: false },
@@ -90,6 +103,8 @@ const NOTHING = {
   '/v1/team/pay-rules': { currentPeriod: '2026-11-01', accounts: [] },
   '/v1/creators': { creators: [] },
   '/v1/team/departures': { departures: [] },
+  '/v1/payroll/sale-claims': { claims: [] },
+  '/v1/scheduling/leave-requests': { leaveRequests: [], members: [] },
 };
 
 describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
@@ -157,7 +172,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(15);
+      expect(reads).toHaveLength(18);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();
@@ -290,6 +305,10 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       '/v1/scheduling/not-taken-delay',
       // Her scripts to copy, which an active manager copies too (audit métier 06/12): none here.
       '/v1/creators',
+      // Her releases, which he reads over and schedules (ADR 0205): none here.
+      '/v1/releases',
+      // The sales a chatter says he decided, which an active manager answers too (ADR 0101 § 19).
+      '/v1/payroll/sale-claims',
     ]);
   });
 
@@ -338,7 +357,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     expect(reads.filter((read) => read.includes('custom-orders'))).toEqual([]);
   });
 
-  it('raises a script « prêt à copier » for more than a day, to her « À copier dans Reveal » (audit métier 06/12)', async () => {
+  it('raises a script that waits for Reveal for more than a day, to her « Vers Reveal » (audit métier 06/12)', async () => {
     serve({
       ...NOTHING,
       '/v1/creators': { creators: [{ id: CREATOR, displayName: 'Lina', timezone: 'Europe/Paris' }] },
@@ -347,10 +366,10 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       ],
     });
     renderCard(true);
-    const line = await screen.findByRole('link', { name: /^1 script de Lina à copier dans Reveal/u });
+    const line = await screen.findByRole('link', { name: /^1 script de Lina en attente pour Reveal/u });
     expect(line.getAttribute('href')).toContain(`creatrice=${CREATOR}`);
     expect(line.getAttribute('href')).toContain('vue=a-copier');
-    expect(line.textContent).toContain('Soirée inventée : pas encore lu');
+    expect(line.textContent).toContain('Soirée inventée : prêt à partir');
   });
 
   const started = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -438,5 +457,32 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     if (read === null) throw new Error('No card');
     expect(within(read).queryByRole('button', { name: 'Répondre' })).toBeNull();
     expect(within(read).getByText('Le propriétaire répond.')).toBeTruthy();
+  });
+
+  it('never tells a manager a leave his own list already says', async () => {
+    const leave = {
+      id: '0199f2a0-0000-7000-8000-000000000061',
+      memberId: THEO.id,
+      firstDay: '2026-11-26',
+      lastDay: '2026-11-26',
+      timeZone: 'Europe/Paris',
+      startsAt: '2026-11-25T23:00:00.000Z',
+      endsAt: '2026-11-26T23:00:00.000Z',
+      note: null,
+      status: 'pending',
+      decidedAt: null,
+      cancelledAt: null,
+      decisionNote: null,
+      createdAt: '2026-11-04T09:00:00.000Z',
+    };
+    const leaves = { leaveRequests: [leave], members: MEMBERS };
+    serve({ ...NOTHING, '/v1/scheduling/leave-requests': leaves });
+    renderCard(true);
+    expect(await screen.findByText(/^Congé demandé par/u)).toBeTruthy();
+    cleanup();
+    // The read is shared: his own lines keep it warm, and this card must still leave it to them.
+    renderCard(false, true, <OwnLines />);
+    await screen.findByText('1 congé lu dans sa liste');
+    expect(screen.queryByText(/^Congé demandé par/u)).toBeNull();
   });
 });

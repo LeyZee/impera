@@ -9,14 +9,14 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TodayPage } from './TodayPage';
 
 import { ReopenProvider } from '@/reports/reopen';
 import { BENIN_REGIME, CONTRACT_V1, documentOf, fileOf, MANDATE_V1 } from '@/test/contractors';
-import { invoiceOf, IRIS, IRIS_ME, MEMBERS, OCT2, SCHEDULING_SETTINGS, THEO, THEO_ME } from '@/test/pay';
+import { invoiceOf, IRIS, IRIS_ME, LOU, MEMBERS, OCT2, SCHEDULING_SETTINGS, THEO, THEO_ME } from '@/test/pay';
 
 vi.mock('@/scheduling/time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/scheduling/time')>()),
@@ -97,26 +97,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The card a heading names; its no-break spaces read as plain ones. */
+const cardOf = async (name: string): Promise<HTMLElement> => {
+  const card = (await screen.findByRole('heading', { name, level: 2 })).closest('section');
+  if (card === null) throw new Error(`No card ${name}`);
+  return card;
+};
+const words = (element: Element | null): string => (element?.textContent ?? '').replaceAll('\u00a0', ' ');
+/** The words of « À toi »'s first thing. */
+const lead = (card: HTMLElement): string => words(card.querySelector('.inb__lead-title'));
+
 describe('Aujourd’hui', () => {
-  it('puts the shift under way first: where, until when, and what arrives in Suivi', async () => {
+  it('says his shift under way: until when, at whose, how far, and the one after', async () => {
     serve({
       current: { ...taken(mine(1, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z')) },
       next: mine(2, '2026-10-29T22:00:00Z', '2026-10-30T04:00:00Z'),
       ended: null,
     });
     renderPage();
-    const hero = (await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 })).closest('section');
-    expect(hero?.textContent).toContain('En poste');
-    expect(hero?.textContent).toContain('encore 4 h');
-    expect(hero?.textContent).toContain('23 h – 5 h');
-    // No window of Suivi is promised while EQ-13 is not built: only the passations arrive there (CHAT-02).
-    expect(hero?.textContent).toContain('Les passations qu’on te confie arrivent dans Messages.');
-    expect(hero?.textContent).not.toMatch(/reste ouvert|restent ouvertes/u);
+    const card = await cardOf('Ton shift');
+    expect(words(card)).toContain('En poste');
+    expect(words(card.querySelector('.next-card__lead'))).toBe('Jusqu’à 5 h');
+    expect(words(card)).toContain('Chez Nora Vidal, encore 4 h');
     expect(screen.getByRole('progressbar', { name: 'Avancée du shift' }).getAttribute('aria-valuenow')).toBe(
       '33',
     );
-    expect(screen.getByRole('link', { name: 'Ouvrir Messages' })).toBeTruthy();
-    expect(screen.getByText('Ensuite').closest('section')?.textContent).toContain('Demain · 23 h – 5 h');
+    expect(words(within(card).getByRole('link', { name: /Demain/u }))).toContain('23 h');
+    expect(await screen.findByText('Rien ne t’attend')).toBeTruthy();
   });
 
   it('reads the shifts on the clock of his record, as Planning, not the device’s (recette EXT-10)', async () => {
@@ -140,37 +147,79 @@ describe('Aujourd’hui', () => {
       }),
     );
     renderPage();
+    const card = await cardOf('Ton prochain shift');
     await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'Nora Vidal', level: 2 }).closest('section')?.textContent,
-      ).toContain('22 h – 4 h');
+      expect(words(card)).toContain('22 h');
     });
-    expect(document.body.textContent).not.toContain('23 h – 5 h');
+    expect(words(card)).toContain('jusqu’à 4 h');
+    expect(words(document.body)).not.toContain('23 h');
   });
 
-  it('says what the next shift brings to Suivi, and offers no Suivi before', async () => {
+  it('says the next shift, with nothing to take nor Messages to open before', async () => {
     serve({ current: null, next: mine(2, '2026-10-28T22:00:00Z', '2026-10-29T04:00:00Z'), ended: null });
     renderPage();
-    const hero = (await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 })).closest('section');
-    expect(hero?.textContent).toContain('Prochain shift');
-    expect(hero?.textContent).toContain('dans 22 h');
-    // A shift ahead says nothing of the passations: the whole card opens Planning (CHA-23).
-    expect(hero?.textContent).not.toContain('passations');
-    expect(hero?.querySelector('a')?.getAttribute('href')).toBe('/planning');
-    expect(screen.getByRole('link', { name: 'Voir mon planning' })).toBeTruthy();
-    expect(screen.queryByText('Tout mon planning')).toBeNull();
-    expect(hero?.textContent).not.toMatch(/s’ouvrir/u);
-    expect(screen.queryByRole('link', { name: 'Ouvrir Messages' })).toBeNull();
+    const card = await cardOf('Ton prochain shift');
+    expect(words(card)).toContain('Chez Nora Vidal, jusqu’à 5 h');
+    expect(within(card).getByRole('link', { name: 'Voir mon planning' }).getAttribute('href')).toBe(
+      '/planning',
+    );
+    expect(screen.queryByRole('link', { name: /Messages/u })).toBeNull();
   });
 
-  it('says a shift just over without promising Suivi a window', async () => {
+  it('asks him to answer a swap a colleague proposed, never one he proposed himself', async () => {
+    const swap = (n: number, from: string, to: string): object => ({
+      id: `0192f3a0-0000-7000-8000-0000000009${String(n).padStart(2, '0')}`,
+      requesterId: from,
+      shiftId: '0192f3a0-0000-7000-8000-000000000a01',
+      creatorId: '0192f3a0-0000-7000-8000-000000000a02',
+      shiftStartsAt: '2026-10-29T22:00:00.000Z',
+      shiftEndsAt: '2026-10-30T04:00:00.000Z',
+      targetMemberId: to,
+      targetShiftId: null,
+      targetCreatorId: null,
+      targetShiftStartsAt: null,
+      targetShiftEndsAt: null,
+      message: null,
+      status: 'proposed',
+      resolvedAt: null,
+      revertedAt: null,
+      withdrawnByAgency: false,
+      createdAt: '2026-10-27T10:00:00.000Z',
+    });
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': { current: null, next: null, ended: null },
+      '/v1/team/members': { members: [THEO] },
+      '/v1/scheduling/swap-requests': {
+        swapRequests: [swap(1, LOU.id, THEO.id), swap(2, THEO.id, LOU.id)],
+        shifts: [],
+        accounts: [],
+        members: [LOU, THEO].map((one) => ({ id: one.id, displayName: 'Lou', color: one.color })),
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          new Response(JSON.stringify(body ?? null), { status: body === undefined ? 404 : 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const line = await screen.findByRole('link', { name: /Répondre/u });
+    expect(line.getAttribute('href')).toBe('/planning');
+    expect(lead(await cardOf('À toi'))).toBe('Réponds à l’échange de Lou');
+    expect(screen.getAllByText(/échange/u)).toHaveLength(1);
+    // It lapses when the shift starts: its hour is said.
+    expect(screen.getByText(/À répondre avant .+ 23 h/u)).toBeDefined();
+  });
+
+  it('says a shift just over', async () => {
     serve({ current: null, next: null, ended: mine(1, '2026-10-27T18:00:00Z', '2026-10-27T23:55:00Z') });
     renderPage();
-    const hero = (await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 })).closest('section');
-    expect(hero?.textContent).toContain('Shift fini');
-    expect(hero?.textContent).not.toMatch(/Suivi ouvert/u);
-    expect(hero?.textContent).toContain('Les passations qu’on t’a confiées restent dans Messages.');
-    expect(screen.getByRole('link', { name: 'Ouvrir Messages' })).toBeTruthy();
+    const card = await cardOf('Ton shift');
+    expect(words(card)).toContain('Shift fini');
+    expect(words(card)).toMatch(/Fini à 0 h 55/u);
   });
 
   it('says first and alone that the member is suspended, never « Aucun shift prévu » (CHAT-09)', async () => {
@@ -180,8 +229,8 @@ describe('Aujourd’hui', () => {
       'section',
     );
     expect(card?.textContent).toContain('Parle à ton responsable.');
-    expect(screen.queryByText('Aucun shift prévu')).toBeNull();
     expect(screen.queryByText('Rien pour l’instant')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /shift/u })).toBeNull();
   });
 
   it('says the server does not answer as the Dashboard does, with « Réessayer » (DASH-22)', async () => {
@@ -203,14 +252,84 @@ describe('Aujourd’hui', () => {
   it('says plainly when nothing is planned', async () => {
     serve({ current: null, next: null, ended: null });
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Rien pour l’instant' })).toBeTruthy();
+    expect(words(await cardOf('Ton prochain shift'))).toContain('Rien pour l’instant');
+    expect(await screen.findByText('Rien ne t’attend')).toBeTruthy();
+  });
+
+  it('puts first the order whose money waits on him, never « Rien ne t’attend » above it', async () => {
+    const order = {
+      id: '30000000-0000-4000-8000-000000000001',
+      state: 'creator_yes',
+      ticket: {
+        content: {
+          kind: 'video',
+          minutes: 5,
+          tone: 'soft',
+          story: 'Une histoire inventée',
+          outfit: null,
+          words: null,
+          place: null,
+          when: 'week',
+        },
+        said: [],
+        hits: [],
+        urgent: false,
+        quoteMinor: null,
+        infos: [],
+        herStartsAt: null,
+      },
+      priceMinor: 5000,
+      depositMinor: 2500,
+      askedBy: 'Théo',
+      mine: true,
+      askedAt: '2026-10-27T22:00:00.000Z',
+      readAt: null,
+      decidedAt: '2026-10-27T23:00:00.000Z',
+      cam: null,
+      payBy: '2026-10-28T01:30:00.000Z',
+      deliverBy: null,
+      needsHour: false,
+      fan: { conversationId: '20000000-0000-4000-8000-000000000001', name: 'Fan demo' },
+    };
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': {
+        current: taken(mine(1, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z')),
+        next: null,
+        ended: null,
+      },
+      '/v1/creator-questions/mine': {
+        creators: [{ creatorId: id(1), creatorName: 'Nora Vidal', reads: true, questions: [] }],
+      },
+      [`/v1/creators/${id(1)}/tickets/mine`]: { timeZone: 'Europe/Paris', tickets: [order] },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          new Response(JSON.stringify(body ?? null), { status: body === undefined ? 404 : 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const card = await cardOf('À toi');
+    await waitFor(() => {
+      expect(lead(card)).toBe('Fais payer Fan demo');
+    });
+    expect(words(card.querySelector('.inb__lead-detail'))).toBe('Vidéo de 5 min, avant 2 h 30');
+    expect(within(card).getByRole('link', { name: 'Voir sa conversation' }).getAttribute('href')).toContain(
+      order.fan.conversationId,
+    );
+    expect(screen.queryByText('Rien ne t’attend')).toBeNull();
   });
 
   it('tells an account without a team record that it awaits it, without his reports (recette finale 12/12, RF-50)', async () => {
     serve({ current: null, next: null, ended: null });
     renderPage({ ...THEO_ME, team: null });
-    expect(await screen.findByRole('heading', { name: 'Bienvenue dans l’équipe' })).toBeTruthy();
-    expect(screen.getByText(/Ton compte attend sa fiche d’équipe/u)).toBeTruthy();
+    const card = await cardOf('Ton compte');
+    expect(words(card)).toContain('En attente');
+    expect(words(card)).toContain('Ton compte attend sa fiche d’équipe.');
+    expect(screen.queryByRole('region', { name: 'Ta commission' })).toBeNull();
     expect(screen.queryByText(/Mes rapports/u)).toBeNull();
   });
 
@@ -245,20 +364,19 @@ describe('Aujourd’hui', () => {
       }),
     );
     renderPage();
-    const card = (await screen.findByText('À faire', { selector: '.nv-eyebrow' })).closest('section');
-    if (card === null) throw new Error('No card');
+    const card = await cardOf('À toi');
+    await waitFor(() => {
+      expect(lead(card)).toBe('Relis ta facture TEST-2026-0001');
+    });
     expect(asked).toEqual([`?acceptance=pending&memberId=${THEO.id}`]);
-    const invoice = (await within(card).findByText('TEST-2026-0001')).closest('a');
-    if (invoice === null) throw new Error('No invoice');
-    expect(invoice.textContent).toContain('à accepter');
-    expect(invoice.textContent).toContain('quinzaine du');
-    expect(invoice.textContent).toMatch(/réponse avant le/u);
-    expect(invoice.textContent).toContain('Répondre');
-    expect(invoice.getAttribute('href')).toBe('/commissions/factures');
-    const certificate = (await within(card).findByText('Attestation de résidence fiscale')).closest('a');
-    expect(certificate?.getAttribute('data-tone')).toBe('quiet');
-    expect(certificate?.textContent).toContain('Ton attestation se termine le 31 décembre.');
-    expect(certificate?.getAttribute('href')).toBe('/moi/dossier');
+    expect(words(card.querySelector('.inb__lead-detail'))).toMatch(/712,25 €.*réponse avant le/u);
+    expect(within(card).getByRole('link', { name: 'Répondre' }).getAttribute('href')).toBe(
+      '/commissions/factures',
+    );
+    fireEvent.click(within(card).getByRole('button', { name: /^Une autre/u }));
+    const certificate = within(card).getByRole('link', { name: /Attestation de résidence fiscale/u });
+    expect(certificate.textContent).toContain('Ton attestation se termine le 31 décembre.');
+    expect(certificate.getAttribute('href')).toBe('/moi/dossier');
   });
 
   it('asks a chatter with no linked browser to install and link the extension (recette 27/11, G6)', async () => {
@@ -280,11 +398,16 @@ describe('Aujourd’hui', () => {
       }),
     );
     renderPage();
-    const line = (await screen.findByText('Installer et relier l’extension')).closest('a');
-    expect(line?.getAttribute('href')).toBe('/aide/extension');
+    const card = await cardOf('À toi');
+    await waitFor(() => {
+      expect(lead(card)).toBe('Relie l’extension');
+    });
+    expect(within(card).getByRole('link', { name: 'Installer' }).getAttribute('href')).toBe(
+      '/aide/extension',
+    );
     // Said the same on his first shift and his tenth: no « premier shift » once he has worked (L03-32).
-    expect(line?.textContent).toContain('à faire une fois sur ton ordinateur.');
-    expect(line?.textContent).not.toContain('premier shift');
+    expect(words(card)).toContain('à faire une fois sur ton ordinateur');
+    expect(words(card)).not.toContain('premier shift');
   });
 
   it('lists what the file still asks, the texts to accept and a document never filed, beside the reports (D-03)', async () => {
@@ -310,22 +433,16 @@ describe('Aujourd’hui', () => {
       }),
     );
     renderPage();
-    const card = (await screen.findByText('À faire', { selector: '.nv-eyebrow' })).closest('section');
-    if (card === null) throw new Error('No card');
-    await within(card).findByText('Contrat de prestation à accepter');
-    expect(within(card).getByText('Mandat de facturation à accepter').closest('a')?.textContent).toContain(
-      'Lire',
-    );
+    const card = await cardOf('À toi');
+    await waitFor(() => {
+      expect(lead(card)).toBe('Contrat de prestation à accepter');
+    });
+    expect(within(card).getByRole('link', { name: 'Lire' }).getAttribute('href')).toBe('/moi/dossier');
+    fireEvent.click(within(card).getByRole('button', { name: /autres/u }));
+    expect(within(card).getByText('Mandat de facturation à accepter')).toBeTruthy();
     expect(
       within(card).getByText('Attestation de résidence fiscale à déposer').closest('a')?.getAttribute('href'),
     ).toBe('/moi/dossier');
-  });
-
-  it('shows no invoices’ card while nothing waits', async () => {
-    serve({ current: null, next: null, ended: null });
-    renderPage();
-    await screen.findByRole('heading', { name: 'Rien pour l’instant' });
-    expect(screen.queryByText('À faire', { selector: '.nv-eyebrow' })).toBeNull();
   });
 
   it('asks a manager’s own invoices only, never the team’s (EQ-06 lot 8d)', async () => {
@@ -362,12 +479,14 @@ describe('Aujourd’hui', () => {
       }),
     );
     renderPage(IRIS_ME);
-    await screen.findByRole('heading', { name: 'Rien pour l’instant' });
+    const card = await cardOf('À toi');
     await vi.waitFor(() => {
       expect(asked).toEqual([`?acceptance=pending&memberId=${IRIS.id}`]);
     });
-    expect(screen.queryByText('TEST-2026-0001')).toBeNull();
-    expect(screen.queryByText('À faire', { selector: '.nv-eyebrow' })).toBeNull();
+    await waitFor(() => {
+      expect(lead(card)).toBe('Rien ne t’attend');
+    });
+    expect(words(card)).not.toContain('TEST-2026-0001');
   });
 });
 
@@ -399,7 +518,7 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
     return { posts };
   }
 
-  it('lights one button at a time: the check-in, then the fan to write to, Suivi last (recette 04/12, L03-09)', async () => {
+  it('lights one button at a time: the check-in, then the fan to write to (recette 04/12, L03-09)', async () => {
     let checkedIn = false;
     const shift = mine(1, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z');
     serveCheckIn(
@@ -426,16 +545,22 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
       },
     );
     renderPage();
-    const go = await screen.findByRole('link', { name: 'Voir sa conversation' });
-    expect(go.className).toContain('nv-btn--soft');
+    const post = await screen.findByRole('button', { name: 'Je prends mon poste' });
+    expect(post.className).toContain('nv-btn--neon');
+    expect(await screen.findByText('Basile')).toBeTruthy();
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
     checkedIn = true;
-    screen.getByRole('button', { name: 'Je prends mon poste' }).click();
+    post.click();
+    const card = await cardOf('À toi');
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Voir sa conversation' }).className).toContain('nv-btn--neon');
+      expect(lead(card)).toBe('Accueille Basile');
     });
-    expect(screen.getByRole('link', { name: 'Ouvrir Messages' }).className).toContain('nv-btn--soft');
+    expect(within(card).getByRole('link', { name: 'Voir sa conversation' }).className).toContain(
+      'nv-btn--neon',
+    );
     expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+    // Said once: he leads « À toi », so « À qui parler » does not name him again.
+    expect(screen.getAllByText(/Basile/u)).toHaveLength(1);
   });
 
   it('asks a shift under way to be taken, in amber, then says « En poste » and when it was taken', async () => {
@@ -446,25 +571,21 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
       { status: 200, body: { shiftId: id(101), checkedInAt: '2026-10-27T21:58:00Z' } },
     );
     renderPage();
-    const hero = (await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 })).closest('section');
-    expect(hero?.textContent).toContain('Poste à prendre');
-    expect(hero?.querySelector('.sc-state .nv-dot')?.className).toContain('nv-tone--warn');
-    const button = screen.getByRole('button', { name: 'Je prends mon poste' });
-    // The check-in takes the light; Suivi steps back until it is done.
-    expect(button.className).toContain('nv-btn--neon');
-    expect(screen.getByRole('link', { name: 'Ouvrir Messages' }).className).toContain('nv-btn--soft');
+    const card = await cardOf('Ton shift');
+    expect(words(card)).toContain('Poste à prendre');
+    const button = await screen.findByRole('button', { name: 'Je prends mon poste' });
+    expect(lead(await cardOf('À toi'))).toBe('Prends ton poste chez Nora Vidal');
     checkedIn = true;
     button.click();
     await waitFor(() => {
-      expect(hero?.textContent).toContain('En poste');
+      expect(words(card)).toContain('En poste');
     });
     expect(posts).toEqual([`/v1/scheduling/shifts/${id(101)}/check-in`]);
-    expect(hero?.textContent).toMatch(/Poste pris à 22\s?h\s?58/u);
+    expect(words(card)).toMatch(/Poste pris à 22 h 58/u);
     expect(screen.queryByRole('button', { name: 'Je prends mon poste' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Ouvrir Messages' }).className).toContain('nv-btn--neon');
   });
 
-  it('offers the shift about to start, and says a refusal under the button, never in silence', async () => {
+  it('offers the shift about to start, and says a refusal in the card, never in silence', async () => {
     serveCheckIn(
       () => ({ current: null, next: mine(2, '2026-10-28T00:10:00Z', '2026-10-28T06:00:00Z'), ended: null }),
       {
@@ -480,9 +601,8 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
       },
     );
     renderPage();
-    const hero = (await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 })).closest('section');
-    expect(hero?.textContent).toContain('Bientôt en poste');
-    screen.getByRole('button', { name: 'Je prends mon poste' }).click();
+    expect(words(await cardOf('Ton shift'))).toContain('Bientôt en poste');
+    (await screen.findByRole('button', { name: 'Je prends mon poste' })).click();
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Ton poste n’est pas encore ouvert : il s’ouvre un peu avant le début du shift.',
     );
@@ -504,26 +624,23 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
       },
     );
     renderPage();
-    await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 });
-    screen.getByRole('button', { name: 'Je prends mon poste' }).click();
+    (await screen.findByRole('button', { name: 'Je prends mon poste' })).click();
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Fais d’abord le retour de ton shift précédent : 30 secondes, puis ton poste s’ouvre.',
     );
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
-  it('holds the gesture on a shift of today not open yet, and says the minute it opens, in grey', async () => {
+  it('offers no gesture on a shift of today not open yet, and says the minute it opens', async () => {
     // 00:00Z is 1 h in Paris: a shift at 10 h opens at 9 h 45, the same day.
     serveCheckIn(
       () => ({ current: null, next: mine(5, '2026-10-28T09:00:00Z', '2026-10-28T15:00:00Z'), ended: null }),
       { status: 200, body: null },
     );
     renderPage();
-    await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 });
-    const held = screen.getByRole('button', { name: 'Je prends mon poste' });
-    expect(held.hasAttribute('disabled')).toBe(true);
-    expect(held.className).toContain('nv-btn--soft');
-    expect(screen.getByText(/Tu pourras prendre ton poste à 9\s?h\s?45\./u)).toBeTruthy();
+    const card = await cardOf('Ton prochain shift');
+    expect(words(card)).toMatch(/Tu pourras prendre ton poste à 9 h 45/u);
+    expect(screen.queryByRole('button', { name: 'Je prends mon poste' })).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -537,7 +654,7 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
       { status: 200, body: null },
     );
     renderPage();
-    await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 });
+    await cardOf('Ton shift');
     expect(screen.queryByRole('button', { name: 'Je prends mon poste' })).toBeNull();
   });
 });

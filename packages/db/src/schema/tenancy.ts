@@ -96,6 +96,12 @@ export const platformAccounts = pgTable(
     sessionUpdatedAt: timestampTz('session_updated_at'),
     lastPollAt: timestampTz('last_poll_at'),
     /**
+     * The conversations read with the agency key while the session is expired (ADR 0050, 24/12/2026): up to when, and
+     * when the key's message ids were first found to be the session's. `null`: never.
+     */
+    keyReadAt: timestampTz('key_read_at'),
+    keyReadProvedAt: timestampTz('key_read_proved_at'),
+    /**
      * Impera's first read of the account (« fan repris », 03/12/2026): a conversation that started before it was
      * followed by people first. Set by the first poll that went through, never moved after.
      */
@@ -111,6 +117,12 @@ export const platformAccounts = pgTable(
      */
     profileBio: text('profile_bio'),
     profileBioReadAt: timestampTz('profile_bio_read_at'),
+    /**
+     * What the platform sends a new subscriber by itself, as read with her bio (contracts `CreatorProfile.arrival`):
+     * « Vu dans Reveal » on her page « L'arrivée d'un fan ». A failed read keeps the last one. `null` until read.
+     */
+    arrivalSeen: jsonb('arrival_seen'),
+    arrivalSeenAt: timestampTz('arrival_seen_at'),
     /** Circuit breaker (connectors.md): failed polls in a row, and until when the account stays quiet. */
     consecutiveErrors: integer('consecutive_errors').notNull().default(0),
     pausedUntil: timestampTz('paused_until'),

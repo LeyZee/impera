@@ -260,6 +260,17 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
     const month = await agency('owner', 'period=month');
     expect(month.totals.current.revenueMinor).toBe(6000 + 2400);
     expect(month.fans).toMatchObject({ paying: 1, newPaying: 1 });
+    // The curves (24/12/2026): the same amounts, and one first purchase, on the day of the fan's oldest sale.
+    expect(result.trend).toMatchObject({ unit: 'hour', slots: 24 });
+    expect(result.trend.revenue.steps.reduce<number>((sum, one) => sum + (one ?? 0), 0)).toBe(6000);
+    expect(result.trend.sales.total).toBe(4);
+    expect(result.trend.lastDays).toHaveLength(14);
+    expect(result.trend.lastDays.flatMap((one) => one.byCreator.map((mine) => mine.revenueMinor))).toEqual([
+      2400, 6000,
+    ]);
+    expect(month.trend.revenue.total).toBe(8400);
+    expect(month.trend.firstPurchases.total).toBe(1);
+    expect(JSON.stringify(month.trend)).not.toMatch(/fan_test_01/u);
     expect((await agency('owner', 'period=quarter')).days).toHaveLength(90);
   });
 

@@ -10,6 +10,7 @@ import {
   type CreateContentRequestBody,
   type CreatorId,
   type ScriptCadence,
+  type SetScriptCadenceBody,
 } from '@impera/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -100,8 +101,11 @@ export function cancelRequest(creatorId: CreatorId, requestId: ContentRequestId)
 }
 
 /** Sets every how many days a script is asked of her (the owner's). */
-export function setCadence(creatorId: CreatorId, days: number): Promise<Outcome<ScriptCadence>> {
-  return send(`/v1/creators/${creatorId}/script-cadence`, 'PUT', { days }, (json) =>
+export function setCadence(
+  creatorId: CreatorId,
+  body: SetScriptCadenceBody,
+): Promise<Outcome<ScriptCadence>> {
+  return send(`/v1/creators/${creatorId}/script-cadence`, 'PUT', body, (json) =>
     ScriptCadenceSchema.parse(json),
   );
 }

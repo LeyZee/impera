@@ -159,7 +159,7 @@ function serve(): void {
 }
 
 function renderPage(): void {
-  // The app's one hold, as the shell mounts it, and Suivi to leave Aujourd'hui for.
+  // The app's one hold, as the shell mounts it, and Planning to leave Aujourd'hui for.
   const root = createRootRoute({
     component: () => (
       <HoldProvider>
@@ -174,13 +174,13 @@ function renderPage(): void {
     path: '/aujourdhui',
     component: () => <TodayPage user={THEO_ME} />,
   });
-  const tracking = createRoute({
+  const planning = createRoute({
     getParentRoute: () => root,
-    path: '/suivi',
-    component: () => <p>Écran Suivi</p>,
+    path: '/planning',
+    component: () => <p>Écran Planning</p>,
   });
   const router = createRouter({
-    routeTree: root.addChildren([page, tracking]),
+    routeTree: root.addChildren([page, planning]),
     history: createMemoryHistory({ initialEntries: ['/aujourdhui'] }),
   });
   render(
@@ -297,7 +297,7 @@ describe('Faire mon rapport', () => {
     expect(dialog.textContent).toContain(
       'Ce compte se déclare en dollars : tape le montant seul, sans devise.',
     );
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText(/Envoi du rapport/u)).toBeNull();
     // A code says the same, never a sign the member did not type.
     fireEvent.change(amountField(), { target: { value: '50 EUR' } });
     expect(dialog.textContent).toContain('tape le montant seul, sans devise.');
@@ -346,7 +346,7 @@ describe('Faire mon rapport', () => {
     fireEvent.change(amountField(), { target: { value: '50 000,01' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer mon rapport' }));
     expect(said(dialog)).toContain('Au plus 50 000,00 € par rapport : vérifie le montant.');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText(/Envoi du rapport/u)).toBeNull();
   });
 
   it('asks once to look again at an amount far above the usual report, then sends it (CHT-29)', async () => {
@@ -410,7 +410,7 @@ describe('Faire mon rapport', () => {
 
     expect(screen.getByText(/Un montant comme 120 ou 85,50/u)).toBeTruthy();
     expect(screen.getByText('Dis en une phrase ce qui s’est passé.')).toBeTruthy();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText(/Envoi du rapport/u)).toBeNull();
   });
 
   it('takes the reader to the first field to fix', async () => {
@@ -434,8 +434,8 @@ describe('Faire mon rapport', () => {
     await screen.findByRole('dialog');
     fireEvent.change(amountField(), { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer mon rapport' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Messages' }));
-    await screen.findByText('Écran Suivi');
+    fireEvent.click(screen.getByRole('link', { name: 'Voir mon planning' }));
+    await screen.findByText('Écran Planning');
     await act(() => vi.advanceTimersByTimeAsync(5_000));
 
     expect(writes).toHaveLength(1);
@@ -446,18 +446,18 @@ describe('Faire mon rapport', () => {
     // Aujourd'hui is gone with its panel: « Rouvrir » goes back to it and opens the report there.
     fireEvent.click(within(alert).getByRole('button', { name: 'Rouvrir' }));
     const dialog = await screen.findByRole('dialog', { name: 'Faire mon rapport' });
-    expect(screen.queryByText('Écran Suivi')).toBeNull();
+    expect(screen.queryByText('Écran Planning')).toBeNull();
     expect(within(dialog).getByDisplayValue('30')).toBe(amountField());
   });
 
-  it('takes the report back on « Annuler » from Suivi, on Aujourd’hui as it was', async () => {
+  it('takes the report back on « Annuler » from Planning, on Aujourd’hui as it was', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Faire mon rapport' }));
     await screen.findByRole('dialog');
     fireEvent.change(amountField(), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer mon rapport' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir Messages' }));
-    await screen.findByText('Écran Suivi');
+    fireEvent.click(screen.getByRole('link', { name: 'Voir mon planning' }));
+    await screen.findByText('Écran Planning');
 
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     const dialog = await screen.findByRole('dialog', { name: 'Faire mon rapport' });
@@ -520,7 +520,8 @@ describe('Mes rapports', () => {
     served.write = { status: 200, body: report({ status: 'submitted', version: 3 }) };
     renderPage();
 
-    const back = await screen.findByRole('button', { name: /Rapport renvoyé par l’agence/u });
+    fireEvent.click(await screen.findByRole('button', { name: /rien ne presse/u }));
+    const back = await screen.findByRole('button', { name: /Reprends ton rapport/u });
     expect(back.textContent).toContain('Il manque le pourboire de 20 €');
     fireEvent.click(back);
     const dialog = await screen.findByRole('dialog', { name: 'Reprendre mon rapport' });
@@ -549,10 +550,10 @@ describe('Mes rapports', () => {
     ];
     served.rules = { currency: 'EUR', earningsSource: 'detected' };
     renderPage();
-    const mine = await screen.findByText('Tous mes rapports');
+    const mine = await screen.findByText('Mes rapports');
     expect(said(mine.closest('details')?.querySelector('summary'))).toContain('1 sans effet sur la paie');
     // Nothing to take up again: no « Renvoyé » in what is left to do.
-    expect(screen.queryByRole('button', { name: /Rapport renvoyé par l’agence/u })).toBe(null);
+    expect(screen.queryByRole('button', { name: /Reprends ton rapport/u })).toBe(null);
     const line = mine.closest('details')?.querySelector('.rp-line');
     if (!(line instanceof HTMLButtonElement)) throw new Error('no line');
     expect(said(line.querySelector('.rp-chip'))).toBe('Sans effet sur la paie');
@@ -566,8 +567,8 @@ describe('Mes rapports', () => {
   it('says nothing validated in a currency where nothing is, rather than « Validé 0,00 $US »', async () => {
     served.reports = [report({ amount: { amountMinor: 8_000, currency: 'USD' } })];
     renderPage();
-    const mine = await screen.findByText('Tous mes rapports');
-    const text = (mine.closest('section')?.textContent ?? '').replaceAll(/\s/gu, ' ');
+    const mine = await screen.findByText('Mes rapports');
+    const text = (mine.closest('.rp-fold')?.textContent ?? '').replaceAll(/\s/gu, ' ');
     expect(text).toContain('Brut en attente80,00 $US');
     expect(text).not.toContain('Validé');
   });
@@ -582,8 +583,8 @@ describe('Mes rapports', () => {
       report({ id: id(304), shiftId: SHIFT, amount: { amountMinor: 1_500, currency: 'EUR' } }),
     ];
     renderPage();
-    const mine = await screen.findByText('Tous mes rapports');
-    const text = (mine.closest('section')?.textContent ?? '').replaceAll(/\s/gu, ' ');
+    const mine = await screen.findByText('Mes rapports');
+    const text = (mine.closest('.rp-fold')?.textContent ?? '').replaceAll(/\s/gu, ' ');
     expect(text).toContain('Brut validé0,00 €');
     expect(text).toContain('Brut en attente15,00 €');
     expect(text).toContain('1 validé · 1 en attente');
@@ -602,8 +603,8 @@ describe('Mes rapports', () => {
       }),
     ];
     renderPage();
-    const mine = await screen.findByText('Tous mes rapports');
-    const card = mine.closest('section');
+    const mine = await screen.findByText('Mes rapports');
+    const card = mine.closest('.rp-fold');
     const text = (card?.textContent ?? '').replaceAll(/\s/gu, ' ');
     expect(text).toContain('Brut validé80,00 €');
     expect(text).toContain('Brut en attente15,00 €');
@@ -616,7 +617,7 @@ describe('Mes rapports', () => {
   it('says on which day a report was validated, unless it was today', async () => {
     served.reports = [report({ status: 'validated', reviewedAt: '2026-10-26T08:00:00.000Z' })];
     renderPage();
-    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByText('Mes rapports'));
     fireEvent.click(await screen.findByRole('button', { name: /Validé/u }));
     const dialog = await screen.findByRole('dialog', { name: 'Mon rapport' });
     expect(dialog.textContent).toMatch(/Validé le lun\. 26 oct\. à 9\sh/u);
@@ -635,7 +636,7 @@ describe('Mes rapports', () => {
       }),
     ];
     renderPage();
-    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByText('Mes rapports'));
     fireEvent.click(await screen.findByRole('button', { name: /Validé/u }));
     const dialog = await screen.findByRole('dialog', { name: 'Mon rapport' });
     expect(dialog.textContent).toContain('Coupure de connexion inventée');
@@ -645,7 +646,7 @@ describe('Mes rapports', () => {
   it('writes the true minus sign in a correction, as its hint and its estimate do (captures of #591)', async () => {
     served.reports = [report({ status: 'validated', reviewedAt: '2026-10-26T08:00:00.000Z' })];
     renderPage();
-    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByText('Mes rapports'));
     fireEvent.click(await screen.findByRole('button', { name: /Validé/u }));
     fireEvent.click(
       within(await screen.findByRole('dialog', { name: 'Mon rapport' })).getByRole('button', {
@@ -677,9 +678,9 @@ describe('Mon rapport against Reveal (ADR 0073)', () => {
     };
     renderPage();
 
-    const todo = await screen.findByRole('button', { name: /Écart de .* avec Reveal/u });
-    expect(todo.textContent.replaceAll(' ', ' ')).toContain('Écart de +10,00 € avec Reveal');
-    expect(todo.textContent).toContain('Expliquer');
+    fireEvent.click(await screen.findByRole('button', { name: /rien ne presse/u }));
+    const todo = await screen.findByRole('button', { name: /Explique l’écart de .* avec Reveal/u });
+    expect(todo.textContent.replaceAll(' ', ' ')).toContain('Explique l’écart de +10,00 € avec Reveal');
     fireEvent.click(todo);
     const dialog = await screen.findByRole('dialog', { name: 'Modifier mon rapport' });
     const said = dialog.textContent.replaceAll(' ', ' ');
@@ -709,10 +710,10 @@ describe('Mon rapport against Reveal (ADR 0073)', () => {
   it('says an explanation sent leaves the decision to the agency, and asks for nothing more', async () => {
     served.reports = [report({ check: GAP, explanation: 'Un pourboire noté deux fois.' })];
     renderPage();
-    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByText('Mes rapports'));
     const chip = await screen.findByRole('button', { name: /En attente/u });
     expect(chip.textContent).not.toContain('Écart');
-    expect(screen.queryByRole('button', { name: /Écart de .* avec Reveal/u })).toBe(null);
+    expect(screen.queryByRole('button', { name: /Explique l’écart de .* avec Reveal/u })).toBe(null);
     fireEvent.click(chip);
     const dialog = await screen.findByRole('dialog', { name: 'Modifier mon rapport' });
     expect(dialog.textContent).toContain('Ton explication est envoyée : l’agence décide.');
@@ -732,7 +733,7 @@ describe('Mon rapport against Reveal (ADR 0073)', () => {
       }),
     ];
     renderPage();
-    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByText('Mes rapports'));
     fireEvent.click(await screen.findByRole('button', { name: /Validé/u }));
     const dialog = await screen.findByRole('dialog', { name: 'Mon rapport' });
     const said = dialog.textContent.replaceAll(' ', ' ');
@@ -743,7 +744,7 @@ describe('Mon rapport against Reveal (ADR 0073)', () => {
   it('says why a report is not compared, without holding it (§ 7)', async () => {
     served.reports = [report({ check: { state: 'unavailable', reason: 'feed_off' } })];
     renderPage();
-    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByText('Mes rapports'));
     fireEvent.click(await screen.findByRole('button', { name: /En attente/u }));
     const dialog = await screen.findByRole('dialog', { name: 'Modifier mon rapport' });
     expect(dialog.textContent).toContain(

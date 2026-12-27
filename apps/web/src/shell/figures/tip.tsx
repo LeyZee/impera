@@ -15,6 +15,8 @@ export interface TipContent {
   readonly rowKeys?: readonly ('solid' | 'dashed')[];
   /** A stacked chart's rows: each row's layer colour as the legend's dot before its label. */
   readonly rowColours?: readonly (string | undefined)[];
+  /** The rows whose layer is hatched, as in the legend: nobody knows where these come from. */
+  readonly rowHatched?: readonly boolean[];
   /** As narrow as its words: a phone's curve tip, which must not hide the curve it reads. */
   readonly compact?: boolean;
   readonly text?: string;
@@ -44,6 +46,8 @@ export interface TipOptions {
   readonly inside?: boolean;
   /** The mouse places it as a tap does, where `around` or `inside` say, instead of following the pointer. */
   readonly still?: boolean;
+  /** The tip is placed by this element instead of the one bound: a « ? » must not cover the figure it explains. */
+  readonly anchor?: React.RefObject<Element | null>;
 }
 
 export interface FloatingTip {
@@ -106,10 +110,11 @@ function readoutOf(element: Element): Element | null {
  */
 function placedOn(
   content: TipContent,
-  element: Element,
+  bound: Element,
   options: TipOptions | undefined,
   pointerX?: number,
 ): PlacedTip {
+  const element = options?.anchor?.current ?? bound;
   const box = element.getBoundingClientRect();
   const sides = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
   const chart = readoutOf(element);
@@ -414,6 +419,7 @@ export function useFloatingTip(): FloatingTip {
                 {content.rowColours?.[i] === undefined ? null : (
                   <i
                     className="nv-key"
+                    data-hatched={content.rowHatched?.[i] === true ? '' : undefined}
                     style={{ '--_c': content.rowColours[i], marginRight: 8, verticalAlign: 'middle' }}
                     aria-hidden="true"
                   />

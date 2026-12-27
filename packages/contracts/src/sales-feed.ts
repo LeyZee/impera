@@ -182,6 +182,35 @@ export const PlatformChatterDailyStatSchema = z.object({
 export type PlatformChatterDailyStat = z.infer<typeof PlatformChatterDailyStatSchema>;
 
 /**
+ * What one member of the platform's team did over a whole period (ADR 0092, avenant du 24/12/2026), each fan counted
+ * once: no amount, no fan. A count the platform did not finish is `null`, never 0.
+ */
+const PlatformChatterPeriodCountsSchema = z.object({
+  platformChatterId: z.string().min(1),
+  fansContacted: count.nullable(),
+  fansBuyers: count.nullable(),
+  ppvSent: count.nullable(),
+  ppvPurchased: count.nullable(),
+  messagesSent: count.nullable(),
+  scriptMessagesSent: count.nullable(),
+});
+
+/** The same period, every creator together (with the reply time) then creator by creator (without it). */
+export const PlatformChatterPeriodSchema = z.object({
+  chatters: z.array(
+    PlatformChatterPeriodCountsSchema.extend({
+      /** Seconds before the first reply, the median; `null` when none was measured. */
+      replySeconds: count.nullable(),
+      /** The share of replies within the platform's own five minutes, in percent. */
+      repliesUnder5MinPct: z.number().int().min(0).max(100).nullable(),
+      repliesMeasured: count.nullable(),
+    }),
+  ),
+  byModel: z.array(PlatformChatterPeriodCountsSchema.extend({ platformModelId: z.string().min(1) })),
+});
+export type PlatformChatterPeriod = z.infer<typeof PlatformChatterPeriodSchema>;
+
+/**
  * A tracking link of a creator account as the platform lists it (ADR 0177 § 6): its name, when it was made, and its
  * totals since then. The paid subscribers are only in the total: never spread over days. Amounts in minor units.
  */
@@ -189,6 +218,8 @@ export const PlatformTrackingLinkSchema = z.object({
   platformLinkId: z.string().min(1),
   platformModelId: z.string().min(1),
   name: z.string(),
+  /** Its public address; `null` when not given. */
+  url: z.url().nullable(),
   createdAt: z.iso.datetime(),
   clicks: count,
   newSubscribers: count,

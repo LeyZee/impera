@@ -1,4 +1,9 @@
 import {
+  ChannelInviteBodySchema,
+  ChannelInviteRefusalBodySchema,
+  ChannelInviteSchema,
+  TELEGRAM_CHANNEL_INVITE_REFUSED,
+  type ChannelInviteRefusalKind,
   ChannelGestureRefusalBodySchema,
   ChannelPlannedPostIdSchema,
   ChannelPlannedPostSchema,
@@ -64,6 +69,13 @@ const TRY_REFUSALS: Readonly<Record<ChannelTryRefusalKind, string>> = {
   no_persona: 'Elle n’a pas de persona active : active une version dans Créatrices › Persona.',
   link_unknown: 'Ce lien n’existe plus dans son canal : choisis-en un autre.',
   llm_unavailable: 'Aucun modèle n’a répondu, ou le budget du jour est atteint. Réessaie plus tard.',
+};
+
+const INVITE_REFUSALS: Readonly<Record<ChannelInviteRefusalKind, string>> = {
+  no_channel: 'Elle n’a pas encore de canal : choisis-le dans sa fiche, Canal Telegram.',
+  no_bot: 'Le bot n’est plus dans son canal, ou son jeton est refusé : regarde Canal Telegram.',
+  no_right: 'Le bot n’a pas le droit d’inviter : donne-lui ce droit parmi les administrateurs du canal.',
+  unreachable: 'Telegram ne répond pas. Réessaie dans un instant.',
 };
 
 /**
@@ -181,6 +193,34 @@ export function createTelegramRoutes(
         );
         if (result === null) throw new TelegramChannelCreatorNotFound();
         if (!result.ok) throw new RefusalError(TELEGRAM_CHANNEL_INVALID, result.error);
+        return result.value;
+      },
+    );
+
+    // ADR 0206 § 9: the invitation of a place, to paste in the link service. Asked again, the same address comes back.
+    app.post(
+      '/creators/:creatorId/telegram-channel/invites',
+      {
+        schema: {
+          params: CreatorParamsSchema,
+          body: ChannelInviteBodySchema,
+          response: { 200: ChannelInviteSchema, 409: ChannelInviteRefusalBodySchema },
+        },
+      },
+      async (request) => {
+        if (request.user === null) throw new Error('requireRole ran without a user');
+        const result = await telegram.channelInvite(
+          request.params.creatorId,
+          request.body.place,
+          request.user.id,
+        );
+        if (result === null) throw new TelegramChannelCreatorNotFound();
+        if (!result.ok) {
+          throw new RefusalError(TELEGRAM_CHANNEL_INVITE_REFUSED, {
+            kind: result.error,
+            message: INVITE_REFUSALS[result.error],
+          });
+        }
         return result.value;
       },
     );

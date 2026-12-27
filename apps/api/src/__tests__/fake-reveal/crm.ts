@@ -5,6 +5,8 @@ import { z } from 'zod';
 
 import type { SalesFeedFetch } from '../../modules/connectors';
 
+import { createFakeConversations, type FakeConversations } from './crm-conversations';
+import { createFakePublications, type FakePublications } from './crm-publishing';
 import { createFakeScripts, type FakeScripts } from './crm-scripts';
 import {
   daysBetween,
@@ -101,6 +103,8 @@ export interface FakeCrm {
   setModels(models: readonly FakeModel[]): void;
   /** `/v1/chatters` lists these from now on (`DEFAULT_CHATTERS` otherwise). */
   setChatters(chatters: readonly FakeChatter[]): void;
+  /** What `/v1/chatter-stats` counts of a period, by chatter and model; nothing until set. */
+  setChatterPeriods(lines: (from: string, to: string) => readonly FakeChatterPeriod[]): void;
   /** What `/v1/chatters` lists now. */
   chatters(): readonly FakeChatter[];
   /** The next `requests` calls answer 429 with this `Retry-After`. */
@@ -129,6 +133,8 @@ export interface FakeCrm {
   statsFromRegister(): void;
   /** `/v1/sales` answers without `pageInfo` this many times. */
   breakShape(times: number): void;
+  /** `/v1/chatter-stats` answers without its `data` this many times. */
+  breakChatterPeriods(times: number): void;
   /** `/v1/stats/chatters/daily` answers with its lines under another name than `data` this many times. */
   breakChatterStatsShape(times: number): void;
   /** `/v1/stats/chatters/daily` alone answers 429 with this `Retry-After` this many times. */
@@ -137,11 +143,23 @@ export interface FakeCrm {
   positionOf(saleId: string): string | null;
   /** Her scripts at Reveal, and how the next creation misbehaves. */
   readonly scripts: FakeScripts;
+  /** Her posts, stories and Mass DM at Reveal, and how the next creation misbehaves. */
+  readonly publications: FakePublications;
+  /** Her conversations as the export gives them. */
+  readonly conversations: FakeConversations;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
   /** The webhooks registered, by id: what Reveal would post to. */
   readonly webhooks: ReadonlyMap<
     string,
-    { readonly url: string; readonly secret: string; readonly isActive: boolean }
+    {
+      readonly id: string;
+      readonly url: string;
+      readonly secret: string;
+      /** The key that made it, the only one that can remove it. */
+      readonly key: string;
+      readonly isActive: boolean;
+      readonly modelId: string | null;
+    }
   >;
   /** Every delivery made so far, oldest first. */
   readonly deliveries: readonly FakeDelivery[];
@@ -170,13 +188,34 @@ export interface FakeCrm {
   ): { readonly body: string; readonly headers: Record<string, string> };
 }
 
-type Access = 'stats' | 'sales' | 'webhooks' | 'scripts:read' | 'scripts:write';
+type Access =
+  | 'stats'
+  | 'sales'
+  | 'webhooks'
+  | 'export'
+  | 'scripts:read'
+  | 'scripts:write'
+  | 'content:write'
+  | 'massdm:manage';
 
 /** `X-Reveal-Signature: t=<seconds>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. */
 export function revealSignature(secret: string, t: number, body: string): string {
   return `t=${String(t)},v1=${createHmac('sha256', secret)
     .update(`${String(t)}.${body}`)
     .digest('hex')}`;
+}
+
+/** Standard Webhooks (documentation of 26/12/2026): the headers of one delivery, signed at `t`. */
+export function standardSignature(
+  secret: string,
+  id: string,
+  t: number,
+  body: string,
+): Record<string, string> {
+  const signature = createHmac('sha256', Buffer.from(secret.replace(/^whsec_/, ''), 'base64'))
+    .update(`${id}.${String(t)}.${body}`)
+    .digest('base64');
+  return { 'webhook-id': id, 'webhook-timestamp': String(t), 'webhook-signature': `v1,${signature}` };
 }
 
 /** A model of `/v1/models`; subscribers and prices are invented, Impera reads neither. */
@@ -192,6 +231,18 @@ export interface FakeModel {
   /** TTC cents of a month, `0` for a free follow only, `null` without a month's plan. */
   readonly subscriptionPrice?: number | null;
   readonly subscriptionPlans?: readonly { readonly periodicity: string; readonly price: number }[];
+}
+
+/** One chatter on one model over a period, as `/v1/chatter-stats` gives it in `data` (Reveal's doc, 24/12/2026). */
+export interface FakeChatterPeriod {
+  readonly chatterId: string;
+  readonly modelId: string;
+  readonly fansContacted: number;
+  readonly fansBuyers: number;
+  readonly ppvSent: number;
+  readonly ppvUnlocked: number;
+  readonly messagesSent: number;
+  readonly scriptMessagesSent: number;
 }
 
 /** A member of the agency's team as `/v1/chatters` lists it (Reveal's doc). */
@@ -465,6 +516,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     retryAfterSeconds: 0,
     brokenShapes: 0,
     brokenChatterStats: 0,
+    brokenChatterPeriods: 0,
     limitedChatterStats: 0,
     liveStats: false,
     nightlyDone: false,
@@ -480,6 +532,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const windows = new Map<string, number[]>();
   let models: readonly FakeModel[] = DEFAULT_MODELS;
   let chatters: readonly FakeChatter[] = DEFAULT_CHATTERS;
+  let chatterPeriods: (from: string, to: string) => readonly FakeChatterPeriod[] = () => [];
   let counter = 1000;
   let netRevenue: 'given' | 'absent' | 'odd' = 'given';
 
@@ -552,7 +605,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     if (options.limits !== true) return null;
     const general = spend(`general|${key}`, LIMITS.generalPerKeyPerMinute, 60_000);
     if (general !== null) return general;
-    if (path !== '/v1/stats/daily' && path !== '/v1/stats/chatters/daily') return null;
+    if (!['/v1/stats/daily', '/v1/stats/chatters/daily', '/v1/chatter-stats'].includes(path)) return null;
     return (
       spend(`stats|${key}`, LIMITS.statsPerKeyPerMinute, 60_000) ??
       spend('stats|agency', LIMITS.statsPerAgencyPerMinute, 60_000) ??
@@ -584,7 +637,13 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
           ? method === 'GET'
             ? 'scripts:read'
             : 'scripts:write'
-          : 'stats';
+          : path.startsWith('/v1/export')
+            ? 'export'
+            : /^\/v1\/(posts|stories)/u.test(path)
+              ? 'content:write'
+              : path.startsWith('/v1/mass-dms')
+                ? 'massdm:manage'
+                : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
     // Webhooks need the Ventes access too.
     if (access === 'webhooks' && state.withheld.has('sales')) return answer(403, { error: 'forbidden' });
@@ -853,6 +912,56 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     };
   });
 
+  app.get('/v1/chatter-stats', (request, reply) => {
+    const asked = rangeOf(request.query, reply);
+    if ('refused' in asked) return asked.refused;
+    const { from, to } = asked.range;
+    if (state.brokenChatterPeriods > 0) {
+      state.brokenChatterPeriods -= 1;
+      return { from, to, timezone: 'Europe/Paris', chatters: [] };
+    }
+    const lines = chatterPeriods(from, to).map((line) =>
+      state.countTimeout
+        ? {
+            ...line,
+            fansContacted: null,
+            fansBuyers: null,
+            ppvSent: null,
+            messagesSent: null,
+            scriptMessagesSent: null,
+          }
+        : line,
+    );
+    const sum = (rows: typeof lines, pick: (row: (typeof lines)[number]) => number | null) =>
+      rows.some((row) => pick(row) === null) ? null : rows.reduce((all, row) => all + (pick(row) ?? 0), 0);
+    return {
+      from,
+      to,
+      timezone: 'Europe/Paris',
+      chatters: [...new Set(lines.map((line) => line.chatterId))].map((chatterId) => {
+        const his = lines.filter((line) => line.chatterId === chatterId);
+        return {
+          chatterId,
+          firstName: 'Prénom',
+          lastName: 'Inventé',
+          isBot: false,
+          isExternal: false,
+          removedAt: null,
+          fansContacted: sum(his, (line) => line.fansContacted),
+          fansBuyers: sum(his, (line) => line.fansBuyers),
+          ppvSent: sum(his, (line) => line.ppvSent),
+          ppvUnlocked: sum(his, (line) => line.ppvUnlocked),
+          messagesSent: sum(his, (line) => line.messagesSent),
+          scriptMessagesSent: sum(his, (line) => line.scriptMessagesSent),
+          medianResponseTimeSeconds: state.countTimeout ? null : 190.4,
+          responsesUnder5MinPct: state.countTimeout ? null : 63.6,
+          responsesMeasured: state.countTimeout ? null : 80,
+        };
+      }),
+      data: lines,
+    };
+  });
+
   app.get('/v1/stats/chatters/daily', (request, reply) => {
     const asked = rangeOf(request.query, reply);
     if ('refused' in asked) return asked.refused;
@@ -1045,12 +1154,12 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       events: [...body.data.events],
       modelId: modelId ?? null,
       isActive: true,
-      secret: `whsec_test_${String(counter)}`,
+      secret: `whsec_${Buffer.from(`test secret ${String(counter)}`).toString('base64')}`,
       createdAt: now().toISOString(),
       key: keyOf(request.headers),
     };
     webhooks.set(id, webhook);
-    return reply.code(201).send({ ...publicWebhook(webhook), secret: webhook.secret });
+    return reply.code(201).send({ endpoint: publicWebhook(webhook), secret: webhook.secret });
   });
 
   app.get('/v1/webhooks', (request) => ({
@@ -1119,6 +1228,8 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   });
 
   const scripts = createFakeScripts(app, { inScope, now });
+  const publications = createFakePublications(app, { inScope, now });
+  const conversations = createFakeConversations(app, { inScope });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 
@@ -1127,12 +1238,17 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const deliveryBody = (line: RegisterLine, id: string): string =>
     JSON.stringify({ id, event: line.event, createdAt: now().toISOString(), data: wire(line) });
 
-  const signedHeaders = (secret: string, event: string, body: string): Record<string, string> => ({
+  const signedHeaders = (
+    secret: string,
+    id: string,
+    event: string,
+    body: string,
+  ): Record<string, string> => ({
     'content-type': 'application/json',
     'x-reveal-event': event,
     // Signed at the real time, as the receiver checks `t` against its own clock: the world's clock, moved forward by
     // the sandbox, schedules the attempts only.
-    'x-reveal-signature': revealSignature(secret, Math.floor(Date.now() / 1000), body),
+    ...standardSignature(secret, id, Math.floor(Date.now() / 1000), body),
   });
 
   const attempt = async (delivery: FakeDelivery): Promise<void> => {
@@ -1150,7 +1266,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       state.failures -= 1;
     } else {
       const body = deliveryBody(line, delivery.id);
-      const headers = signedHeaders(webhook.secret, line.event, body);
+      const headers = signedHeaders(webhook.secret, delivery.id, line.event, body);
       const send = options.deliver;
       const timed = (): Promise<number> =>
         Promise.race([
@@ -1239,6 +1355,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     setChatters(next) {
       chatters = next;
     },
+    setChatterPeriods(lines) {
+      chatterPeriods = lines;
+    },
     chatters: () => chatters,
     rateLimit(requests, retryAfterSeconds) {
       state.rateLimited = requests;
@@ -1275,6 +1394,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     breakShape(times) {
       state.brokenShapes = times;
     },
+    breakChatterPeriods(times) {
+      state.brokenChatterPeriods = times;
+    },
     breakChatterStatsShape(times) {
       state.brokenChatterStats = times;
     },
@@ -1285,6 +1407,8 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     positionOf: (saleId) =>
       register.find((line) => line.sale.id === saleId && line.event === 'sale_created')?.cursor ?? null,
     scripts,
+    publications,
+    conversations,
     calls,
     webhooks,
     deliveries,
@@ -1308,8 +1432,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
         options.webhookId === undefined ? [...webhooks.values()].at(-1) : webhooks.get(options.webhookId);
       const secret = options.secret ?? webhook?.secret;
       if (secret === undefined) throw new Error('no webhook registered');
+      const id = options.id ?? `delivery_${position}`;
       const body = JSON.stringify({
-        id: options.id ?? `delivery_${position}`,
+        id,
         event: line.event,
         createdAt: line.occurredAt,
         data: wire(line),
@@ -1320,7 +1445,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
         headers: {
           'content-type': 'application/json',
           'x-reveal-event': line.event,
-          'x-reveal-signature': revealSignature(secret, t, body),
+          ...standardSignature(secret, id, t, body),
         },
       };
     },

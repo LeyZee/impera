@@ -5,6 +5,7 @@ import {
   type PlatformDailyStat,
 } from '@impera/contracts';
 
+import type { ChatterPeriodRows, ChatterPeriodsState } from './chatter-periods';
 import type { TrackingLinkDayRow, TrackingLinkRow } from './tracking-links';
 
 /**
@@ -164,8 +165,10 @@ export function chatterStatsRows(
 
 /** The store of the photo and of the calls counted, through `withAdmin` (§ 5): the reading alone writes them. */
 export interface DailyStatsStore {
-  /** When the last reading of 31 days went through, `null` before the first. */
-  fullReadAt(platform: Platform): Promise<Date | null>;
+  /** Where the readings stand: the last one of 31 days, `null` before the first, and the chatters' periods. */
+  readingState(
+    platform: Platform,
+  ): Promise<{ readonly fullReadAt: Date | null; readonly chatterPeriods: ChatterPeriodsState }>;
   /** The calls to the statistics counted on that day of the platform. */
   callsOn(platform: Platform, day: string): Promise<number>;
   /** Counts one call, before it is made; the day's total with it. */
@@ -176,6 +179,13 @@ export interface DailyStatsStore {
   record(platform: Platform, rows: readonly DailyStatsRow[], readAt: Date, full: boolean): Promise<void>;
   /** Writes each row by chatter over the one of its day (ADR 0092 § 1), the platform's last word as for the photo. */
   recordChatters(rows: readonly ChatterStatsRow[], readAt: Date): Promise<void>;
+  /**
+   * The chatters' periods that end with `to` (ADR 0092, avenant du 24/12/2026), over the ones before; creator by
+   * creator first, then the totals with the reading's date, so that a reading cut short is read again.
+   */
+  recordChatterPeriods(platform: Platform, to: string, rows: ChatterPeriodRows, readAt: Date): Promise<void>;
+  /** A reading of those periods that failed: the figures kept stay, and the card says it. */
+  chatterPeriodsFailed(platform: Platform, at: Date): Promise<void>;
   /**
    * Writes each tracking link over its last reading (ADR 0177 § 6), then each of its days over the one of that day:
    * the platform's last word. The place the owner chose for a link is never touched.

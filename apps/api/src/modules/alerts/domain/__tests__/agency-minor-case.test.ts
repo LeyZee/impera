@@ -23,27 +23,36 @@ describe('a fan whose age is in doubt, told to the owners', () => {
   const read = (payload: object) =>
     toScannedEvent({ ...base, payload: { fanId, ...payload } })?.signal ?? null;
 
-  it('rings a strong suspicion day and night, linking « À toi »', () => {
+  it('rings a strong suspicion day and night, linking his conversation', () => {
     const signal = read({ flag: 'ageDisputed', flags: { ageDisputed: strong } });
     expect(signal).toEqual({ kind: 'minor_case', what: 'strong', lifted: null, conversationId });
     if (signal === null) throw new Error('read');
     const notice = classify(signal);
-    expect(notice).toMatchObject({ topic: 'urgent', link: { path: '/' } });
+    expect(notice).toMatchObject({
+      topic: 'urgent',
+      link: { path: `/suivi?conversation=${conversationId}` },
+    });
     expect(notice?.body).not.toContain(fanId);
   });
 
-  it('tells the owner once of a weak signal, without the fan nor his words (Charles 10/12/2026)', () => {
+  it('rings nobody for a weak signal (Charles 24/12/2026)', () => {
     const weak = {
       since: strong.since,
       by: 'policy',
       weak: true,
       alert: { ...strong.alert, reason: 'age_sign' },
     };
-    const signal = read({ flag: 'ageDisputed', flags: { ageDisputed: weak } });
-    expect(signal).toEqual({ kind: 'minor_case', what: 'weak', lifted: null, conversationId });
+    expect(read({ flag: 'ageDisputed', flags: { ageDisputed: weak } })).toBeNull();
+  });
+
+  it('tells the owner a chatter asks for a lift, on the conversation, without the fan', () => {
+    const signal = read({ flag: 'ageLiftRequest', flags: { ageDisputed: strong } });
     if (signal === null) throw new Error('read');
     const notice = classify(signal);
-    expect(notice).toMatchObject({ topic: 'urgent', title: 'Âge à vérifier', link: { path: '/' } });
+    expect(notice).toMatchObject({
+      topic: 'important',
+      link: { path: `/suivi?conversation=${conversationId}` },
+    });
     expect(notice?.body).not.toContain(fanId);
   });
 

@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { revealSalesFeed } from '../../modules/connectors';
@@ -8,6 +10,7 @@ import {
   FAKE_CRM_KEY,
   IMPORT_MODELS,
   revealSignature,
+  standardSignature,
   type FakeCrm,
 } from './crm';
 import { TRACKING_LINKS, trackingDay } from './crm-tracking';
@@ -177,6 +180,32 @@ describe('Reveal sales feed adapter', () => {
     ]);
   });
 
+  it('never follows a redirect: the key goes nowhere but to the address called', async () => {
+    const asked: string[] = [];
+    const server = createServer((request, response) => {
+      asked.push(request.url ?? '');
+      response.writeHead(302, { location: '/elsewhere' }).end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') throw new Error('no port');
+    const feed = revealSalesFeed(fetch, `http://127.0.0.1:${String(address.port)}`).create(FAKE_CRM_KEY);
+
+    expect(await feed.readSales(null)).toEqual({ ok: false, failure: { kind: 'unreachable' } });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('/v1/sales');
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('waits an hour at most, however long the refusal says', async () => {
+    const { crm, feed } = setup();
+    crm.rateLimit(1, 86_400);
+    expect(await feed.readSales(null)).toEqual({
+      ok: false,
+      failure: { kind: 'rate_limited', retryAfterMs: 3_600_000 },
+    });
+  });
+
   it('registers a webhook, gets its secret once, removes it; a webhook Reveal no longer knows counts as removed', async () => {
     const { crm, feed } = setup();
     const created = await feed.createWebhook('https://impera.example.test/v1/webhooks/sales-feeds/reveal');
@@ -189,6 +218,23 @@ describe('Reveal sales feed adapter', () => {
     crm.withhold('webhooks');
     const refused = await feed.createWebhook('https://impera.example.test/v1/webhooks/sales-feeds/reveal');
     expect(refused).toMatchObject({ ok: false, failure: { kind: 'refused', errorKind: 'missing_access' } });
+  });
+
+  it('names the model of a key limited to one, which Reveal asks for; with several, nothing is registered', async () => {
+    const url = 'https://impera.example.test/v1/webhooks/sales-feeds/reveal';
+    const { crm, feed } = setup();
+    crm.limitTo(['model_test_01']);
+    const created = await feed.createWebhook(url);
+    if (!created.ok) throw new Error('webhook refused');
+    expect(crm.webhooks.get(created.value.platformWebhookId)?.modelId).toBe('model_test_01');
+
+    const several = setup();
+    several.crm.limitTo(['model_test_01', 'model_test_02']);
+    expect(await several.feed.createWebhook(url)).toMatchObject({
+      ok: false,
+      failure: { kind: 'unexpected_answer' },
+    });
+    expect(several.crm.webhooks.size).toBe(0);
   });
 
   it('reads a delivery only when signed with the secret, within five minutes, over its raw bytes', async () => {
@@ -214,19 +260,48 @@ describe('Reveal sales feed adapter', () => {
     });
     expect(read(`${signed.body} `, signed.headers)).toEqual({ ok: false, reason: 'bad_signature' });
     expect(read(signed.body, {})).toEqual({ ok: false, reason: 'unsigned' });
-    expect(read(signed.body, { 'x-reveal-signature': 'v1=abc' })).toEqual({ ok: false, reason: 'unsigned' });
-    const forged = crm.delivery(position, { secret: 'whsec_other' });
+    const forged = crm.delivery(position, { secret: `whsec_${Buffer.from('other').toString('base64')}` });
     expect(read(forged.body, forged.headers)).toEqual({ ok: false, reason: 'bad_signature' });
+    // The id is signed too: the same delivery under another one is refused.
+    expect(read(signed.body, { ...signed.headers, 'webhook-id': 'delivery_other' })).toEqual({
+      ok: false,
+      reason: 'bad_signature',
+    });
     // Signed, but not a delivery: nothing of it is read.
     const t = Math.floor(now.getTime() / 1000);
     const odd = '{"hello":"world"}';
-    expect(read(odd, { 'x-reveal-signature': revealSignature(secret, t, odd) })).toEqual({
-      ok: false,
-      reason: 'malformed',
-    });
+    expect(read(odd, standardSignature(secret, 'odd', t, odd))).toEqual({ ok: false, reason: 'malformed' });
     // A second signature, as during a rotation of Reveal's secret, is accepted when one of them holds.
-    const both = `${revealSignature('whsec_old', t, signed.body)},v1=${revealSignature(secret, t, signed.body).split('v1=')[1] ?? ''}`;
-    expect(read(signed.body, { 'x-reveal-signature': both })).toMatchObject({ ok: true });
+    const both = `v1,${Buffer.from('old').toString('base64')} ${signed.headers['webhook-signature'] ?? ''}`;
+    expect(read(signed.body, { ...signed.headers, 'webhook-signature': both })).toMatchObject({ ok: true });
+    // A secret with nothing behind its prefix would make a key anyone knows.
+    expect(
+      revealSalesFeedFactory().readDelivery({
+        rawBody: Buffer.from(odd),
+        headers: standardSignature('whsec_', 'odd', t, odd),
+        secret: 'whsec_',
+        now,
+      }),
+    ).toEqual({ ok: false, reason: 'unsigned' });
+  });
+
+  it('still reads a delivery signed as the first documentation said', () => {
+    const { crm } = setup();
+    const position = crm.sell({ id: 'sale_first' });
+    const secret = 'whsec_first';
+    const { body } = crm.delivery(position, { secret });
+    const now = new Date();
+    const t = Math.floor(now.getTime() / 1000);
+    const read = (signature: string) =>
+      revealSalesFeedFactory().readDelivery({
+        rawBody: Buffer.from(body),
+        headers: { 'x-reveal-signature': signature },
+        secret,
+        now,
+      });
+    expect(read(revealSignature(secret, t, body))).toMatchObject({ ok: true, position });
+    expect(read(revealSignature('whsec_other', t, body))).toEqual({ ok: false, reason: 'bad_signature' });
+    expect(read('v1=abc')).toEqual({ ok: false, reason: 'unsigned' });
   });
 
   it('reads each model status in the contract’s words, an unknown one as other, and keeps only an https photo', async () => {
@@ -317,6 +392,7 @@ describe('Reveal sales feed adapter, tracking links (ADR 0177 § 6)', () => {
       TRACKING_LINKS.map((link) => [link.trackingLinkId, link.modelId]),
     );
     for (const link of links.value) {
+      expect(link.url).toMatch(/^https:\/\/reveal\.me\//u);
       expect(link.paidSubscribers).toBeLessThanOrEqual(link.newSubscribers);
       expect(Date.parse(link.createdAt)).not.toBeNaN();
     }

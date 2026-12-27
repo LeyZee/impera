@@ -1,7 +1,7 @@
 import type { FanFlags, FanFlagsView } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
-import { requestLift, signalDoubt, type AgeChange } from '@/screens/dashboard/minor/api';
+import { requestLift, signalDoubt, type AgeChange } from '../age-case/api';
 
 /**
  * What a chatter does about a fan's age (ADR 0178 § 5, scenes 14 and 15): signal a doubt, which cuts at once, and on a

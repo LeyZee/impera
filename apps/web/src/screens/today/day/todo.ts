@@ -1,19 +1,24 @@
-import type { CreatorTask } from '@impera/contracts';
+import type { CreatorCustomOrder, CreatorTask } from '@impera/contracts';
 import { DROP_CATEGORY_LABELS } from '@impera/contracts';
 
 import { clockOf } from '@/scheduling/time';
 import { camTitleOf, ownTimed, type DayPlan } from '@/screens/agenda/model';
 import { dueOf, type ToShoot } from '@/screens/content/model';
+import { beforeWords, isLate, nameOf, standLine, waitsOnHer } from '@/screens/orders/model';
 
 /*
- * « À faire » on her Aujourd'hui (maquette validée par Charles le 22/12): one list for all that waits on her today,
- * wherever it lives. What is late first, then what has an hour, what she owes, her tasks, the agency's proposals. Pure.
+ * « Pour toi » on her Aujourd'hui (maquettes validées par Charles les 22 et 23/12): one list for all that waits on her today,
+ * wherever it lives. What is late first, then what she owes, her fans' orders, what has an hour, her tasks, the
+ * agency's proposals. Pure.
  */
 
 export type TodoGo =
+  | { readonly to: 'questions' }
   | { readonly to: 'content'; readonly request: string | null }
   | { readonly to: 'script'; readonly drop: string }
-  | { readonly to: 'week'; readonly proposals: boolean };
+  | { readonly to: 'orders'; readonly answer: boolean }
+  | { readonly to: 'week'; readonly proposals: boolean }
+  | { readonly to: 'arrival'; readonly voice: boolean };
 
 export interface TodoLine {
   readonly key: string;
@@ -25,10 +30,7 @@ export interface TodoLine {
   readonly task: CreatorTask | null;
 }
 
-/** Lines shown at most: the rest is counted, her week lists it. */
-export const TODO_SHOWN = 5;
-
-export function goOf(item: ToShoot): TodoGo {
+function goOf(item: ToShoot): TodoGo {
   if (item.kind === 'script') return { to: 'script', drop: item.drop.id };
   const { request } = item;
   // A script asked with its structure is begun from Contenu, card by card.
@@ -38,22 +40,59 @@ export function goOf(item: ToShoot): TodoGo {
   };
 }
 
+/** Her fans' orders whose next gesture is hers (audit du 24/12/2026), each with what it asks and by when. */
+function orderLine(order: CreatorCustomOrder, zone: string, now: Date): TodoLine {
+  const isAnswer = order.step === 'decide';
+  const by = order.answerBy;
+  const detail = isAnswer
+    ? by === null
+      ? 'Il attend ta réponse'
+      : `À répondre ${beforeWords(by, zone, now)}`
+    : order.cam === null
+      ? standLine(order, zone, now)
+      : 'La cam est passée : dis si elle a eu lieu';
+  return {
+    key: order.id,
+    title: `${order.fanName} · ${nameOf(order)}`,
+    detail,
+    late: isAnswer ? by !== null && Date.parse(by) <= now.getTime() : isLate(order, now),
+    go: { to: 'orders', answer: isAnswer },
+    task: null,
+  };
+}
+
 export function todoOf({
+  questions,
   due,
+  orders,
   plan,
   proposals,
+  arrival = 0,
+  voiceMissing = false,
   today,
   minute,
+  zone,
+  now,
 }: {
+  /** How many things her team asks her (ADR 0210). */
+  questions: number;
   /** What the agency asked her to send, due by tomorrow. */
   due: readonly ToShoot[];
+  /** Her fans' orders, as Commandes de fans reads them. */
+  orders: readonly CreatorCustomOrder[];
   /** Her agenda's day; null while it is not read. */
   plan: DayPlan | null;
   /** The agency's proposals of the week. */
   proposals: number;
+  /** The messages of her welcome she has not reread. */
+  arrival?: number;
+  /** Her voice for the welcome is asked and not there: said once she has reread, until she drops it. */
+  voiceMissing?: boolean;
   today: string;
   /** Her clock, in minutes from midnight. */
   minute: number;
+  zone: string;
+  now: Date;
 }): TodoLine[] {
   const sends = due.flatMap((item): TodoLine[] => {
     if (item.request === null) return [];
@@ -127,6 +166,46 @@ export function todoOf({
             task: null,
           },
         ];
-  const all = [...sends, ...timed, ...tasks, ...proposed];
+  const asked: TodoLine[] =
+    questions === 0
+      ? []
+      : [
+          {
+            key: 'questions',
+            title: `Ton équipe te demande ${questions === 1 ? 'une chose' : `${String(questions)} choses`}`,
+            detail: questions === 1 ? 'quelques secondes' : 'quelques secondes chacune',
+            late: false,
+            go: { to: 'questions' },
+            task: null,
+          },
+        ];
+  const ordered = orders
+    .filter((order) => waitsOnHer(order, now))
+    .map((order) => orderLine(order, zone, now));
+  const reread: TodoLine[] =
+    arrival === 0
+      ? voiceMissing
+        ? [
+            {
+              key: 'arrival-voice',
+              title: 'Il manque ton vocal de bienvenue',
+              detail: 'À enregistrer pour tes nouveaux fans',
+              late: false,
+              go: { to: 'arrival', voice: true },
+              task: null,
+            },
+          ]
+        : []
+      : [
+          {
+            key: 'arrival',
+            title: arrival > 1 ? 'Relis tes premiers messages' : 'Relis un de tes premiers messages',
+            detail: 'Chaque nouveau fan les reçoit',
+            late: false,
+            go: { to: 'arrival', voice: false },
+            task: null,
+          },
+        ];
+  const all = [...asked, ...sends, ...ordered, ...timed, ...tasks, ...proposed, ...reread];
   return [...all.filter((line) => line.late), ...all.filter((line) => !line.late)];
 }

@@ -56,7 +56,7 @@ describe('« Qui sont tes fans » (CR-15, ADR 0074)', () => {
     fireEvent.click(row);
     expect(row.getAttribute('aria-pressed')).toBe('true');
     // Each cell of « Quand ils t'écrivent » is reachable from the keyboard and says its share.
-    const cell = screen.getByRole('button', { name: 'Vendredi, 18h–21h : 4\u00a0%' });
+    const cell = screen.getByRole('button', { name: 'Vendredi, 18\u00a0h – 21\u00a0h : 4\u00a0%' });
     fireEvent.focus(cell);
     expect(cell.getAttribute('aria-pressed')).toBe('true');
     // A block under its threshold is no empty card: one line says what it waits for (recette CRE-04).
@@ -192,7 +192,7 @@ describe('the geometry', () => {
   });
 
   it('says a slot and the strength of a cell', () => {
-    expect(slotLabel(7)).toBe('21h–0h');
+    expect(slotLabel(7)).toBe('21\u00a0h – 0\u00a0h');
     expect(heatOf(5, 10)).toBe(0.5);
     expect(heatOf(5, 0)).toBe(0);
   });

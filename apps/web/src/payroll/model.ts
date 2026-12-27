@@ -217,27 +217,27 @@ const NOT_ISSUED_FOR_MEMBER: Readonly<
     yours: true,
   },
   identity_unverified: {
-    text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'Ton dossier est rempli : l’agence le vérifie, puis émet ta facture.',
     yours: false,
   },
   no_regime: {
-    text: 'L’agence choisit ton régime de facturation, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'L’agence choisit ton régime de facturation, puis émet ta facture.',
     yours: false,
   },
   regime_not_validated: {
-    text: 'L’agence fait valider ton régime de facturation, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'L’agence fait valider ton régime de facturation, puis émet ta facture.',
     yours: false,
   },
   regime_country_mismatch: {
-    text: 'Ton pays a changé : l’agence met ton régime de facturation à jour, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'Ton pays a changé : l’agence met ton régime de facturation à jour, puis émet ta facture.',
     yours: false,
   },
   prefix_missing: {
-    text: 'L’agence finit de régler ta facturation, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'L’agence finit de régler ta facturation, puis émet ta facture.',
     yours: false,
   },
   agency_missing: {
-    text: 'L’agence finit de régler sa facturation, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'L’agence finit de régler sa facturation, puis émet ta facture.',
     yours: false,
   },
   tax_residence_missing: {
@@ -245,11 +245,11 @@ const NOT_ISSUED_FOR_MEMBER: Readonly<
     yours: true,
   },
   tax_residence_unverified: {
-    text: 'L’agence vérifie ton attestation de résidence fiscale, puis émet ta facture. Rien à faire de ton côté.',
+    text: 'L’agence vérifie ton attestation de résidence fiscale, puis émet ta facture.',
     yours: false,
   },
   no_invoice_to_credit: {
-    text: 'Un avoir de ta quinzaine se règle avec le comptable de l’agence. Rien à faire de ton côté.',
+    text: 'Un avoir de ta quinzaine se règle avec le comptable de l’agence.',
     yours: false,
   },
 };
@@ -564,6 +564,19 @@ export function flowOf(
     amount: amountText(line.commissionMinor, 'EUR'),
   });
   return steps;
+}
+
+/** What is left of the sales at each step of `flowOf`, from 1 down: nothing to draw while the sales are not above 0. */
+export function flowLeft(line: CommissionStatementLine): readonly number[] {
+  if (line.grossEurMinor <= 0) return [];
+  const counted = countedSalesText(line) !== null;
+  return [
+    line.grossEurMinor,
+    ...(line.currency === 'EUR' ? [] : [line.grossEurMinor]),
+    ...(counted || line.vatBps === 0 ? [] : [line.exclVatMinor]),
+    ...(counted ? [] : [line.netMinor]),
+    line.commissionMinor,
+  ].map((minor) => Math.min(1, Math.max(0, minor / line.grossEurMinor)));
 }
 
 /** One step of a statement's money, every account together: from what was sold to what it earns. */

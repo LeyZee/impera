@@ -581,7 +581,13 @@ describe('Équipe › Planning (/v1/scheduling, EQ-02)', () => {
         endsAt: new Date(basileUnderWay.endsAt),
       },
     ]);
-    expect(await app.modules.scheduling.onShift(ines, minutesFromNow(-61))).toEqual([]);
+    // A minute before its start, read from the shift itself: `minutesFromNow` would move if the minute turns mid-test.
+    expect(
+      await app.modules.scheduling.onShift(
+        ines,
+        new Date(new Date(basileUnderWay.startsAt).getTime() - MINUTE),
+      ),
+    ).toEqual([]);
 
     const url = `/scheduling/shifts/${basileUnderWay.id}`;
     const otherMember = await call('PATCH', url, owner, { memberId: nora.id });

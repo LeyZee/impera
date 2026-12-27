@@ -12,7 +12,6 @@ import {
   paceOf,
   sellerTile,
   subscribersTile,
-  todayAndYesterday,
   trafficLine,
   trafficTile,
 } from './owner';
@@ -68,11 +67,6 @@ describe('the owner’s money band (maquette du 27/11)', () => {
     expect(thirds.map((third) => third.label)).toEqual(['Agence', 'Créatrices', 'Plateforme et TVA']);
     expect(thirds.reduce((sum, third) => sum + third.cents, 0)).toBe(current.revenueMinor);
     expect(moneyThirds(current, false)[1]?.label).toBe('Créatrice');
-  });
-
-  it('reads today and yesterday in the steering’s last days', () => {
-    expect(todayAndYesterday(undefined)).toBeNull();
-    expect(todayAndYesterday(STEERING)).toEqual({ today: 18_450, yesterday: 30_600 });
   });
 });
 

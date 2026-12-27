@@ -7,7 +7,7 @@ import { useMyLinks } from './links-api';
 import { middleCut, PLACEMENT_LABELS, sameWords } from '@/creators/links/model';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
-import { Empty, Failure } from '@/shell/states';
+import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import './my-links.css';
 
@@ -23,11 +23,11 @@ function Check(): JSX.Element {
 }
 
 /**
- * One link of hers: its name, where it goes, what it is for in the agency's words, and the address to copy. Never a
+ * One link of hers: its name, what it is for in the agency's words or where it goes, and the address to copy. Never a
  * figure. Where the browser refuses the copy, the address on screen is selected and the button says to copy it by
  * hand: she never believes a copy that did not happen.
  */
-function LinkCard({ link }: { link: CreatorLinkCard }): JSX.Element {
+function LinkRow({ link }: { link: CreatorLinkCard }): JSX.Element {
   const [state, setState] = useState<'idle' | 'copied' | 'selected'>('idle');
   const address = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -55,15 +55,14 @@ function LinkCard({ link }: { link: CreatorLinkCard }): JSX.Element {
   }
 
   return (
-    <li className="nv-plate nv-plate--pad my-links__card">
-      <div className="my-links__head">
-        <h2 className="nv-h3 my-links__name">{link.name}</h2>
-        {/* A name that already says its place needs no chip beside it. */}
-        {sameWords(link.name, PLACEMENT_LABELS[link.placement]) ? null : (
-          <span className="nv-tag nv-tag--declared">{PLACEMENT_LABELS[link.placement]}</span>
-        )}
-      </div>
-      {link.usageNote === '' ? null : <p className="my-links__note">{link.usageNote}</p>}
+    <li className="my-links__row">
+      <h2 className="nv-h3 my-links__name">{link.name}</h2>
+      {/* What it is for; its place when nobody wrote it, unless its name says it already. */}
+      {link.usageNote !== '' ? (
+        <p className="my-links__note">{link.usageNote}</p>
+      ) : sameWords(link.name, PLACEMENT_LABELS[link.placement]) ? null : (
+        <p className="my-links__note">{PLACEMENT_LABELS[link.placement]}</p>
+      )}
       {/* The whole address for a screen reader and for the selection; the eye reads it cut in its middle. */}
       <p className="my-links__address" ref={address} aria-label={link.url}>
         {state === 'selected' ? link.url : middleCut(link.url)}
@@ -92,29 +91,25 @@ export function MyLinksPage(): JSX.Element {
   const links = read.data;
   return (
     <Page>
-      <PageHeader
-        eyebrow="Moi"
-        title="Liens"
-        lead={links?.length === 0 ? undefined : 'Touche « Copier », puis colle-le au bon endroit.'}
-        actions={<MeNav creator />}
-      />
+      <PageHeader eyebrow="Moi" title="Liens" tabs={<MeNav creator />} />
       {links === undefined ? (
         read.isError ? (
           <Failure onRetry={() => void read.refetch()} />
         ) : (
-          <ul className="my-links" aria-busy="true" aria-label="Lecture de tes liens">
-            <li className="nv-plate nv-plate--pad my-links__card my-links__card--loading" />
-            <li className="nv-plate nv-plate--pad my-links__card my-links__card--loading" />
-          </ul>
+          <Skeleton label="Lecture de tes liens">
+            <SkeletonCard lines={3} />
+          </Skeleton>
         )
       ) : links.length === 0 ? (
-        <Empty plate icon={<Icon name="link" size={20} />} title="Pas encore de lien.">
-          Tes liens apparaissent ici dès que ton agence les ajoute.
-        </Empty>
+        <Empty
+          plate
+          icon={<Icon name="link" size={20} />}
+          title="L’agence ajoute tes liens ici, prêts à copier."
+        />
       ) : (
-        <ul className="my-links">
+        <ul className="nv-plate my-links">
           {links.map((link) => (
-            <LinkCard key={link.id} link={link} />
+            <LinkRow key={link.id} link={link} />
           ))}
         </ul>
       )}

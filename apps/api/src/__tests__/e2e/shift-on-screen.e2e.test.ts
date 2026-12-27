@@ -59,11 +59,12 @@ describe('a shift, played on the screens', () => {
     await as('chatter', '/aujourdhui', async (page) => {
       await page.getByRole('button', { name: 'Je prends mon poste' }).click();
       await shows(page.getByText('En poste'));
-      await page.getByRole('link', { name: 'Messages', exact: true }).click();
+      await page.getByRole('link', { name: /^Messages/u }).click();
       await page.getByRole('button', { name: /^Julien/u }).click();
       await shows(page.getByText(FIXED_BUBBLES[0]));
       await page.getByRole('button', { name: 'Retoucher' }).click();
       await page.getByLabel('Une bulle par ligne').fill('Coucou Julien');
+      await page.getByRole('button', { name: 'Garder ce texte' }).click();
       await page.getByRole('button', { name: 'Envoyer la retouche' }).click();
       await shows(page.getByText('Coucou Julien'));
       await expect
@@ -76,6 +77,7 @@ describe('a shift, played on the screens', () => {
     await as('chatter', '/suivi', async (page) => {
       await page.getByRole('button', { name: /^Marc/u }).click();
       await page.getByRole('button', { name: 'Refuser', exact: true }).click();
+      await page.getByRole('radio', { name: 'Hors sujet' }).click();
       await page.getByRole('button', { name: 'Refuser le brouillon' }).click();
       await page.getByRole('region', { name: 'Brouillon à valider' }).waitFor({ state: 'detached' });
     });
@@ -90,9 +92,9 @@ describe('a shift, played on the screens', () => {
     await world.fanWrites('Luc', 'Coucou');
     const before = await drafts();
     await as('manager', '/suivi', async (page) => {
-      await page.getByRole('button', { name: 'Luc : ouvrir sa conversation' }).click();
-      await page.getByRole('switch', { name: /^Lyah répond à Luc/u }).click();
-      await shows(page.getByRole('switch', { name: /Luc/u, checked: false }));
+      await page.getByRole('button', { name: /^Luc/u }).click();
+      await page.getByRole('switch', { name: 'Lyah lui répond' }).click();
+      await shows(page.getByRole('switch', { name: 'Lyah lui répond', checked: false }));
     });
     await world.fanWrites('Luc', 'Tu es là ?');
     expect(await drafts()).toBe(before);

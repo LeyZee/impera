@@ -182,7 +182,7 @@ describe('MyRankCard (ADR 0104 § 16)', () => {
   it('shows the rank held and the way to the next, and says a rank is honorary', async () => {
     serve(CASE);
     show(<MyRankCard user={THEO_ME} />);
-    expect(await screen.findByText('Étincelle')).toBeTruthy();
+    expect(await screen.findByText('Étincelle', { selector: '.rw-rank__name' })).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('25');
     expect(screen.getByText(/Honorifique/u)).toBeTruthy();
     // ADR 0118 § 5: a rank follows the net, and the card says what may bring it down.

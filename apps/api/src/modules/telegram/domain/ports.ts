@@ -1,7 +1,9 @@
 import type {
+  ChannelInvite,
   ChannelPostKind,
   ChannelPostViolation,
   CreatorId,
+  LinkPlacement,
   TelegramBotId,
   TelegramBotState,
   TelegramChannelConfig,
@@ -86,6 +88,13 @@ export interface BotsStore {
   enqueuePoll(botId: TelegramBotId, waitSeconds: number): Promise<void>;
 }
 
+/** Someone came into a channel by an invitation; `updateId` keeps a batch read twice from being counted twice. */
+export interface Arrival {
+  readonly updateId: number;
+  readonly invite: string;
+  readonly at: Date;
+}
+
 /** What one `getUpdates` brought, already reduced to the facts the module keeps. */
 export interface UpdatesBatch {
   readonly nextOffset: number;
@@ -99,6 +108,8 @@ export interface UpdatesBatch {
   readonly migrations: readonly { readonly fromChatId: string; readonly toChatId: string }[];
   /** A channel renamed: only the title of a chat already known changes. */
   readonly titles: readonly { readonly telegramChatId: string; readonly title: string }[];
+  /** People who came in by an invitation; one the bot did not make is not counted. */
+  readonly arrivals: readonly Arrival[];
 }
 
 export type ChannelFailure =
@@ -136,6 +147,13 @@ export type ChannelUpdate =
       readonly telegramChatId: string;
       readonly title: string;
     }
+  | {
+      /** A person came in by an invitation: who is dropped here, only the door and the time go on. */
+      readonly kind: 'arrival';
+      readonly updateId: number;
+      readonly invite: string;
+      readonly at: Date;
+    }
   | { readonly kind: 'other'; readonly updateId: number };
 
 export interface OutgoingMessage {
@@ -154,6 +172,12 @@ export interface BotChannel {
     ChannelResult<{ readonly telegramBotId: string; readonly username: string; readonly displayName: string }>
   >;
   deleteWebhook(token: string): Promise<ChannelResult<null>>;
+  /** A new invitation to the chat; `name` is what its administrators read in Telegram. */
+  createInvite(
+    token: string,
+    telegramChatId: string,
+    name: string,
+  ): Promise<ChannelResult<{ readonly address: string }>>;
   getUpdates(
     token: string,
     offset: number,
@@ -192,6 +216,28 @@ export interface ChannelRecord {
  * Null when that module holds no link of hers: the links of the channel's own setting are read, for one version.
  */
 export type ChannelLinksSource = (creatorId: CreatorId) => Promise<readonly RedirectLink[] | null>;
+
+/** Calendar days in one time zone, both included. */
+export interface DaysIn {
+  readonly from: string;
+  readonly to: string;
+  readonly timeZone: string;
+}
+
+/** An invitation to a channel, and how many came in by it over the days asked. */
+export interface InviteArrivals extends ChannelInvite {
+  /** The first of those days it existed. */
+  readonly from: string;
+  readonly joined: number;
+}
+
+export interface InvitesStore {
+  findInvite(chatId: TelegramChatId, place: LinkPlacement): Promise<ChannelInvite | null>;
+  /** Keeps the first of two made at once, and answers the one kept. */
+  saveInvite(chatId: TelegramChatId, invite: ChannelInvite, userId: string): Promise<ChannelInvite>;
+  /** Every invitation of the chat that existed over those days, oldest first. */
+  arrivals(chatId: TelegramChatId, days: DaysIn): Promise<readonly InviteArrivals[]>;
+}
 
 export interface ChannelsStore {
   /** Null when the owner never saved one for her; a row it cannot read reads as never saved. */

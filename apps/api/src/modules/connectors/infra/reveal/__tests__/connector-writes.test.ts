@@ -1,3 +1,4 @@
+import { ourScriptRef } from '@impera/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { REVEAL_EXPECTED_CAPABILITIES } from '../../../../../__tests__/fake-reveal/model';
@@ -9,7 +10,6 @@ import {
   ScriptStepMediaMissing,
   ScriptStepPriceChanged,
 } from '../../../domain/platform-connector';
-import { ourScriptRef } from '../../../domain/platform-scripts-writer';
 import type { ConnectorSend, SendJournal } from '../../../domain/ports';
 import { MemorySendJournal } from '../../__tests__/memory-send-journal';
 import type { RevealFetch } from '../client';

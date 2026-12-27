@@ -34,6 +34,7 @@ import { platformName, shownOf } from './shown';
 
 import { creatorsQuery } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
+import { cn } from '@/lib/utils';
 import { PasswordPrompt, SignInAgain } from '@/settings/services/PasswordPrompt';
 import { ReauthRequired, type ShownError } from '@/settings/services/api';
 import { Select } from '@/shell/Select';
@@ -138,9 +139,9 @@ export function ImportPanel({
   return (
     <section className="nv-plate sf-links sf-import" aria-labelledby={titleId}>
       <header className="sf-links__head">
-        <h3 id={titleId} className="nv-h3 sf-links__title">
+        <h2 id={titleId} className="nv-h2 sf-links__title">
           {foundTitle(candidates.length, name)}
-        </h3>
+        </h2>
         {candidates.length === 0 ? null : (
           <p className="sv-muted">
             Coche celles à ajouter à Impera. Une créatrice déjà là est reliée&nbsp;; sinon sa fiche est créée
@@ -179,7 +180,7 @@ export function ImportPanel({
         <div className="sf-import__foot">
           <button
             type="button"
-            className="nv-btn nv-btn--neon"
+            className={cn('nv-btn', lines.length === 0 ? 'nv-btn--soft' : 'nv-btn--neon')}
             disabled={lines.length === 0 || isBusy}
             onClick={runImport}
           >

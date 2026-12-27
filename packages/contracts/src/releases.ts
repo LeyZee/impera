@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ContentDropIdSchema, CreatorIdSchema, ReleaseIdSchema } from './ids';
+import { MinuteOfDaySchema } from './scheduling';
 
 /*
  * A release (« sortie », ADR 0205): a session of hers that goes out on Reveal as a story, a post and a Mass DM. One
@@ -39,8 +40,11 @@ export const RELEASE_PART_STATES = [
 export const ReleasePartStateSchema = z.enum(RELEASE_PART_STATES);
 export type ReleasePartState = z.infer<typeof ReleasePartStateSchema>;
 
-/** Why a part must be deleted, or was: she took it back, or the post it announces did not go out. */
-export const RELEASE_REMOVAL_REASONS = ['withdrawn', 'post_not_online'] as const;
+/**
+ * Why a part must be deleted, or was: she took it back, the post it announces did not go out, or the agency took its
+ * session out of her drops.
+ */
+export const RELEASE_REMOVAL_REASONS = ['withdrawn', 'post_not_online', 'media_gone'] as const;
 export const ReleaseRemovalReasonSchema = z.enum(RELEASE_REMOVAL_REASONS);
 export type ReleaseRemovalReason = z.infer<typeof ReleaseRemovalReasonSchema>;
 
@@ -72,6 +76,8 @@ const readPart = {
   removalReason: ReleaseRemovalReasonSchema.nullable(),
   /** Said online before it had to be deleted: it is out there now, not merely about to go. */
   wasOnline: z.boolean(),
+  /** She took it back while it was in Reveal, and a person said it is deleted there. */
+  deletedInReveal: z.boolean(),
   /** Her own words for it, waiting for the agency; null otherwise. */
   herWords: ReleaseTextSchema.nullable(),
 };
@@ -182,3 +188,152 @@ export const NewReleaseSchema = z
     message: 'each part once',
   });
 export type NewRelease = z.infer<typeof NewReleaseSchema>;
+
+/** The bounds of what the owner may type, never the values themselves. */
+export const RELEASE_REVIEW_DAYS_MAX = 14;
+export const RELEASE_QUIET_DAYS_MAX = 365;
+
+/**
+ * When Impera prepares her releases (ADR 0205 § 7), entered by the owner: the days of the week one may go out, Monday
+ * 1 to Sunday 7, and the hour of each part on her clock. No day: nothing is prepared. The rhythm and the hours are the
+ * agency's, never values of the code.
+ */
+export const ReleaseSettingsSchema = z
+  .strictObject({
+    days: z
+      .array(z.number().int().min(1).max(7))
+      .max(7)
+      .refine((days) => new Set(days).size === days.length, { message: 'each day once' }),
+    storyMinute: MinuteOfDaySchema,
+    postMinute: MinuteOfDaySchema,
+    massDmMinute: MinuteOfDaySchema,
+    /** How many days after it goes out a release is reviewed (§ 8); `null`: no review. */
+    reviewDays: z.number().int().min(1).max(RELEASE_REVIEW_DAYS_MAX).nullable(),
+    /** After how many days without writing a fan « had gone quiet »; `null`: the review does not say it. */
+    quietDays: z.number().int().min(1).max(RELEASE_QUIET_DAYS_MAX).nullable(),
+  })
+  .refine((settings) => settings.massDmMinute > settings.postMinute, {
+    message: 'Le Mass DM part après le post qu’il annonce',
+    path: ['massDmMinute'],
+  });
+export type ReleaseSettings = z.infer<typeof ReleaseSettingsSchema>;
+
+/**
+ * What a day chosen by the owner still lacks for its release to be prepared; `null`: a session is ready for it.
+ * `session_asked`: none is ready, and one is already asked of her for before that day.
+ */
+export const RELEASE_DAY_LACKS = ['session', 'session_asked', 'persona'] as const;
+export type ReleaseDayLack = (typeof RELEASE_DAY_LACKS)[number];
+
+/** One creator's days as the screens read them (ADR 0205 § 7). */
+export const ReleaseDaysSchema = z.strictObject({
+  creatorId: CreatorIdSchema,
+  creatorName: z.string().min(1),
+  timeZone: z.string().min(1),
+  /** `null` until the owner enters them. */
+  settings: ReleaseSettingsSchema.nullable(),
+  /** The next day chosen that has no release yet; `null` when no day is chosen, or when every one has its release. */
+  next: z.strictObject({ day: z.iso.date(), lacks: z.enum(RELEASE_DAY_LACKS).nullable() }).nullable(),
+  /** A release of hers is already prepared for today or later: it keeps its hours whatever is saved now. */
+  prepared: z.boolean(),
+});
+export type ReleaseDays = z.infer<typeof ReleaseDaysSchema>;
+
+/** `GET /v1/release-days`: the creators in the reader's reach, by name. */
+export const ReleaseDaysListSchema = z.strictObject({ creators: z.array(ReleaseDaysSchema) });
+export type ReleaseDaysList = z.infer<typeof ReleaseDaysListSchema>;
+
+export const ReleaseSettingsParamsSchema = z.strictObject({ creatorId: CreatorIdSchema });
+
+/**
+ * What the model writes for one release (ADR 0205 § 7): how the screens call it, what Lyah may say of it, and the text
+ * of each part asked, `null` for one not asked. Read again by the guards of the code.
+ */
+export const ReleaseTextsSchema = z.strictObject({
+  title: z.string().trim().min(1).max(RELEASE_TITLE_MAX),
+  context: z.string().trim().min(1).max(RELEASE_CONTEXT_MAX),
+  story: ReleaseTextSchema.nullable(),
+  post: ReleaseTextSchema,
+  massDm: ReleaseTextSchema.nullable(),
+});
+export type ReleaseTexts = z.infer<typeof ReleaseTextsSchema>;
+
+const counted = z.number().int().nonnegative();
+
+/**
+ * Where a review stands (ADR 0205 § 8). `running`: its days are not over, or not all read yet; `stopped`: they are
+ * over, and Impera no longer reads her messages; `done`: everything was read.
+ */
+export const RELEASE_REVIEW_STATES = ['running', 'stopped', 'done'] as const;
+
+/** A story or a Mass DM in the review: counted once a person said it online, or why it is not. */
+export const RELEASE_REVIEW_PART_STATES = ['counted', 'set_aside', 'not_online', 'unconfirmed'] as const;
+export const ReleaseReviewPartSchema = z.strictObject({
+  kind: z.enum(['story', 'mass_dm']),
+  state: z.enum(RELEASE_REVIEW_PART_STATES),
+  /** The fans who answered the story, or wrote after the Mass DM. */
+  wrote: counted,
+  /** Of them, those who had gone quiet before the release; `null` when the owner typed no such delay. */
+  quiet: counted.nullable(),
+  /** Those whose first purchase followed this part, the last one they reacted to; `null` while sales are not read. */
+  bought: counted.nullable(),
+});
+export type ReleaseReviewPart = z.infer<typeof ReleaseReviewPartSchema>;
+
+/**
+ * What followed a release, as the agency reads it: counts and sums, never a fan. It says what came after, never what
+ * the release caused.
+ */
+export const ReleaseReviewSchema = z.strictObject({
+  releaseId: ReleaseIdSchema,
+  creatorId: CreatorIdSchema,
+  creatorName: z.string().min(1),
+  title: ReleaseSchema.shape.title,
+  /** How many days it covers. */
+  days: z.number().int().min(1),
+  state: z.enum(RELEASE_REVIEW_STATES),
+  /** When its days are over. */
+  endsAt: z.iso.datetime(),
+  /** The last time Impera read her messages. */
+  lastReadAt: z.iso.datetime().nullable(),
+  /** Every fan once, whatever he reacted to. */
+  wrote: counted,
+  /** Those who did both: answered the story and wrote after the Mass DM. */
+  both: counted,
+  parts: z.array(ReleaseReviewPartSchema).max(2),
+  /** Their purchases, net of the platform's share, refunds taken off; `null` while her sales are not read that far. */
+  money: z.strictObject({ buyers: counted, netMinor: z.number().int(), refundedMinor: counted }).nullable(),
+  /** Who left over the same days, and how many usually do; `null` without enough releases before it. */
+  unsubscribed: z.strictObject({ count: counted, usual: counted }).nullable(),
+  /** Her last releases, the oldest first and this one last; `null` without enough of them. */
+  history: z
+    .strictObject({
+      usualNetMinor: z.number().int(),
+      releases: z
+        .array(
+          z.strictObject({
+            title: ReleaseSchema.shape.title,
+            day: z.iso.date(),
+            netMinor: z.number().int(),
+            buyers: counted,
+          }),
+        )
+        .min(1),
+    })
+    .nullable(),
+});
+export type ReleaseReview = z.infer<typeof ReleaseReviewSchema>;
+
+/** `GET /v1/release-reviews`: the last release of each creator in the reader's reach, the latest first. */
+export const ReleaseReviewsSchema = z.strictObject({ reviews: z.array(ReleaseReviewSchema) });
+export type ReleaseReviews = z.infer<typeof ReleaseReviewsSchema>;
+
+/** Hers (`GET /v1/creator-space/release-review`): who wrote to her, never an amount; `null` when there is nothing to say. */
+export const HerReleaseReviewSchema = z.strictObject({
+  title: ReleaseSchema.shape.title,
+  days: z.number().int().min(1),
+  wrote: z.number().int().positive(),
+  quiet: counted.nullable(),
+});
+export type HerReleaseReview = z.infer<typeof HerReleaseReviewSchema>;
+export const HerReleaseReviewAnswerSchema = z.strictObject({ review: HerReleaseReviewSchema.nullable() });

@@ -46,7 +46,11 @@ export type CreatorLinksResponse = z.infer<typeof CreatorLinksResponseSchema>;
 const PLACEMENT_ORDER: readonly LinkPlacement[] = [
   'story_daily',
   'story_highlight',
+  'bio',
   'telegram_channel',
+  'x',
+  'threads',
+  'tiktok',
   'other_network',
 ];
 

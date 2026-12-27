@@ -41,14 +41,15 @@ export function occurrenceCounts(
 
 /**
  * The tone of a card (§ 30): a piece of advice stays grey; a standard fault is explained the first time, then
- * recalled firmly; a firm fault or an owner alert is grave from the first time.
+ * recalled firmly; a firm fault or an owner alert is grave from the first time. What happened before the explanation
+ * stays explained however often he reopens it, as it never counts (§ 29).
  */
-export function faultTone(level: FaultLevel, explainedAt: Date | null): FaultTone {
+export function faultTone(level: FaultLevel, occurredAt: Date, explainedAt: Date | null): FaultTone {
   switch (level) {
     case 'advice':
       return 'advice';
     case 'standard':
-      return explainedAt === null ? 'explain' : 'firm';
+      return explainedAt !== null && occurredAt.getTime() > explainedAt.getTime() ? 'firm' : 'explain';
     case 'firm':
     case 'owner_alert':
       return 'grave';

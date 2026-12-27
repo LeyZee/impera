@@ -168,6 +168,8 @@ export const FakeFixtureSchema = z.object({
     bio: z.string().optional(),
     /** Her automations (ADR 0110): openers offered to a new fan (`%NAME%` for his name), welcome, reminder. */
     hooks: z.array(z.string()).optional(),
+    /** The automatic reply to an opener, under her name; off when left out. */
+    hookReply: z.string().optional(),
     welcomeMessage: z.string().optional(),
     expirationReminderMessage: z.string().optional(),
   }),

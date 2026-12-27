@@ -4,7 +4,7 @@ import { sql } from '@impera/db';
  * Who sold, for the screens on Lyah (choix de Charles, 21/12/2026: « Le registre des ventes »): the platform's own
  * register, as « Qui a vendu » sums it, never the paid messages. A sale of the instants given, by the owner's link of
  * its chatter: the agent (`ai`) or a member of the team (`human`); a sale of nobody or of a chatter nobody linked is
- * neither. What the fan paid, VAT included, less its refund whenever refunded (at most one: the register is unique by
+ * neither, nor is a Mass DM, whoever made it (ADR 0101 § 29). What the fan paid, VAT included, less its refund whenever refunded (at most one: the register is unique by
  * sale and event). To read inside the creator's tenant: `sold` has `side`, `occurred_at`, `currency`, `minor`.
  */
 export const registerSales = (creatorId: string, fromAt: string, toAt: string): ReturnType<typeof sql> => sql`
@@ -17,5 +17,5 @@ export const registerSales = (creatorId: string, fromAt: string, toAt: string): 
     left join platform_sales r
       on r.creator_id = l.creator_id and r.event = 'refund'
      and r.platform = l.platform and r.platform_sale_id = l.platform_sale_id
-   where l.creator_id = ${creatorId}::uuid and l.event = 'sale'
+   where l.creator_id = ${creatorId}::uuid and l.event = 'sale' and l.sale_type <> 'mass_dm'
      and l.occurred_at >= ${fromAt}::timestamptz and l.occurred_at < ${toAt}::timestamptz`;

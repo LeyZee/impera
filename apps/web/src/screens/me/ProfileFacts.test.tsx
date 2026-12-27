@@ -76,12 +76,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('his profile, at the head of Moi › Dossier (recette 05/11, CHAT-30; names of 06/12)', () => {
+describe('his profile, at the foot of Moi › Dossier (recette 05/11, CHAT-30; names of 06/12)', () => {
   it('says who he is in the team: his creators, his rate and since when, his country and zone', async () => {
     serve([THEO_HERE]);
     renderFacts(THEO_HERE);
-    // His name is the card's title (recette visuelle 16/11, CHA-12).
-    expect(await screen.findByRole('heading', { level: 2, name: 'Théo' })).toBeDefined();
+    // His place in the team is its title, his name a line of it.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Dans l’équipe' })).toBeDefined();
     const facts = await screen.findByText('Nora Vidal');
     const list = facts.closest('dl');
     if (list === null) throw new Error('No facts');

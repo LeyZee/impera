@@ -411,24 +411,3 @@
 .mbr-set__hour {
   width: 104px;
 }
-.mbr-set__label {
-  font-weight: 500;
-}
-.mbr-set .nv-stepper .nv-btn {
-  width: 44px;
-  height: 44px;
-}
-.mbr-set .nv-stepper output {
-  min-width: 40px;
-}
-.mbr-set .nv-stepper output[data-empty] {
-  font-size: var(--nv-text-body);
-  font-weight: 400;
-  color: var(--nv-ink-muted);
-}
-@media (max-width: 720px) {
-  .mbr-set .mbr-set__silent {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}

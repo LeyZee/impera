@@ -13,8 +13,8 @@ import '@/screens/team/team.css';
 import { Panel } from '@/shell/layout';
 
 /**
- * Where a chatter or a manager recognises himself (recette 05/11, CHAT-30): his name in the team, his creators, his
- * rate in force, his country and zone, since when he is in the team. The head of his Dossier since the names of 06/12
+ * Where a chatter or a manager recognises himself (recette 05/11, CHAT-30): his role, his creators, his rate in
+ * force, his country and zone, since when he is in the team. The foot of his Dossier
  * (ex Moi › Profil).
  */
 export function ProfileFacts({ member }: { member: TeamMember }): JSX.Element {
@@ -30,8 +30,12 @@ export function ProfileFacts({ member }: { member: TeamMember }): JSX.Element {
   const ahead = rateAhead(useRates(member.id).data ?? [], commission?.effectiveFrom ?? '');
 
   return (
-    <Panel className="nv-enter" title={member.displayName}>
+    <Panel className="nv-enter" title="Dans l’équipe">
       <dl className="tm-facts">
+        <div>
+          <dt>Nom</dt>
+          <dd>{member.displayName}</dd>
+        </div>
         <div>
           <dt>Rôle</dt>
           <dd>{member.teamRole === 'manager' ? 'Manager' : 'Chatteur'}</dd>
@@ -50,13 +54,7 @@ export function ProfileFacts({ member }: { member: TeamMember }): JSX.Element {
                     : `${String(member.creatorIds.length)} créatrices`}
               </span>
             ) : (
-              <span className="nv-tags">
-                {names.map((name) => (
-                  <span key={name} className="nv-tag nv-tag--declared">
-                    {name}
-                  </span>
-                ))}
-              </span>
+              names.join(', ')
             )}
           </dd>
         </div>

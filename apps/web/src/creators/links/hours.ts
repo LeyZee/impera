@@ -6,7 +6,7 @@ import {
 } from '@impera/contracts';
 
 /*
- * Diffusion › Liens (INS-02 lot e3): what the hourly reading of her linked links says, made into
+ * Diffusion › Sources (INS-02 lot e3): what the hourly reading of her linked links says, made into
  * the screen's figures. Pure: the hours come from the server, `now` from the caller.
  */
 

@@ -16,6 +16,7 @@ import {
 } from './model';
 import './inbox.css';
 
+import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { useNow } from '@/scheduling/useNow';
 import { MessagesTodo } from '@/screens/dashboard/MessagesTodo';
 import { OwnerDecisions } from '@/screens/dashboard/OwnerDecisions';
@@ -23,6 +24,7 @@ import { TodoGesture, TodoRow, useTodoLines } from '@/screens/dashboard/TodoCard
 import { FansUnread, useFansWaiting } from '@/screens/dashboard/agency/Urgent';
 import { dueOf, useOwnerDecisions } from '@/screens/dashboard/owner-decisions';
 import { Chevron } from '@/screens/dashboard/parts';
+import { useWaiting } from '@/screens/fans/api';
 import { Icon } from '@/shell/Icon';
 
 /**
@@ -56,12 +58,21 @@ export function Inbox({
   const [all, setAll] = useState(false);
   const { items, written } = useTodoLines(forOwner, reviewsReports);
   const waiting = useFansWaiting(opensTracking);
+  const queue = useWaiting(opensTracking);
+  const modes = useQuery({ ...creatorsOverviewQuery, enabled: opensTracking });
   const { decisions } = useOwnerDecisions(forOwner ? creators : []);
   // A read that fails keeps every line in sight: a line put aside never hides for want of an answer.
   const snoozes = useQuery(snoozesQuery).data ?? [];
   const lines = inboxLines({
     todos: items,
     fans: waiting.fans,
+    unanswered: queue.data ?? null,
+    stopped:
+      modes.data === undefined
+        ? null
+        : new Set(modes.data.filter((one) => one.mode === 'stop').map((one) => one.creatorId)),
+    creators,
+    now,
     messages: written.length,
     decisions: {
       count: decisions.length,
@@ -69,12 +80,21 @@ export function Inbox({
     },
   });
   const shown = shownLines(lines, snoozes, now).filter((line) => led !== 'fans' || line.kind !== 'fans');
-  const unread = waiting.unread && !quiet;
+  // « À traiter » alone leaves out the fans a person holds: with nobody in it, a failed count is « not read » too.
+  const uncounted = [queue, modes].some((read) => read.isError && read.data === undefined);
+  const unread = !quiet && (waiting.unread || (uncounted && !lines.some((line) => line.kind === 'fans')));
+  // On Arrêt her fans have no line here, yet they wait: the menu counts them, so « nobody » is never said over them.
+  const nobody = waiting.read && modes.data !== undefined && queue.data?.counts.unanswered === 0;
+  const retry = (): void => {
+    waiting.retry();
+    void queue.refetch();
+    void modes.refetch();
+  };
   const aside = lines.filter((line) => line.level !== 'urgent' && !shown.includes(line));
   // While a line is aside, its foot stays, alone if need be: « Les remettre » before its time (Design, 11/12).
   if (shown.length === 0 && aside.length === 0 && !unread)
-    // Said of the fans alone, and only once their queue is read: another list still loading is never « nothing ».
-    return waiting.read && !quiet && led === null ? (
+    // Said of the fans alone, and only once every read of them is in: another list still loading is never « nothing ».
+    return nobody && !quiet && led === null ? (
       <Plate level={null}>
         <p className="inb__lead-title">Aucun fan ne t’attend</p>
       </Plate>
@@ -88,7 +108,7 @@ export function Inbox({
 
   return (
     <Plate level={lead?.level ?? null}>
-      {unread ? <FansUnread onRetry={waiting.retry} /> : null}
+      {unread ? <FansUnread onRetry={retry} /> : null}
       {lead === null ? null : (
         <Line key={lead.key} line={lead} canAnswer={forOwner} creators={creators} messages={written} lead />
       )}

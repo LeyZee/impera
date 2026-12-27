@@ -113,14 +113,14 @@ export function createSalesFeedKeyStore(
       });
     },
 
-    markState(platform, state, lastErrorKind) {
+    markState({ platform, verifiedAt }, state, lastErrorKind) {
       return withAdmin(adminDb, async (tx) => {
         const [before] = await tx
-          .select({ state: table.state, lastErrorKind: table.lastErrorKind })
+          .select({ state: table.state, lastErrorKind: table.lastErrorKind, verifiedAt: table.verifiedAt })
           .from(table)
           .where(eq(table.platform, platform))
           .for('update');
-        if (before === undefined) return null;
+        if (before?.verifiedAt.getTime() !== verifiedAt.getTime()) return null;
         await tx
           .update(table)
           .set({ state, lastErrorKind, updatedAt: new Date() })

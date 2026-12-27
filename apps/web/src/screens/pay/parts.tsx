@@ -7,6 +7,7 @@ import type { PayNames } from './data';
 import {
   countedSalesText,
   dayMonthText,
+  flowLeft,
   flowOf,
   gaugePercent,
   goalTiersInOrder,
@@ -285,6 +286,8 @@ export function MoneyPath({
             const count = line.shiftReportIds.length;
             const rate = statement.rules.exchangeRates.find((one) => one.currency === line.currency);
             const steps = flowOf(line, statement.rules.commissionRateBps, account?.platform ?? null, you);
+            // His own path is drawn too; the agency reads twenty of them, in figures.
+            const left = you ? flowLeft(line) : [];
             // A line on the platform's net says the sales it read, a line of reports its reports (CRM-03).
             const counted = countedSalesText(line);
             return (
@@ -312,7 +315,7 @@ export function MoneyPath({
                     )}
                   </span>
                 </p>
-                <ol className="py-flow">
+                <ol className={left.length === 0 ? 'py-flow' : 'py-flow py-flow--drawn'}>
                   {steps.map((step, index) => (
                     <li key={step.label} className={index === steps.length - 1 ? 'py-flow__end' : undefined}>
                       <span className="py-flow__label">{step.label}</span>
@@ -327,6 +330,9 @@ export function MoneyPath({
                         {step.op}
                       </span>
                       <span className="py-flow__amount nv-num">{step.amount}</span>
+                      {left[index] === undefined ? null : (
+                        <span className="py-flow__bar" style={{ '--_w': left[index] }} aria-hidden="true" />
+                      )}
                     </li>
                   ))}
                 </ol>

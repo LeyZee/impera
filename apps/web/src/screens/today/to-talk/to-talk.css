@@ -8,32 +8,25 @@
 }
 .tt-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--nv-space-3);
+  gap: var(--nv-space-1) var(--nv-space-3);
 }
 .tt-head .nv-h3 {
   margin: 0;
 }
-.tt-head__order {
-  flex: none;
-}
-.tt-hint,
-.tt-empty {
+.tt-hint {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
-}
-.tt-empty {
-  margin: 0;
 }
 .tt-group {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-1);
 }
-.tt-group__title.nv-h3 {
+.tt-group__title {
   margin: var(--nv-space-2) 0 0;
-  color: var(--nv-ink-muted);
 }
 .tt-list {
   display: flex;
@@ -55,38 +48,15 @@
   text-decoration: none;
   transition: background-color 160ms var(--nv-ease-spring-smooth, ease);
 }
-.tt-row:hover {
-  background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
+@media (hover: hover) {
+  .tt-row:hover {
+    background: color-mix(in srgb, var(--nv-ink) 5%, transparent);
+  }
 }
 .tt-tier {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--nv-space-2);
-  border-radius: var(--nv-radius-control);
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.tt-tier[data-tier] {
-  --_tier: var(--nv-ink-muted);
-  background: color-mix(in srgb, var(--_tier) 16%, transparent);
-  color: color-mix(in srgb, var(--_tier) 80%, var(--nv-ink));
-}
-.tt-tier[data-tier='new'] {
-  --_tier: var(--nv-info);
-}
-.tt-tier[data-tier='payer'] {
-  --_tier: var(--nv-ink-muted);
-}
-.tt-tier[data-tier='good'] {
-  --_tier: var(--nv-success);
-}
-.tt-tier[data-tier='very_good'] {
-  --_tier: var(--nv-series-3);
-}
-.tt-tier[data-tier='whale'] {
-  --_tier: var(--nv-data-2);
+  flex: none;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
 }
 .tt-who {
   display: flex;
@@ -150,37 +120,12 @@
   justify-content: center;
   width: 100%;
 }
-.tt-lead {
-  display: grid;
-  gap: var(--nv-space-2);
-  padding: var(--nv-space-4);
-  border-radius: var(--nv-radius-card);
-  background: var(--nv-glass-fill);
-}
-.tt-lead__eyebrow {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-}
-.tt-lead__who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nv-space-2);
-}
-.tt-lead__name {
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 600;
-}
-.tt-lead__go {
-  justify-self: start;
-}
 
 /* On a phone: the wait under the name, the same button on the right of every line. */
 @media (max-width: 720px) {
   .tt-row {
     grid-template-columns: minmax(0, 1fr) 5.5rem;
+    row-gap: 0;
   }
   .tt-when {
     grid-column: 1;
@@ -189,10 +134,6 @@
   .tt-go {
     grid-column: 2;
     grid-row: 1 / span 2;
-  }
-  .tt-lead__go {
-    justify-self: stretch;
-    height: 44px;
   }
 }
 

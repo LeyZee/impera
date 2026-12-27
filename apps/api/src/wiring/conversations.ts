@@ -70,6 +70,7 @@ export function wireConversations(
     fanCardFullRead: shared.config.FAN_CARD_FULL_READ === 'on',
     memoryWriter: agent.memoryWriter,
     fanMemory: shared.config.FAN_MEMORY === 'on',
+    fanPlatformNote: shared.config.FAN_PLATFORM_NOTE === 'on',
     budgetDayStart: (now) => startOfLocalDay(now, DEFAULT_LLM_CONFIG.dailyBudget.timeZone),
     keywordWatch: agent.keywordWatch,
     ageWatch: agent.ageWatch,

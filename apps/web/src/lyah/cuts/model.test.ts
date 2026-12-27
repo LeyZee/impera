@@ -29,6 +29,13 @@ describe('a cut’s codes in words (ADR 0193 § 2)', () => {
     expect(lines.map((one) => one.code)).toEqual(['ai_disclosure', 'salesFrozen']);
   });
 
+  it('leaves out the kind a cut repeats beside its cause, and says it when no cause is known', () => {
+    const handedOver = { kind: 'handoff', code: 'handoff', cuts: 10, dumb: 0, right: 0 } as const;
+    const cause = { kind: 'handoff', code: 'persona_inactive', cuts: 10, dumb: 0, right: 0 } as const;
+    expect(cutCodeLines([handedOver, cause]).map((one) => one.code)).toEqual(['persona_inactive']);
+    expect(cutCodeLines([handedOver]).map((one) => one.code)).toEqual(['handoff']);
+  });
+
   it('says the dumb share only once some are judged', () => {
     expect(judgedText({ dumb: 0, right: 0 })).toBeNull();
     expect(judgedText({ dumb: 0, right: 1 })).toBe('0 bête sur 1 jugée');

@@ -72,6 +72,8 @@ Reveal attribue maintenant une vente de Mass DM au membre qui a créé la campag
 29. **Une vente de Mass DM ne compte pour aucun chatteur**, quel que soit son auteur chez Reveal, et ne part jamais « à décider ». Son remboursement la suit. Une quinzaine clôturée ne bouge pas (0032).
 30. **Le valideur garde la main** : « Donner une vente » montre ces ventes au jour choisi, même sans autre membre en poste ; il peut « Compter » pour l'auteur ou « Donner à … ».
 
+*(Avenant du 25/12/2026 : le § 29 vaut partout où Impera nomme un vendeur, pas seulement en paie : « Qui a vendu » du Dashboard, les écrans de Lyah, le récapitulatif du soir et l'alerte de vente disent « sans chatteur ». La vérification avec Reveal compare toujours les chiffres bruts, et les décisions du valideur restent dans la paie.)*
+
 ## Conséquences
 
 - Positives : la règle de Charles est entière dans la paie ; un manager n'a plus besoin d'une prime à la main, et une vente donnée suit paliers et remboursements.

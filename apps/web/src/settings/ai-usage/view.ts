@@ -67,6 +67,11 @@ export const USES: Readonly<
     note: 'les textes écrits sur ton clic dans l’éditeur',
     colour: OTHER,
   },
+  release_texts: {
+    label: 'Textes des sorties',
+    note: 'story, post et Mass DM écrits pour ses séances',
+    colour: OTHER,
+  },
   judge: { label: 'Tests de qualité', note: 'les évaluations de Lyah', colour: OTHER },
   probe: { label: 'Essais réels', note: 'tes essais des services', colour: OTHER },
 };
@@ -78,6 +83,7 @@ const FOLDED_USES: readonly AiUsageUse[] = [
   'instagram_comment',
   'instagram_caption',
   'script_writer',
+  'release_texts',
 ];
 
 /** « 3,42 € », to the cent; under a cent « 0,004 € », so a cheap call never reads as free. */

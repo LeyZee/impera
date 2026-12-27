@@ -62,7 +62,7 @@ describe('the words of a card of the list of Créatrices', () => {
         { open: 1, next: { category: 'feed_shoot', dueOn: '2026-11-21', late: false } },
         '2026-11-20',
       ),
-    ).toEqual({ value: '📸 Feed · Séance boudoir', note: 'Pour demain', late: false });
+    ).toEqual({ value: 'Feed · Séance boudoir', note: 'Pour demain', late: false });
     const late = requestOf(
       { open: 3, next: { category: 'script', dueOn: '2026-11-18', late: true } },
       '2026-11-20',

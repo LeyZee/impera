@@ -1,5 +1,5 @@
 import { agentHoursNow, DropCategorySchema, PlatformSchema, SessionStateSchema } from '@impera/contracts';
-import { sql, withTenantMember, type Database } from '@impera/db';
+import { schema, sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import { revealSessionOf } from '../../domain/creators-overview';
@@ -105,15 +105,14 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
             names: new Map(),
           };
         }
-        // Ours, recognised in Reveal and still active there (ADR 0161), as « Mise en route » counts them (setup-reader).
+        // Ours, in play in Reveal (ADR 0161), as « Mise en route » counts them (setup-reader).
         const [scripts] = z.array(ScriptsSchema).parse(
           (
             await tx.execute(
               sql`select count(*) filter (where ps.content ->> 'moment' in ('day', 'both')) as day,
                          count(*) filter (where ps.content ->> 'moment' in ('night', 'both')) as night
-                  from prepared_scripts ps
-                  join platform_scripts p on p.id = ps.matched_platform_script_id and p.creator_id = ps.creator_id
-                  where ps.creator_id = ${creatorId}::uuid and ps.state = 'matched' and p.active`,
+                  from ${schema.scriptsInPlay} ps
+                  where ps.creator_id = ${creatorId}::uuid`,
             )
           ).rows,
         );

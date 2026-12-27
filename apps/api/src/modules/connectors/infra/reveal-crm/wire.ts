@@ -124,14 +124,46 @@ export const RevealChatterDailyStatsSchema = z.object({
   ),
 });
 
+const chatterPeriodCounts = {
+  chatterId: text.nullable(),
+  fansContacted: laterCount,
+  fansBuyers: laterCount,
+  ppvSent: laterCount,
+  ppvUnlocked: laterCount,
+  messagesSent: laterCount,
+  scriptMessagesSent: laterCount,
+};
+const measure = z.number().min(0).nullable();
+
 /**
- * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once. The documentation does not give the rest of
- * the shape: only the two fields Impera keeps are read, at the top level or under `data`.
+ * `GET /v1/chatter-stats` (Reveal's doc, 24/12/2026): a whole period, each fan counted once. `chatters` for every model
+ * of the key together, with the reply time; `data` by chatter and model, without it.
+ */
+export const RevealChatterPeriodSchema = z.object({
+  timezone: text.optional(),
+  chatters: z.array(
+    z.object({
+      ...chatterPeriodCounts,
+      medianResponseTimeSeconds: measure,
+      responsesUnder5MinPct: measure.refine((value) => value === null || value <= 100),
+      responsesMeasured: laterCount,
+    }),
+  ),
+  data: z.array(z.object({ ...chatterPeriodCounts, modelId: text })),
+});
+
+/**
+ * `POST /v1/webhooks`: 201 with the webhook and its `secret`, shown once: `{ endpoint: { id }, secret }` since the
+ * documentation of 26/12/2026. The one before gave no shape: the two fields are still read side by side, or under
+ * `data`. Read as one `{ id, secret }`.
  */
 const RevealWebhookSchema = z.object({ id: text, secret: text });
 export const RevealCreatedWebhookSchema = z.union([
   RevealWebhookSchema,
-  z.object({ data: RevealWebhookSchema }),
+  z.object({ data: RevealWebhookSchema }).transform(({ data }) => data),
+  z
+    .object({ endpoint: z.object({ id: text }), secret: text })
+    .transform(({ endpoint, secret }) => ({ id: endpoint.id, secret })),
 ]);
 
 /**
@@ -161,6 +193,8 @@ export const RevealTrackingLinksSchema = z.object({
       trackingLinkId: text,
       modelId: text,
       name: z.string(),
+      /** Its public address: what a redirect link leads to (ADR 0206 § 7). Without it the rest is still read. */
+      url: z.url().nullable().optional().catch(null),
       createdAt: z.iso.datetime({ offset: true }),
       clicks: cents,
       newSubscribers: cents,
@@ -208,3 +242,30 @@ export const RevealScriptsPageSchema = z.object({
   data: z.array(z.object({ id: bounded, name: z.string(), createdAt: z.iso.datetime({ offset: true }) })),
   pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
 });
+
+/*
+ * Posts, stories and Mass DM (Reveal's bot documentation, 26/12/2026). It shows the answers in part only: the fields
+ * read here are the ones it names, or the ones it takes in the matching request. A list or an answer of another shape
+ * is refused, and the publication is left to a person: to confirm at the first real call.
+ */
+const maybeInstant = z.iso.datetime({ offset: true }).nullable().optional();
+
+export const RevealCreatedRefSchema = z.object({ id: bounded });
+
+/** A Mass DM cancelled may still be listed: its status, undocumented, is only looked at for that. */
+export const RevealPublicationSchema = z.object({
+  id: bounded,
+  content: z.string().nullable().optional(),
+  planifiedAt: maybeInstant,
+  scheduledAt: maybeInstant,
+  plannedAt: maybeInstant,
+  status: z.string().nullable().optional(),
+});
+
+export const RevealPublicationsPageSchema = z.object({
+  data: z.array(RevealPublicationSchema),
+  pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+});
+
+/** Any refusal: a stable code beside its readable message, which is never kept. */
+export const RevealRefusalCodeSchema = z.object({ code: bounded });

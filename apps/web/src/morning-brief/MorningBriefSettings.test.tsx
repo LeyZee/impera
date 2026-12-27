@@ -41,9 +41,9 @@ describe('« Ton point du matin », its setting', () => {
   it('is one switch while off, and opens its two choices once on', async () => {
     const written = show(OFF);
     const toggle = await screen.findByRole('switch', { name: 'Ton point du matin' });
-    expect(screen.queryByText('Heure')).toBeNull();
+    expect(screen.queryByText('Son heure')).toBeNull();
     fireEvent.click(toggle);
-    expect(await screen.findByText('Heure')).toBeTruthy();
+    expect(await screen.findByText('Son heure')).toBeTruthy();
     expect(screen.getByText('vide')).toBeTruthy();
     await waitFor(() => {
       expect(written).toEqual([{ ...OFF, enabled: true }]);

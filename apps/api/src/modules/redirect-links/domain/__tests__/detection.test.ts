@@ -16,7 +16,11 @@ describe('where a detected link is likely placed (ADR 0120 § 3)', () => {
     expect(placementHint('Story à la une')).toBe('story_highlight');
     expect(placementHint('Highlight story')).toBe('story_highlight');
     expect(placementHint('Canal Télégram')).toBe('telegram_channel');
-    expect(placementHint('TikTok bio')).toBe('other_network');
+    expect(placementHint('TikTok bio')).toBe('tiktok');
+    expect(placementHint('Profil X')).toBe('x');
+    expect(placementHint('Threads vers Telegram')).toBe('threads');
+    expect(placementHint('Bio Insta')).toBe('bio');
+    expect(placementHint('Reddit')).toBe('other_network');
   });
 
   it('makes up no place when the name says nothing', () => {

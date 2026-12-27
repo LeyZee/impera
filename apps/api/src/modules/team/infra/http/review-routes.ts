@@ -4,6 +4,7 @@ import {
   DomainError,
   FaultParamsSchema,
   FaultSettingsSchema,
+  MyReviewedShiftsSchema,
   MyShiftReviewSchema,
   PendingRemarksSchema,
   RemarkParamsSchema,
@@ -47,6 +48,15 @@ export function createReviewRoutes(
   const member = requireRole('operator');
   const ownerOrMember = requireRole('owner', 'operator');
   return (app) => {
+    app.get(
+      '/team/review/shifts',
+      {
+        preValidation: member,
+        schema: { querystring: ReviewShiftQuerySchema, response: { 200: MyReviewedShiftsSchema } },
+      },
+      async (request) => reviews.myReviewedShifts(userOf(request), request.query.creatorId),
+    );
+
     app.get(
       '/team/review/shifts/:shiftId',
       {

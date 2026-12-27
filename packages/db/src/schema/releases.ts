@@ -3,7 +3,9 @@ import {
   RELEASE_CONTEXT_MAX,
   RELEASE_PART_STATES,
   RELEASE_PARTS,
+  RELEASE_QUIET_DAYS_MAX,
   RELEASE_REMOVAL_REASONS,
+  RELEASE_REVIEW_DAYS_MAX,
   RELEASE_TEXT_MAX,
   RELEASE_TITLE_MAX,
 } from '@impera/contracts';
@@ -14,6 +16,7 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   pgPolicy,
   pgTable,
   primaryKey,
@@ -156,5 +159,88 @@ export const releaseParts = pgTable(
     }),
     pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
     pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
+    // The session went out of her drops (§ 4): the code takes its parts back, and moves them no other way.
+    pgPolicy('preparing_take_back', {
+      for: 'update',
+      using: preparing(t.creatorId),
+      withCheck: sql`${preparing(t.creatorId)} and ${t.state} in ('removal_due', 'removed') and ${t.removalReason} in ('withdrawn', 'media_gone')`,
+    }),
+  ],
+);
+
+const minute = (column: PgColumn): SQL => sql`${column} between 0 and 1439`;
+const ownerHere = (creatorId: PgColumn): SQL =>
+  sql`${notCreatorAccount} and ${creatorId} = ${currentCreator} and ${currentScope} = 'owner'`;
+
+/**
+ * When her releases are prepared (ADR 0205 § 7): the owner's to write, one row a creator; her manager reads them, the
+ * job that prepares too. No row, or no day: nothing is prepared.
+ */
+export const releaseSettings = pgTable(
+  'release_settings',
+  {
+    creatorId: uuid('creator_id')
+      .primaryKey()
+      .references(() => creators.id),
+    /** ISO weekdays, Monday 1 to Sunday 7. */
+    days: integer('days').array().notNull(),
+    /** Minutes of her day. */
+    storyMinute: integer('story_minute').notNull(),
+    postMinute: integer('post_minute').notNull(),
+    massDmMinute: integer('mass_dm_minute').notNull(),
+    /** What the review of a release counts (§ 8): over how many days, and who had gone quiet. */
+    reviewDays: integer('review_days'),
+    quietDays: integer('quiet_days'),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => user.id),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('release_settings_days_check', sql`${t.days} <@ array[1, 2, 3, 4, 5, 6, 7]`),
+    check(
+      'release_settings_minutes_check',
+      sql`${minute(t.storyMinute)} and ${minute(t.postMinute)} and ${minute(t.massDmMinute)} and ${t.massDmMinute} > ${t.postMinute}`,
+    ),
+    check(
+      'release_settings_review_check',
+      sql`${t.reviewDays} between 1 and ${upTo(RELEASE_REVIEW_DAYS_MAX)} and ${t.quietDays} between 1 and ${upTo(RELEASE_QUIET_DAYS_MAX)}`,
+    ),
+    pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
+    pgPolicy('owner_insert', { for: 'insert', withCheck: ownerHere(t.creatorId) }),
+    pgPolicy('owner_update', {
+      for: 'update',
+      using: ownerHere(t.creatorId),
+      withCheck: ownerHere(t.creatorId),
+    }),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+  ],
+);
+
+/** How often the texts of a session were asked of the model: a session it cannot write never costs without end. */
+export const releaseAttempts = pgTable(
+  'release_attempts',
+  {
+    dropId: uuid('drop_id').primaryKey(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    tries: integer('tries').notNull(),
+    triedAt: timestampTz('tried_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'release_attempts_drop_fk',
+      columns: [t.dropId, t.creatorId],
+      foreignColumns: [contentDrops.id, contentDrops.creatorId],
+    }),
+    check('release_attempts_tries_check', sql`${t.tries} >= 0`),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+    pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
+    pgPolicy('preparing_update', {
+      for: 'update',
+      using: preparing(t.creatorId),
+      withCheck: preparing(t.creatorId),
+    }),
   ],
 );

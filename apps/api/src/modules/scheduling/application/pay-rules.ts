@@ -1,6 +1,7 @@
 import type {
   AccountPayRules,
   AccountPayRulesList,
+  ChatterWorkSample,
   CreateAccountPayRulesBodySchema,
   UserId,
   VatSample,
@@ -25,6 +26,9 @@ export interface PayRulesService {
   /** The owner's sample of the read VAT (L01-16): read by the agency like its neighbours, set by the owner. */
   vatSample(actor: UserId): Promise<VatSample>;
   saveVatSample(actor: Actor, sample: VatSample): Promise<VatSample>;
+  /** The owner's minimum under which a chatter's figure is not compared (ADR 0092, avenant du 24/12/2026). */
+  chatterWorkSample(actor: UserId): Promise<ChatterWorkSample>;
+  saveChatterWorkSample(actor: Actor, sample: ChatterWorkSample): Promise<ChatterWorkSample>;
 }
 
 export function createPayRulesService(
@@ -64,6 +68,10 @@ export function createPayRulesService(
     vatSample: (actor) => store.vatSample(actor),
 
     saveVatSample: (actor, sample) => store.saveVatSample(actor, sample),
+
+    chatterWorkSample: (actor) => store.chatterWorkSample(actor),
+
+    saveChatterWorkSample: (actor, sample) => store.saveChatterWorkSample(actor, sample),
 
     create: async (actor, body) => {
       const { rules, created } = await store.create(actor, body, now());

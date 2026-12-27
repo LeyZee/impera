@@ -6,17 +6,19 @@
   --bf-paper-muted: #5b5e66;
 }
 
-.bf .rp-account__head {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-.bf .rp-account__who {
-  flex: 1;
-}
-.bf-card__body {
+.bf-card {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-3);
+}
+.bf-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+.bf-card__head > .nv-btn {
+  flex: none;
 }
 
 .bf-facts {
@@ -40,16 +42,6 @@
 }
 .bf-lines {
   white-space: pre-line;
-}
-/* The notice of a first filling, on one line with its button (GES-26); the button wraps under it on a phone. */
-.bf-setup > .nv-btn {
-  justify-self: start;
-  margin-top: var(--nv-space-1);
-}
-@media (max-width: 640px) {
-  .bf-setup > .nv-btn {
-    justify-self: stretch;
-  }
 }
 .bf-missing {
   color: var(--nv-ink-faint);

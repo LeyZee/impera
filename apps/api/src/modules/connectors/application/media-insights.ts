@@ -1,5 +1,6 @@
 import type { InstagramMediaRef, MediaInsightNumbers } from '@impera/contracts';
 
+import { InstagramApiError } from '../domain/instagram-account';
 import {
   LISTING_WINDOW_MS,
   planReadings,
@@ -59,7 +60,9 @@ export async function readMediaInsights(
   for (const ref of plan.toRead) {
     try {
       numbers.set(ref, await deps.instagram.readInsights(ref));
-    } catch {
+    } catch (error) {
+      // Meta refuses this one media (published before the account turned professional, for one): the others are read.
+      if (error instanceof InstagramApiError && error.kind === 'media_unreadable') continue;
       failed = true;
       break;
     }

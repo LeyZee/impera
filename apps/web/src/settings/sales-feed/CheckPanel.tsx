@@ -156,18 +156,7 @@ export function CheckPanel({
   };
 
   return (
-    <section className="nv-plate sf-check" aria-labelledby={`${id}-title`}>
-      <header className="sf-links__head sf-check__head">
-        <h3 id={`${id}-title`} className="nv-h3 sf-links__title">
-          Vérification de fiabilité
-        </h3>
-        <p className="sv-muted">
-          Avant qu’un compte passe sur le net de {name}, compare au centime le registre d’Impera avec les
-          statistiques de {name}, jour par jour puis membre par membre, et avec l’export de son dashboard si
-          tu en as un. Rien n’est écrit, aucun montant ne bouge.
-        </p>
-      </header>
-
+    <div className="sf-check">
       <form
         className="sf-check__form"
         aria-busy={isBusy}
@@ -352,6 +341,6 @@ export function CheckPanel({
           now={result.at}
         />
       )}
-    </section>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import type { AgencyState, AgentState, Dashboard, Fan, RevealSales, RevealSeller
 import { CAUSE_LABELS } from '@/agent/causes';
 import { percent } from '@/agent/mode';
 import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queue';
+import { revealReading } from '@/agent/reveal-reading';
 import { frenchSpaces } from '@/lib/utils';
 import { platformName } from '@/scheduling/model';
 import { cityOf, clockAt, lengthOf, readerZone, withFirstOfMonth } from '@/scheduling/time';
@@ -118,12 +119,13 @@ const REPLY_SPAN: Readonly<Record<ApiDashboard['period'], string>> = {
 
 function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): AgentState {
   const { reveal, voice, jobs, replies, guards, budget, liveRate, todos } = api;
-  // Never read once and not connected: no account was ever linked. A step to come, not an outage.
-  const unlinked = !reveal.connected && reveal.lastReadAt === null;
+  const reading = revealReading(reveal);
+  // No account was ever linked: a step to come, not an outage.
+  const unlinked = reading === 'unlinked';
   // The session holds but nobody reads it any more: never green, the last read says since when.
-  const late = reveal.connected && reveal.late;
-  // Told cut to the owners (27/11/2026), or its session dead after it was read.
-  const cut = reveal.outage !== null || (!reveal.connected && !unlinked);
+  const late = reading === 'late';
+  const cut = reading === 'cut';
+  const expired = reading === 'expired';
   const relays = GUARD_CAUSES.reduce((sum, cause) => sum + guards.today[cause], 0);
   // « 64,5 % validés sans retouche, objectif 80 % »: the rate with what it aims at (DASH-16).
   const rateText =
@@ -156,17 +158,17 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   const cards: AgentState['cards'] = [
     {
       id: 'reveal',
-      tone: cut ? 'bad' : late ? 'warn' : reveal.connected ? 'ok' : unlinked ? 'idle' : 'bad',
+      tone: cut || expired ? 'bad' : late ? 'warn' : unlinked ? 'idle' : 'ok',
       title: 'Connexion à Reveal',
       value: cut
         ? 'Lecture coupée'
-        : late
-          ? 'Lecture en retard'
-          : reveal.connected
-            ? 'Connectée'
+        : expired
+          ? 'Session expirée'
+          : late
+            ? 'Lecture en retard'
             : unlinked
               ? 'Pas encore reliée'
-              : 'Déconnectée',
+              : 'Connectée',
       sub: lastRead === null ? 'jamais lue' : `lue ${lastRead}`,
       rows: [
         ['Dernière lecture', lastRead ?? 'jamais'],
@@ -174,13 +176,17 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       ],
       alarm: cut
         ? 'La lecture de Reveal est coupée'
-        : late
-          ? 'Reveal est lu avec du retard'
-          : 'La messagerie Reveal est déconnectée',
+        : expired
+          ? 'Session Reveal expirée'
+          : late
+            ? 'Reveal est lu avec du retard'
+            : 'La messagerie Reveal est déconnectée',
       // « Messagerie »: the sales key is another link, Réglages › Plateformes may show Reveal linked (choix de Charles 12/11).
       brief: cut
         ? 'Lecture Reveal coupée'
-        : `Messagerie Reveal ${late ? 'lue en retard' : reveal.connected ? 'connectée' : unlinked ? 'pas encore reliée' : 'déconnectée'}`,
+        : expired
+          ? 'Session Reveal expirée'
+          : `Messagerie Reveal ${late ? 'lue en retard' : unlinked ? 'pas encore reliée' : 'connectée'}`,
     },
     {
       id: 'voice',
@@ -307,7 +313,7 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   ].join(' · ');
   const base = {
     beat: {
-      tone: cut ? 'bad' : late ? 'warn' : 'ok',
+      tone: cut || expired ? 'bad' : late ? 'warn' : 'ok',
       lastReadAt: reveal.lastReadAt,
       cutSince: reveal.outage?.since ?? null,
     } as const,
@@ -356,12 +362,14 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   // An agent in trouble says so before anything that waits: Reveal first, it is what everything reads.
   // The read of Reveal cut (27/11/2026): the cause in plain words, the last read, the gesture when there is one.
   const lastClock = reveal.lastReadAt === null ? '' : ` Dernière lecture à ${clockOf(reveal.lastReadAt)}.`;
-  if (!reveal.connected) {
+  if (expired) {
     return {
       ...base,
       tone: 'bad',
-      headline: 'La lecture de Reveal est **coupée**',
-      lead: `La session Reveal de Lyah a expiré.${lastClock} Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.${alsoVoice}`,
+      headline: 'Session Reveal **expirée**',
+      lead: frenchSpaces(
+        `Lyah ne répond plus aux fans.${lastClock} Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.${alsoVoice}`,
+      ),
       action: 'Reconnecter Reveal',
       actionTo: '/aide/reveal',
       actionStrong: true,

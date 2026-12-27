@@ -8,9 +8,6 @@
   box-shadow: var(--nv-ring-hairline);
   background: var(--nv-plate);
 }
-.wp-card--empty {
-  gap: var(--nv-space-1);
-}
 .wp-head {
   display: flex;
   align-items: flex-start;
@@ -23,8 +20,7 @@
   gap: var(--nv-space-1);
   min-width: 0;
 }
-.wp-heading p,
-.wp-card--empty p {
+.wp-heading p {
   margin: 0;
 }
 .wp-title {

@@ -4,6 +4,7 @@ import {
   FanIdSchema,
   FaultSettingsSchema,
   MessageIdSchema,
+  MyReviewedShiftsSchema,
   MyShiftReviewSchema,
   newId,
   PendingRemarksSchema,
@@ -44,6 +45,11 @@ describe('a chatter’s remarks, from the messages to his review', () => {
   const review = async () => {
     const path = `/team/review/shifts/${shiftId}?creatorId=${team.anna}`;
     return MyShiftReviewSchema.parse((await team.call('GET', path, theo.cookie)).json());
+  };
+  const reviewed = async (cookie = theo.cookie, creatorId: string = team.anna) => {
+    const response = await team.call('GET', `/team/review/shifts?creatorId=${creatorId}`, cookie);
+    expect(response.statusCode, response.body).toBe(200);
+    return MyReviewedShiftsSchema.parse(response.json()).shifts;
   };
   const seen = async (faultCode: string) => {
     const one = (await pending()).find((remark) => (remark.faultCode ?? remark.kind) === faultCode);
@@ -160,6 +166,7 @@ describe('a chatter’s remarks, from the messages to his review', () => {
     // Nothing says the platform's name of its author.
     expect(JSON.stringify(seenNow)).not.toContain('Nom inventé');
     expect(await review()).toMatchObject({ faults: [], wellDone: [] });
+    expect(await reviewed()).toEqual([]);
   });
 
   it('sends a fault only once the owner entered its level and its words', async () => {
@@ -194,6 +201,14 @@ describe('a chatter’s remarks, from the messages to his review', () => {
     // Decided once: replayed the other way, the first decision stands.
     expect((await decide(remarkId, 'withdrawn')).statusCode).toBe(204);
 
+    // The shift ended a day ago: he finds it whenever the owner sends, once for its two points.
+    expect(await reviewed()).toEqual([
+      {
+        id: shiftId,
+        startsAt: new Date(start).toISOString(),
+        endsAt: new Date(start + 6 * HOUR).toISOString(),
+      },
+    ]);
     const mine = await review();
     expect(mine.faults).toMatchObject([
       {
@@ -228,6 +243,11 @@ describe('a chatter’s remarks, from the messages to his review', () => {
       expect((await team.call('GET', '/team/review/faults', cookie)).statusCode).toBe(403);
       expect((await decide(fault.remarkId, 'sent', cookie)).statusCode).toBe(403);
     }
+    for (const cookie of [lea.cookie, mona.cookie]) expect(await reviewed(cookie)).toEqual([]);
+    expect(await reviewed(theo.cookie, newId(CreatorIdSchema))).toEqual([]);
+    expect(
+      (await team.call('GET', `/team/review/shifts?creatorId=${team.anna}`, team.owner)).statusCode,
+    ).toBe(403);
     const contest = (cookie: string, creatorId: string = team.anna) =>
       team.call('POST', `/team/review/remarks/${fault.remarkId}/contest`, cookie, {
         creatorId,
@@ -273,8 +293,8 @@ describe('a chatter’s remarks, from the messages to his review', () => {
     expect(
       (await team.call('POST', `/team/review/shifts/${shiftId}/seen`, theo.cookie, body)).statusCode,
     ).toBe(204);
-    // Explained from now on; this one happened before, so it still counts for nothing.
-    expect((await review()).faults).toMatchObject([{ tone: 'firm', counted: 0 }]);
+    // Explained from now on; this one happened before: it still counts for nothing, and reopened it reads the same.
+    expect((await review()).faults).toMatchObject([{ tone: 'explain', counted: 0 }]);
     const said = await team.call('POST', `/team/review/remarks/${fault.remarkId}/contest`, theo.cookie, {
       ...body,
       reason: 'Il me l’avait demandé',

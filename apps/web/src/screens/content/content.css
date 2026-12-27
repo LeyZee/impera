@@ -1,9 +1,21 @@
 /* Contenu, the creator's (CR-06 d): sections, tiles, cards, the drop sheet. Amber only where she has to act. */
 
 .ct-sections {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nv-space-4);
+}
+.ct-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nv-space-4);
+}
+/* What she sends beside what became of it, once there is something on its way or out. */
+@media (min-width: 1100px) {
+  .ct-sections[data-two] {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 .ct-section {
   display: flex;
@@ -22,7 +34,7 @@
   margin: 0;
 }
 
-/* ---- Déposer: one tile per category, its emoji, its name, what goes in it ---- */
+/* ---- Déposer: one tile per category, its icon, its name, what goes in it ---- */
 .ct-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -45,7 +57,9 @@
   align-items: flex-start;
   gap: var(--nv-space-1);
   min-height: 112px;
-  padding: var(--nv-plate-pad);
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-fill-soft);
   transition:
     background-color var(--nv-dur-fast) var(--nv-ease-out),
     transform var(--nv-dur-fast) var(--nv-ease-out);
@@ -63,24 +77,26 @@
 .ct-tile .ct-kind {
   margin-bottom: var(--nv-space-1);
 }
-/* A kind without a colour: its emoji on the same plate, size and radius, in neutral (Design, 27/11). */
-.ct-kind--emoji {
-  --wk-c: var(--nv-ink-muted);
-  font-size: 18px;
-  line-height: 1;
+.ct-kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-fill-soft);
+  color: var(--wk-c, var(--nv-ink-muted));
 }
-.ct-kind--emoji[data-size='sm'] {
-  font-size: 14px;
+.ct-tile .ct-kind,
+.ct-kind[data-size='bare'] {
+  width: auto;
+  height: auto;
+  background: none;
 }
 /* A smaller mark in a card's head and the « Publié » rows. */
 .ct-kind[data-size='sm'] {
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-}
-.ct-kind[data-size='sm'] .wk-icon {
-  width: 16px;
-  height: 16px;
 }
 .ct-tile__name {
   font-weight: 650;
@@ -162,7 +178,7 @@
 }
 /* A bare button's text on the card's edge, as its other lines (Design, 21/11). */
 .ct-card__actions > .nv-btn--plain:first-child {
-  margin-left: calc(-1 * var(--nv-space-4));
+  margin-left: calc(-1 * var(--nv-space-3));
 }
 .ct-card__ask {
   font-size: var(--nv-text-footnote);
@@ -252,26 +268,6 @@
   font-size: var(--nv-text-footnote);
 }
 
-/* A drop's state, calm unless she has something to do. */
-.ct-state {
-  flex: none;
-  padding: 2px var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-fill-soft);
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ct-state--warn {
-  background: color-mix(in srgb, var(--nv-warning) 16%, transparent);
-  color: var(--nv-warning);
-}
-.ct-state--ok {
-  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
-  color: var(--nv-success);
-}
-
 /* ---- A drop's files, and their sends ---- */
 .ct-files {
   list-style: none;
@@ -332,7 +328,9 @@
   align-items: center;
   gap: var(--nv-space-2);
   padding: var(--nv-space-2) 0;
-  border-bottom: 1px solid var(--nv-hairline);
+}
+.ct-out + .ct-out {
+  border-top: 1px solid var(--nv-hairline);
 }
 .ct-list--quiet {
   gap: 0;
@@ -357,6 +355,10 @@
 }
 .ct-pick {
   width: 100%;
+}
+.ct-form .ct-words {
+  max-width: 100%;
+  margin: 0;
 }
 /* The types of a video to sell, as chips that wrap on a phone. */
 .ct-types {
@@ -583,4 +585,23 @@
   height: 96px;
   border-radius: var(--nv-radius-lg);
   background: var(--nv-fill-soft);
+}
+
+/* What the fan asked, over the sheet that answers his order: she reads it once more before choosing the file. */
+.ct-order-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-callout);
+}
+.ct-order-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--nv-space-2);
+}
+.ct-order-facts dt {
+  color: var(--nv-ink-muted);
+}
+.ct-order-facts dd {
+  margin: 0;
 }

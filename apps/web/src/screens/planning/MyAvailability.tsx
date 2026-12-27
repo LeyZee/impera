@@ -24,6 +24,7 @@ import {
 import { ERROR_MESSAGES, READ_AGAIN } from '@/scheduling/model';
 import { cityOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
+import { Fold } from '@/shell/Fold';
 
 const DAY_MINUTES = 24 * 60;
 const WEEK = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -47,15 +48,8 @@ export function MyAvailability({
   const drafts = draftsOf(week.data.ranges);
   const stale = isStale(week.data, now);
   return (
-    <details
-      className="nv-disclosure nv-plate sc-fold"
-      style={color === null ? undefined : { '--sc-color': color }}
-    >
-      <summary>
-        <span className="nv-disclosure__title">Mes dispos</span>
-        <span className="nv-disclosure__sum">{weekSum(week.data.ranges)}</span>
-      </summary>
-      <div className="nv-disclosure__body">
+    <Fold title="Mes dispos" sum={weekSum(week.data.ranges)}>
+      <div className="my-plan__fold" style={color === null ? undefined : { '--sc-color': color }}>
         <button type="button" className="nv-btn nv-btn--soft nv-btn--sm sc-fold__ask" onClick={onEdit}>
           {drafts.length === 0 ? 'Donner mes dispos' : 'Changer mes dispos'}
         </button>
@@ -121,7 +115,7 @@ export function MyAvailability({
           </p>
         )}
       </div>
-    </details>
+    </Fold>
   );
 }
 

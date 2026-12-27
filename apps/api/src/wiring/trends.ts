@@ -4,9 +4,9 @@ import type { LlmGateway } from '@impera/llm';
 import { defineTask } from '../jobs';
 import type { ContentDropsModule } from '../modules/content-drops';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
-import type { PersonaModule } from '../modules/persona';
 import { createTrendsModule, type TrendsModule } from '../modules/trends';
 
+import type { WiredPersona } from './persona';
 import type { Routes, Shared, TasksNamed } from './shared';
 
 export interface WiredTrends {
@@ -25,7 +25,8 @@ export function wireTrends(
   shared: Shared,
   deps: {
     readonly gateway: Pick<LlmGateway, 'describeTrendCaptures'>;
-    readonly persona: PersonaModule;
+    /** Her active persona with what she no longer does (`wirePersona`): no idea asks it of her. */
+    readonly activePersona: WiredPersona['activePersona'];
     readonly agenda: CreatorTasksModule;
     readonly contentDrops: ContentDropsModule;
   },
@@ -36,7 +37,7 @@ export function wireTrends(
     requireRole: shared.requireRole,
     recentLogin: shared.recentLogin,
     gateway: deps.gateway,
-    limitsOf: personaLimitsOf(deps.persona),
+    limitsOf: personaLimitsOf(deps.activePersona),
     agenda: deps.agenda,
     contentDrops: deps.contentDrops,
   });
@@ -62,10 +63,10 @@ export function wireTrends(
 
 /** Her active persona's limits, `null` without one: her strict rules, wherever the format keeps them (ADR 0079 § 4). */
 export function personaLimitsOf(
-  persona: PersonaModule,
+  activePersona: WiredPersona['activePersona'],
 ): (creatorId: CreatorId) => Promise<PersonaLimits | null> {
   return async (creatorId) => {
-    const active = await persona.versions.active(creatorId);
+    const active = await activePersona(creatorId);
     return active === null ? null : asPersonaV2(active.persona).agent.rules;
   };
 }

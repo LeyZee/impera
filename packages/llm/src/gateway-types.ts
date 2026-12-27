@@ -14,6 +14,7 @@ import type {
   LlmPurpose,
   MediaDescription,
   Money,
+  ReleaseTexts,
   Result,
   ScriptDropSummary,
   ScriptIdentityContent,
@@ -508,6 +509,25 @@ export interface CaptionProposalsInput {
   readonly trace?: Omit<CallTrace, 'purpose'>;
 }
 
+/** One release to write (ADR 0205 § 7): her session, and the parts the code asks a text for. */
+export interface ReleaseTextsInput {
+  readonly creatorName: string;
+  readonly personaSheet: string;
+  /** What the vision AI saw in each media of the session, in her order (ADR 0083). */
+  readonly mediaDescriptions: readonly string[];
+  /** The sentence she wrote with her drop; null: none. */
+  readonly sentence: string | null;
+  /** The story's own media and its engagement mechanic (ADR 0190); null: no story. */
+  readonly story: { readonly mediaDescription: string; readonly mechanic: EngagementMechanic } | null;
+  readonly postMechanic: EngagementMechanic;
+  readonly massDm: boolean;
+  /** Texts of her last releases, never to write again. */
+  readonly previous: readonly string[];
+  /** What the guards refused in a first answer: this call is the one rewrite. Rule names only, never a text. */
+  readonly refusedBy?: readonly string[];
+  readonly trace?: Omit<CallTrace, 'purpose'>;
+}
+
 /** A media of a step, as its description tells it; a voice note is not described by the vision AI. */
 export interface ScriptSummaryMedia {
   readonly kind: 'image' | 'video' | 'audio';
@@ -696,6 +716,11 @@ export interface LlmGateway {
    * under the purpose `instagram_caption` and stopped by the daily cap. The guard runs after, in the code.
    */
   proposeCaptions(input: CaptionProposalsInput): Promise<Result<LlmSuccess<CaptionProposals>, LlmFailure>>;
+  /**
+   * The texts of a release prepared from a session of hers (ADR 0205 § 7, prompt `voice/release`): journaled under the
+   * purpose `release_texts` and stopped by the daily cap. The guards run after, in the code.
+   */
+  writeRelease(input: ReleaseTextsInput): Promise<Result<LlmSuccess<ReleaseTexts>, LlmFailure>>;
   /** The texts of one branch of a script in preparation (ADR 0100, prompt `voice/script-texts`), under the daily cap. */
   writeScriptTexts(input: ScriptTextsInput): Promise<Result<LlmSuccess<BranchTextsDraft>, LlmFailure>>;
   /** A sent script's steps and synthesis (ADR 0083 § 6, prompt `brain/script-summary`), under the daily cap. */
@@ -761,6 +786,7 @@ export interface LlmGatewayDeps {
     readonly channelPost?: PromptTemplate;
     readonly instagramComment?: PromptTemplate;
     readonly instagramCaption?: PromptTemplate;
+    readonly release?: PromptTemplate;
     readonly scriptTexts?: PromptTemplate;
     readonly scriptSummary?: PromptTemplate;
     readonly scriptIdentity?: PromptTemplate;

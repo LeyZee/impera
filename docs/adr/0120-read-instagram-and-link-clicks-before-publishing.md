@@ -76,6 +76,13 @@ Vérifié le 16/11/2026 (documentation de Meta, journal des changements mis à j
 - Ambre : un jeton qui expire sous sept jours, une lecture qui échoue deux nuits de suite.
 - Rouge : un lien d'endroit « story » sans aucun clic pendant 24 heures alors qu'il en recevait chaque jour de la semaine passée.
 
+*Précisions du 24/12/2026 (INS-01, lots c et d), choix techniques sans changement de la décision.*
+
+- La lecture tourne **chaque heure** et non chaque nuit : le palier « 1 heure » se remplit ainsi sans savoir quand elle publie. Un palier gardé n'étant jamais réécrit, cela n'ajoute aucune ligne.
+- La connexion et le débranchement sont offerts au propriétaire et à la créatrice pour son propre compte. La demande de connexion vaut dix minutes, une fois, pour la personne qui l'a lancée. Instagram renvoie vers une page fixe du CRM (`/retour-instagram`), qui transmet le code au serveur.
+- Les stories en ligne sont gardées une ligne par story (`instagram_stories`), avec les nombres de la dernière lecture faite pendant qu'elle était en ligne.
+- Un compte coûte au plus 160 appels par heure, sous la limite que Meta donne au plus petit compte. Un média dont Meta refuse les nombres ne bloque pas les autres.
+
 ## Ce que cette ADR ne décide pas
 
 La publication, les Reels d'essai, la règle de réplication, les réponses aux commentaires, le calendrier de contenu et les rappels : une ADR à venir, après ce lot.

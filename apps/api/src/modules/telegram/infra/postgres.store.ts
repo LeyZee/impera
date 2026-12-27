@@ -23,10 +23,12 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import type { BotRecord, BotsStore, ChatRecord } from '../domain/ports';
+import { arrivalsByHour } from '../domain/arrivals';
+import type { BotRecord, BotsStore, ChatRecord, UpdatesBatch } from '../domain/ports';
 
 const bots = schema.telegramBots;
 const chats = schema.telegramChats;
+const invites = schema.telegramInvites;
 
 export interface TelegramStoreDeps {
   /** The admin connection: the module's tables are revoked from the application role (ADR 0020 §4). */
@@ -53,6 +55,41 @@ function toChat(row: typeof chats.$inferSelect): ChatRecord {
     lastSentAt: row.lastSentAt,
     lastErrorKind: ErrorKindColumn.parse(row.lastErrorKind),
   };
+}
+
+/**
+ * Adds a batch's arrivals to the totals, under the bot's row and its offset: an update already past is not counted
+ * again. An invitation the bot did not make, or a channel of another bot, finds no row.
+ */
+async function countArrivals(
+  tx: Transaction,
+  id: TelegramBotId,
+  arrivals: UpdatesBatch['arrivals'],
+): Promise<void> {
+  if (arrivals.length === 0) return;
+  const [bot] = await tx
+    .select({ offset: bots.updatesOffset })
+    .from(bots)
+    .where(eq(bots.id, id))
+    .for('update');
+  if (bot === undefined) return;
+  for (const { invite, hour, joined } of arrivalsByHour(
+    arrivals.filter(({ updateId }) => updateId >= bot.offset),
+  )) {
+    const [known] = await tx
+      .select({ id: invites.id })
+      .from(invites)
+      .innerJoin(chats, eq(chats.id, invites.chatId))
+      .where(and(eq(invites.address, invite), eq(chats.botId, id)));
+    if (known === undefined) continue;
+    await tx
+      .insert(schema.telegramArrivals)
+      .values({ inviteId: known.id, hour, joined })
+      .onConflictDoUpdate({
+        target: [schema.telegramArrivals.inviteId, schema.telegramArrivals.hour],
+        set: { joined: sql`${schema.telegramArrivals.joined} + excluded.joined` },
+      });
+  }
 }
 
 export interface ResealReport {
@@ -183,6 +220,7 @@ export function createPostgresTelegramStore(deps: TelegramStoreDeps): {
             .set({ title: renamed.title, updatedAt: polledAt })
             .where(and(eq(chats.botId, id), eq(chats.telegramChatId, renamed.telegramChatId)));
         }
+        await countArrivals(tx, id, batch.arrivals);
         await tx
           .update(bots)
           .set({

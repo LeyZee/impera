@@ -26,7 +26,7 @@ export type TableLine = Omit<CreatorLine, 'revenueMinor' | 'previousRevenueMinor
 };
 
 /** What stands under her name: who waits, and Lyah only when someone stopped her; what she lacks is on Lyah's card. */
-function underName(line: TableLine): string {
+export function underName(line: Pick<TableLine, 'waiting' | 'lyah'>): string {
   const words: string[] = [];
   if (line.waiting !== null)
     words.push(
@@ -40,15 +40,14 @@ function underName(line: TableLine): string {
 }
 
 /**
- * One line per creator, the way into her page: who waits, her last days, her revenue, how far her objective is. The
- * same table on the Dashboard, whose click keeps the period (`onCreator`), and in Créatrices, a list of links (`to`).
+ * One line per creator in Créatrices, the way into her page: who waits, her last days, her revenue, how far her
+ * objective is. The Dashboard draws its own (`CreatorRows`).
  */
 export function CreatorsTable({
   lines,
   days,
   monthly,
   tip,
-  onCreator,
   to,
 }: {
   lines: readonly TableLine[];
@@ -56,9 +55,8 @@ export function CreatorsTable({
   /** A month is read: the objective column has a meaning. */
   monthly: boolean;
   tip: FloatingTip;
-  onCreator?: (creatorId: string) => void;
   /** Where each line leads. */
-  to?: (creatorId: string) => CreatorsSearch;
+  to: (creatorId: string) => CreatorsSearch;
 }): JSX.Element {
   const aims = monthly && lines.some((line) => line.objective !== null);
   // One day has no shape to show.
@@ -113,21 +111,9 @@ export function CreatorsTable({
           );
           return (
             <li key={line.creatorId}>
-              {to === undefined ? (
-                <button
-                  type="button"
-                  className="cnl-crew__line cnl-crew__row"
-                  onClick={() => {
-                    onCreator?.(line.creatorId);
-                  }}
-                >
-                  {inside}
-                </button>
-              ) : (
-                <Link to="/creatrices" search={to(line.creatorId)} className="cnl-crew__line cnl-crew__row">
-                  {inside}
-                </Link>
-              )}
+              <Link to="/creatrices" search={to(line.creatorId)} className="cnl-crew__line cnl-crew__row">
+                {inside}
+              </Link>
             </li>
           );
         })}

@@ -1084,19 +1084,19 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
 
   /* ------------------------------------------------ Model and scripts ------------------------------------------- */
 
-  // The openers Reveal offers a new fan (ADR 0110), their kinds in Reveal's order; automatic reply off.
+  // The openers Reveal offers a new fan (ADR 0110), their kinds in Reveal's order; the same automatic reply to each when the world has one.
   app.get('/models/:id/say-hello', (request) => {
     world.checkModel(IdParams.parse(request.params).id);
     const hooks = world.state.model.hooks ?? [];
     const kinds = ['flirt', 'friendly', 'personal'];
     return out('models.sayHello', {
       enabled: hooks.length > 0,
-      autoReplyEnabled: false,
+      autoReplyEnabled: world.state.model.hookReply !== undefined,
       autoReplyDelaySeconds: null,
       openers: hooks.map((fanText, index) => ({
         kind: kinds[index % kinds.length] ?? 'personal',
         fanText,
-        replyText: null,
+        replyText: world.state.model.hookReply ?? null,
       })),
     });
   });

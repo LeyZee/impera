@@ -4,6 +4,7 @@ import { IsoDaySchema } from './agent-hours';
 import { refusalBodySchema } from './errors';
 import { GuardCodeSchema } from './guards';
 import { CreatorIdSchema } from './ids';
+import { LinkPlacementSchema } from './link-stats';
 import { MinuteOfDaySchema } from './scheduling';
 import { TelegramChatIdSchema, TelegramMembershipSchema } from './telegram';
 
@@ -249,6 +250,20 @@ export type ChannelRefusalKind = z.infer<typeof ChannelRefusalKindSchema>;
 
 export const ChannelRefusalSchema = z.object({ kind: ChannelRefusalKindSchema, message: z.string().min(1) });
 export type ChannelRefusal = z.infer<typeof ChannelRefusalSchema>;
+
+/**
+ * An invitation to her channel, one per place her visitors come from (ADR 0206 § 9): Telegram says by which one a person
+ * joined, so the arrivals of each network are counted. Made by the bot, for the owner to paste in his link service.
+ */
+export const ChannelInviteBodySchema = z.strictObject({ place: LinkPlacementSchema });
+export const ChannelInviteSchema = z.strictObject({ place: LinkPlacementSchema, address: RedirectUrlSchema });
+export type ChannelInvite = z.infer<typeof ChannelInviteSchema>;
+
+/** Why the bot made none: no channel, a bot that cannot be used, or one without the right to invite. */
+export const ChannelInviteRefusalKindSchema = z.enum(['no_channel', 'no_bot', 'no_right', 'unreachable']);
+export type ChannelInviteRefusalKind = z.infer<typeof ChannelInviteRefusalKindSchema>;
+export const TELEGRAM_CHANNEL_INVITE_REFUSED = 'telegram_channel_invite_conflict';
+export const ChannelInviteRefusalBodySchema = refusalBodySchema(ChannelInviteRefusalKindSchema);
 
 /** `PUT` refused (400), in the common body (MOT-13). */
 export const TELEGRAM_CHANNEL_INVALID = 'telegram_channel_invalid';

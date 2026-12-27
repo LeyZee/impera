@@ -1,4 +1,10 @@
-import { CreatorIdSchema, CreatorTodoSchema, type CreatorTodo } from '@impera/contracts';
+import {
+  CreatorIdSchema,
+  CreatorTodoSchema,
+  FanWaitingPageSchema,
+  type CreatorId,
+  type CreatorTodo,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -41,7 +47,16 @@ const todo = (key: string, tone: TodoItem['tone']): TodoItem => ({
   more: false,
 });
 
-const NONE: InboxSources = { todos: [], fans: [], messages: 0, decisions: { count: 0, endsSoon: false } };
+const NONE: InboxSources = {
+  todos: [],
+  fans: [],
+  unanswered: null,
+  stopped: null,
+  creators: [],
+  now: new Date('2031-03-04T09:00:00.000Z'),
+  messages: 0,
+  decisions: { count: 0, endsSoon: false },
+};
 const NOW = new Date('2031-03-04T10:00:00.000Z');
 
 describe('« À toi » (ADR 0188)', () => {
@@ -63,11 +78,65 @@ describe('« À toi » (ADR 0188)', () => {
     expect(lines.map((line) => line.kind)).toEqual(['grave-fan', 'fans']);
     const summary = lines[1];
     expect(summary?.kind === 'fans' && summary.count).toBe(2);
-    expect(summary?.kind === 'fans' && summary.oldest.id).toBe('3');
+    expect(summary?.kind === 'fans' && summary.oldest.waitingMinutes).toBe(40);
+  });
+
+  it('counts the fans as Messages does, those a person holds included, a grave one aside (recette 24/12)', () => {
+    const waiting = (id: string, waitingSince: string): unknown => ({
+      fanId: `00000000-0000-4000-8000-00000000d00${id}`,
+      conversationId: `00000000-0000-4000-8000-00000000c00${id}`,
+      creatorId: DEMO,
+      displayName: `fan_demo_${id}`,
+      firstSeenAt: waitingSince,
+      lastMessageAt: waitingSince,
+      lastPaidAt: null,
+      paidPeriod: { eurMinor: 0, usdMinor: 0 },
+      paidEver: { eurMinor: 0, usdMinor: 0 },
+      holder: 'human',
+      holderName: null,
+      unanswered: true,
+      waitingSince,
+      lastPurchase: null,
+      hold: null,
+      scripts: { played: 0, bought: 0 },
+      states: [],
+      touched: false,
+    });
+    const unanswered = FanWaitingPageSchema.parse({
+      items: [
+        waiting('1', '2031-03-04T06:00:00.000Z'),
+        waiting('4', '2031-03-04T07:00:00.000Z'),
+        waiting('2', '2031-03-04T08:55:00.000Z'),
+      ],
+      counts: { unanswered: 3, noAi: 0, touched: 0 },
+      perCreator: [{ creatorId: DEMO, unanswered: 3, noAi: 0, touched: 0 }],
+    });
+    const queue = {
+      ...NONE,
+      unanswered,
+      stopped: new Set<CreatorId>(),
+      creators: [{ id: DEMO, displayName: 'Créatrice démo' }],
+    };
+    const summary = inboxLines({ ...queue, fans: [fan('1', 'bad', 180), fan('2', 'warn', 5)] })[1];
+    expect(summary).toMatchObject({
+      kind: 'fans',
+      count: 2,
+      oldest: { creatorName: 'Créatrice démo', waitingMinutes: 120 },
+    });
+    // Nobody but a fan a person holds: he waits all the same.
+    expect(inboxLines(queue)).toMatchObject([{ kind: 'fans', count: 3 }]);
+    // On Arrêt only the grave ones stay (choix de Charles, 28/10); her mode not read, « À traiter » alone is believed.
+    const stopped = { ...queue, stopped: new Set([DEMO]) };
+    expect(inboxLines(stopped)).toEqual([]);
+    expect(inboxLines({ ...stopped, fans: [fan('1', 'bad', 180)] }).map((one) => one.kind)).toEqual([
+      'grave-fan',
+    ]);
+    expect(inboxLines({ ...queue, stopped: null })).toEqual([]);
   });
 
   it('puts urgent first, then today, then later, each in its source order', () => {
     const lines = inboxLines({
+      ...NONE,
       todos: [todo('plain', 'neutral'), todo('late', 'danger'), todo('soon', 'warn')],
       fans: [],
       messages: 2,

@@ -47,9 +47,6 @@
   box-shadow: inset 0 0 0 1.5px var(--nv-ink-faint);
 }
 
-.cal-slot {
-  position: relative;
-}
 /* A créneau read, not a button: no hover lift on a chip nobody can open here. */
 .cal-chip {
   cursor: default;
@@ -59,61 +56,9 @@
   transform: none;
 }
 /* The reader's own shifts stand out of the team's: a fuller tint, a whole edge. */
-.cal-chip[data-mine='true']:not(.cal-chip--cont, [data-phase='past']) {
+.cal-chip[data-mine='true']:not([data-phase='past']) {
   background: color-mix(in srgb, var(--sc-color) 38%, var(--nv-surface-raised));
   box-shadow: inset 0 0 0 1.5px var(--sc-color);
-}
-/* A shift across two créneaux of the same day is read once, in the first: the next says it goes on, greyed, without
-   its hours again, so that it never reads as a second shift (recette 05/11, CHAT-15). */
-.cal-chip--cont,
-.cal-chip--cont[data-phase] {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--nv-space-1);
-  min-height: 0;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  color: var(--nv-ink-faint);
-}
-.cal-chip--cont::after {
-  display: none;
-}
-.cal-chip--cont .sc-chip__name,
-.cal-chip__cont {
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 600;
-}
-/* In a narrow column the name is cut at its end, never in the middle of a word; « suite » is a small mark beside it,
-   so the name keeps the room (recette CHAT-04, Design 27/11). */
-.cal-chip--cont .sc-chip__name {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.cal-chip__cont {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  color: var(--nv-ink-muted);
-}
-/* The agent is said once per creator, under her name: no edge on each créneau, no bar on a card's side (recette
-   05/11, CHAT-27). On part of a créneau, a quiet tag says from or until when, « IA dès 9 h ». */
-.cal-tag {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  z-index: 1;
-  padding: 1px var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  /* The soft violet the contrast test measures, laid on a surface so that it hides what is under it. */
-  background: linear-gradient(var(--nv-agent-soft) 0 0), var(--nv-surface-raised);
-  color: var(--nv-agent);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 600;
-  white-space: nowrap;
 }
 /* Nobody but the agent, in Automatique: its soft violet, the word said, never a coloured edge (Charles: pastilles
    only). */
@@ -124,7 +69,6 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: 40px;
   padding: var(--nv-space-1) var(--nv-space-2);
   border-radius: var(--nv-radius-sm);
   background: var(--nv-agent-soft);
@@ -135,56 +79,20 @@
 }
 /* The créneau's hours, quiet, at the end of a mark that names nobody. */
 .cal-hours {
-  margin-left: auto;
-  padding-left: var(--nv-space-2);
   font-weight: 500;
   color: var(--nv-ink-muted);
   white-space: nowrap;
 }
-.cal-free[data-past='true'] {
-  border-color: var(--nv-hairline);
-}
-.cal-free[data-past='true'] .cal-hours {
-  margin-left: 0;
-  padding-left: 0;
-  color: var(--nv-ink-faint);
-}
-.cal-alone > .cal-hours {
-  margin-left: 0;
-  padding-left: 0;
-}
-.cal-alone--key {
-  flex: none;
-  flex-direction: row;
-  align-items: center;
-  min-height: 0;
-  padding: 1px var(--nv-space-2);
-}
-/* A créneau ahead with nobody, for a reader who cannot fill it: dashed, neutral, no amber. */
+/* Ahead with nobody, for a reader who cannot fill it: dashed, neutral, no amber. */
 .cal-free {
-  flex: 1;
   display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: var(--nv-space-1) var(--nv-space-2);
+  flex-direction: column;
   border: 1px dashed color-mix(in srgb, var(--nv-ink-faint) 55%, transparent);
   border-radius: var(--nv-radius-sm);
-  color: var(--nv-ink-faint);
+  color: var(--nv-ink-muted);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
-  container-type: inline-size;
-}
-/* Too narrow for the word and the hours: the dashes say « Libre », the hours stay whole (recette CHAT-04). */
-@container (max-width: 7.5rem) {
-  .cal-free__word {
-    display: none;
-  }
-}
-.cal-free--key {
-  flex: none;
-  width: 18px;
-  min-height: 12px;
-  padding: 0;
+  font-weight: 600;
 }
 
 /* The legend: the members to follow, then the keys. */
@@ -200,45 +108,10 @@
   flex-wrap: wrap;
   gap: var(--nv-space-2);
 }
-.cal-legend__member {
-  --sc-color: var(--nv-ink-faint);
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  min-height: 32px;
-  margin: 0;
-  padding: 0 var(--nv-space-3) 0 var(--nv-space-3);
-  border: 0;
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  color: var(--nv-ink);
-  font: inherit;
-  font-size: var(--nv-text-footnote);
-  cursor: pointer;
-  transition:
-    background-color var(--nv-dur-fast) var(--nv-ease-out),
-    box-shadow var(--nv-dur-fast) var(--nv-ease-out);
-}
-.cal-legend__member:hover {
-  background: var(--nv-plate-hover);
-}
-.cal-legend__member[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--sc-color) 18%, var(--nv-surface-raised));
-  box-shadow: inset 0 0 0 1.5px var(--sc-color);
-  font-weight: 600;
-}
-.cal-legend__member:focus-visible,
+
 .cal-day:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
-}
-.cal-legend__swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--nv-radius-full);
-  background: var(--sc-color);
 }
 .cal-legend__keys {
   display: flex;
@@ -254,20 +127,6 @@
   align-items: center;
   gap: var(--nv-space-2);
 }
-/* The month's key: a few marks as a day draws them, then what one stands for (GES-12). */
-.cal-marks-key {
-  display: inline-flex;
-  flex: none;
-  gap: var(--nv-space-1);
-  width: 48px;
-}
-.cal-marks-key > i {
-  flex: 1;
-  height: 8px;
-  border-radius: var(--nv-radius-full);
-  box-shadow: inset 0 0 0 1px var(--nv-ink-faint);
-}
-
 /* The month: seven columns, six weeks; a day is a button that opens it below. */
 .cal-month {
   display: grid;
@@ -349,51 +208,6 @@
   color: var(--nv-void);
   background: var(--nv-ink);
 }
-/* The reader's own day: a fixed ring on the number, no motion. */
-.cal-day[data-mine='true']:not([data-today='true']) .cal-day__num {
-  box-shadow: inset 0 0 0 1.5px var(--nv-ink-muted);
-}
-.cal-day__marks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-1);
-}
-.cal-day__line {
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-1);
-}
-.cal-day__creator {
-  flex: none;
-  width: 2.4em;
-  font-size: var(--nv-text-caption);
-  line-height: 1;
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
-/* One créneau of one creator: filled in the member's colour, ringed in violet for the agent alone, hollow if free. */
-.cal-mark {
-  flex: 1;
-  height: 8px;
-  border-radius: var(--nv-radius-full);
-}
-.cal-mark[data-kind='shift'] {
-  background: var(--sc-color);
-}
-.cal-mark[data-kind='shift'][data-muted='true'] {
-  opacity: 0.25;
-}
-.cal-mark[data-kind='ai'] {
-  background: var(--nv-agent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--nv-agent);
-}
-.cal-mark[data-kind='gap'] {
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-}
-.cal-mark[data-kind='gap'][data-ahead='true'] {
-  box-shadow: inset 0 0 0 1px var(--nv-ink-faint);
-}
-
 /* A day opened in detail. */
 .cal-detail {
   display: flex;
@@ -448,40 +262,6 @@
   margin: 0;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
-}
-
-/* The switches above the calendar: two groups, a hairline between them so that they never read as one. */
-.sc-stack[data-reading] {
-  max-width: var(--nv-page-narrow);
-}
-.cal-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nv-space-3) var(--nv-space-6);
-}
-/* « Dans mon téléphone »: at the bar's end, apart from the choices of what the calendar shows. */
-.cal-bar__end {
-  margin-left: auto;
-}
-.cal-bar__mark {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-/* The calendar of « L’équipe » (or its notice) starts clear of the chips above it, never touching them. */
-.sc-stack > .cal-bar ~ .nv-panel,
-.sc-stack > .cal-bar ~ .sc-mine {
-  margin-top: var(--nv-space-4);
-}
-
-/* On « À pourvoir », label and hours fill a narrow column: the tag sits on its top edge, as on a phone, clear of both. */
-.cal-slot:has(> .sc-slot__fill) > .cal-tag {
-  top: -9px;
-  right: 14px;
 }
 
 /* The agency's panels beside the calendar: each member's hours, each account's coverage. */
@@ -592,12 +372,11 @@
   font-size: var(--nv-text-footnote);
   font-weight: 600;
 }
-/* The agency's month: one bar a day, who answered over every creator. */
+/* The month: one bar a day, who answered over every creator. */
 .cal-day__bar {
   display: flex;
   gap: var(--nv-space-1);
   height: 6px;
-  margin-top: auto;
 }
 .cal-day__bar > i {
   flex: 0 1 0;
@@ -616,12 +395,6 @@
 }
 
 @media (max-width: 820px) {
-  /* A créneau that holds only a shift's « suite » says nothing here: the shift itself is on the line above. */
-  .sc-slot:has(> .sc-chip[data-carried='true']):not(
-      :has(> .sc-chip:not([data-carried='true']), > .cal-tag, > .cal-alone)
-    ) {
-    display: none;
-  }
   .cal-month {
     padding: var(--nv-space-1);
   }
@@ -633,24 +406,8 @@
   .cal-day__num {
     align-self: center;
   }
-  .cal-mark {
-    height: 5px;
-  }
-  .cal-day__creator {
-    display: none;
-  }
-  .cal-day__line {
-    gap: var(--nv-space-1);
-  }
-  /* A chip is one line on a phone, its hours at the right: the agent's tag sits on its top edge, clear of them. */
-  .cal-tag,
-  .cal-slot:has(> .sc-slot__fill) > .cal-tag {
-    top: -9px;
-    bottom: auto;
-    right: 14px;
-  }
   /* 44 px to touch on a phone (Extension 02/11). */
-  .cal-legend__member {
+  .cal-legend__members > .nv-chip {
     min-height: 44px;
   }
   .cal-legend {
@@ -664,7 +421,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cal-month,
   .cal-day,
-  .cal-legend__member {
+  .cal-legend__members > .nv-chip {
     transition: none;
   }
 }

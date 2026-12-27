@@ -197,7 +197,7 @@
 }
 @media (max-width: 699px) {
   .gt-foot,
-  .gt-row__enter {
+  .gt-row .gt-row__enter {
     display: none;
   }
 }

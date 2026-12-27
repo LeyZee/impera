@@ -27,20 +27,24 @@ async function renderPage(audience: HelpAudience): Promise<void> {
     history: createMemoryHistory({ initialEntries: ['/moi/aide'] }),
   });
   render(<RouterProvider router={router} />);
-  await screen.findByRole('heading', { name: 'Les gestes qui demandent un guide' });
+  await screen.findByRole('heading', { name: 'Tous les guides' });
 }
 
 const AUDIENCES: readonly HelpAudience[] = ['owner', 'manager', 'chatter', 'creator'];
 
 describe('HelpPage', () => {
-  it.each(AUDIENCES)('gives the %s their own guides, the first one open', async (audience) => {
-    await renderPage(audience);
-    const guides = document.querySelectorAll<HTMLDetailsElement>('details.nv-guide');
-    expect(guides).toHaveLength(HELP[audience].guides.length);
-    expect(guides[0]?.open).toBe(true);
-    expect([...guides].slice(1).every((one) => !one.open)).toBe(true);
-    expect(document.querySelector('.hp__lead')?.textContent).toBe(french(HELP[audience].lead));
-  });
+  it.each(AUDIENCES)(
+    'gives the %s their own guides, each folded, the essential ones first',
+    async (audience) => {
+      await renderPage(audience);
+      const guides = document.querySelectorAll<HTMLDetailsElement>('details.nv-guide');
+      expect(guides).toHaveLength(HELP[audience].guides.length);
+      expect([...guides].every((one) => !one.open)).toBe(true);
+      const first = HELP[audience].guides.find((guide) => guide.essential === true);
+      expect(guides[0]?.id).toBe(`guide-${first?.id ?? ''}`);
+      expect(document.querySelector('.hp__lead')?.textContent).toBe(french(HELP[audience].lead));
+    },
+  );
 
   it('paints the page in the person’s colour, one for every guide', async () => {
     await renderPage('chatter');
@@ -52,16 +56,26 @@ describe('HelpPage', () => {
     expect([...colours]).toEqual(['var(--nv-content-5)']);
   });
 
-  it('opens a guide from the jump list', async () => {
+  it('keeps what answers a search, accents and capitals aside, and says when nothing does', async () => {
+    await renderPage('chatter');
+    const search = screen.getByRole('searchbox', { name: 'Que veux-tu faire ?' });
+    fireEvent.change(search, { target: { value: 'echanger SHIFT' } });
+    expect(screen.getByRole('heading', { name: 'Les guides qui en parlent' })).toBeTruthy();
+    expect(screen.getByText('Échanger un shift')).toBeTruthy();
+    expect(screen.queryByText('Lire la fiche du fan')).toBeNull();
+    fireEvent.change(search, { target: { value: 'xylophone' } });
+    expect(screen.getByRole('status').textContent).toContain('Aucun guide ne parle de ça.');
+    expect(screen.getByRole('status').textContent).toContain('demande à l’agence');
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByText('Lire la fiche du fan')).toBeTruthy();
+  });
+
+  it('never sends the owner to his own agency when nothing answers', async () => {
     await renderPage('owner');
-    const last = HELP.owner.guides.at(-1);
-    if (last === undefined) throw new Error('no guide');
-    const target = document.getElementById(`guide-${last.id}`);
-    if (!(target instanceof HTMLDetailsElement)) throw new Error('no details');
-    target.scrollIntoView = () => undefined;
-    expect(target.open).toBe(false);
-    fireEvent.click(screen.getByRole('link', { name: last.title }));
-    expect(target.open).toBe(true);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Que veux-tu faire ?' }), {
+      target: { value: 'xylophone' },
+    });
+    expect(screen.getByRole('status').textContent).toMatch(/Essaie un autre mot\.$/u);
   });
 
   it('sets French in French: a no-break space before ; : ? ! » and after «', () => {

@@ -7,7 +7,7 @@ import { playsTheGame, useMyTrophyCase } from './api';
 import './rewards.css';
 
 import { amountText } from '@/reports/model';
-import { Panel } from '@/shell/layout';
+import { Fold } from '@/shell/Fold';
 
 /**
  * How far the net is on the way to the next rank, from 0 to 99: the bar is never full before the rank is noted, even
@@ -31,7 +31,7 @@ export function MyRankCard({ user }: { user: Me }): JSX.Element | null {
   if (level === null && nextLevel === null) return null;
   const percent = nextLevel === null ? 100 : rankPercent(nextLevel);
   return (
-    <Panel className="nv-enter rw-rank" eyebrow="Mon rang">
+    <Fold title="Mon rang" sum={level === null ? 'pas encore de rang' : level.name}>
       <div className="rw-rank__body">
         <LevelInsignia rank={level?.rank ?? 1} earned={level !== null} size={72} />
         <div className="rw-rank__main">
@@ -61,6 +61,6 @@ export function MyRankCard({ user }: { user: Me }): JSX.Element | null {
           )}
         </div>
       </div>
-    </Panel>
+    </Fold>
   );
 }

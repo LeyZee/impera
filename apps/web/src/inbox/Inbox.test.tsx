@@ -198,15 +198,63 @@ it('says nobody waits only once the queue of fans is read', async () => {
   show(true);
   expect(await screen.findByText('Impossible de lire qui t’attend')).toBeTruthy();
   expect(screen.queryByText('Aucun fan ne t’attend')).toBeNull();
-  cleanup();
-  fetchMock.mockImplementation((url: string) =>
-    Promise.resolve(
-      new Response(
-        JSON.stringify(url === '/v1/dashboard/todos' ? { items: [], creators: [], aiOutage: null } : {}),
-        { status: url === '/v1/dashboard/todos' ? 200 : 500 },
-      ),
-    ),
-  );
+});
+
+const NOBODY: Record<string, unknown> = {
+  '/v1/dashboard/todos': { items: [], creators: [], aiOutage: null },
+  '/v1/fans/waiting': { items: [], counts: { unanswered: 0, noAi: 0, touched: 0 }, perCreator: [] },
+  '/v1/dashboard/creators': { creators: [] },
+};
+const answerOf = (url: string): Response =>
+  new Response(JSON.stringify(NOBODY[url] ?? {}), { status: url in NOBODY ? 200 : 500 });
+
+it('says nobody waits once « À traiter », Messages and the modes are read', async () => {
+  vi.spyOn(todoCard, 'useTodoLines').mockReturnValue({ items: [], written: [] });
+  serve().mockImplementation((url: string) => Promise.resolve(answerOf(url)));
   show(true);
   expect(await screen.findByText('Aucun fan ne t’attend')).toBeTruthy();
 });
+
+it('never says nobody waits over the fans of a creator on Arrêt', async () => {
+  vi.spyOn(todoCard, 'useTodoLines').mockReturnValue({ items: [], written: [] });
+  const waiting = { items: [], counts: { unanswered: 2, noAi: 0, touched: 0 }, perCreator: [] };
+  const fetchMock = serve();
+  fetchMock.mockImplementation((url: string) =>
+    Promise.resolve(url === '/v1/fans/waiting' ? new Response(JSON.stringify(waiting)) : answerOf(url)),
+  );
+  show(true);
+  await vi.waitFor(() => {
+    expect(fetchMock.mock.calls.some(([url]) => url === '/v1/dashboard/creators')).toBe(true);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByText('Aucun fan ne t’attend')).toBeNull();
+  expect(screen.queryByText('Impossible de lire qui t’attend')).toBeNull();
+});
+
+it.each(['/v1/fans/waiting', '/v1/dashboard/creators'])(
+  'never says nobody waits while %s loads, nor once it failed (Design, 24/12)',
+  async (late) => {
+    vi.spyOn(todoCard, 'useTodoLines').mockReturnValue({ items: [], written: [] });
+    const held: ((response: Response) => void)[] = [];
+    let refused = false;
+    const refusal = (): Response => new Response('{}', { status: 403 });
+    serve().mockImplementation((url: string) => {
+      if (url !== late) return Promise.resolve(answerOf(url));
+      return refused ? Promise.resolve(refusal()) : new Promise((resolve) => held.push(resolve));
+    });
+    show(true);
+    // The two other reads are in: nothing is said yet.
+    await vi.waitFor(() => {
+      expect(held).toHaveLength(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('Aucun fan ne t’attend')).toBeNull();
+    refused = true;
+    held.forEach((answer) => {
+      answer(refusal());
+    });
+    const words = 'Impossible de lire qui t’attend';
+    expect(await screen.findByText(words, undefined, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText('Aucun fan ne t’attend')).toBeNull();
+  },
+);

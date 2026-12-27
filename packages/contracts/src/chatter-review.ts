@@ -102,6 +102,15 @@ export const MyShiftReviewSchema = z.object({
 });
 export type MyShiftReview = z.infer<typeof MyShiftReviewSchema>;
 
+/**
+ * His shifts of a creator that hold at least one point the owner sent him, the latest first: how Moi › Mon bilan finds
+ * them whenever they are sent, « Aujourd'hui » showing only the shift that has just ended (ADR 0170 § 54).
+ */
+export const MyReviewedShiftsSchema = z.object({
+  shifts: z.array(z.object({ id: ShiftIdSchema, startsAt: z.iso.datetime(), endsAt: z.iso.datetime() })),
+});
+export type MyReviewedShifts = z.infer<typeof MyReviewedShiftsSchema>;
+
 export const ReviewShiftParamsSchema = z.object({ shiftId: ShiftIdSchema });
 export const ReviewShiftQuerySchema = z.object({ creatorId: CreatorIdSchema });
 export const RemarkParamsSchema = z.object({ remarkId: z.uuid() });

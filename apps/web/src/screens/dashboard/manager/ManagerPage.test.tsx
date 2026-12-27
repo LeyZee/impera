@@ -41,6 +41,7 @@ const fan = (n: number, away: boolean): unknown => ({
   lastPurchase: null,
   hold: { by: 'member', since: '2026-10-27T15:40:00.000Z', away },
   scripts: { played: 0, bought: 0 },
+  touched: false,
   states: [],
   creatorId: MAYA,
 });
@@ -73,8 +74,8 @@ function serve(answers: Record<string, { status: number; body: unknown }> = {}):
       status: 200,
       body: {
         items: [fan(1, false), fan(2, true), fan(3, true)],
-        counts: { unanswered: 3, noAi: 3 },
-        perCreator: [{ creatorId: MAYA, unanswered: 3, noAi: 3 }],
+        counts: { unanswered: 3, noAi: 3, touched: 0 },
+        perCreator: [{ creatorId: MAYA, unanswered: 3, noAi: 3, touched: 0 }],
       },
     },
     ...answers,
@@ -116,6 +117,13 @@ function show(): void {
 
 const card = async (name: string | RegExp): Promise<HTMLElement> => screen.findByRole('region', { name });
 
+/** The agency's cards are named by their title alone. */
+const plate = async (name: string): Promise<HTMLElement> => {
+  const section = (await screen.findByRole('heading', { name })).closest('section');
+  if (section === null) throw new Error(`no card around « ${name} »`);
+  return section;
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   vi.stubGlobal('scrollTo', vi.fn());
@@ -141,7 +149,9 @@ describe('the Dashboard of a manager', () => {
     serve();
     show();
     const tonight = await card(/^Personne sur Maya jusqu’à 22\sh$/);
-    expect(within(tonight).getByRole('button', { name: 'Trouver quelqu’un' })).toBeTruthy();
+    const todo = await card('À toi');
+    expect(await within(todo).findByText('Trouve quelqu’un pour ce soir')).toBeTruthy();
+    expect(within(todo).getByRole('button', { name: 'Voir qui est libre' })).toBeTruthy();
     // Each row is said in words: the bars are a drawing.
     expect(within(tonight).getByText('personne de 18 h à 22 h, Chatteur Deux de 22 h à 2 h')).toBeTruthy();
   });
@@ -166,51 +176,50 @@ describe('the Dashboard of a manager', () => {
     serve({ '/v1/scheduling/calendar': { status: 200, body: all } });
     show();
     const tonight = await card(/^Tout est couvert jusqu’à 2\sh$/);
-    expect(within(tonight).queryByRole('button')).toBeNull();
+    expect(tonight).toBeTruthy();
+    expect(screen.queryByText(/^Trouve quelqu’un/)).toBeNull();
   });
 
-  it('counts the fans nobody answers, urgent, each one tap from his conversation', async () => {
+  it('says who comes next', async () => {
     serve();
     show();
-    const fans = await card('2 fans sans personne');
+    const next = await card('Ensuite');
+    expect(within(next).getByText(/^Aujourd’hui, 22\sh$/)).toBeTruthy();
+    expect(within(next).getByText('Chatteur Deux chez Lina')).toBeTruthy();
+  });
+
+  it('keeps the fans in sight as urgent, and folds the reports', async () => {
+    serve();
+    show();
+    const todo = await card('À toi');
+    const fans = await within(todo).findByRole('link', { name: /Réponds à 3 fans/ });
+    expect(fans.getAttribute('href')).toBe('/suivi');
     expect(within(fans).getByText('Urgent')).toBeTruthy();
-    const [first] = within(fans).getAllByRole('link', { name: /Répondre à/ });
-    expect(first?.getAttribute('aria-label')).toBe('Répondre à fan_2');
-    expect(first?.getAttribute('href')).toContain(id(202));
-  });
-
-  it('validates a report Reveal did not read, and sends a gap to Équipe › Rapports', async () => {
-    serve();
-    show();
-    const reports = await card('2 rapports à valider');
+    expect(within(todo).queryByRole('link', { name: /rapports/ })).toBeNull();
+    fireEvent.click(await within(todo).findByRole('button', { name: /rien ne presse/ }));
     expect(
-      within(reports)
-        .getByRole('link', { name: /Trancher/ })
+      within(todo)
+        .getByRole('link', { name: /Valide 2 rapports/ })
         .getAttribute('href'),
     ).toBe('/equipe/rapports');
-    const validate = within(reports).getByRole('button', { name: /Valider/ });
-    fireEvent.click(validate);
-    // Held five seconds, one tap from being taken back.
-    expect(await screen.findByText(/^Validation du rapport dans/)).toBeTruthy();
-    expect(validate.hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: /Annuler/ }));
-    expect(validate.hasAttribute('disabled')).toBe(false);
   });
 
   it('shows the month with the agency’s share, and leads each creator to her page', async () => {
     serve();
     show();
-    expect(await screen.findByText('Part de l’agence')).toBeTruthy();
-    const link = within(await card('Créatrices')).getByRole('link', { name: /Maya/ });
-    expect(link.getAttribute('href')).toContain('/creatrices');
-    expect(link.textContent).toContain('3 fans attendent');
+    expect(await screen.findByText('Qui a vendu ce mois-ci')).toBeTruthy();
+    expect(screen.getByText('pour l’agence')).toBeTruthy();
+    const link = within(await plate('Créatrices')).getAllByRole('link')[0];
+    expect(link?.getAttribute('href')).toContain('/creatrices');
   });
 
   it('keeps who answers and who waits when the figures are not his to read', async () => {
     serve({ '/v1/dashboard/agency': refused });
     show();
-    expect(await card('2 fans sans personne')).toBeTruthy();
-    expect(screen.queryByText('Part de l’agence')).toBeNull();
-    expect(screen.queryByText('L’équipe ce mois')).toBeNull();
+    expect(await screen.findByText('Réponds à 3 fans')).toBeTruthy();
+    const link = within(await plate('Créatrices')).getByRole('link', { name: /Maya/ });
+    expect(link.textContent).toContain('3 fans attendent');
+    expect(screen.queryByText('pour l’agence')).toBeNull();
+    expect(screen.queryByText('Qui a vendu ce mois-ci')).toBeNull();
   });
 });

@@ -2,14 +2,18 @@ import {
   ConversationIdSchema,
   FanCardViewSchema,
   FanIdSchema,
+  FanPlatformNoteViewSchema,
+  FanSalesViewSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
   UserIdSchema,
   type CreatorId,
   type FanCardView,
   type FanId,
   type MessageId,
+  type PlatformAccountId,
 } from '@impera/contracts';
 import { and, eq, schema, withAdmin } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
@@ -40,6 +44,7 @@ describe('the fan’s card (GET /v1/fans/:id/card, PUT /v1/fans/:id/card/:field,
   let anna: CreatorId;
   let bea: CreatorId;
   let fan: FanId;
+  let accountId: PlatformAccountId;
 
   const get = (cookie: string, creatorId: string = anna) =>
     server.inject({ method: 'GET', url: `/v1/fans/${fan}/card?creatorId=${creatorId}`, headers: { cookie } });
@@ -75,7 +80,7 @@ describe('the fan’s card (GET /v1/fans/:id/card, PUT /v1/fans/:id/card/:field,
     anna = (await app.modules.persona.creators.create({ displayName: 'Anna' })).id;
     bea = (await app.modules.persona.creators.create({ displayName: 'Bea' })).id;
     // An invented fan of Anna (ADR 0010).
-    const accountId = newId(PlatformAccountIdSchema);
+    accountId = newId(PlatformAccountIdSchema);
     fan = newId(FanIdSchema);
     await withAdmin(test.admin.db, async (tx) => {
       await tx
@@ -291,6 +296,133 @@ describe('the fan’s card (GET /v1/fans/:id/card, PUT /v1/fans/:id/card/:field,
     expect(rows).toHaveLength(2);
     // Twice, or a field: not one of his « Autres ».
     expect((await retract(owner, line.factId)).statusCode).toBe(404);
+  });
+
+  it('keeps a note of the team in the name of who wrote it, and lets it be taken off (écran Messages, 24/12)', async () => {
+    const add = (cookie: string, note: string, creatorId: string = anna) =>
+      server.inject({
+        method: 'POST',
+        url: `/v1/fans/${fan}/card/notes?creatorId=${creatorId}`,
+        headers: { cookie, origin: DASHBOARD_ORIGIN },
+        payload: { note },
+      });
+    const added = await add(operator, 'Venu d’Instagram, aime qu’on le taquine');
+    expect(added.statusCode).toBe(200);
+    const line = FanCardViewSchema.parse(added.json()).others.find((other) => other.value.startsWith('Venu'));
+    expect(line).toMatchObject({ source: 'noted', notedBy: operatorId, notedByName: 'Operator' });
+    // The agent reads it.
+    expect((await app.modules.fans.activeFacts(anna, fan)).some((fact) => fact.value === line?.value)).toBe(
+      true,
+    );
+    // No way to reach him elsewhere, nothing empty; never the creator, nor another creator's id.
+    expect((await add(operator, 'Son numéro : 06 00 00 00 00')).statusCode).toBe(422);
+    expect((await add(operator, '   ')).statusCode).toBe(400);
+    expect((await add(creator, 'Une note')).statusCode).toBe(403);
+    expect((await add(owner, 'Une note', bea)).statusCode).toBe(404);
+    expect((await retract(operator, line?.factId ?? '')).statusCode).toBe(200);
+  });
+
+  it('says what he buys to those who read his card, nothing once he is fragile (écran Messages, 24/12)', async () => {
+    const sales = (cookie: string, creatorId: string = anna) =>
+      server.inject({
+        method: 'GET',
+        url: `/v1/fans/${fan}/sales?creatorId=${creatorId}`,
+        headers: { cookie },
+      });
+    const line = (sale: string, event: 'sale' | 'refund', gross: number, day: number) => ({
+      id: newId(SalesLineIdSchema),
+      creatorId: anna,
+      platformAccountId: accountId,
+      platform: 'reveal' as const,
+      platformSaleId: sale,
+      event,
+      saleType: 'ppv' as const,
+      status: 'paid' as const,
+      occurredAt: new Date(Date.UTC(2026, 10, day, 20)),
+      platformModelId: 'model-1',
+      platformFanId: 'fan-1',
+      currency: 'EUR' as const,
+      grossInclVatMinor: gross,
+      grossExclVatMinor: gross,
+      netMinor: gross,
+      agencyMinor: 0,
+      creatorMinor: gross,
+      position: `${sale}-${event}`,
+      inputsHash: `${sale}-${event}`,
+    });
+    await test.admin.db
+      .insert(schema.platformSales)
+      .values([line('s1', 'sale', 700, 1), line('s2', 'sale', 1_100, 2), line('s2', 'refund', 1_100, 3)]);
+    const read = FanSalesViewSchema.parse((await sales(operator)).json());
+    // The refunded one is not a purchase.
+    expect(read.sales).toMatchObject({
+      count: 1,
+      prices: { min: 700, max: 700, average: 700 },
+      latest: [{ type: 'ppv', amountMinor: 700 }],
+      usualTime: null,
+    });
+    expect((await sales(creator)).statusCode).toBe(403);
+    expect((await sales(operator, bea)).statusCode).toBe(403);
+    expect((await sales(owner, bea)).statusCode).toBe(404);
+    await test.admin.db
+      .update(schema.fans)
+      .set({ flags: { fragile: true } })
+      .where(eq(schema.fans.id, fan));
+    expect(FanSalesViewSchema.parse((await sales(owner)).json()).sales).toBeNull();
+    await test.admin.db.update(schema.fans).set({ flags: {} }).where(eq(schema.fans.id, fan));
+  });
+
+  it('shows the note the team wrote on the platform, and says no more a line a person settled', async () => {
+    const note = (cookie: string, creatorId: string = anna) =>
+      server.inject({
+        method: 'GET',
+        url: `/v1/fans/${fan}/platform-note?creatorId=${creatorId}`,
+        headers: { cookie },
+      });
+    const lines = async () => {
+      const { canvas, others } = FanPlatformNoteViewSchema.parse((await note(operator)).json());
+      return { canvas, others };
+    };
+    const copy = (text: string) =>
+      app.modules.fans.keepPlatformNotes({ creatorId: anna, platformAccountId: accountId }, [
+        { platformFanId: 'fan-1', note: text },
+      ]);
+    expect(await lines()).toEqual({ canvas: [], others: [] });
+    await copy('Situation : marié\nTimide au début');
+    const written = { canvas: [{ slot: 'situation', value: 'marié' }], others: ['Timide au début'] };
+    expect(await lines()).toEqual(written);
+
+    // A person writes the field: settled for the screens and for the engine, which read the same.
+    expect((await put(operator, 'situation', { items: ['divorcé'] })).statusCode).toBe(200);
+    expect(await lines()).toEqual({ ...written, canvas: [] });
+    expect(await app.modules.fans.platformNote(anna, fan)).toEqual({ ...written, canvas: [] });
+    // The rest of the note changes there: still settled. The line itself changes: it counts again.
+    await copy('Situation : marié\nÉcrit le soir');
+    expect((await lines()).canvas).toEqual([]);
+    await copy('Situation : séparé');
+    expect((await lines()).canvas).toEqual([{ slot: 'situation', value: 'séparé' }]);
+
+    // Something the AI read waits on the same field: settled first, and the note's own gap is asked next.
+    await app.modules.fans.proposeFacts(anna, fan, [
+      {
+        category: 'life',
+        key: 'situation',
+        value: 'pacsé',
+        kind: 'inferred',
+        confidence: 0.9,
+        sourceMessageId: null,
+        observedAt: new Date(Date.now() + 1_000),
+      },
+    ]);
+    expect(entry(await read(operator), 'situation')?.toCheck).toHaveLength(1);
+    expect((await put(operator, 'situation', { items: ['divorcé'] })).statusCode).toBe(200);
+    expect((await lines()).canvas).toEqual([{ slot: 'situation', value: 'séparé' }]);
+    expect((await put(operator, 'situation', { items: ['divorcé'] })).statusCode).toBe(200);
+    expect((await lines()).canvas).toEqual([]);
+
+    expect((await note(creator)).statusCode).toBe(403);
+    expect((await note(operator, bea)).statusCode).toBe(403);
+    expect((await note(owner, bea)).statusCode).toBe(404);
   });
 
   it('refuses the creator, another creator and an unknown fan', async () => {

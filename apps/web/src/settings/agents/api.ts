@@ -20,7 +20,7 @@ export type GrantFailure = 'reauth' | 'refused' | 'forbidden' | 'failed';
 export const GRANT_FAILURES: Readonly<Record<GrantFailure, string>> = {
   reauth: 'Confirme ton mot de passe et ton code pour créer ce jeton.',
   refused: 'Un des droits activés n’est pas permis sur cet accès. Éteins-le et réessaie.',
-  forbidden: 'Seul le propriétaire connecte un agent.',
+  forbidden: 'Seul le propriétaire connecte un assistant.',
   failed: 'Le serveur ne répond pas. Réessaie dans un instant.',
 };
 

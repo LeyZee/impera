@@ -1,4 +1,4 @@
-import { AgencyInsightsSchema, type AgencyInsights } from '@impera/contracts';
+import { AgencyInsightsSchema, type AgencyInsights, type AgencyMeasure } from '@impera/contracts';
 
 /** An invented agency's week (ADR 0010): two creators, a chatter, the agent, sales at night. Tests only. */
 export const LINA = '00000000-0000-4000-8000-00000000a001';
@@ -14,6 +14,24 @@ const days = [
   '2026-11-05',
   '2026-11-06',
 ];
+
+/** A figure over the week and the whole of the one before; no projection, the week is over. */
+function measure(steps: readonly number[], previousSteps: readonly number[], mean = false): AgencyMeasure {
+  const sum = (values: readonly number[]): number => values.reduce((all, one) => all + one, 0);
+  const of = (values: readonly number[]): number =>
+    mean ? Math.round(sum(values) / values.length) : sum(values);
+  return {
+    total: of(steps),
+    previousTotal: of(previousSteps),
+    previousWhole: of(previousSteps),
+    steps: [...steps],
+    previousSteps: [...previousSteps],
+    average: Math.round(sum(steps) / steps.length),
+    projected: null,
+    weekly: [...steps],
+    previousWeekly: [...previousSteps],
+  };
+}
 
 export const AGENCY_WEEK: AgencyInsights = AgencyInsightsSchema.parse({
   period: null,
@@ -233,5 +251,35 @@ export const AGENCY_WEEK: AgencyInsights = AgencyInsightsSchema.parse({
       active: [1_236, 1_240, 1_251, 1_249, 1_262, 1_270, 1_284][i] ?? null,
     })),
     readAt: '2026-11-06T13:05:00.000Z',
+  },
+  trend: {
+    unit: 'day',
+    slots: 7,
+    previousEnd: '2026-10-30',
+    revenue: {
+      ...measure(
+        days.map((_, i) => 20_000 + i * 2_000),
+        days.map((_, i) => 18_000 + i * 1_500),
+      ),
+      total: 184_600,
+      previousTotal: 156_000,
+      previousWhole: 156_000,
+    },
+    basket: measure(
+      [1_900, 2_000, 1_950, 2_050, 1_900, 2_000, 1_950],
+      [1_900, 2_100, 2_000, 2_050, 2_000, 1_950, 2_100],
+      true,
+    ),
+    sales: measure([12, 13, 14, 12, 15, 14, 14], [10, 11, 12, 11, 11, 11, 11]),
+    firstPurchases: measure([1, 2, 0, 1, 2, 1, 2], [1, 1, 1, 0, 2, 1, 1]),
+    newSubscribers: measure([12, 14, 11, 15, 13, 16, 15], [10, 9, 11, 10, 11, 10, 10]),
+    aim: { goalMinor: null, reachedOn: null, expectedOn: null, shortMinor: null, neededPerDayMinor: null },
+    lastDays: Array.from({ length: 14 }, (_, i) => ({
+      day: new Date(Date.parse('2026-10-24T00:00:00Z') + i * 86_400_000).toISOString().slice(0, 10),
+      byCreator: [
+        { creatorId: LINA, revenueMinor: 9_000 + i * 800 },
+        { creatorId: MAYA, revenueMinor: 6_000 + i * 300 },
+      ],
+    })),
   },
 });

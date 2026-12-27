@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  ContentDropIdSchema,
   ContentRequestIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
@@ -11,7 +12,7 @@ import {
   SuggestionIdSchema,
   UserIdSchema,
 } from '@impera/contracts';
-import { schema, withAdmin } from '@impera/db';
+import { eq, schema, withAdmin } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -189,7 +190,10 @@ describe('creator notices (trou 9 du 21/11)', () => {
         {
           creatorId: nora,
           version: 2,
-          grid: { ...grid, delays: { ...grid.delays, camReminderMinutes: 20 } },
+          grid: {
+            ...grid,
+            delays: { ...grid.delays, camReminderMinutes: 20, answerHours: 5, deliveryDays: 3 },
+          },
         },
       ]);
     });
@@ -199,30 +203,162 @@ describe('creator notices (trou 9 du 21/11)', () => {
     await test.close();
   });
 
-  it('reads the last half hour: her open requests, the agency’s propositions, her week validated, a fan’s order to answer, her cam coming, with her accounts', async () => {
+  it('reads what may not wait in the last half hour: contents asked, an order to answer, her cams coming, with her accounts', async () => {
     const notices = await createCreatorNoticeSource(test.service.db).between(
       at('2026-11-27T10:30:00Z'),
       at('2026-11-27T11:00:00Z'),
     );
     expect(notices.map((notice) => notice.subject)).toEqual([
-      { kind: 'content_request', requestId: ids.asked, script: false, dueOn: '2026-12-03' },
-      { kind: 'content_request', requestId: ids.fromAnIdea, script: false, dueOn: '2026-12-03' },
-      { kind: 'proposition', suggestionId: ids.proposed },
-      { kind: 'week', week: '2026-11-30' },
-      { kind: 'fan_order', orderId: ids.awaiting },
-      { kind: 'cam_reminder', orderId: ids.cam, startsAt: '2026-11-27T11:10:00.000Z' },
+      { kind: 'content_request', requestId: ids.asked, dueOn: '2026-12-03' },
+      { kind: 'content_request', requestId: ids.fromAnIdea, dueOn: '2026-12-03' },
+      { kind: 'fan_order', orderId: ids.awaiting, answerBy: at('2026-11-27T15:59:00Z'), tonight: false },
+      {
+        kind: 'cam_reminder',
+        orderId: ids.cam,
+        startsAt: '2026-11-27T11:10:00.000Z',
+        paidAt: at('2026-11-27T09:00:00Z'),
+        minutes: 20,
+      },
     ]);
+    expect(notices[0]?.since).toEqual(at('2026-11-27T10:50:00Z'));
     for (const notice of notices) {
-      expect(notice.timeZone).toBe('Europe/Paris');
+      expect(notice).toMatchObject({ creatorId: nora, timeZone: 'Europe/Paris' });
       expect(notice.accounts).toEqual([noraPhone, noraTablet].sort());
     }
+  });
+
+  it('counts all that waits on her, hers alone, with when it came', async () => {
+    const { waiting, came } = await createCreatorNoticeSource(test.service.db).waitingOn(
+      nora,
+      at('2026-11-26T17:00:00Z'),
+      at('2026-11-27T17:00:00Z'),
+    );
+    expect(waiting).toEqual({
+      redo: { photos: 0, videos: 0, contents: 0, ofOrders: true },
+      requests: 3,
+      orders: 2,
+      propositions: 1,
+      week: '2026-11-30',
+      answers: 0,
+    });
+    expect(came).toHaveLength(7);
+    expect(came).toContainEqual({
+      at: at('2026-11-27T10:59:00Z'),
+      keys: [`fan_order:${ids.awaiting}`, `fan_order_info:${ids.awaiting}:0`],
+    });
+  });
+
+  it('reads an order just paid, with her share and her last day, never towards a fan out of reach', async () => {
+    const paid = '2026-11-28T10:50:00Z';
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx
+        .update(schema.customOrders)
+        .set({ state: 'deposit_paid', priceMinor: 4000, depositMinor: 2000, updatedAt: at(paid) })
+        .where(eq(schema.customOrders.id, ids.answered));
+      await tx
+        .update(schema.customOrders)
+        .set({ updatedAt: at(paid) })
+        .where(eq(schema.customOrders.id, ids.camDisputed));
+    });
+    const notices = await createCreatorNoticeSource(test.service.db).between(
+      at('2026-11-28T10:30:00Z'),
+      at('2026-11-28T11:00:00Z'),
+    );
+    // No sale of hers yet: her share is not known, so no amount is said.
+    expect(notices.map((notice) => notice.subject)).toEqual([
+      { kind: 'order_paid', orderId: ids.answered, share: null, sendBy: '2026-12-01', live: null },
+    ]);
+  });
+
+  it('counts what the agency sent back by its files, until she replaces them, without asking twice', async () => {
+    const sentBack = '2026-11-28T10:50:00Z';
+    const whole = newId(ContentDropIdSchema);
+    const byFiles = newId(ContentDropIdSchema);
+    const file = (dropId: string, position: number, extra: object = {}) => ({
+      id: randomUUID(),
+      creatorId: nora,
+      dropId,
+      position,
+      kind: 'image',
+      mime: 'image/jpeg',
+      bytes: 1000,
+      state: 'received',
+      ...extra,
+    });
+    const redo = { redoSentence: 'Un mot inventé', redoAt: at(sentBack), redoBy: owner };
+    await withAdmin(test.admin.db, async (tx) => {
+      const drop = { creatorId: nora, category: 'feed_shoot', createdBy: noraPhone };
+      await tx.insert(schema.contentDrops).values([
+        {
+          ...drop,
+          id: whole,
+          requestId: ids.asked,
+          state: 'withdrawn',
+          redoSentence: 'Un mot inventé',
+          withdrawnAt: at(sentBack),
+          withdrawnBy: owner,
+        },
+        { ...drop, id: byFiles, state: 'received' },
+      ]);
+      await tx
+        .insert(schema.contentDropFiles)
+        .values([file(whole, 1), file(byFiles, 1, redo), file(byFiles, 2)]);
+    });
+    const source = createCreatorNoticeSource(test.service.db);
+    const now = at('2026-11-28T17:00:00Z');
+    const { waiting } = await source.waitingOn(nora, at('2026-11-27T17:00:00Z'), now);
+    expect(waiting).toMatchObject({
+      redo: { photos: 2, videos: 0, contents: 0, ofOrders: false },
+      // The one sent back is told as such, not as a content asked too.
+      requests: 2,
+    });
+    // Told once, a drop sent back whole is her request again.
+    const later = await source.waitingOn(nora, now, at('2026-11-29T17:00:00Z'));
+    expect(later.waiting).toMatchObject({ redo: { photos: 1 }, requests: 3 });
+  });
+
+  it('tells her an appointment cancelled or freed before it started, never one already over', async () => {
+    const cancelled = '2026-11-29T10:50:00Z';
+    const freed = newId(CustomOrderIdSchema);
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx
+        .update(schema.customOrders)
+        .set({
+          state: 'cancelled',
+          camStartsAt: at('2026-11-29T20:00:00Z'),
+          camEndsAt: at('2026-11-29T20:15:00Z'),
+          updatedAt: at(cancelled),
+        })
+        .where(eq(schema.customOrders.id, ids.cam));
+      await tx
+        .update(schema.customOrders)
+        .set({ state: 'cancelled', updatedAt: at(cancelled) })
+        .where(eq(schema.customOrders.id, ids.camDisputed));
+      await tx.insert(schema.domainEvents).values({
+        id: randomUUID(),
+        creatorId: nora,
+        type: 'custom_order_held',
+        payload: { orderId: freed, why: 'paused', startsAt: '2026-11-29T21:00:00.000Z' },
+        actor: 'system',
+        correlationId: randomUUID(),
+        createdAt: at(cancelled),
+      });
+    });
+    const notices = await createCreatorNoticeSource(test.service.db).between(
+      at('2026-11-29T10:30:00Z'),
+      at('2026-11-29T11:00:00Z'),
+    );
+    expect(notices.map((notice) => notice.subject)).toEqual([
+      { kind: 'cam_cancelled', orderId: ids.cam, startsAt: '2026-11-29T20:00:00.000Z' },
+      { kind: 'cam_cancelled', orderId: freed, startsAt: '2026-11-29T21:00:00.000Z' },
+    ]);
   });
 
   it('reads nothing outside the window', async () => {
     expect(
       await createCreatorNoticeSource(test.service.db).between(
-        at('2026-11-27T11:00:00Z'),
-        at('2026-11-27T11:30:00Z'),
+        at('2026-11-30T11:00:00Z'),
+        at('2026-11-30T11:30:00Z'),
       ),
     ).toEqual([]);
   });

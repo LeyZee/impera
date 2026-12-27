@@ -9,17 +9,8 @@ import { useDeferredValue, useId, useState, type JSX } from 'react';
 import { FANS_ERRORS, fansErrorKind, useFans } from './api';
 import './answer-page.css';
 import './fans.css';
-import {
-  EMPTY_LINES,
-  PERIOD_LABELS,
-  SORT_LABELS,
-  boughtWords,
-  byUrgency,
-  capsuleOf,
-  filterLabel,
-  lockWhy,
-} from './model';
-import { AiCapsule, CutIslands, Line, nameOf, useAiSwitch, useNow } from './parts';
+import { EMPTY_LINES, PERIOD_LABELS, SORT_LABELS, boughtWords, byUrgency, filterLabel } from './model';
+import { CutIslands, Line, useCuts, useNow } from './parts';
 
 import { Segment } from '@/creators/persona/fields';
 import { Reader } from '@/screens/tracking/Reader';
@@ -38,7 +29,7 @@ const FIRST_FILTERS = [
   ['unanswered', 'Attendent'],
   ['payers', 'Payeurs'],
 ] as const satisfies readonly (readonly [FanListFilter, string])[];
-const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid'];
+const OTHER_FILTERS: readonly FanListFilter[] = ['lapsed', 'no_ai', 'big_payers', 'never_paid', 'age_check'];
 
 /**
  * Créatrices › <elle> › Fans (« ok maquette », 23/12): every fan of hers, one line each, who answers him, what he spent
@@ -59,7 +50,7 @@ export function FansSheet({
   const [period, setPeriod] = useState<AgencyPeriod>('month');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const { cuts, failure, switchAi, undo } = useAiSwitch();
+  const { cuts, failure, turned, undo } = useCuts();
   const now = useNow();
   const q = useDeferredValue(search);
   const fans = useFans({ creatorId, filter, sort, period, q });
@@ -68,6 +59,9 @@ export function FansSheet({
   // Who waits first: among them, those nobody will answer before the others.
   const items = sort === 'waiting' && filter !== 'big_payers' ? byUrgency(read, now) : read;
   const first = pages[0];
+  /** The filters whose fans are counted beside their name. */
+  const counted = (one: FanListFilter): number =>
+    one === 'no_ai' ? (first?.counts.noAi ?? 0) : one === 'age_check' ? (first?.counts.ageCheck ?? 0) : 0;
 
   // Beside the list, the first of them is open already: never an empty pane to fill by hand.
   const beside = useBesideList();
@@ -110,8 +104,8 @@ export function FansSheet({
             ...OTHER_FILTERS.map((one) => ({
               value: one,
               label:
-                one === 'no_ai' && first !== undefined && first.counts.noAi > 0
-                  ? `${filterLabel(one, FAN_LAPSED_DAYS_DEFAULT)}\u00a0${String(first.counts.noAi)}`
+                counted(one) > 0
+                  ? `${filterLabel(one, FAN_LAPSED_DAYS_DEFAULT)}\u00a0${String(counted(one))}`
                   : filterLabel(one, FAN_LAPSED_DAYS_DEFAULT),
             })),
           ]}
@@ -208,6 +202,9 @@ export function FansSheet({
     </Panel>
   );
 
+  // In the open conversation, by the switch just touched; over the list once he is closed.
+  const islands = <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />;
+
   return (
     <div className={open === null ? 'fa-sheet' : 'fa-sheet tr-is-reading'}>
       <div className="tr-layout ans-layout">
@@ -220,26 +217,18 @@ export function FansSheet({
             canDecide
             backLabel={`Tous les fans de ${creatorName}`}
             creatorLink={fan === undefined ? undefined : boughtWords(fan, now)}
-            aiSwitch={
-              fan === undefined ? undefined : (
-                <span className="ans-ai">
-                  Lyah
-                  <AiCapsule
-                    capsule={capsuleOf(fan)}
-                    name={nameOf(fan)}
-                    why={lockWhy(fan)}
-                    onSwitch={(to) => void switchAi(creatorId, fan, to)}
-                  />
-                </span>
-              )
-            }
+            holderName={fan?.holderName ?? null}
+            onTurned={(to, name) => {
+              turned({ creatorId, conversationId: shown, name }, to);
+            }}
+            undoing={islands}
             onClose={() => {
               setOpen(null);
             }}
           />
         )}
       </div>
-      <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
+      {shown === null ? islands : null}
     </div>
   );
 }

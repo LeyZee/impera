@@ -82,7 +82,8 @@ function roleHealth(
       r.purpose !== 'probe' &&
       r.purpose !== 'instagram_comment' &&
       r.purpose !== 'instagram_caption' &&
-      r.purpose !== 'script_writer',
+      r.purpose !== 'script_writer' &&
+      r.purpose !== 'release_texts',
   );
   const lastHour = records.filter((r) => now.getTime() - r.at.getTime() <= HOUR_MS);
   const successes = records.filter((r) => r.outcome === 'ok');

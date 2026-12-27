@@ -1,7 +1,7 @@
-import { ConversationIdSchema, FanIdSchema, type ToTalkFan } from '@impera/contracts';
+import { ConversationIdSchema, CreatorIdSchema, FanIdSchema, type ToTalkFan } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { duration, euros, standingOf, whenOf } from './view';
+import { duration, euros, firstFanOf, standingOf, whenOf } from './view';
 
 const NOW = new Date('2026-11-21T14:00:00Z');
 const fan = (over: Partial<ToTalkFan>): ToTalkFan => ({
@@ -51,5 +51,24 @@ describe('« À qui parler », in words', () => {
       whenOf(fan({ waitingMinutes: null, tier: 'new', lastMessageAt: NOW.toISOString() }), NOW).text,
     ).toBe('à accueillir');
     expect(whenOf(fan({ lastMessageAt: '2026-11-15T14:00:00Z' }), NOW).text).toBe('rien depuis 6 jours');
+  });
+});
+
+describe('the fan « À toi » leads with', () => {
+  const creatorId = CreatorIdSchema.parse('00000000-0000-4000-8000-0000000000a1');
+  const named = (fanDisplayName: string): ToTalkFan => fan({ fanDisplayName });
+  const nobody = { creatorId, waiting: [], newcomers: [], silent: [], ageHeld: 0 };
+
+  it('is one who waits, then a newcomer, then one gone quiet, and nobody without any', () => {
+    const quiet = { ...nobody, silent: [named('Quiet')] };
+    const both = { ...quiet, newcomers: [named('New')] };
+    const all = { ...both, waiting: [named('First'), named('Second')] };
+    expect([all, both, quiet].map((one) => firstFanOf(one, creatorId))).toMatchObject([
+      { fan: { fanDisplayName: 'First' }, why: 'waiting' },
+      { fan: { fanDisplayName: 'New' }, why: 'newcomer' },
+      { fan: { fanDisplayName: 'Quiet' }, why: 'silent' },
+    ]);
+    expect(firstFanOf(nobody, creatorId)).toBeNull();
+    expect(firstFanOf(undefined, creatorId)).toBeNull();
   });
 });

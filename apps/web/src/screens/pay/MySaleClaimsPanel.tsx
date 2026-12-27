@@ -22,13 +22,13 @@ import {
   claimShiftLine,
   claimShiftParts,
   claimStateLabel,
-  claimStateTone,
   quoted,
 } from '@/payroll/sale-claims';
 import { useSchedulingSettings } from '@/reports/api';
 import '@/scheduling/exchanges.css';
 import { Dialog } from '@/shell/Dialog';
-import { Panel } from '@/shell/layout';
+import { Fold } from '@/shell/Fold';
+import { StateWord } from '@/shell/StateWord';
 
 /** The refusals that say the list moved under the member: it is read again. */
 const MOVED: ReadonlySet<string> = new Set([
@@ -53,21 +53,22 @@ export function MySaleClaimsPanel(): JSX.Element | null {
   const zone = settings.data?.timeZone ?? null;
   if (claims.isError)
     return (
-      <Panel className="nv-enter py-claims" eyebrow="Une vente grâce à moi">
+      <Fold title="Une vente grâce à moi" sum="pas lu" open>
         <Unreachable
           what="tes signalements"
           onRetry={() => {
             void claims.refetch();
           }}
         />
-      </Panel>
+      </Fold>
     );
   if (claims.data === undefined || zone === null) return null;
   const { claims: mine, shifts } = claims.data;
   const blocked = claimBlockedText(mine, shifts);
+  const waiting = mine.filter((claim) => claim.state === 'waiting').length;
 
   return (
-    <Panel className="nv-enter py-claims" eyebrow="Une vente grâce à moi">
+    <Fold title="Une vente grâce à moi" sum={waiting === 0 ? 'la signaler' : `${String(waiting)} en attente`}>
       <div className="rp-sec">
         <p className="py-quiet">
           Un fan a acheté pendant ton shift, mais la vente est comptée à un autre alors que c’est toi qui lui
@@ -98,9 +99,7 @@ export function MySaleClaimsPanel(): JSX.Element | null {
                     {answer === null ? null : <p className="py-held__reason">{answer}</p>}
                   </div>
                   <div className="py-held__side">
-                    <span className="nv-tag nv-tag--tint py-claim__state" data-state={claimStateTone(claim)}>
-                      {claimStateLabel(claim)}
-                    </span>
+                    <StateWord tone="quiet">{claimStateLabel(claim)}</StateWord>
                     {claim.state === 'waiting' ? (
                       <div className="py-held__acts">
                         <button
@@ -141,7 +140,7 @@ export function MySaleClaimsPanel(): JSX.Element | null {
           }}
         />
       )}
-    </Panel>
+    </Fold>
   );
 }
 

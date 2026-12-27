@@ -212,28 +212,34 @@ export function ServicesSection({
   const lines = services.filter((s): s is ProviderStatus & { provider: DashboardProvider } =>
     isDashboardProvider(s.provider),
   );
-  const nextProvider = next.kind === 'all_set' ? null : next.provider;
-  const nextDot = dotOfNext(next);
+  const asks = next.kind !== 'all_set' && ['bad', 'low', 'must'].includes(dotOfNext(next));
+  const nextProvider = asks ? next.provider : null;
 
   return (
     <section className="sv-page">
-      <p className="sv-lede">
-        Chaque service a sa clé, vérifiée chez son fournisseur puis gardée chiffrée. Aucune ne se relit, même
-        ici.
-      </p>
-
-      <div className="nv-plate sv-next" aria-live="polite">
-        <div className="sv-next__head">
-          <span className="sv-dot" data-dot={nextDot} />
-          <div className="sv-next__text">
-            <p className="nv-h3 sv-lead">{leadOf(next, services)}</p>
-            <p className="sv-muted">{next.detail}</p>
+      {/* Only what stops Lyah or is about to: the rest is said once, on its own line. */}
+      {!asks ? null : (
+        <div className="nv-plate sv-next" aria-live="polite">
+          <div className="sv-next__head">
+            <div className="sv-next__text">
+              <p className="nv-h2 sv-lead">{leadOf(next, services)}</p>
+              <p className="sv-muted">{next.detail}</p>
+            </div>
+            <NextButton next={next} onOpen={open} />
           </div>
-          <NextButton next={next} onOpen={open} />
         </div>
-      </div>
+      )}
 
-      <div className="nv-plate sv-list">
+      <section className="nv-plate sv-list" aria-labelledby="sv-services">
+        <header className="sv-list__head">
+          <h2 id="sv-services" className="nv-h2">
+            Services
+          </h2>
+          <p className="sv-muted">
+            Chaque clé est vérifiée chez son fournisseur puis gardée chiffrée. Un essai réel est un tout petit
+            appel, à moins d’un centime.
+          </p>
+        </header>
         {lines.map((status, index) => {
           const provider = status.provider;
           const guide = GUIDES[provider];
@@ -395,7 +401,7 @@ export function ServicesSection({
             </div>
           );
         })}
-      </div>
+      </section>
 
       {notice === null ? null : (
         <>
@@ -498,8 +504,7 @@ function NextButton({
   return (
     <button
       type="button"
-      // The voices are optional, « plus tard » included: only a service Lyah needs calls in neon.
-      className={provider === 'elevenlabs' ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon'}
+      className="nv-btn nv-btn--neon"
       onClick={() => {
         onOpen(provider, next.kind === 'replace_key');
       }}

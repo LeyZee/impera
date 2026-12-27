@@ -3,6 +3,8 @@ import { useEffect, useState, type JSX } from 'react';
 
 import { clockOf } from './model';
 
+import { Icon } from '@/shell/Icon';
+
 /**
  * A chosen file as she sees it in her gallery, so that she can put her series in order (Charles, 05/11): a photo, the
  * first image of a video, a microphone for a vocal. Read on her phone only (a `blob:` address), never sent. A photo
@@ -32,7 +34,7 @@ export function Thumb({
   return (
     <span className={kind === 'video' ? 'ct-thumb ct-thumb--video' : 'ct-thumb'} aria-hidden="true">
       {kind === 'audio' ? (
-        '🎙️'
+        <Icon name="voice" size={20} />
       ) : url === null || broken ? null : kind === 'video' ? (
         <video
           src={`${url}#t=0.1`}

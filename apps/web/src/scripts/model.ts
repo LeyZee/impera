@@ -184,9 +184,12 @@ export function issuesOf(draft: Draft): Map<string, string[]> {
   return issues;
 }
 
+/** A field left empty, wherever it is. */
+export const EMPTY_FIELD = 'Un champ est vide';
+
 /** Zod's English for an empty or too long text, said in French; the contract's own messages are French already. */
 function messageOf(message: string, code: string): string {
-  if (code === 'too_small') return 'Un champ est vide';
+  if (code === 'too_small') return EMPTY_FIELD;
   if (code === 'too_big') return 'Un texte est trop long';
   if (code === 'custom') return message;
   return 'Une valeur n’est pas acceptée';
@@ -218,6 +221,15 @@ export function slotsSummary(slots: readonly MediaSlot[]): string {
     ...part(count('audio'), 'vocal', 'vocaux'),
   ];
   return parts.length === 0 ? 'Rien à tourner' : parts.join(', ');
+}
+
+/** What one segment asks, as its card says it: « 2 photos, 1 vidéo + 1 photo en option ». */
+export function slotsLine(slots: readonly MediaSlot[]): string {
+  const asked = slots.filter((slot) => !slot.optional);
+  const spare = slots.filter((slot) => slot.optional);
+  if (spare.length === 0) return slotsSummary(asked);
+  const extra = `${slotsSummary(spare)} en option`;
+  return asked.length === 0 ? extra : `${slotsSummary(asked)} + ${extra}`;
 }
 
 /** The stack in one line, above it: « 4 étapes · 1 pont · 12 photos, 4 vidéos », each series counted. */

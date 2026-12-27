@@ -54,7 +54,12 @@ function sessionOf(fake: FakeReveal, bearer = fake.authorization.slice('Bearer '
 
 function connect(
   fake: FakeReveal,
-  extra: { log?: (entry: RevealCallLog) => void; fetch?: RevealFetch; now?: () => Date } = {},
+  extra: {
+    log?: (entry: RevealCallLog) => void;
+    fetch?: RevealFetch;
+    now?: () => Date;
+    welcomeTexts?: () => Promise<readonly string[]>;
+  } = {},
 ): RevealApiConnector {
   return new RevealApiConnector({
     session: sessionOf(fake),
@@ -63,6 +68,7 @@ function connect(
     sleep: () => Promise.resolve(),
     ...(extra.log === undefined ? {} : { log: extra.log }),
     ...(extra.now === undefined ? {} : { now: extra.now }),
+    ...(extra.welcomeTexts === undefined ? {} : { welcomeTexts: extra.welcomeTexts }),
   });
 }
 
@@ -222,7 +228,10 @@ describe('RevealApiConnector: the client (spec § 3)', () => {
       pausedUntil: null,
     };
     for (const session of [null, '{"v":2}']) {
-      const connector = factory(account, session, { sends: new MemorySendJournal() });
+      const connector = factory(account, session, {
+        sends: new MemorySendJournal(),
+        welcomeTexts: () => Promise.resolve([]),
+      });
       expect(await connector.health()).toBe('none');
       expect((await rejection(connector.listConversations({}))).code).toBe('session_expired');
     }
@@ -336,8 +345,11 @@ describe('RevealApiConnector: reading (spec §§ 4, 6)', () => {
     expect((await connector.getFanNote(fan('fan_02'))).text).toContain('Prénom : Prénom02');
     expect(await connector.getFanNote(fan('fan_01'))).toEqual({ text: '' });
     expect(await connector.getCreatorNotes()).toEqual([{ text: 'Note du modèle de test' }]);
-    // Her bio, read only (ADR 0154): the profile's own text.
-    expect(await connector.getCreatorProfile()).toEqual({ bio: 'Description de test' });
+    // Her bio, read only (ADR 0154), the profile's own text; with it what Reveal sends a new subscriber by itself.
+    expect(await connector.getCreatorProfile()).toMatchObject({
+      bio: 'Description de test',
+      arrival: { welcome: 'Bienvenue de test', welcomeDelaySeconds: null },
+    });
     const ppv = await connector.getFanPpvStats(fan('fan_02'));
     expect(ppv).toMatchObject({ purchased: 2, offered: 3, highestPriceMinor: 3_000, lowestPriceMinor: 500 });
     // Sequence 1's last step, sent to fan 02 at minute 2 240 of the world, never bought.
@@ -555,6 +567,35 @@ describe('RevealApiConnector: her automations (ADR 0110)', () => {
 
     await connector.fetchMessages(fan('conv_01'), { limit: 5 });
     expect(paths.filter((route) => route === 'models.sayHello')).toHaveLength(1);
+  });
+
+  it('marks the later messages of her welcome, told to Impera since the platform gives the first only', async () => {
+    const fake = world();
+    const state = fake.state();
+    state.model.welcomeMessage = 'Bienvenue chez moi, %NAME% !';
+    const ours = state.messages.filter((m) => m.conversationId === 'conv_01' && m.direction === 'out');
+    const [first, second, third] = ours;
+    if (first === undefined || second === undefined || third === undefined)
+      throw new Error('the default world has her messages in conv_01');
+    first.content = 'Bienvenue chez moi, Max !';
+    second.content = 'Tu es encore là, Max ?';
+    third.content = 'Et toi, tu fais quoi ?';
+    const connector = connect(fake, { welcomeTexts: () => Promise.resolve(['Tu es encore là, %NAME% ?']) });
+    const all = await connector.fetchMessages(fan('conv_01'), {});
+    const originOfId = (id: string) => all.find((m) => m.ref.id === id)?.origin;
+    expect([first, second, third].map((m) => originOfId(m.id))).toEqual(['welcome', 'welcome', undefined]);
+  });
+
+  it('marks the automatic reply to an opener too: nobody wrote it', async () => {
+    const fake = world();
+    const state = fake.state();
+    state.model.hooks = ['Hello toi'];
+    state.model.hookReply = 'Ah te voilà %NAME%';
+    const reply = state.messages.find((m) => m.conversationId === 'conv_01' && m.direction === 'out');
+    if (reply === undefined) throw new Error('the default world has her messages in conv_01');
+    reply.content = 'Ah te voilà Max';
+    const all = await connect(fake).fetchMessages(fan('conv_01'), {});
+    expect(all.find((m) => m.ref.id === reply.id)?.origin).toBe('welcome');
   });
 
   it('reads the messages without marks when her automations cannot be read, and asks again 5 min later', async () => {

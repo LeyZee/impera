@@ -22,6 +22,7 @@ import type {
   PlatformAccountId,
   NotTakenDelay,
   AgentResumeDelay,
+  ChatterWorkSample,
   VatSample,
   SessionReminder,
   ReportGapThreshold,
@@ -707,6 +708,9 @@ export interface PayRulesStore {
   vatSample(actor: UserId): Promise<VatSample>;
   /** Owner only. */
   saveVatSample(actor: Actor, sample: VatSample): Promise<VatSample>;
+  chatterWorkSample(actor: UserId): Promise<ChatterWorkSample>;
+  /** The owner's alone, as the VAT sample. */
+  saveChatterWorkSample(actor: Actor, sample: ChatterWorkSample): Promise<ChatterWorkSample>;
   /** Owner; `created` is false when the same rules were already recorded. */
   create(actor: Actor, rules: NewPayRules, now: Date): Promise<{ rules: StoredPayRules; created: boolean }>;
 }

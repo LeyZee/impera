@@ -1,4 +1,4 @@
-import type { TimeWasterSetting } from '@impera/contracts';
+import { TIME_WASTER_PROVEN_FACTOR, type TimeWasterSetting } from '@impera/contracts';
 
 import type { FanStanding } from './standing';
 
@@ -27,7 +27,6 @@ export interface AttentionFacts {
 }
 
 /** The truly tiresome one (Charles, 27/11): three times the scripts refused, and two different signs in 14 days. */
-const DORMANT_SCRIPTS_FACTOR = 3;
 const DORMANT_MIN_SIGNS = 2;
 export const TIRESOME_WINDOW_DAYS = 14;
 
@@ -36,7 +35,7 @@ export function timeWasterLevel(facts: AttentionFacts): TimeWasterLevel | null {
   if (facts.protectedFan) return null;
   if (facts.standing !== 'time_waster' && facts.standing !== 'proven_time_waster') return null;
   const tiresome =
-    facts.unenteredScripts >= DORMANT_SCRIPTS_FACTOR * facts.minUnenteredScripts &&
+    facts.unenteredScripts >= TIME_WASTER_PROVEN_FACTOR * facts.minUnenteredScripts &&
     facts.distinctSigns >= DORMANT_MIN_SIGNS;
   return tiresome && facts.apologised !== true ? 'dormant' : 'slowed';
 }

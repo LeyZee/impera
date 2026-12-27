@@ -4,12 +4,13 @@ import {
   newId,
   SnapshotAgeSchema,
 } from '@impera/contracts';
-import { schema, withTenantJob, type Database } from '@impera/db';
+import { schema, sql, withTenantJob, type Database } from '@impera/db';
 import { z } from 'zod';
 
+import type { InstagramStoryStore } from '../../domain/instagram-account';
 import type { KeptMedia, MediaInsightStore } from '../../domain/instagram-insights';
 
-const { mediaInsightSnapshots } = schema;
+const { instagramStories, mediaInsightSnapshots } = schema;
 
 const SnapshotIdSchema = z.uuid().brand<'MediaInsightSnapshotId'>();
 
@@ -18,8 +19,31 @@ const SnapshotIdSchema = z.uuid().brand<'MediaInsightSnapshotId'>();
  * creator and one transaction at a time (`withTenantJob`, job `media_insights`), never by the service role. The job
  * reads and inserts; the base lets it change or remove nothing, so a step kept stays as it was written.
  */
-export function createDrizzleMediaInsightStore(db: Database): MediaInsightStore {
+export function createDrizzleMediaInsightStore(db: Database): MediaInsightStore & InstagramStoryStore {
   return {
+    recordStories: async (creatorId, stories, at) => {
+      if (stories.length === 0) return;
+      await withTenantJob(db, creatorId, 'media_insights', (tx) =>
+        tx
+          .insert(instagramStories)
+          .values(
+            stories.map((story) => ({
+              creatorId,
+              storyRef: story.ref,
+              publishedAt: new Date(story.publishedAt),
+              views: story.views,
+              reach: story.reach,
+              readAt: at,
+            })),
+          )
+          // A story lasts a day: the numbers of the latest reading replace the ones before.
+          .onConflictDoUpdate({
+            target: [instagramStories.creatorId, instagramStories.storyRef],
+            set: { views: sql`excluded.views`, reach: sql`excluded.reach`, readAt: at },
+          }),
+      );
+    },
+
     keptOf: (creatorId, since) =>
       withTenantJob(db, creatorId, 'media_insights', async (tx) => {
         const rows = await tx

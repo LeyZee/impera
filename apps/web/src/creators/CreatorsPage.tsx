@@ -7,6 +7,7 @@ import { ArchivedCreators } from './ArchivedCreators';
 import { LeaveConfirm } from './LeaveConfirm';
 import { NewCreatorForm } from './NewCreatorForm';
 import { useCreators } from './api';
+import { ArrivalPage } from './arrival/ArrivalPage';
 import { ContentTab } from './content/ContentTab';
 import { LyahNow } from './lyah/LyahNow';
 import { LyahTab } from './lyah/LyahTab';
@@ -29,6 +30,7 @@ import './sheet.css';
 
 import { isHeld } from '@/agent/state';
 import { useAgentState } from '@/agent/useAgentState';
+import { TeamAsksCard } from '@/ask-her/agency/TeamAsksCard';
 import { FansSheet } from '@/screens/fans/FansSheet';
 import { useWaiting } from '@/screens/fans/api';
 import { Avatar } from '@/shell/Avatar';
@@ -72,7 +74,7 @@ export function CreatorsPage({
   tab: CreatorTab;
   /** The creator in the address; none, or one the list does not hold, shows the list. */
   creatorId: CreatorId | null;
-  /** The day her Aperçu opens on, from the address (`jour`). */
+  /** The day her Aperçu, or her Semaine, opens on, from the address (`jour`). */
   day?: string | null;
   onCreator: (id: CreatorId) => void;
   /** Her vault folder opened in Médias, from the address (`dossier`). */
@@ -153,7 +155,7 @@ export function CreatorsPage({
   const shown: CreatorTab = sheets.includes(tab) ? tab : (sheets[0] ?? 'persona');
   const shownTab = tabOf(shown);
   // The tab of her sheet on screen is the one Créatrices opens on next time, on this device (ADR 0149 § 2).
-  // A script opened from « À copier dans Reveal », for « Scripts » to open at once; forgotten on leaving « Scripts ».
+  // A script opened from « Vers Reveal », for « Scripts » to open at once; forgotten on leaving « Scripts ».
   const [opening, setOpening] = useState<PreparedScriptView | null>(null);
   useEffect(() => {
     if (shown !== 'scripts') return undefined;
@@ -251,8 +253,20 @@ export function CreatorsPage({
       );
     if (shown === 'overview' && current !== undefined)
       return <ApercuSheet key={`${current.id} ${day ?? ''}`} creator={current} user={user} day={day} />;
+    // One page of her Aperçu, opened from its tile (« ok maquette », 24/12): it takes the sheet's place, never a tab more.
+    if (shown === 'arrival' && current !== undefined)
+      return <ArrivalPage key={current.id} creatorId={current.id} />;
     if (shownTab === 'week' && current !== undefined) {
-      return <WeekTab key={current.id} creator={current} shown={shown} sheets={sheets} isOwner={isOwner} />;
+      return (
+        <WeekTab
+          key={`${current.id} ${day ?? ''}`}
+          creator={current}
+          shown={shown}
+          sheets={sheets}
+          isOwner={isOwner}
+          day={day}
+        />
+      );
     }
     if (shown === 'fans' && current !== undefined) {
       // Her fans first (écran des fans, 27/11): who waits, who answers him, and the capsule of the agent.
@@ -303,22 +317,27 @@ export function CreatorsPage({
         }}
       />
     ) : (
-      <PersonaSection
-        key={selected ?? 'none'}
-        part="sheet"
-        onElsewhere={() => {
-          // A versioned field of the onglet Lyah to fix: the owner finds it in Lyah; the others read it, nothing to open.
-          if (isOwner && current !== undefined)
-            void navigate({ to: '/creatrices', search: creatorsSearch('hours', current.id) });
-        }}
-        creatorId={selected}
-        canSave={isOwner}
-        isOwner={isOwner}
-        readsCorrections={user.teamScope === 'owner' || user.teamScope === 'agency'}
-        creatorName={current?.displayName ?? null}
-        timezone={current?.timezone ?? null}
-        onDirty={setDirty}
-      />
+      <>
+        {selected === null ? null : (
+          <TeamAsksCard key={`asks-${selected}`} creatorId={selected} isOwner={isOwner} />
+        )}
+        <PersonaSection
+          key={selected ?? 'none'}
+          part="sheet"
+          onElsewhere={() => {
+            // A versioned field of the onglet Lyah to fix: the owner finds it in Lyah; the others read it, nothing to open.
+            if (isOwner && current !== undefined)
+              void navigate({ to: '/creatrices', search: creatorsSearch('hours', current.id) });
+          }}
+          creatorId={selected}
+          canSave={isOwner}
+          isOwner={isOwner}
+          readsCorrections={user.teamScope === 'owner' || user.teamScope === 'agency'}
+          creatorName={current?.displayName ?? null}
+          timezone={current?.timezone ?? null}
+          onDirty={setDirty}
+        />
+      </>
     );
   };
   // The tabs of her sheet (her fans, then the seven), in the header like every section's sub-tabs (NAV-10); they say where one is. Each
@@ -352,6 +371,20 @@ export function CreatorsPage({
               </>
             ) : undefined
           }
+        />
+      ) : shown === 'arrival' ? (
+        <PageHeader
+          eyebrow={
+            <Link
+              to="/creatrices"
+              search={creatorsSearch('overview', current.id)}
+              className="nv-btn nv-btn--plain nv-btn--sm"
+            >
+              <Icon name="back" />
+              {current.displayName}
+            </Link>
+          }
+          title="L’arrivée d’un fan"
         />
       ) : (
         <PageHeader

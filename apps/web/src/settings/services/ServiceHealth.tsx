@@ -105,7 +105,9 @@ export function ServiceHealth({
             {isProbing ? 'Essai en cours…' : 'Essai réel'}
           </button>
           {isProbing || probe === null || chip === null ? (
-            <span className="sv-probe__cost">{PROBE_COST[provider]}</span>
+            PROBE_COST[provider] === null ? null : (
+              <span className="sv-probe__cost">{PROBE_COST[provider]}</span>
+            )
           ) : (
             <span className="sv-probe__result" key={`result-${probe.at}`}>
               <span className="sv-chip" data-tone={inUseTone(status, chip.tone)}>

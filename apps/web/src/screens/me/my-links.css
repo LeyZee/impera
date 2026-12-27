@@ -1,56 +1,44 @@
-/* Moi › Mes liens (INS-03): one card per link, on a phone first. */
+/* Moi › Liens (INS-03): one card, a line per link, « Copier » under the thumb. */
 .my-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  align-content: start;
-  gap: var(--nv-space-4);
   margin: 0;
-  padding: 0;
+  padding: var(--nv-space-2) 0;
+  align-self: start;
   list-style: none;
 }
-.my-links__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-3);
-  min-width: 0;
-}
-.my-links__card--loading {
-  min-height: 176px;
-  opacity: 0.55;
-}
-.my-links__head {
-  display: flex;
-  flex-wrap: wrap;
+.my-links__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--nv-space-4);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--nv-space-2);
+  padding: var(--nv-space-4) var(--nv-plate-pad);
+}
+.my-links__row + .my-links__row {
+  border-top: 1px solid var(--nv-hairline);
+}
+.my-links__row > :not(.my-links__copy) {
+  grid-column: 1;
 }
 .my-links__name {
   margin: 0;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 .my-links__note {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
   color: var(--nv-ink-muted);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-wrap: pretty;
 }
 .my-links__address {
   margin: 0;
   overflow: hidden;
-  color: var(--nv-ink-muted);
+  color: var(--nv-ink-faint);
   font-size: var(--nv-text-footnote);
-  font-variant-numeric: tabular-nums;
+  line-height: var(--nv-text-footnote-leading);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .my-links__copy {
-  align-self: stretch;
+  grid-column: 2;
+  grid-row: 1 / span 3;
   min-height: 44px;
-  margin-top: auto;
   gap: var(--nv-space-2);
 }

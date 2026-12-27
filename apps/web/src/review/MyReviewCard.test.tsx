@@ -101,9 +101,7 @@ describe('« Mon bilan » (ADR 0170 §§ 26 to 30)', () => {
     });
     show();
     expect(
-      await screen.findByText(
-        /Environ 25,00\s€ laissés sur la table, et une faute grave à ne pas refaire\./u,
-      ),
+      await screen.findByText(/Environ 25\s€ laissés sur la table, et une faute grave à ne pas refaire\./u),
     ).toBeTruthy();
     expect(screen.getByText('Faute grave')).toBeTruthy();
     expect(screen.getByText('Sa confiance')).toBeTruthy();

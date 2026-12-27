@@ -1,10 +1,10 @@
-import { LinkRefSchema, newId } from '@impera/contracts';
+import { LinkRefSchema, newId, PlatformSchema } from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withAdmin, withTenantJob, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import type { LinkHourStore } from '../../domain/link-stats';
 
-const { redirectLinkHours, redirectLinks } = schema;
+const { platformTrackingLinks, redirectLinkHours, redirectLinks } = schema;
 
 const LinkHourIdSchema = z.uuid().brand<'RedirectLinkHourId'>();
 
@@ -50,6 +50,35 @@ export function createDrizzleLinkHourStore(db: Database, adminDb: Database): Lin
           )
           .orderBy(redirectLinks.name);
         return rows.map((row) => ({ id: row.id, ref: LinkRefSchema.parse(row.serviceRef) }));
+      }),
+
+    trackingAddresses: (creatorId) =>
+      withTenantJob(db, creatorId, 'link_hours', async (tx) => {
+        const rows = await tx
+          .select({
+            platform: platformTrackingLinks.platform,
+            platformLinkId: platformTrackingLinks.platformLinkId,
+            url: platformTrackingLinks.url,
+          })
+          .from(platformTrackingLinks)
+          .where(eq(platformTrackingLinks.creatorId, creatorId));
+        return rows.map((row) => ({ ...row, platform: PlatformSchema.parse(row.platform) }));
+      }),
+
+    recordTrail: (creatorId, linkId, { direct, end, fed, relays }) =>
+      withTenantJob(db, creatorId, 'link_hours', async (tx) => {
+        const link = end.kind === 'tracking_link' ? end.link : null;
+        await tx
+          .update(redirectLinks)
+          .set({
+            direct,
+            fed,
+            relays,
+            leadsTo: end.kind,
+            trackingPlatform: link?.platform ?? null,
+            trackingLinkId: link?.platformLinkId ?? null,
+          })
+          .where(and(eq(redirectLinks.creatorId, creatorId), eq(redirectLinks.id, linkId)));
       }),
 
     record: async (creatorId, linkId, hours, readAt) => {

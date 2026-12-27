@@ -1,4 +1,10 @@
-import { CreatorIdSchema, type CreatorAbsence, type CreatorId, type CreatorStop } from '@impera/contracts';
+import {
+  CreatorIdSchema,
+  STOPS_MAX,
+  type CreatorAbsence,
+  type CreatorId,
+  type CreatorStop,
+} from '@impera/contracts';
 import {
   and,
   eq,
@@ -11,7 +17,7 @@ import {
 } from '@impera/db';
 
 import { calendarDayIn } from '../../../scheduling/pure';
-import { AbsenceInPast } from '../../domain/errors';
+import { AbsenceInPast, StopsFull } from '../../domain/errors';
 import { canTellAbsence, limitsOf, type AbsenceRow, type StopRow } from '../../domain/limits';
 import type { LimitStore } from '../../domain/ports';
 
@@ -98,6 +104,13 @@ export function createDrizzleLimitStore(db: Database): LimitStore {
 
     tellStop: (userId, body) =>
       withCreatorAccount(db, userId, async (tx, creatorId) => {
+        const standing = await tx
+          .select({ id: stops.id })
+          .from(stops)
+          .where(and(eq(stops.creatorId, creatorId), sql`${stops.withdrawnAt} is null`));
+        // A replay of a line already standing is no new line.
+        if (standing.length >= STOPS_MAX && !standing.some((one) => one.id === body.id))
+          throw new StopsFull();
         await tx
           .insert(stops)
           .values({ id: body.id, creatorId, what: body.what, createdBy: userId })

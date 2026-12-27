@@ -31,7 +31,7 @@ function status(patch: Partial<SalesFeedStatus> = {}): SalesFeedStatus {
     verifiedAt: new Date().toISOString(),
     lastReadAt: new Date().toISOString(),
     lastErrorKind: null,
-    message: 'Les ventes et les remboursements de Reveal remontent chaque minute.',
+    message: 'Les ventes et les remboursements de Reveal remontent tout seuls.',
     quarantined: 0,
     firstLineAt: null,
     webhook: null,
@@ -406,12 +406,13 @@ describe('Réglages › Plateformes', () => {
       [`GET ${BASE}/reveal/team/counts`]: ok({ newCount: 2, removalCount: 1, abnormalRead: false }),
     });
     renderSection();
-    const plate = await screen.findByRole('region', { name: 'Équipe Reveal' });
-    expect(await within(plate).findByText('2 nouveaux chatteurs sur Reveal.')).toBeTruthy();
-    expect(within(plate).getByText('1 retiré de Reveal, toujours dans l’équipe.')).toBeTruthy();
+    const line = await screen.findByRole('listitem', { name: 'Équipe Reveal' });
     expect(
-      within(plate).getByRole('link', { name: 'Ouvrir Équipe › Comptes Reveal' }).getAttribute('href'),
-    ).toBe('/equipe/reveal');
+      await within(line).findByText(
+        '2 nouveaux chatteurs sur Reveal · 1 retiré de Reveal, toujours dans l’équipe',
+      ),
+    ).toBeTruthy();
+    expect(within(line).getByRole('link', { name: 'Ouvrir' }).getAttribute('href')).toBe('/equipe/reveal');
     // The old list of links is gone from here: one place to link, the same for the owner and his managers.
     expect(screen.queryByRole('combobox', { name: 'Lien de Ana Test' })).toBeNull();
   });

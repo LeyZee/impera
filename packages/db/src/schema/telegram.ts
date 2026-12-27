@@ -3,6 +3,7 @@ import {
   ChannelPostStateSchema,
   ChannelSlotRoleSchema,
   ChannelThemeSchema,
+  LinkPlacementSchema,
   TelegramBotStateSchema,
   TelegramChatKindSchema,
   TelegramErrorKindSchema,
@@ -20,6 +21,7 @@ import {
   jsonb,
   pgPolicy,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
@@ -245,6 +247,44 @@ export const telegramChannels = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [unique('telegram_channels_chat_unique').on(t.chatId)],
+);
+
+/**
+ * ADR 0206 § 9: the invitations the bot made to a channel, one per place its visitors come from. Out of RLS and revoked
+ * from `nirvana_app`, like the channel itself.
+ */
+export const telegramInvites = pgTable(
+  'telegram_invites',
+  {
+    id: id(),
+    chatId: uuid('chat_id')
+      .notNull()
+      .references(() => telegramChats.id, { onDelete: 'cascade' }),
+    place: enumText('place').notNull(),
+    address: text('address').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    enumCheck('telegram_invites', t.place, LinkPlacementSchema.options),
+    unique('telegram_invites_chat_place_unique').on(t.chatId, t.place),
+    unique('telegram_invites_address_unique').on(t.address),
+  ],
+);
+
+/** How many people joined by an invitation, hour by hour: a total, never who. A quiet hour has no row. */
+export const telegramArrivals = pgTable(
+  'telegram_arrivals',
+  {
+    inviteId: uuid('invite_id')
+      .notNull()
+      .references(() => telegramInvites.id, { onDelete: 'cascade' }),
+    hour: timestampTz('hour').notNull(),
+    joined: integer('joined').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.inviteId, t.hour] }),
+    check('telegram_arrivals_joined_check', sql`${t.joined} > 0`),
+  ],
 );
 
 /**

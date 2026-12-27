@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DropCategorySchema, DropMediaKindSchema } from './content-drops';
+import { DropMediaKindSchema, StockDropCategorySchema } from './content-drops';
 import { ReadyVideoIdSchema } from './custom-prices';
 import {
   ContentDropFileIdSchema,
@@ -27,7 +27,7 @@ export const StockPlatformSchema = z.enum(STOCK_PLATFORMS);
 
 /** A category of her stock, its stock read against its rule. */
 export const StockCategorySchema = z.strictObject({
-  category: DropCategorySchema,
+  category: StockDropCategorySchema,
   platform: StockPlatformSchema,
   /** `days`: days of advance at a pace; `count`: a minimum to hold; `bonus`: nothing asked of her. */
   mode: z.enum(['days', 'count', 'bonus']),
@@ -65,7 +65,7 @@ export type StockDescriptionState = z.infer<typeof StockDescriptionStateSchema>;
 export const StockMediumSchema = z.strictObject({
   dropId: ContentDropIdSchema,
   fileId: ContentDropFileIdSchema,
-  category: DropCategorySchema,
+  category: StockDropCategorySchema,
   kind: DropMediaKindSchema,
   standing: StockStandingSchema,
   droppedAt: z.iso.datetime({ offset: true }),

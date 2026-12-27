@@ -42,13 +42,10 @@ export interface MessageRoutesDeps {
   readonly allCreatorIds: () => Promise<readonly CreatorId[]>;
   readonly clock?: () => Date;
   /**
-   * Rings the other side once a message is written or answered (recette 27/11, G4 and G13); absent while push is
-   * off. Best effort: what is written stands whatever a phone answers.
+   * Rings the agency once she has written (recette 27/11, G13); absent while push is off. Best effort: what is written
+   * stands whatever a phone answers. The answer waits for her moment (`notifications`).
    */
-  readonly tell?: {
-    readonly agency: (message: ToAgencyMessage, now: Date) => Promise<unknown>;
-    readonly her: (message: ToAgencyMessage, now: Date) => Promise<unknown>;
-  };
+  readonly tellAgency?: (message: ToAgencyMessage, now: Date) => Promise<unknown>;
 }
 
 /** Her writing to the agency: twenty an hour is far beyond a person, and a replay counts too. */
@@ -80,7 +77,7 @@ export function createMessageRoutes(deps: MessageRoutesDeps): FastifyPluginAsync
       },
       async (request, reply) => {
         const message = await asCreator(() => deps.store.write(signedIn(request.user), request.body));
-        await deps.tell?.agency(message, clock()).catch((error: unknown) => {
+        await deps.tellAgency?.(message, clock()).catch((error: unknown) => {
           request.log.error({ err: error }, 'creator-messages: the agency was not told');
         });
         return reply.code(201).send(message);
@@ -123,19 +120,14 @@ export function createMessageRoutes(deps: MessageRoutesDeps): FastifyPluginAsync
           response: { 200: ToAgencyMessageSchema },
         },
       },
-      async (request) => {
-        const message = await deps.store.answer(
+      (request) =>
+        deps.store.answer(
           request.params.creatorId,
           signedIn(request.user),
           request.params.id,
           request.body.answer,
           clock(),
-        );
-        await deps.tell?.her(message, clock()).catch((error: unknown) => {
-          request.log.error({ err: error }, 'creator-messages: she was not told of the answer');
-        });
-        return message;
-      },
+        ),
     );
 
     return Promise.resolve();

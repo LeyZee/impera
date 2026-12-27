@@ -3,14 +3,19 @@ import {
   LeaveRequestListSchema,
   ShiftReportListSchema,
   ShiftSwapListSchema,
+  type FanWaitingPage,
   type ShiftReport,
+  type ShiftReportList,
+  CreatorIdSchema,
+  FanWaitingPageSchema,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import type { TodoItem } from '../todo';
 
-import { at, DEUX, id, LINA, MAYA, NOW, UN, ZONE } from './fixture';
-import { fanDetail, reportRows, waitsOf } from './waits';
+import { at, calendar, DEUX, id, LINA, MAYA, NOW, UN, ZONE } from './fixture';
+import { tonightOf } from './tonight';
+import { fansWait, holeWait, reportsWait, waitsOf } from './waits';
 
 import { PAST, sent, WAITING, WITHIN } from '@/test/reports';
 
@@ -67,7 +72,13 @@ const leave = (n: number, memberId: string, status = 'pending'): unknown => ({
   createdAt: at(0),
 });
 
+const list = (reports: readonly ShiftReport[]): ShiftReportList =>
+  ShiftReportListSchema.parse({ reports, shifts: [], accounts: [], members: [] });
+
 const NOTHING = {
+  hole: null,
+  fans: null,
+  reports: null,
   todos: [],
   grave: [],
   swaps: undefined,
@@ -99,9 +110,12 @@ describe('« À toi » of a manager', () => {
     ]);
   });
 
-  it('puts what is urgent first, and leaves the reports to their own card', () => {
+  it('puts what is urgent first, each fact on one line', () => {
+    const [hole] = tonightOf(calendar(), NOW).holes;
     const waits = waitsOf({
       ...NOTHING,
+      hole: holeWait(hole === undefined ? [] : [hole], NOW, ZONE),
+      reports: reportsWait(list([sent(PAST), sent(null)]), NOW),
       todos: [
         todo('reports-gaps', 'warn', '2 écarts à trancher'),
         todo('copy', 'neutral', 'Un script à copier'),
@@ -127,8 +141,10 @@ describe('« À toi » of a manager', () => {
     });
     expect(waits.map(({ title, urgent }) => [title, urgent])).toEqual([
       ['fan_alpha', true],
+      ['Trouve quelqu’un pour ce soir', true],
       ['Chatteur Un n’a pas pris son poste', true],
-      ['Maya sans personne dimanche', false],
+      ['Valide 2 rapports', false],
+      ['Remplis le planning', false],
       ['Tes créatrices t’ont écrit 2 fois', false],
       ['Un script à copier', false],
     ]);
@@ -136,43 +152,55 @@ describe('« À toi » of a manager', () => {
 });
 
 describe('the fans and the reports of a manager', () => {
-  it('says when a fan last bought, or that he never did', () => {
-    expect(fanDetail('Maya', { lastPaidAt: null }, NOW)).toBe('Maya, jamais acheté');
-    expect(fanDetail('Maya', { lastPaidAt: at(-30) }, NOW)).toBe('Maya, dernier achat il y a 2\u00a0j');
-    expect(fanDetail('Maya', { lastPaidAt: at(-24 * 20) }, NOW)).toBe('Maya, dernier achat le 6 oct.');
+  const fan = (n: number, away: boolean): unknown => ({
+    fanId: id(100 + n),
+    displayName: `fan_${String(n)}`,
+    firstSeenAt: at(-240),
+    lastMessageAt: at(18),
+    lastPaidAt: null,
+    paidPeriod: { eurMinor: 0, usdMinor: 0 },
+    paidEver: { eurMinor: 0, usdMinor: 0 },
+    holder: 'human',
+    holderName: 'Chatteur Un',
+    conversationId: id(200 + n),
+    unanswered: true,
+    waitingSince: at(18),
+    lastPurchase: null,
+    hold: { by: 'member', since: at(18), away },
+    scripts: { played: 0, bought: 0 },
+    touched: false,
+    states: [],
+    creatorId: MAYA,
+  });
+  const page = (away: boolean): FanWaitingPage =>
+    FanWaitingPageSchema.parse({
+      items: [fan(1, away)],
+      counts: { unanswered: 5, noAi: 5, touched: 0 },
+      perCreator: [
+        { creatorId: LINA, unanswered: 1, noAi: 1, touched: 0 },
+        { creatorId: MAYA, unanswered: 4, noAi: 4, touched: 0 },
+      ],
+    });
+  const creators = [
+    { id: CreatorIdSchema.parse(LINA), displayName: 'Lina' },
+    { id: CreatorIdSchema.parse(MAYA), displayName: 'Maya' },
+  ];
+
+  it('counts the fans as the menu does, urgent as soon as one has nobody', () => {
+    expect(fansWait(page(true), creators, NOW)).toMatchObject({
+      title: 'Réponds à 5 fans',
+      detail: '4 chez Maya, 1 chez Lina. Le premier attend depuis 2\u00a0h',
+      urgent: true,
+    });
+    expect(fansWait(page(false), creators, NOW)?.urgent).toBe(false);
+    expect(fansWait(undefined, creators, NOW)).toBeNull();
   });
 
-  const rows = (reports: readonly ShiftReport[]): ReturnType<typeof reportRows> => {
-    const [first] = reports;
-    return reportRows(
-      ShiftReportListSchema.parse({
-        reports,
-        shifts: [],
-        accounts:
-          first === undefined
-            ? []
-            : [
-                {
-                  id: first.platformAccountId,
-                  creatorId: first.creatorId,
-                  creatorName: 'Lina',
-                  platform: 'reveal',
-                  handle: 'lina',
-                  archived: false,
-                },
-              ],
-        members: first === undefined ? [] : [{ id: first.memberId, displayName: 'Chatteur Un', color: null }],
-      }),
-      NOW,
-      ZONE,
-    );
-  };
-
-  it('lists the reports he decides, and says what Reveal read against each', () => {
-    const shown = rows([sent(PAST), sent(null), sent(WITHIN), sent(WAITING)]);
-    expect(shown.map(({ name, when, against, gap }) => [name, when, against, gap])).toEqual([
-      ['Chatteur Un', 'Lina', 'Reveal en lit 172,00\u00a0€', true],
-      ['Chatteur Un', 'Lina', 'Reveal n’a rien lu', false],
-    ]);
+  it('counts the reports he decides, and how many Reveal reads otherwise', () => {
+    expect(reportsWait(list([sent(PAST), sent(null), sent(WITHIN), sent(WAITING)]), NOW)).toMatchObject({
+      title: 'Valide 2 rapports',
+      detail: 'Un seul a un écart avec Reveal',
+    });
+    expect(reportsWait(list([]), NOW)).toBeNull();
   });
 });

@@ -67,6 +67,7 @@ export {
   type ConversationTurn,
   type DropContext,
   type DropSenseInput,
+  type ReleaseTextsInput,
   type FanCardReadInput,
   type GuardConfirmInput,
   type GuardToConfirm,

@@ -1,6 +1,7 @@
 import type { DetectedLink, LinkHourReading, LinkRef } from '@impera/contracts';
 
 import type { LinkRobotHour, LinkStatsConnector, LinkStatsRange } from '../../domain/link-stats';
+import type { LinkTrail } from '../../domain/link-trail';
 
 /**
  * The redirect service in memory (ADR 0120 § 3): hours and robots given by the test, read back by range, and
@@ -12,10 +13,11 @@ export class FakeLinkStats implements LinkStatsConnector {
   private outage: Error | null = null;
   /** The calls made, in order: a test reads them to check what was asked. */
   readonly calls: {
-    readonly method: 'listLinks' | 'readHours' | 'readRobotHours';
+    readonly method: 'listLinks' | 'listTrails' | 'readHours' | 'readRobotHours';
     readonly link: LinkRef | null;
   }[] = [];
   private links: DetectedLink[] = [];
+  private trails: LinkTrail[] = [];
 
   seedLinks(...links: readonly DetectedLink[]): this {
     this.links = [...this.links, ...links];
@@ -26,6 +28,17 @@ export class FakeLinkStats implements LinkStatsConnector {
     this.calls.push({ method: 'listLinks', link: null });
     if (this.outage) return Promise.reject(this.outage);
     return Promise.resolve([...this.links]);
+  }
+
+  seedTrails(...trails: readonly LinkTrail[]): this {
+    this.trails = [...this.trails, ...trails];
+    return this;
+  }
+
+  listTrails(): Promise<readonly LinkTrail[]> {
+    this.calls.push({ method: 'listTrails', link: null });
+    if (this.outage) return Promise.reject(this.outage);
+    return Promise.resolve([...this.trails]);
   }
 
   seedHours(link: LinkRef, readings: readonly LinkHourReading[]): this {

@@ -1,4 +1,9 @@
-import { LINK_PLACEMENTS, LINK_DESTINATION_MAX, LINK_USAGE_NOTE_MAX } from '@impera/contracts';
+import {
+  LINK_PLACEMENTS,
+  LINK_DESTINATION_MAX,
+  LINK_USAGE_NOTE_MAX,
+  REDIRECT_TRAIL_ENDS,
+} from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
@@ -16,6 +21,7 @@ import {
 
 import { user } from './auth';
 import { closedToCreator, createdAt, enumCheck, enumText, id, timestampTz, updatedAt } from './columns';
+import { platformTrackingLinks } from './sales-feed';
 import { creators } from './tenancy';
 
 /*
@@ -28,7 +34,8 @@ import { creators } from './tenancy';
  * `service_ref` (INS-02 lot e2) is how the redirect service names the link, kept once the owner attached it: the one
  * column written under the app role, by the owner alone, in the creator at hand (`owner_attach`, and a grant on that
  * column only). It never comes from a browser: the server reads it at the service, by the link's own address. One
- * link of the service belongs to one creator: unique over the whole table.
+ * link of the service belongs to one creator: unique over the whole table. Where it leads (ADR 0206 § 7)
+ * is written by the hourly job alone (`link_hours`).
  */
 
 const currentCreator: SQL = sql`nullif(current_setting('app.creator_id', true), '')::uuid`;
@@ -63,12 +70,26 @@ export const redirectLinks = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     /** How the redirect service names it; null until the owner attaches it, and again when its address changes. */
     serviceRef: text('service_ref'),
+    /** It opens its destination at once: a visit is its click (ADR 0206 § 7). Null until read. */
+    direct: boolean('direct'),
+    /** Another link of hers sends it its visitors: they were counted there (ADR 0206 § 7). Null until read. */
+    fed: boolean('fed'),
+    /** It sends its visitors through another link of hers, whose clicks reach the end. Null until read. */
+    relays: boolean('relays'),
+    /**
+     * Where it ends up, read by the hourly job at the service (ADR 0206 § 7); null until then, and again when its
+     * address changes. The tracking link beside it is set for `tracking_link` alone: one, so nothing is ever split.
+     */
+    leadsTo: enumText('leads_to'),
+    trackingPlatform: enumText('tracking_platform'),
+    trackingLinkId: text('tracking_link_id'),
     updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     enumCheck('redirect_links', t.placement, LINK_PLACEMENTS),
+    enumCheck('redirect_links', t.leadsTo, REDIRECT_TRAIL_ENDS),
     check('redirect_links_name_check', sql`char_length(${t.name}) between 1 and 60`),
     check(
       'redirect_links_url_check',
@@ -86,6 +107,20 @@ export const redirectLinks = pgTable(
       'redirect_links_service_ref_check',
       sql`${t.serviceRef} is null or ${t.serviceRef} ~ '^[a-z]{2,8}_[0-9a-f]{16,40}$'`,
     ),
+    check(
+      'redirect_links_tracking_check',
+      sql`(${t.trackingPlatform} is not null) = (${t.leadsTo} is not distinct from 'tracking_link') and (${t.trackingPlatform} is null) = (${t.trackingLinkId} is null)`,
+    ),
+    // Her creator is part of the key: a redirect link never leads to another creator's tracking link.
+    foreignKey({
+      name: 'redirect_links_tracking_link_fk',
+      columns: [t.trackingPlatform, t.trackingLinkId, t.creatorId],
+      foreignColumns: [
+        platformTrackingLinks.platform,
+        platformTrackingLinks.platformLinkId,
+        platformTrackingLinks.creatorId,
+      ],
+    }),
     unique('redirect_links_creator_name_unique').on(t.creatorId, t.name),
     unique('redirect_links_service_ref_unique').on(t.serviceRef),
     // What an hour kept points at: the link and its creator together, so an hour never carries another's creator.
@@ -103,6 +138,12 @@ export const redirectLinks = pgTable(
     }),
     // The hourly reading learns which links of hers to read, in her own transaction.
     pgPolicy('job_read', { for: 'select', using: linkHoursJob(t.creatorId) }),
+    // Where each one leads, as just read at the service.
+    pgPolicy('job_trail', {
+      for: 'update',
+      using: linkHoursJob(t.creatorId),
+      withCheck: linkHoursJob(t.creatorId),
+    }),
   ],
 );
 

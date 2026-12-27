@@ -1,6 +1,7 @@
 import { sql, withTenantMember, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
+import { blockedSql } from '../../../fans';
 import type { LyahCreatorFacts, LyahTodayReader } from '../../domain/lyah-today';
 
 import { registerSales } from './register-sales';
@@ -64,6 +65,7 @@ export async function lyahFactsOf(
           and c.state in ('idle', 'pending', 'drafting')
           and c.last_inbound_at < ${toAt}::timestamptz - interval '30 minutes'
           and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
+          and not ${blockedSql(sql`c.fan_id`)}
           and not exists (select 1 from drafts d
                    where d.conversation_id = c.id and d.status = 'pending')
           -- Her short silence holds after his latest message (Charles 23/12/2026): quiet on purpose, not waiting.

@@ -9,7 +9,8 @@ import {
   isPerMinute,
   type CustomFormat,
 } from './custom-prices';
-import { ConversationIdSchema, CustomOrderIdSchema, FanIdSchema } from './ids';
+import { CustomTicketSchema } from './custom-tickets';
+import { ContentDropIdSchema, ConversationIdSchema, CustomOrderIdSchema, FanIdSchema } from './ids';
 
 /**
  * A custom order as the code follows it (ADR 0159 § A): what the brain reads of his request, the details the code
@@ -202,6 +203,14 @@ export function customDepositMinor(format: CustomFormat | null, priceMinor: numb
 export const CustomOrderCamSchema = z.object({ startsAt: z.iso.datetime(), endsAt: z.iso.datetime() });
 export type CustomOrderCam = z.infer<typeof CustomOrderCamSchema>;
 
+/** Her drop that answers a paid order: arrived (`ready`), or still going up from her phone. */
+export const CustomOrderDropSchema = z.object({
+  id: ContentDropIdSchema,
+  at: z.iso.datetime(),
+  ready: z.boolean(),
+});
+export type CustomOrderDrop = z.infer<typeof CustomOrderDropSchema>;
+
 /** His order as the agency reads it: the card, her answer and price, and where it stands up to delivery. */
 export const CustomOrderViewSchema = z.object({
   id: CustomOrderIdSchema,
@@ -233,6 +242,8 @@ export const CustomOrderViewSchema = z.object({
    * a deposit may be undone (`POST …/undo-deposit`).
    */
   depositByTip: z.boolean().default(false),
+  /** What she dropped for it, once it is there: the agency sends it to him; `null` before, or for a cam. */
+  drop: CustomOrderDropSchema.nullable().default(null),
 });
 export type CustomOrderView = z.infer<typeof CustomOrderViewSchema>;
 
@@ -244,7 +255,12 @@ export const CustomOrderListQuerySchema = z.object({ scope: z.enum(['active', 'a
 
 /** Her answer, entered by the owner (ADR 0159 § A.3): yes at a price, or no. */
 export const DecideCustomOrderBodySchema = z.discriminatedUnion('decision', [
-  z.object({ decision: z.literal('yes'), priceMinor: z.number().int().min(100).max(CUSTOM_PRICE_MAX_MINOR) }),
+  z.object({
+    decision: z.literal('yes'),
+    priceMinor: z.number().int().min(100).max(CUSTOM_PRICE_MAX_MINOR),
+    /** « Une autre heure » for the cam of a ticket (ADR 0211): she says yes to that one. */
+    startsAt: z.iso.datetime().optional(),
+  }),
   z.object({ decision: z.literal('no') }),
 ]);
 export type DecideCustomOrderBody = z.infer<typeof DecideCustomOrderBodySchema>;
@@ -271,7 +287,8 @@ export const CUSTOM_ORDER_MOVES: Readonly<Record<CustomOrderState, readonly Cust
   creator_no: [],
   deposit_paid: ['delivered', 'cancelled'],
   delivered: [],
-  expired: [],
+  /** He pays after all, once it closed by itself: a person says so. */
+  expired: ['deposit_paid'],
   cancelled: [],
 };
 
@@ -317,6 +334,29 @@ export type CustomOrderErrorCode = (typeof CUSTOM_ORDER_ERROR_CODES)[number];
 export const CREATOR_ORDER_STEPS = ['decide', 'payment', 'todo', 'done'] as const;
 export type CreatorOrderStep = (typeof CREATOR_ORDER_STEPS)[number];
 
+/** What an order is at a glance, the same word and tint on every screen; `other` for what has no icon of its own. */
+export const CUSTOM_ORDER_KINDS = ['photo', 'video', 'cam', 'call', 'other'] as const;
+export type CustomOrderKind = (typeof CUSTOM_ORDER_KINDS)[number];
+
+export function customOrderKind(format: CustomFormat | null): CustomOrderKind {
+  switch (format) {
+    case 'photo':
+      return 'photo';
+    case 'video':
+    case 'reaction_video':
+      return 'video';
+    case 'call':
+      return 'call';
+    case 'video_call_talk':
+    case 'video_call_dressed':
+    case 'video_call_sexual':
+      return 'cam';
+    case 'rating':
+    case null:
+      return 'other';
+  }
+}
+
 export function creatorOrderStep(state: CustomOrderState, depositMinor: number | null): CreatorOrderStep {
   if (state === 'gathering' || state === 'awaiting_creator') return 'decide';
   if (state === 'creator_yes') return depositMinor === null ? 'todo' : 'payment';
@@ -343,8 +383,18 @@ export const CreatorCustomOrderSchema = z.object({
   depositMinor: z.number().int().nullable(),
   /** What he has paid her in all on the platform, refunds taken off, in euros. */
   fanSpentMinor: z.number().int().min(0),
-  /** Before when she answers, by her « Temps pour répondre »; null when no delay is typed or once answered. */
+  /**
+   * Before when she answers, by her « Temps pour répondre », and never after the cam he asked for starts; null when no
+   * delay is typed, once answered, or while the agency owes her what she asked back.
+   */
   answerBy: z.iso.datetime().nullable(),
+  /** Before when he pays, by her « Temps pour payer » and the hour agreed; past it the order closes by itself. */
+  payBy: z.iso.datetime().nullable().default(null),
+  /**
+   * Her part of what a fan pays, in ten-thousandths, read on her latest sales: an estimate, said as one. Null while
+   * she has sold nothing.
+   */
+  shareBps: z.number().int().min(0).max(10_000).nullable().default(null),
   cam: CustomOrderCamSchema.nullable(),
   /**
    * A made order to do (not a cam): before when she delivers it, by her « Délai de livraison » counted from when it
@@ -353,6 +403,12 @@ export const CreatorCustomOrderSchema = z.object({
   deliverBy: z.iso.datetime().nullable(),
   /** She, or the sweep past `deliverBy`, has told the agency this one will be late (`custom_order_late`). */
   lateTold: z.boolean(),
+  /** What a chatter wrote for her, whole (ADR 0211); null for an order Lyah gathered. Never who wrote it. */
+  ticket: CustomTicketSchema.nullable().default(null),
+  /** What she dropped for it: hers is done, the agency's is to send it; `null` before, or for a cam. */
+  drop: CustomOrderDropSchema.nullable().default(null),
+  /** Why it is hers to make again while nothing answers it: the agency's sentence, or that nothing could be kept. */
+  redo: z.string().nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

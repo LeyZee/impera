@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { useRevealAlerts } from './reveal';
 
+import { useSheetDrag } from '@/her-phone/sheet-drag';
 import { cn } from '@/lib/utils';
 
 import './dialog.css';
@@ -42,9 +43,11 @@ export function Dialog({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // A tall dialog opens at its top, even when the field it focuses is lower down (a statement's « Valider »).
     // With nothing to focus but its ×, the dialog takes the focus itself, so Échap reaches it (recette 16/11, CHT-20).
+    // Nor is a greyed control one to focus: it refuses, and the focus would stay on the page behind (recette 24/12).
     (
-      dialog.current?.querySelector<HTMLElement>('[data-autofocus], select, input, button:not(.tm-close)') ??
-      dialog.current
+      dialog.current?.querySelector<HTMLElement>(
+        ':is([data-autofocus], select, input, button:not(.tm-close)):not(:disabled)',
+      ) ?? dialog.current
     )?.focus({ preventScroll: true });
     return () => {
       opener?.focus();
@@ -56,6 +59,9 @@ export function Dialog({
     if (!busy) onClose();
   };
 
+  // On a creator's phone the window is a sheet, pulled down by its head to close (maquette du 24/12).
+  const drag = useSheetDrag(dialog, close);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -65,7 +71,7 @@ export function Dialog({
     if (event.key !== 'Tab' || dialog.current === null) return;
     const focusable = [
       ...dialog.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not(:disabled), input, select, textarea',
+        ':is(a[href], button, input, select, textarea):not(:disabled)',
       ),
     ];
     const first = focusable[0];
@@ -100,7 +106,7 @@ export function Dialog({
         onKeyDown={onKeyDown}
       >
         <div ref={scroller} className="tm-dialog__scroll">
-          <header className="tm-dialog__head">
+          <header className="tm-dialog__head" {...drag}>
             <div className="tm-dialog__title">
               <h2 className="nv-h2" id={`${id}-title`}>
                 {title}

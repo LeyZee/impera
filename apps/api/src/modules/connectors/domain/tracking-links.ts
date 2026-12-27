@@ -18,6 +18,7 @@ export interface TrackingLinkRow {
   readonly creatorId: string;
   readonly platformLinkId: string;
   readonly name: string;
+  readonly url: string | null;
   readonly createdAt: Date;
   readonly clicks: number;
   readonly newSubscribers: number;
@@ -59,6 +60,7 @@ export function trackingLinkRows(
         creatorId: account.creatorId,
         platformLinkId: link.platformLinkId,
         name: link.name,
+        url: link.url,
         createdAt: new Date(link.createdAt),
         clicks: link.clicks,
         newSubscribers: link.newSubscribers,

@@ -109,10 +109,6 @@
 /* Nobody unlocked yet: one sentence in place of the ring and the bars (recette CRE-04). */
 .fi-none {
   margin: 0;
-  font-family: var(--nv-font-serif);
-  font-style: italic;
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
   color: var(--nv-ink-muted);
 }
 .fi-waiting + .fi-note {

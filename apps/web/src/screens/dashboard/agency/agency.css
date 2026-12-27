@@ -715,68 +715,6 @@
 }
 
 /* ── The paying fans. */
-.ins-fans {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 24px;
-  padding: var(--nv-plate-pad);
-}
-.ins-fans__meter {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.ins-fans__lead {
-  margin: 0;
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
-  color: var(--nv-ink-muted);
-}
-.ins-fans__lead b {
-  color: var(--nv-ink);
-  font-weight: 680;
-  font-variant-numeric: tabular-nums;
-}
-.ins-fans .nv-meter {
-  height: 12px;
-}
-.ins-fans .nv-meter > span {
-  background: var(--nv-heat);
-}
-.ins-fans[data-pending] .nv-meter > span {
-  background: var(--nv-ink-faint);
-}
-.ins-fans__hint {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-faint);
-}
-.ins-fans__figures {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-}
-.ins-fans__figures div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ins-fans__figures dt {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.ins-fans__figures dd {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--nv-text-headline);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  color: var(--nv-ink);
-}
 
 /* ── Empty, nothing linked, loading. */
 .ins-empty {
@@ -1192,10 +1130,6 @@
   .ins-heat__cell {
     height: 14px;
     border-radius: 2px;
-  }
-  .ins-fans {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
   }
   .ins-subs {
     grid-template-columns: minmax(0, 1fr);

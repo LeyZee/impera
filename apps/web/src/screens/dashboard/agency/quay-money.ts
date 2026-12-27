@@ -13,7 +13,7 @@ import type { QuayStep } from '@/shell/figures/quay/Quay';
  */
 
 /** « décembre », « 14–20 déc. », « 21 déc. »: a period inside a sentence or under the water. */
-function named(unit: AgencyInsights['span']['unit'], from: string, to: string, today: string): string {
+export function named(unit: AgencyInsights['span']['unit'], from: string, to: string, today: string): string {
   if (unit !== 'month') return spanText(from, to, today);
   const label = monthLabel(from).toLocaleLowerCase('fr');
   return from.slice(0, 4) === today.slice(0, 4) ? label.replace(/ \d{4}$/u, '') : label;

@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 
 /**
- * A counter: two round buttons and its figure, never a native field (`nv-stepper`, born on Notifications'
- * `nv-notif__stepper`). `label` names it to a screen reader; `unit` follows the figure. `null`: nothing chosen yet, a
+ * A counter: two round buttons and its figure, never a native field (`nv-stepper`).
+ * `label` names it to a screen reader; `unit` follows the figure. `null`: nothing chosen yet, a
  * dash or `empty`'s word; « plus » chooses its lowest value (recette L08-B03). With `onEmpty`, « moins » at the lowest
  * value goes back to nothing chosen.
  */

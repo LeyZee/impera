@@ -19,7 +19,7 @@ export const SALES_FEED_ERROR_MESSAGES: Readonly<Record<SalesFeedErrorKind, stri
 
 const STATE_MESSAGES: Readonly<Record<SalesFeedState, string>> = {
   not_connected: 'Sans clé, les ventes de Reveal ne remontent pas dans Impera.',
-  connected: 'Les ventes et les remboursements de Reveal remontent chaque minute.',
+  connected: 'Les ventes et les remboursements de Reveal remontent tout seuls.',
   needs_reconnect: 'La lecture des ventes est arrêtée : reconnecte la clé.',
 };
 

@@ -25,6 +25,9 @@
 .answer__text {
   margin-top: var(--nv-space-2);
 }
+.answer[data-stale='true'] .answer__value {
+  color: var(--nv-ink-faint);
+}
 .answer__text b {
   color: var(--nv-ink);
   font-weight: 600;
@@ -148,7 +151,7 @@
     padding: var(--nv-plate-pad);
   }
   .shares__word {
-    min-height: 44px;
+    min-height: var(--shares-word, 44px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

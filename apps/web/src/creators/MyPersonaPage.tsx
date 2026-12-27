@@ -19,6 +19,7 @@ import { ageLine } from './persona/sheet';
 
 import '@/creators/persona/persona.css';
 import './my-persona.css';
+import { Fold } from '@/shell/Fold';
 import { Failure } from '@/shell/states';
 
 const languageLabel = (value: string): string =>
@@ -66,7 +67,7 @@ function Value({ value }: { value: string }): JSX.Element {
 
 /** « 4 réponses », what a folded panel holds without opening it. */
 const answersLine = (count: number): string =>
-  count === 0 ? 'Rien d’écrit pour l’instant.' : count === 1 ? '1 réponse' : `${String(count)} réponses`;
+  count === 0 ? 'rien d’écrit' : count === 1 ? '1 réponse' : `${String(count)} réponses`;
 
 /**
  * A panel of her sheet, Desirali's title over the lines written, as a list of terms (label, then value), so that a
@@ -95,34 +96,28 @@ function Panel({
       : [{ label: question.kind === 'date' ? 'Âge' : herLabel(question.key, question.label), value }];
   });
   return (
-    <section className="nv-plate mp-block mp-block--fold" aria-label={title}>
-      <details className="nv-disclosure mp-fold" open={open}>
-        <summary className="mp-fold__head">
-          <h2 className="nv-h2 mp-block__title">{title}</h2>
-          <span className="nv-disclosure__sum">{answersLine(written.length)}</span>
-        </summary>
-        <div className="mp-fold__body">
-          {written.length === 0 ? null : (
-            <dl className="mp-fields">
-              {written.map((row) => (
-                <div key={row.label} className="mp-fields__row">
-                  <dt>{row.label}</dt>
-                  <dd>
-                    <Value value={row.value} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <ProposeCorrection
-            creatorId={correcting.creatorId}
-            section={section.key}
-            title={title}
-            corrections={correcting.corrections}
-          />
-        </div>
-      </details>
-    </section>
+    <Fold title={title} sum={answersLine(written.length)} open={open}>
+      <div className="mp-fold__body">
+        {written.length === 0 ? null : (
+          <dl className="mp-fields">
+            {written.map((row) => (
+              <div key={row.label} className="mp-fields__row">
+                <dt>{row.label}</dt>
+                <dd>
+                  <Value value={row.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <ProposeCorrection
+          creatorId={correcting.creatorId}
+          section={section.key}
+          title={title}
+          corrections={correcting.corrections}
+        />
+      </div>
+    </Fold>
   );
 }
 
@@ -140,11 +135,11 @@ const emptyTwin = (section: SheetSection, sheet: PersonaSheet): boolean =>
 /** Her seven panels, in Desirali's order (ADR 0079 § 6). */
 function Sheet({ sheet, correcting }: { sheet: PersonaSheet; correcting: Correcting }): JSX.Element {
   return (
-    <>
+    <div className="nv-plate mp-sheet">
       {PERSONA_SHEET.filter((section) => !emptyTwin(section, sheet)).map((section, index) => (
         <Panel key={section.key} section={section} sheet={sheet} correcting={correcting} open={index === 0} />
       ))}
-    </>
+    </div>
   );
 }
 

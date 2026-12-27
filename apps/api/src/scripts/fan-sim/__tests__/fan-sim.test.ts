@@ -483,6 +483,7 @@ function fakeHer(): LlmGateway {
     channelPost: unused,
     instagramComment: unused,
     proposeCaptions: unused,
+    writeRelease: unused,
     writeScriptTexts: unused,
     summarizeScript: unused,
     identifyScript: unused,

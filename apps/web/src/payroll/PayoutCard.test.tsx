@@ -120,7 +120,7 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
 
   it('asks what WorldRemit asks, the country’s code already in both phones, and sends them as typed', async () => {
     wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
-    expect(await screen.findByText('À remplir')).toBeTruthy();
+    expect(await screen.findByText(/^Sans ça, l’agence ne peut pas/u)).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Mobile money' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByLabelText('Téléphone de contact')).toHaveProperty('value', '+229 ');
     expect(screen.getByLabelText('Numéro mobile money')).toHaveProperty('value', '+229 ');
@@ -148,7 +148,7 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
   it('opens a first form on his country from the team’s record, on a bank account in France (L03-26)', async () => {
     home = 'FR';
     wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
-    expect(await screen.findByText('À remplir')).toBeTruthy();
+    expect(await screen.findByText(/^Sans ça, l’agence ne peut pas/u)).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Compte bancaire' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByLabelText('Téléphone de contact')).toHaveProperty('value', '+33 ');
     // The IBAN starts empty: the phone's prefix is no IBAN's (recette finale 12/12).
@@ -159,7 +159,7 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
 
   it('asks nothing more for cash than who he is and where, and refuses an email in the wrong form', async () => {
     wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
-    await screen.findByText('À remplir');
+    await screen.findByText(/^Sans ça, l’agence ne peut pas/u);
     fireEvent.click(screen.getByRole('radio', { name: 'Retrait en espèces' }));
     expect(screen.queryByLabelText('Numéro mobile money')).toBe(null);
     expect(screen.queryByLabelText('IBAN ou RIB')).toBe(null);
@@ -188,7 +188,7 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
 
   it('refuses a number in the wrong form without sending, and asks the password again when the server says so', async () => {
     wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
-    await screen.findByText('À remplir');
+    await screen.findByText(/^Sans ça, l’agence ne peut pas/u);
     fillWho();
     fireEvent.change(screen.getByLabelText('Téléphone de contact'), { target: { value: '+22900000002' } });
     fireEvent.change(screen.getByLabelText('Numéro mobile money'), { target: { value: '0102' } });
@@ -206,7 +206,7 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
   it('asks the password and the code at the click, before sending, when the confirmation is old (recette PARC-02)', async () => {
     confirmedUntil = null;
     wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
-    await screen.findByText('À remplir');
+    await screen.findByText(/^Sans ça, l’agence ne peut pas/u);
     fillWho();
     fireEvent.change(screen.getByLabelText('Téléphone de contact'), { target: { value: '+22900000002' } });
     fireEvent.change(screen.getByLabelText('Numéro mobile money'), { target: { value: '+22900000001' } });
@@ -218,7 +218,7 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
   it('refuses a wrong IBAN at its field, before the password, and says why (recette L08-E01)', async () => {
     confirmedUntil = null;
     wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
-    await screen.findByText('À remplir');
+    await screen.findByText(/^Sans ça, l’agence ne peut pas/u);
     fireEvent.click(screen.getByRole('radio', { name: 'Compte bancaire' }));
     fillWho();
     fireEvent.change(screen.getByLabelText('Téléphone de contact'), { target: { value: '+22900000002' } });

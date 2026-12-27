@@ -33,13 +33,15 @@ import { contentKey, useCreatorContent } from '@/creators/scripts/api';
 import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
 import { addDays, dayOf } from '@/scheduling/time';
-import { CATEGORY_EMOJIS, namedDay, shotMomentOf } from '@/screens/content/model';
+import { namedDay, shotMomentOf } from '@/screens/content/model';
+import { HerTold } from '@/screens/today/her-limits/HerTold';
 import { useStructures } from '@/scripts/api';
 import { Dialog } from '@/shell/Dialog';
 import { Icon } from '@/shell/Icon';
 import { Select } from '@/shell/Select';
 import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
+import { dropIcon, STOCK_ICONS } from '@/stock/model';
 
 /** The light a script is shot in, as the request's card says it: one for both never reads « de jour ». */
 const SHOT_AT: Readonly<Record<ScriptMoment, string>> = {
@@ -192,7 +194,7 @@ function CadencePlate({
     if (!valid) return;
     setBusy(true);
     setError(null);
-    const outcome = await setCadence(creatorId, value);
+    const outcome = await setCadence(creatorId, { days: value });
     setBusy(false);
     if (outcome.kind === 'ok') {
       client.setQueryData(cadenceKey(creatorId), outcome.value);
@@ -290,7 +292,7 @@ export function RequestCard({
     >
       <div className="rq-card__top">
         <span className="rq-cat" id={`${id}-title`}>
-          <span aria-hidden="true">{CATEGORY_EMOJIS[request.category]}</span>
+          <Icon name={STOCK_ICONS[request.category]} />
           {DROP_CATEGORY_LABELS[request.category]}
         </span>
         <span className={row.due.late ? 'rq-due rq-due--late nv-num' : 'rq-due nv-num'}>
@@ -394,17 +396,20 @@ const EMPTY = (today: string): AskDraft => ({
   structureId: '',
 });
 
-/** « Demander un contenu »: what, for when, why; opened from her week (Semaine). */
+/** « Demander un contenu »: what, for when, why; opened from her week (Semaine), or from the releases when a session is missing. */
 export function AskDialog({
   creatorId,
   creatorName,
   today,
+  known,
   onClose,
   onAsked,
 }: {
   creatorId: CreatorId;
   creatorName: string;
   today: string;
+  /** What the page it is opened from already knows; every field stays to change. */
+  known?: Partial<AskDraft>;
   onClose: () => void;
   onAsked: (notice: string) => void;
 }): JSX.Element {
@@ -413,7 +418,7 @@ export function AskDialog({
   const structures = useStructures();
   // One id for the dialog: a retry after a lost answer asks the same request once.
   const [requestId] = useState(() => crypto.randomUUID());
-  const [draft, setDraft] = useState<AskDraft>(() => EMPTY(today));
+  const [draft, setDraft] = useState<AskDraft>(() => ({ ...EMPTY(today), ...known }));
   const [tried, setTried] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
   const [refused, setRefused] = useState<{
@@ -492,6 +497,7 @@ export function AskDialog({
           void ask();
         }}
       >
+        <HerTold creatorId={creatorId} creatorName={creatorName} />
         <div className="nv-field">
           <span className="nv-field__label" id={`${id}-cat`}>
             Quoi
@@ -510,7 +516,7 @@ export function AskDialog({
                   set({ category });
                 }}
               >
-                <span aria-hidden="true">{CATEGORY_EMOJIS[category]}</span>
+                <Icon name={dropIcon(category)} />
                 {DROP_CATEGORY_LABELS[category]}
               </button>
             ))}

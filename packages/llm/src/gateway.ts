@@ -12,8 +12,10 @@ import {
   FanMemoryWriteSchema,
   MEDIA_VOCABULARY_VERSION,
   ok,
+  ReleaseTextsSchema,
   ScriptDropSummarySchema,
   ScriptIdentityContentSchema,
+  type EngagementMechanic,
   type LlmPurpose,
 } from '@impera/contracts';
 import { generateText, transcribe as transcribeAudio } from 'ai';
@@ -47,6 +49,7 @@ import type {
   LlmFailure,
   LlmGateway,
   LlmGatewayDeps,
+  ReleaseTextsInput,
   ScriptIdentityInput,
   ScriptSummaryInput,
   ScriptTextsInput,
@@ -71,6 +74,15 @@ import { wrapUntrusted } from './untrusted';
 
 export type * from './gateway-types';
 
+/** The texts of a release are three and its two lines for the agency: more room than a bubble of the voice. */
+const RELEASE_MAX_OUTPUT_TOKENS = 1_200;
+
+/**
+ * A memory of an evening (ADR 0198 § 2): a summary, a tone, keywords and up to five threads in JSON, about 700 tokens at
+ * most, with Grok's short reasoning sharing the same budget. The brain's 800 could cut a full one (verified 25/12).
+ */
+const MEMORY_MAX_OUTPUT_TOKENS = 2_000;
+
 /** « Réponds seulement : ok » needs two; Grok's short reasoning shares the budget, and a cut answer still proves the call. */
 const PROBE_MAX_OUTPUT_TOKENS = 16;
 const PROBE_TIMEOUT_MS = 20_000;
@@ -89,6 +101,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const channelPostPrompt = prompts.channelPost ?? loadPrompt('voice', 'telegram-channel');
   const instagramCommentPrompt = prompts.instagramComment ?? loadPrompt('voice', 'instagram-comment');
   const instagramCaptionPrompt = prompts.instagramCaption ?? loadPrompt('voice', 'instagram-caption');
+  const releasePrompt = prompts.release ?? loadPrompt('voice', 'release');
   const scriptTextsPrompt = prompts.scriptTexts ?? loadPrompt('voice', 'script-texts');
   const scriptSummaryPrompt = prompts.scriptSummary ?? loadPrompt('brain', 'script-summary');
   const scriptIdentityPrompt = prompts.scriptIdentity ?? loadPrompt('brain', 'script-identity');
@@ -462,6 +475,24 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       );
     },
 
+    async writeRelease(input) {
+      const system = renderPrompt(releasePrompt, {
+        creator_name: input.creatorName,
+        persona_sheet: input.personaSheet,
+        canary,
+      });
+      const content = releaseTextsRequest(input);
+      return run(
+        'voice',
+        releasePrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        ReleaseTextsSchema,
+        { ...input.trace, purpose: 'release_texts' },
+        RELEASE_MAX_OUTPUT_TOKENS,
+      );
+    },
+
     async writeScriptTexts(input) {
       const system = renderPrompt(scriptTextsPrompt, {
         creator_name: input.creatorName,
@@ -558,6 +589,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         () => Promise.resolve([{ role: 'user', content }]),
         FanMemoryWriteSchema,
         input.trace,
+        MEMORY_MAX_OUTPUT_TOKENS,
       );
     },
 
@@ -730,6 +762,41 @@ function captionProposalsRequest(input: CaptionProposalsInput): string {
     lines.push(
       '',
       `Des légendes de ta première réponse ont été refusées (${input.refusedBy.join(', ')}). Écris-en trois autres, plus simples.`,
+    );
+  return lines.join('\n');
+}
+
+/** One session of hers and the texts asked: the facts written by the code, every description or text in its block. */
+function releaseTextsRequest(input: ReleaseTextsInput): string {
+  const hook = (mechanic: EngagementMechanic): string =>
+    `\`${mechanic}\` (${ENGAGEMENT_MECHANIC_LABELS[mechanic]}) : ${ENGAGEMENT_MECHANIC_BRIEFS[mechanic]}`;
+  const lines = [
+    'Ce qu’on voit dans sa séance :',
+    wrapUntrusted('creator_media_description', input.mediaDescriptions.join('\n\n---\n\n')),
+  ];
+  if (input.sentence !== null && input.sentence.trim() !== '')
+    lines.push(
+      '',
+      `Ce qu’elle a écrit en la déposant :\n${wrapUntrusted('creator_sentence', input.sentence)}`,
+    );
+  if (input.previous.length > 0)
+    lines.push(
+      '',
+      'Ses derniers textes, à ne pas réécrire :',
+      wrapUntrusted('caption_examples', input.previous.map((text) => `- ${oneLine(text)}`).join('\n')),
+    );
+  lines.push('', 'À écrire :', '- `title` et `context`.');
+  lines.push(
+    input.story === null
+      ? '- `story` : null, il n’y a pas de story.'
+      : `- \`story\`, avec l’accroche ${hook(input.story.mechanic)} On y voit :\n${wrapUntrusted('creator_media_description', input.story.mediaDescription)}`,
+    `- \`post\`, avec l’accroche ${hook(input.postMechanic)}`,
+    input.massDm ? '- `massDm`.' : '- `massDm` : null, il n’y a pas de message.',
+  );
+  if (input.refusedBy !== undefined && input.refusedBy.length > 0)
+    lines.push(
+      '',
+      `Ta première réponse a été refusée (${input.refusedBy.join(', ')}). Réécris tous les textes, plus simplement.`,
     );
   return lines.join('\n');
 }

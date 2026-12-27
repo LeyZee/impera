@@ -21,7 +21,10 @@ export function createDispatchJob(deps: {
   return async (logger: JobLogger): Promise<void> => {
     const now = deps.clock.now();
     const correlationId = `dispatch:${now.toISOString()}`;
-    const accounts = await deps.accounts.listPollable(deps.resolver.platforms);
+    const all = await deps.accounts.listPollable(deps.resolver.platforms, { expiredToo: true });
+    // Its session expired: the agency key reads it meanwhile (ADR 0050), the job says whether it may.
+    const expired = all.filter((account) => account.sessionState === 'expired');
+    const accounts = all.filter((account) => account.sessionState !== 'expired');
     const reconcile = now.getUTCMinutes() % RECONCILE_EVERY_MINUTES === 0;
     let polls = 0;
     for (const account of accounts) {
@@ -34,6 +37,7 @@ export function createDispatchJob(deps: {
       polls += 1;
       if (reconcile) await deps.jobs.enqueueReconcile(account, correlationId);
     }
-    logger.info({ accounts: accounts.length, polls, reconcile }, 'dispatch: done');
+    for (const account of expired) await deps.jobs.enqueueKeyRead(account, correlationId);
+    logger.info({ accounts: accounts.length, polls, reconcile, expired: expired.length }, 'dispatch: done');
   };
 }

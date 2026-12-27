@@ -7,7 +7,6 @@ import {
   claimShiftLine,
   claimsWaiting,
   claimStateLabel,
-  claimStateTone,
   pendingCountText,
 } from './sale-claims';
 
@@ -50,10 +49,8 @@ describe('« J’ai été décisif sur une vente », les textes (trou 15)', () =
   it('never says « Réglé » once the gift was taken back (recette L08-E04)', () => {
     const settled = { state: 'settled', answerNote: null } as const;
     expect(claimStateLabel(settled)).toBe('Réglé');
-    expect(claimStateTone(settled)).toBe('settled');
     const takenBack = { ...settled, saleTakenBack: true };
     expect(claimStateLabel(takenBack)).toBe('Décision retirée');
-    expect(claimStateTone(takenBack)).toBe('not_retained');
     expect(claimAnswerText(takenBack)).toBe(
       'La décision a été retirée : la vente n’est plus sur ton relevé. Demande à ton manager pourquoi.',
     );

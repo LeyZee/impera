@@ -36,7 +36,7 @@ function storeOf(held: ConnectorAccount): AccountStore & { failures: number } {
     sessionOf: unused,
     recordPoll: unused,
     recordFirstRead: unused,
-    recordProfileBio: unused,
+    recordProfile: unused,
     profileBioOf: unused,
     recordFailure: () => {
       store.failures += 1;

@@ -173,6 +173,51 @@ function namedHoles(holes: readonly Hole[]): readonly Hole[] {
 /** Her name whole on its line: a title never breaks inside it. */
 const unbroken = (name: string): string => name.replaceAll(' ', '\u00a0');
 
+/** « cette nuit », « demain matin »: when the hole to fill is, inside a sentence. */
+export function momentPhrase(at: Date, now: Date, zone: string): string {
+  const hour = minuteOf(at, zone) / 60;
+  const ahead = daysFrom(dayOf(now, zone), dayOf(at, zone));
+  // The night belongs to the evening it follows: at 22 h, « 1 h » is still « cette nuit ».
+  if (hour >= 22 || hour < 5) return 'cette nuit';
+  const part = hour < 12 ? 'matin' : hour < 18 ? 'après-midi' : 'soir';
+  if (ahead > 0) return `demain ${part}`;
+  return part === 'après-midi' ? 'cet après-midi' : `ce ${part}`;
+}
+
+/** Where and when, under « Trouve quelqu’un »: « Lina et Maya, dès maintenant », « Maya, de 0 h à 6 h ». */
+export function holeWords(holes: readonly Hole[], zone: string): string {
+  const named = namedHoles(holes);
+  const [first] = named;
+  if (first === undefined) return '';
+  const who = listed(named.map((hole) => unbroken(hole.name)));
+  if (!first.now) return `${who}, de ${clockAt(first.from, zone)} à ${clockAt(first.to, zone)}`;
+  return named.every((hole) => +hole.to === +first.to)
+    ? `${who}, dès maintenant et jusqu’à ${clockAt(first.to, zone)}`
+    : `${who}, dès maintenant`;
+}
+
+/** Who comes on post after now, the first in large on « Ensuite ». */
+export interface ComingShift {
+  readonly key: string;
+  readonly member: string;
+  readonly creator: string;
+  readonly at: Date;
+}
+
+export function comingShifts(calendar: Calendar, now: Date, max = 3): readonly ComingShift[] {
+  const unheld = unheldReader(calendar, now);
+  return calendar.shifts
+    .filter((shift) => Date.parse(shift.startsAt) > +now && unheld(shift) === null)
+    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, max)
+    .map((shift) => ({
+      key: `${shift.memberId}-${shift.creatorId}-${shift.startsAt}`,
+      member: calendar.members.find((one) => one.id === shift.memberId)?.displayName ?? 'Un chatteur',
+      creator: calendar.creators.find((one) => one.id === shift.creatorId)?.name ?? 'une créatrice',
+      at: new Date(shift.startsAt),
+    }));
+}
+
 /** The answer first: « Personne sur Maya jusqu'à 22 h », « Tout est couvert jusqu'à 2 h ». */
 export function tonightTitle({ holes, to }: Pick<Tonight, 'holes' | 'to'>, zone: string): string {
   const named = namedHoles(holes);
@@ -188,19 +233,15 @@ export function tonightTitle({ holes, to }: Pick<Tonight, 'holes' | 'to'>, zone:
     : `Personne sur ${who} en ce moment`;
 }
 
-/** Under the hours: who is on post, who comes next, where else someone is missing, what Lyah does meanwhile. */
+/** Beside the answer: who is on post, and what Lyah does meanwhile. Who comes next and what lacks are said just under. */
 export function tonightWords({
-  tonight,
   onDuty,
   lyah,
-  now,
   zone,
 }: {
-  tonight: Tonight;
   onDuty: readonly OnDuty[] | undefined;
   /** What Lyah does for every one of them alike; null when it differs from one to the other, or is not read. */
   lyah: 'proposes' | 'silent' | null;
-  now: Date;
   zone: string;
 }): string {
   const words: string[] = [];
@@ -209,33 +250,12 @@ export function tonightWords({
   const [alone] = posted;
   if (people.length === 1 && alone?.checkedInAt != null)
     words.push(`${people.join('')} est en poste depuis ${clockAt(alone.checkedInAt, zone)}.`);
-  else if (people.length > 1) words.push(`${listed(people)} sont en poste.`);
+  else if (people.length > 1) words.push(`${String(people.length)} personnes sont en poste.`);
   else if (onDuty !== undefined && onDuty.length > 0)
     words.push(
       `${listed([...new Set(onDuty.map((one) => one.member.displayName))])} : poste pas encore pris.`,
     );
-  const next = tonight.rows
-    .flatMap((row) => row.stretches)
-    .filter((one) => one.kind === 'held' && one.from > now)
-    .toSorted((a, b) => +a.from - +b.from);
-  const takes = next.filter((one) => +one.from === +(next[0]?.from ?? 0));
-  const coming = [...new Set(takes.flatMap((one) => one.who))];
-  if (next[0] !== undefined)
-    words.push(
-      `${listed(coming)} ${coming.length > 1 ? 'prennent' : 'prend'} la suite à ${clockAt(next[0].from, zone)}.`,
-    );
-  const named = namedHoles(tonight.holes);
-  const others = tonight.holes.filter((hole) => !named.includes(hole));
-  const [soon] = others;
-  const places = [...new Set(others.map((hole) => hole.name))];
-  const missing =
-    places.length === 1 && soon !== undefined
-      ? `${soon.name} dès ${clockAt(soon.from, zone)}`
-      : places.length > 2
-        ? `${String(places.length)} créatrices plus tard`
-        : `${listed(places)} plus tard`;
-  if (others.length > 0) words.push(`Il manque aussi quelqu’un sur ${missing}.`);
-  if (lyah === 'silent') words.push('Lyah ne répond à personne en ce moment.');
+  if (lyah === 'silent') words.push('Lyah ne répond à personne.');
   else if (lyah === 'proposes') words.push('Lyah propose, elle n’envoie rien seule.');
   return words.join(' ');
 }

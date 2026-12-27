@@ -11,6 +11,11 @@ import { notWiredLine, nothingToReadLine, placeOf, toReadLine, troubleOf } from 
 import { ChannelRefused } from '@/creators/telegram/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { DaysSection, neverSet } from '@/screens/releases/DaysSection';
+import { ReleaseSection } from '@/screens/releases/ReleaseSection';
+import { ReviewSection } from '@/screens/releases/ReviewSection';
+import { useReleaseDays, useReleases } from '@/screens/releases/api';
+import { askOf, isCurrent } from '@/screens/releases/model';
 import { Icon } from '@/shell/Icon';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -32,6 +37,32 @@ async function validateAll(publications: readonly Publication[]): Promise<void> 
  * will see it, validated one by one or together; what went wrong today above; what is already gone in one line.
  */
 export function TodayPage(): JSX.Element {
+  const releases = useReleases();
+  const now = useNow();
+  // Her releases first: they ask a hand in Reveal, where the networks' posts leave by themselves.
+  const shown = (releases.data ?? []).filter((release) => isCurrent(release, readerZone(), now));
+  const asked = shown.some((release) => askOf(release, now).kind !== 'none');
+  const days = useReleaseDays();
+  // Under the release it follows, or first while nobody chose her days; otherwise after what leaves today.
+  const early = neverSet(days.data) || shown.length > 0;
+  const herDays = <DaysSection days={days} lit={!asked} />;
+  return (
+    <div className="pb-today">
+      <ReleaseSection releases={releases} />
+      <ReviewSection />
+      {early ? herDays : null}
+      <NetworksToday quiet={asked || neverSet(days.data)} below={shown.length > 0} />
+      {early ? null : herDays}
+    </div>
+  );
+}
+
+/**
+ * What the networks send by themselves; `quiet` when a release above already holds the screen's one neon. `below` a
+ * release, « Rien ne part d'ici demain soir » would deny what is read just above: nothing planned is then said by
+ * nothing.
+ */
+function NetworksToday({ quiet, below }: { quiet: boolean; below: boolean }): JSX.Element {
   const query = usePublicationsToday();
   const now = useNow();
   const zone = readerZone();
@@ -78,7 +109,7 @@ export function TodayPage(): JSX.Element {
     </Link>
   );
   return (
-    <div className="pb-today">
+    <>
       {trouble === null ? null : (
         <div className={`nv-note nv-note--${trouble.tone}`} role="status">
           <p className="nv-note__title">{trouble.text}</p>
@@ -91,12 +122,15 @@ export function TodayPage(): JSX.Element {
         </p>
       )}
       {toReview.length === 0 ? (
-        <Empty
-          plate
-          icon={<Icon name="calendar" size={20} />}
-          title={nothingToReadLine(view)}
-          action={week}
-        />
+        below && view.upcoming.length === 0 ? null : (
+          <Empty
+            plate
+            className="pb-nothing"
+            icon={<Icon name="calendar" size={20} />}
+            title={nothingToReadLine(view)}
+            action={week}
+          />
+        )
       ) : (
         <section className="nv-plate nv-plate--pad" aria-labelledby="pb-to-review">
           <header className="pb-head">
@@ -109,7 +143,7 @@ export function TodayPage(): JSX.Element {
             {toReview.length === 1 ? null : (
               <button
                 type="button"
-                className="nv-btn nv-btn--neon"
+                className={`nv-btn ${quiet ? 'nv-btn--soft' : 'nv-btn--neon'}`}
                 disabled={validate.isPending}
                 aria-busy={validate.isPending}
                 onClick={() => {
@@ -128,7 +162,7 @@ export function TodayPage(): JSX.Element {
                 zone={zone}
                 now={now}
                 soon={Date.parse(publication.at) < now.getTime() + PUBLICATIONS_SOON_HOURS * HOUR_MS}
-                alone={toReview.length === 1}
+                alone={toReview.length === 1 && !quiet}
                 busy={validate.isPending}
                 onValidate={() => {
                   validate.mutate([publication]);
@@ -139,7 +173,7 @@ export function TodayPage(): JSX.Element {
         </section>
       )}
       <Quiet view={view} />
-    </div>
+    </>
   );
 }
 

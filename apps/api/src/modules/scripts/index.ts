@@ -12,6 +12,7 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { askScripts, type AskScriptsRun } from './application/ask-scripts';
+import { settleCreations, type SettleRun } from './application/creations';
 export { fanWishesBoard } from './application/fan-wishes';
 export { createFanWishRoutes } from './infra/http/fan-wish-routes';
 import { importPlatformScripts, type ImportPlatformScriptsRun } from './application/import-platform-scripts';
@@ -35,13 +36,16 @@ import type {
   StockOf,
   PlatformScriptSource,
   RasterizeCard,
+  RunGoingOn,
   RunsSince,
+  ScriptsAtPlatform,
   ScriptRequests,
   ScriptStructureStore,
 } from './domain/ports';
 import { createCardRasterizer } from './infra/card-rasterizer';
 import { createDrizzleScriptBranchStore } from './infra/db/branch-store';
 import { createDrizzleCadenceStore } from './infra/db/cadence-store';
+import { createDrizzleCreationStore, createDrizzleCreationTries } from './infra/db/creation-store';
 import { createDrizzleScriptIdentityReviewStore } from './infra/db/identity-store';
 import { createImportQueue } from './infra/db/import-queue';
 import {
@@ -140,7 +144,7 @@ export interface ScriptsModule {
    * correction of a script's identity (SC-04 lot c8).
    */
   readonly platformScriptRoutes: FastifyPluginAsyncZod;
-  /** Her scripts in preparation (ADR 0112 §§ 20-22): written in Impera, copied into Reveal by hand. */
+  /** Her scripts in preparation (ADR 0112 §§ 20-22): written in Impera, created in Reveal (ADR 0161 § 13) or copied. */
   readonly preparedScriptRoutes: FastifyPluginAsyncZod;
   /**
    * Queues the import of one account's native scripts, on the account's queue after its vault sync: what the owner's
@@ -167,6 +171,11 @@ export interface ScriptsModule {
       now: Date,
       onRecognitionFailed?: (error: unknown) => void,
     ): Promise<ImportPlatformScriptsRun>;
+    /**
+     * `scripts.settle_creations` (ADR 0161 § 13): the creations at the platform left without an answer looked for, then
+     * asked again when they are not there, and the scripts taken back deleted there once no fan is in them. Counts only.
+     */
+    settleCreations(onFailure?: (creationId: string, error: unknown) => void): Promise<SettleRun>;
   };
 }
 
@@ -178,6 +187,10 @@ interface PlatformScriptPorts {
   readonly dayZone: (platform: Platform) => string | null;
   /** `conversations`: her runs started from a date, read by the team (ADR 0129, sous-lot 4c). */
   readonly runsSince: RunsSince;
+  /** `connectors`: our scripts created there with the agency's key (ADR 0161 § 13). */
+  readonly creation: ScriptsAtPlatform;
+  /** `conversations`: whether a fan is in the middle of a script about to be taken away. */
+  readonly runGoingOn: RunGoingOn;
 }
 
 /** Until the connectors' read is wired: no account reads any script, and no run is counted. */
@@ -185,6 +198,13 @@ const NO_PLATFORM_SCRIPTS: PlatformScriptPorts = {
   source: () => Promise.resolve(null),
   dayZone: () => null,
   runsSince: () => Promise.resolve([]),
+  creation: {
+    create: () => Promise.resolve({ kind: 'held', problem: 'unauthorized' }),
+    find: () => Promise.resolve({ kind: 'held', problem: 'unauthorized' }),
+    remove: () => Promise.resolve({ kind: 'held', problem: 'unauthorized' }),
+    linked: () => Promise.resolve(false),
+  },
+  runGoingOn: () => Promise.resolve(true),
 };
 
 export interface ScriptsDeps {
@@ -216,6 +236,10 @@ export interface ScriptsDeps {
   };
   /** The platform's scripts; absent, the import reads nothing (see `NO_PLATFORM_SCRIPTS`). */
   readonly platformScripts?: PlatformScriptPorts;
+  /** `REVEAL_SCRIPT_CREATION`: whether scripts may be created and taken away at the platform; absent, never. */
+  readonly creationOpen?: boolean;
+  /** Tests only: another clock than the server's, for the creations at the platform. */
+  readonly now?: () => Date;
 }
 
 /** Without a writer wired: no persona, so the editor says Lyah cannot write yet, and nothing is called. */
@@ -235,6 +259,13 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
   const platformReads = {
     store: createDrizzlePlatformScriptReadStore(deps.db, deps.adminDb),
     lightRiseFromOf,
+  };
+  const creationTries = {
+    tries: createDrizzleCreationTries(deps.adminDb),
+    platform: platform.creation,
+    runGoingOn: platform.runGoingOn,
+    open: deps.creationOpen ?? false,
+    now: deps.now ?? (() => new Date()),
   };
   const platformImports = createDrizzlePlatformScriptImportStore(deps.adminDb);
   return {
@@ -285,10 +316,14 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
         ),
     ),
     preparedScriptRoutes: createPreparedScriptRoutes(
-      createDrizzlePreparedScriptStore(deps.db),
-      deps.limitsOf,
+      {
+        store: createDrizzlePreparedScriptStore(deps.db),
+        limitsOf: deps.limitsOf,
+        lightRiseFromOf,
+        creations: createDrizzleCreationStore(deps.db),
+        ...creationTries,
+      },
       deps.requireRole,
-      lightRiseFromOf,
       deps.scriptTexts ?? NO_SCRIPT_TEXTS,
     ),
     jobs: {
@@ -308,6 +343,7 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
           {
             store: platformImports,
             source: platform.source,
+            createdScripts: (accountId) => creationTries.tries.ofAccount(accountId),
             dayZone: platform.dayZone,
             recognition: createDrizzlePreparedRecognitionStore(deps.adminDb),
             ...(onRecognitionFailed === undefined ? {} : { onRecognitionFailed }),
@@ -315,9 +351,11 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
           request,
           now,
         ),
+      settleCreations: (onFailure) => settleCreations(creationTries, onFailure),
     },
   };
 }
 
 export { createGatewayTextsWriter } from './infra/gateway-texts-writer';
 export { writeBranchTexts } from './application/branch-texts';
+export type { ScriptsAtPlatform } from './domain/ports';

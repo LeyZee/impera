@@ -6,34 +6,38 @@ import { MeNav, meReaderOf } from './MeNav';
 import { ProfileFacts } from './ProfileFacts';
 
 import { MyPayoutCard } from '@/payroll/PayoutCard';
+import { useOwnPayout } from '@/payroll/payout';
 import { Loading, Unreachable } from '@/screens/pay/parts';
 import { useMembers } from '@/screens/team/api';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 
 /**
- * Moi › Dossier (EQ-06 lot 8b, a chatter's and a manager's), headed by who he is in the team (ex Moi › Profil): what the agency needs to issue his invoices in his name,
- * his identity, his contract and mandate, and the documents of his regime. He fills, accepts and files; the owner
+ * Moi › Dossier (EQ-06 lot 8b, a chatter's and a manager's), what is missing said first, then what the agency needs to pay him and to issue his
+ * invoices in his name: where he is paid, his identity, his contract and mandate, and the documents of his regime. He fills, accepts and files; the owner
  * checks.
  */
 export function MyFilePage({ user }: { user: Me }): JSX.Element {
   const members = useMembers();
   const me = members.data?.find((member) => member.userId === user.id) ?? null;
+  const payout = useOwnPayout(me?.id ?? '', me !== null);
 
   return (
     <Page width="narrow">
-      <PageHeader
-        eyebrow="Moi"
-        title="Dossier"
-        lead="Qui tu es dans l’équipe, puis ce qu’il faut pour que l’agence te paie et émette tes factures en ton nom."
-        tabs={<MeNav {...meReaderOf(user)} />}
-      />
+      <PageHeader eyebrow="Moi" title="Dossier" tabs={<MeNav {...meReaderOf(user)} />} />
       <div className="py-board">
         {me !== null ? (
           <>
-            {/* Who he is in the team first, ex Moi › Profil (names of 06/12). */}
+            <FileBoard
+              memberId={me.id}
+              name={me.displayName}
+              reader={{ self: true, checks: false }}
+              payout={{
+                missing: payout.data === undefined ? null : payout.data.details === null,
+                card: <MyPayoutCard memberId={me.id} zone={me.timeZone} />,
+              }}
+            />
+            {/* Who he is in the team, ex Moi › Profil (names of 06/12): to read, nothing to do there. */}
             <ProfileFacts member={me} />
-            <MyPayoutCard memberId={me.id} zone={me.timeZone} />
-            <FileBoard memberId={me.id} name={me.displayName} reader={{ self: true, checks: false }} />
           </>
         ) : members.data !== undefined ? (
           <Panel className="nv-enter">

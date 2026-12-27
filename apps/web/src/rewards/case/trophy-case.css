@@ -9,7 +9,7 @@
   --tc-spot: rgba(255, 214, 150, 0.24);
   display: grid;
   align-content: start;
-  gap: var(--nv-space-10);
+  gap: var(--nv-space-8);
 }
 [data-theme='light'] .tc {
   --tc-spot: rgba(255, 190, 120, 0.22);
@@ -19,7 +19,7 @@
 .tc-hero {
   position: relative;
   display: grid;
-  grid-template-columns: 236px 1fr;
+  grid-template-columns: 236px minmax(0, 1fr) auto;
   gap: var(--nv-space-8);
   align-items: center;
   padding: var(--nv-space-8) 40px;
@@ -87,23 +87,17 @@
   margin: var(--nv-space-2) 0 0;
   font-weight: 600;
 }
-.tc-chips {
-  display: flex;
-  flex-wrap: wrap;
+/* Where she or he stands, in words beside the next trophy: what is won, the streak. */
+.tc-facts {
+  display: grid;
   gap: var(--nv-space-3);
-  margin: 20px 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 0 0 0 var(--nv-space-6);
+  border-left: 1px solid var(--nv-hairline);
   list-style: none;
-}
-.tc-chips li {
-  padding: var(--nv-space-1) var(--nv-space-2);
-  border-radius: var(--nv-radius-control);
-  background: var(--nv-fill-soft);
   color: var(--nv-ink-muted);
-  font-size: var(--nv-text-callout);
-  white-space: nowrap;
 }
-.tc-chips b {
+.tc-facts b {
   color: var(--nv-ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -219,21 +213,9 @@
     transform var(--nv-dur-slow) var(--nv-ease-out),
     filter var(--nv-dur-slow) var(--nv-ease-out);
 }
-.tc-tilt > svg,
-.tc-mirror > svg {
+.tc-tilt > svg {
   width: 100%;
   height: 100%;
-}
-.tc-mirror {
-  position: absolute;
-  inset: var(--tc-s) 0 auto;
-  height: var(--tc-s);
-  margin-top: var(--nv-space-1);
-  transform: scaleY(-1);
-  transform-origin: top;
-  opacity: 0.28;
-  pointer-events: none;
-  mask: linear-gradient(to top, #000 0, transparent 26%);
 }
 .tc-spot {
   position: absolute;
@@ -432,6 +414,18 @@
   }
 }
 
+/* Too narrow for the three: the facts under the words. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .tc-hero {
+    grid-template-columns: 236px minmax(0, 1fr);
+  }
+  .tc-facts {
+    grid-column: 2;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
 /* A phone: the earned objects and the next one, three to a row, the rest behind « Voir tout » */
 @media (max-width: 640px) {
   .tc {
@@ -451,9 +445,12 @@
   .tc-level {
     justify-content: center;
   }
-  .tc-chips {
-    justify-content: center;
-    gap: var(--nv-space-2);
+  .tc-facts {
+    width: 100%;
+    padding: var(--nv-space-4) 0 0;
+    border-top: 1px solid var(--nv-hairline);
+    border-left: 0;
+    gap: var(--nv-space-1);
   }
   .tc-case {
     justify-content: flex-start;

@@ -43,7 +43,7 @@ function hoursTile(hours: AgencyInsights['hours']): Pick<DigItem, 'tile'> {
   };
 }
 
-/** The folded cards, in the order of the maquette: who sold first, the detail of the money last. */
+/** The analyses, in the order of the maquette (24/12): who sold, when, to whom; the detail of the money last. */
 export function digItems({
   insights,
   steering,
@@ -65,26 +65,6 @@ export function digItems({
       ...tiled(sellerTile(insights)),
       body: () => <Sellers insights={insights} tip={tip} />,
     },
-  ];
-  if (steering !== undefined && steering.creators.length > 0) {
-    items.push(
-      {
-        key: 'traffic',
-        title: 'Du trafic à l’argent',
-        answer: trafficLine(steering.traffic),
-        ...tiled(trafficTile(steering.traffic)),
-        body: () => <TrafficCard traffic={steering.traffic} tip={tip} />,
-      },
-      {
-        key: 'fans',
-        title: 'Gros fans',
-        answer: dependencyLine(steering.dependency),
-        ...tiled(dependencyTile(steering.dependency)),
-        body: () => <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />,
-      },
-    );
-  }
-  items.push(
     {
       key: 'hours',
       title: 'Quand ça vend',
@@ -93,6 +73,26 @@ export function digItems({
       ...hoursTile(insights.hours),
       body: () => <Hours insights={insights} tip={tip} />,
     },
+  ];
+  if (steering !== undefined && steering.creators.length > 0) {
+    items.push(
+      {
+        key: 'fans',
+        title: 'Gros fans',
+        answer: dependencyLine(steering.dependency),
+        ...tiled(dependencyTile(steering.dependency)),
+        body: () => <DependencyCard steering={steering} opensTracking={opensTracking} tip={tip} />,
+      },
+      {
+        key: 'traffic',
+        title: 'Du trafic à l’argent',
+        answer: trafficLine(steering.traffic),
+        ...tiled(trafficTile(steering.traffic)),
+        body: () => <TrafficCard traffic={steering.traffic} tip={tip} />,
+      },
+    );
+  }
+  items.push(
     {
       key: 'subscribers',
       title: 'Les abonnés',
@@ -108,10 +108,18 @@ export function digItems({
     },
     {
       key: 'refunds',
-      title: 'Les remboursements',
+      title: 'Remboursements',
       answer: refundsLine(insights),
       ...tiled(refundsTile(insights)),
       body: () => <Refunds insights={insights} />,
+    },
+    {
+      // The AI and the team on the same rule (ADR 0186); absent while no rule is set or no acquired fan was followed.
+      key: 'burned',
+      title: 'Fans brûlés',
+      answer: burnedLine(burned),
+      ...tiled(burnedTile(burned)),
+      body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
     },
     {
       key: 'detail',
@@ -124,14 +132,6 @@ export function digItems({
       body: () => (
         <Figures insights={insights} several={insights.creators.length >= 2} tip={tip} detailOnly />
       ),
-    },
-    {
-      // The AI and the team on the same rule (ADR 0186); absent while no rule is set or no acquired fan was followed.
-      key: 'burned',
-      title: 'Fans brûlés',
-      answer: burnedLine(burned),
-      ...tiled(burnedTile(burned)),
-      body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
     },
   );
   return items;

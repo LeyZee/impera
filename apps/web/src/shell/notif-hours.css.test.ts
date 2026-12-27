@@ -6,10 +6,9 @@ import { describe, expect, it } from 'vitest';
 /* Read from disk: Vitest empties a stylesheet imported as a module, even with `?raw`. */
 const css = readFileSync(new URL('./shell.css', import.meta.url), 'utf8');
 
-describe('the quiet hours on a phone (recette 07/11, EXT-06)', () => {
-  it('gives « De » and « à » one width, so that both hours line up when « à 08:00 » goes under', () => {
-    expect(css).toMatch(
-      /\.nv-notif__hours > \.nv-notif__hint:first-child,\s*\.nv-notif__end > \.nv-notif__hint:first-child \{\s*min-width: 1\.4em;/u,
-    );
+describe('the quiet hours on a phone (Design, 24/12)', () => {
+  it('lets « De 22 h à 8 h » hold on one line, « le lendemain » alone going under', () => {
+    expect(css).toMatch(/\.nv-notif__hours \{\s*display: flex;\s*flex-wrap: wrap;/u);
+    expect(css).not.toContain('nv-notif__end');
   });
 });

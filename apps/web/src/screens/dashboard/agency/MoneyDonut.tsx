@@ -28,6 +28,8 @@ export function MoneyDonut({
   parts,
   middle,
   against,
+  format = wholeEuros,
+  rest = '',
 }: {
   title: string;
   parts: readonly MoneyPart[];
@@ -35,6 +37,10 @@ export function MoneyDonut({
   middle: { readonly value: string; readonly words: string };
   /** « par rapport à novembre »: said under the ring while a part shows how it moved. */
   against: string;
+  /** Another currency than the euro, or the cents. */
+  format?: (cents: number) => string;
+  /** What the ring does not hold, said while no part is lit. */
+  rest?: string;
 }): JSX.Element {
   const { lit, setLit, row } = useLit();
   const shown = parts.filter((part) => part.cents > 0);
@@ -55,7 +61,7 @@ export function MoneyDonut({
               middle.value.length > 9 && part === undefined ? 'nv-donut__value is-long' : 'nv-donut__value'
             }
           >
-            {part === undefined ? middle.value : wholeEuros(part.cents)}
+            {part === undefined ? middle.value : format(part.cents)}
           </b>
           <span className="nv-donut__sub">{part === undefined ? middle.words : part.label}</span>
           {change === null ? null : (
@@ -75,7 +81,7 @@ export function MoneyDonut({
             >
               <span className="nv-key" style={{ '--_c': one.colour }} aria-hidden="true" />
               <span className="nv-breakdown__label">{one.label}</span>
-              <span className="nv-breakdown__value">{wholeEuros(one.cents)}</span>
+              <span className="nv-breakdown__value">{format(one.cents)}</span>
               <span className="nv-breakdown__share">{one.share}&nbsp;%</span>
             </button>
           </li>
@@ -83,7 +89,7 @@ export function MoneyDonut({
       </ul>
       {/* Always in the page, so its line never moves the card; a part's note, or what its change is read against. */}
       <p className="cnl-money__against">
-        {part === undefined ? '' : (part.note ?? (change === null ? '' : against))}
+        {part === undefined ? rest : (part.note ?? (change === null ? '' : against))}
       </p>
     </div>
   );

@@ -3,13 +3,10 @@
    one action. Nothing struck through, no bar on any side; red and amber stay away from her week. */
 .hw {
   display: grid;
-  gap: var(--nv-space-10);
-  /* Right under the view bar: only the page's own gap between them, never the bar's margin too (Design, 10/12). */
-  margin-top: calc(-1 * var(--nv-space-4));
+  gap: var(--nv-space-4);
 }
 .hw[data-wide] {
-  grid-template-columns: minmax(0, 640px) minmax(280px, 396px);
-  justify-content: start;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 396px);
   align-items: start;
 }
 .hw-main {
@@ -52,7 +49,7 @@
   gap: var(--nv-space-1);
 }
 
-/* The ring: the design system's, in her colour. */
+/* The ring: the design system's, in ink: a progress has no colour. */
 .hw-ring {
   flex: none;
   display: flex;
@@ -122,8 +119,17 @@ button.hw-day__head {
   line-height: var(--nv-text-title-2-leading);
   font-weight: 600;
 }
+/* Today, the same disc as in every view (CRE-21). */
 .hw-day[data-today] .hw-date b {
-  color: var(--nv-money-creator);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-inline: auto;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-ink);
+  color: var(--nv-void);
+  font-size: var(--nv-text-body);
 }
 .hw-day__words {
   flex: 1;
