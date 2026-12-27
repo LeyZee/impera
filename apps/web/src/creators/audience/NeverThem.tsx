@@ -67,11 +67,11 @@ export function NeverThem({
               <button
                 type="button"
                 className="nv-btn nv-btn--soft"
-                aria-label={`Ne plus exclure ${fan.displayName}`}
+                aria-label={`Lever l’exclusion de ${fan.displayName}`}
                 disabled={busy !== null}
                 onClick={() => void set(fan.fanId, false)}
               >
-                Ne plus l’exclure
+                Lever l’exclusion
               </button>
             </li>
           ))}

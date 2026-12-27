@@ -42,13 +42,17 @@ export function StopCard({
   return (
     <SettingCard title="Quand elle s’arrête">
       <SettingLine
-        name="Tout couper après"
+        name="Arrêt pour tous les fans"
         value={
           value === null
             ? 'Jamais d’elle-même'
             : `${String(value)} fan${value > 1 ? 's' : ''} dans la journée`
         }
-        hint="Ceux qui lui disent « c’est plus toi »."
+        hint={
+          value === null
+            ? 'Utilise + pour fixer combien de fans doivent dire « c’est plus toi » le même jour.'
+            : 'Lyah s’arrête pour tous dès que ce seuil de « c’est plus toi » est atteint.'
+        }
         below={
           <div className="au-stop">
             {notice === null ? null : (

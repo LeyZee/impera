@@ -24,6 +24,23 @@
   display: grid;
   gap: var(--nv-space-1);
 }
+.au-answer > .nv-btn {
+  min-height: var(--nv-target-min);
+  margin-top: var(--nv-space-2);
+}
+.au-answer > .nv-gauge {
+  margin-top: var(--nv-space-2);
+}
+.au-answer > .nv-gauge {
+  margin-bottom: var(--nv-space-1);
+}
+.au-expanded {
+  display: contents;
+}
+.au-settings[open] {
+  display: grid;
+  gap: var(--nv-space-4);
+}
 .au-answer__big {
   font-size: var(--nv-text-title-1);
   line-height: var(--nv-text-title-1-leading);

@@ -62,8 +62,16 @@ export function EntrustDialog({
         {scope === 'choose' ? (
           <>
             <p className="au-say">
-              <strong>{fansWords(moves.in)}</strong> peuvent rejoindre Lyah.
-              {retained > 0 ? <> Elle garde {fansWords(retained)}.</> : null}
+              {retained > 0 ? (
+                <>
+                  Lyah {moves.out > 0 ? 'garde' : 'accompagne déjà'} {fansWords(retained)}.{' '}
+                </>
+              ) : null}
+              Tu peux lui en confier jusqu’à{' '}
+              <strong>
+                {retained > 0 ? moves.in.toLocaleString('fr-FR') + ' de plus' : fansWords(moves.in)}
+              </strong>
+              .
             </p>
             <div className="au-options">
               <button

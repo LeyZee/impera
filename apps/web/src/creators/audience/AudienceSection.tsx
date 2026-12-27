@@ -69,6 +69,19 @@ export function AudienceSection({
         <SkeletonCard />
       </Skeleton>
     );
+  const setup =
+    firstRead(read.data) && agent === null && read.data.stopAfter === null && read.data.excluded.length === 0;
+  const settings = (
+    <>
+      <StopCard
+        creatorId={creatorId}
+        creatorName={creatorName}
+        stopAfter={read.data.stopAfter}
+        agent={agent}
+      />
+      <NeverThem creatorId={creatorId} timezone={timezone} excluded={read.data.excluded} />
+    </>
+  );
   return (
     <>
       <WhoCard
@@ -81,14 +94,28 @@ export function AudienceSection({
         agent={agent}
         onDirty={onDirty}
       />
-      <StopCard
-        creatorId={creatorId}
-        creatorName={creatorName}
-        stopAfter={read.data.stopAfter}
-        agent={agent}
-      />
-      <NeverThem creatorId={creatorId} timezone={timezone} excluded={read.data.excluded} />
+      <details
+        className={setup ? 'nv-disclosure au-settings' : 'au-expanded'}
+        open={setup ? undefined : true}
+      >
+        <summary hidden={!setup}>Arrêt automatique et exclusions</summary>
+        {settings}
+      </details>
     </>
+  );
+}
+
+function firstRead(view: AgentAudienceView): boolean {
+  return (
+    neverRead(view) &&
+    !view.unmatched &&
+    !view.sessionExpired &&
+    !view.everyone &&
+    !view.noList.entrusted &&
+    view.lists.length === 0 &&
+    view.goneLists.length === 0 &&
+    view.waiting === null &&
+    view.held === 0
   );
 }
 
@@ -169,8 +196,9 @@ function WhoCard({
   const held = next?.held ?? view.held;
   const total = next?.total ?? view.total;
   const waiting = changed ? null : view.waiting;
+  const initial = firstRead(view) && !isCut && !changed;
   const foot = [
-    ...(draft.everyone
+    ...(draft.everyone || neverRead(view)
       ? []
       : [
           'Un fan passe dans une liste décochée : Lyah finit la conversation, puis un chatteur prend la suite.',
@@ -191,9 +219,42 @@ function WhoCard({
             </p>
             <SwitchHere creatorId={creatorId} creatorName={creatorName} agent={agent} />
           </>
+        ) : initial ? (
+          <>
+            <p className="au-answer__big">Choisis les fans de Lyah</p>
+            <p className="au-quiet">
+              Affiche tes listes Reveal, puis choisis les groupes. Aucun fan ne sera confié à Lyah sans ta
+              confirmation.
+            </p>
+            {view.readAsked ? (
+              <p className="au-quiet" role="status">
+                Lecture demandée, une minute ou deux.
+              </p>
+            ) : (
+              <button type="button" className="nv-btn nv-btn--neon" onClick={() => void reread()}>
+                Lire mes listes Reveal
+              </button>
+            )}
+          </>
         ) : waiting === null ? (
           <>
             <p className="au-answer__big">{headline(held, next !== null)}</p>
+            {total > 0 && !neverRead(view) ? (
+              <span
+                className="nv-gauge"
+                role="meter"
+                aria-label="Fans confiés à Lyah"
+                aria-valuenow={held}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuetext={fansWords(held) + ' sur ' + total.toLocaleString('fr-FR')}
+              >
+                <span
+                  className="nv-gauge__fill"
+                  style={{ '--nv-gauge-value': String((100 * held) / total) + '%' }}
+                />
+              </span>
+            ) : null}
             <p className="au-quiet">{restWords(held, total, view.excluded.length)}</p>
           </>
         ) : (
@@ -223,7 +284,9 @@ function WhoCard({
         {next === null ? null : <p className="au-quiet">Pas encore enregistré</p>}
       </div>
 
-      <ReadState view={view} onReread={() => void reread()} />
+      {initial || (firstRead(view) && changed && !isCut) ? null : (
+        <ReadState view={view} onReread={() => void reread()} />
+      )}
 
       <div className="au-seg">
         <Segment
@@ -242,6 +305,8 @@ function WhoCard({
       {neverRead(view) ? (
         draft.everyone ? (
           <p className="au-quiet">Futurs abonnés compris.</p>
+        ) : initial ? (
+          <p className="au-quiet">« Tout le monde » inclut aussi les futurs abonnés.</p>
         ) : null
       ) : (
         <>
@@ -400,7 +465,9 @@ function Groups({
       set: (on: boolean) => ({ noList: on }),
     },
   ];
-  const isSelling = groups.some((group) => soldWords(group.soldMinor) !== null);
+  const euros = groups.some((group) => group.soldMinor.EUR > 0);
+  const dollars = groups.some((group) => group.soldMinor.USD > 0);
+  const zero = euros === dollars ? '0' : euros ? '0 €' : '0 $';
   return (
     <div>
       <p className="au-listhead">
@@ -408,7 +475,7 @@ function Groups({
           <span className="au-listhead__what">Tes listes Reveal, </span>
           {view.readAt === null ? '' : `lues ${readWords(view.readAt, timezone, new Date())}`}
         </span>
-        {isSelling ? <span>Vendu ce mois-ci</span> : null}
+        <span>Vendu ce mois-ci</span>
       </p>
       <ul className="au-list">
         {groups.map((group) => {
@@ -419,7 +486,9 @@ function Groups({
                 <p className="au-row__name">{group.name}</p>
                 <p className="au-row__detail nv-num">{group.detail}</p>
               </div>
-              {sold === null ? null : (
+              {sold === null ? (
+                <span className="au-row__sold au-quiet nv-num">{zero}</span>
+              ) : (
                 <span
                   className="au-row__sold nv-num"
                   tabIndex={0}
@@ -449,6 +518,7 @@ function Groups({
           );
         })}
       </ul>
+      <p className="au-quiet">Un fan présent dans plusieurs listes ne compte qu’une fois dans le total.</p>
       {tip.element}
     </div>
   );

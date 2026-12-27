@@ -120,6 +120,9 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     show();
     expect(await screen.findByText('Lyah s’occupe de 12 fans')).toBeDefined();
     expect(screen.getByText('Les 85 autres restent aux chatteurs')).toBeDefined();
+    expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('12');
+    expect(screen.getByRole('meter').getAttribute('aria-valuemax')).toBe('97');
+    expect(screen.getAllByText(/^0\s€$/u)).toHaveLength(2);
     expect(screen.getByText('12 fans, automatique')).toBeDefined();
     expect(screen.getByText('80 fans, à la main')).toBeDefined();
     expect(screen.getByText(/^123\s€$/u)).toBeDefined();
@@ -134,6 +137,9 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     await ready();
     fireEvent.click(save());
     const dialog = screen.getByRole('dialog', { name: 'Combien de fans confier à Lyah ?' });
+    expect(dialog.textContent).toContain(
+      'Lyah accompagne déjà 12 fans. Tu peux lui en confier jusqu’à 80 de plus.',
+    );
     expect(screen.queryByRole('button', { name: 'Confier 80 fans' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Les 80 fans' }));
     expect(dialog.textContent).toContain('80 fans de plus pour Lyah');
@@ -290,12 +296,25 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
   it('asks for a read when her lists were never read, everyone still at hand', async () => {
     view = { ...VIEW, readAt: null, lists: [], held: 0, total: 0 };
     show();
-    expect(await screen.findByText('Impera n’a pas encore lu tes listes Reveal.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Lire les listes Reveal' }));
+    expect(await screen.findByText('Choisis les fans de Lyah')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Lire mes listes Reveal' }));
     await waitFor(() => {
       expect(writes).toEqual([{ path: '/read', body: null }]);
     });
     expect(screen.getByRole('radio', { name: 'Tout le monde' })).toBeDefined();
+  });
+
+  it('keeps the first read neutral and prevents another request while pending', async () => {
+    view = { ...VIEW, readAt: null, lists: [], held: 0, readAsked: true };
+    show();
+    expect(await screen.findByText(/Lecture demandée/u)).toBeDefined();
+    expect(screen.queryByText(/s’occupe de personne/u)).toBeNull();
+    expect(screen.queryByRole('meter')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Lire mes listes Reveal' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Tout le monde' }));
+    await ready();
+    expect(screen.getByText('Futurs abonnés compris.')).toBeDefined();
+    expect(writes).toEqual([]);
   });
 
   it('says her lists were read and hold none of her fans, the ones before kept or not', async () => {
@@ -346,7 +365,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
       ],
     };
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ne plus exclure fan_08' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Lever l’exclusion de fan_08' }));
     await waitFor(() => {
       expect(writes).toEqual([{ path: `/fans/${FAN}`, body: { excluded: false } }]);
     });
