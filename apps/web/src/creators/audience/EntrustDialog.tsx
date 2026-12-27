@@ -42,7 +42,7 @@ export function EntrustDialog({
     scope === 'choose'
       ? 'Combien de fans confier à Lyah ?'
       : isSmall
-        ? 'Commencer par combien de fans ?'
+        ? 'Combien de fans ?'
         : isRest
           ? `Confier les ${moves.in.toLocaleString('fr-FR')} autres ?`
           : moves.in > 0
@@ -52,6 +52,7 @@ export function EntrustDialog({
     <Dialog title={title} busy={busy} onClose={onClose}>
       <form
         className="tm-dialog__body au-confirm"
+        data-small={isSmall}
         onSubmit={(event) => {
           event.preventDefault();
           if (prompt !== null || busy || !canSave) return;
@@ -89,8 +90,8 @@ export function EntrustDialog({
             </div>
           </>
         ) : isSmall ? (
-          <div className="nv-field">
-            <label className="nv-field__label" htmlFor={`${id}-some`}>
+          <div className="au-quantity">
+            <label className="au-quantity__label" htmlFor={`${id}-some`}>
               Nouveaux fans sur {moves.in.toLocaleString('fr-FR')}
             </label>
             <input
@@ -113,7 +114,7 @@ export function EntrustDialog({
               </p>
             ) : null}
             <p id={`${id}-hint`} className="au-quiet">
-              Lyah commence par ceux qui ont écrit le plus récemment.
+              Ceux qui ont écrit en dernier passent en premier.
             </p>
           </div>
         ) : moves.in > 0 ? (
@@ -122,16 +123,36 @@ export function EntrustDialog({
             d’écrire, les autres à leur prochain message.
           </p>
         ) : null}
-        {canSave && added > 0 ? (
+        {isSmall ? (
+          <div role="status" aria-atomic="true">
+            {valid ? (
+              <dl className="au-totals nv-num">
+                <div>
+                  <dt>Déjà confiés à Lyah</dt>
+                  <dd>{retained.toLocaleString('fr-FR')}</dd>
+                </div>
+                <div>
+                  <dt>Nouveaux</dt>
+                  <dd>+{added.toLocaleString('fr-FR')}</dd>
+                </div>
+                <div className="au-totals__sum">
+                  <dt>Total pour Lyah</dt>
+                  <dd>{(retained + added).toLocaleString('fr-FR')}</dd>
+                </div>
+                <div>
+                  <dt>Aux chatteurs dans ce groupe</dt>
+                  <dd>{(moves.in - added).toLocaleString('fr-FR')}</dd>
+                </div>
+              </dl>
+            ) : null}
+          </div>
+        ) : canSave && added > 0 ? (
           <p className="au-say" role="status">
             <strong className="nv-num">{fansWords(retained + added)} au total</strong> pour Lyah
             {retained > 0
               ? `, dont ${retained.toLocaleString('fr-FR')} déjà ${retained === 1 ? 'confié' : 'confiés'}`
               : ''}
             .
-            {added < moves.in
-              ? ` ${fansWords(moves.in - added)} ${moves.in - added === 1 ? 'reste' : 'restent'} aux chatteurs.`
-              : null}
           </p>
         ) : null}
         {moves.out > 0 ? (
@@ -140,9 +161,7 @@ export function EntrustDialog({
             {moves.out === 1 ? 'revient' : 'reviennent'} aux chatteurs. Lyah finit les conversations en cours.
           </p>
         ) : null}
-        {moves.in > 0 ? (
-          <p className="au-quiet">En Copilote, un chatteur valide encore chaque message.</p>
-        ) : null}
+        {moves.in > 0 ? <p className="au-quiet">En Copilote, un chatteur valide chaque message.</p> : null}
         {prompt === null ? (
           <div className="tm-dialog__foot">
             <button

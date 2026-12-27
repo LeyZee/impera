@@ -51,10 +51,14 @@ export function FanEntrustment({
     setBusy(false);
   };
 
-  const title = entrusted ? 'Confié à Lyah' : why === 'excluded' ? 'Exclu de Lyah' : 'Aux chatteurs';
+  const title = entrusted
+    ? 'Confié à Lyah'
+    : why === 'excluded'
+      ? 'Lyah ne répond pas à ce fan'
+      : 'Aux chatteurs';
   const says =
     why === 'excluded'
-      ? 'Si tu lèves l’exclusion, ses listes et la limite du groupe détermineront qui lui répond.'
+      ? 'Il figure dans « Jamais avec eux ». Si tu lèves l’exclusion, ses listes et la limite du groupe détermineront qui lui répond.'
       : whyWords(read.data);
   const refusal = failed ? (
     <p className="au-notice" data-bad role="alert">

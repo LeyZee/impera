@@ -187,8 +187,49 @@
 .au-here {
   display: none;
 }
+.au-confirm[data-small='true'] {
+  gap: var(--nv-space-3);
+}
+.au-quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(36%, 100px);
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-3);
+}
+.au-quantity__label {
+  font-weight: 500;
+}
 .au-some {
-  max-width: 160px;
+  min-width: 0;
+  text-align: right;
+  min-height: var(--nv-target-min);
+}
+.au-quantity > p {
+  grid-column: 1 / -1;
+}
+.au-totals {
+  display: grid;
+  gap: var(--nv-space-1);
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink-muted);
+}
+.au-totals > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--nv-space-3);
+}
+.au-totals dd {
+  margin: 0;
+}
+.au-totals__sum {
+  margin-top: var(--nv-space-1);
+  padding-top: var(--nv-space-2);
+  border-top: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-body);
+  font-weight: 600;
+  color: var(--nv-ink);
 }
 .au-options,
 .au-assignment.au-assignment--foot,

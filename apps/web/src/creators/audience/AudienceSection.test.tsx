@@ -162,8 +162,20 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
       expect(writes).toEqual([]);
     }
     fireEvent.change(input, { target: { value: '5' } });
-    expect(screen.getByRole('dialog').textContent).toContain('17 fans au total');
-    expect(screen.getByRole('dialog').textContent).toContain('75 fans restent aux chatteurs');
+    expect(screen.getByRole('dialog', { name: 'Combien de fans ?' })).toBeDefined();
+    for (const [label, number] of [
+      ['Déjà confiés à Lyah', '12'],
+      ['Nouveaux', '+5'],
+      ['Total pour Lyah', '17'],
+      ['Aux chatteurs dans ce groupe', '75'],
+    ] as const) {
+      expect(screen.getByText(label).nextElementSibling?.textContent).toBe(number);
+    }
+    fireEvent.change(input, { target: { value: '81' } });
+    expect(screen.queryByText('Total pour Lyah')).toBeNull();
+    fireEvent.change(input, { target: { value: '80' } });
+    expect(screen.getByText('Aux chatteurs dans ce groupe').nextElementSibling?.textContent).toBe('0');
+    fireEvent.change(input, { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confier 5 fans' }));
     await waitFor(() => {
       expect(writes[0]?.body).toMatchObject({ startWith: 5 });
@@ -180,7 +192,7 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choisir un nombre' }));
     fireEvent.change(screen.getByLabelText('Nouveaux fans sur 80'), { target: { value: '5' } });
     expect(screen.getByRole('dialog').textContent).toContain('12 fans reviennent aux chatteurs');
-    expect(screen.getByRole('dialog').textContent).toContain('5 fans au total');
+    expect(screen.getByText('Total pour Lyah').nextElementSibling?.textContent).toBe('5');
     fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
     expect(screen.queryByRole('button', { name: 'Confier 5 fans' })).toBeNull();
     expect(writes).toEqual([]);
@@ -215,8 +227,9 @@ describe('Lyah › Avec qui elle parle (ADR 0209)', () => {
           <FanEntrustment creatorId={CREATOR} fanId={FAN} atFoot={atFoot} />
         </QueryClientProvider>,
       );
-      expect(await screen.findByText('Exclu de Lyah')).toBeDefined();
+      expect(await screen.findByText('Lyah ne répond pas à ce fan')).toBeDefined();
       expect(screen.queryByText('Confié à Lyah')).toBeNull();
+      expect(screen.getByText(/Il figure dans « Jamais avec eux »/u)).toBeDefined();
       fireEvent.click(screen.getByRole('button', { name: 'Lever l’exclusion' }));
       expect(await screen.findByText(title)).toBeDefined();
       expect(screen.getByText((text) => text.includes(reason))).toBeDefined();
