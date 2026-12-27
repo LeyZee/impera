@@ -34,7 +34,14 @@ describe('the media of a release (ADR 0205 § 7)', () => {
 describe('the day and the hours of a release', () => {
   // A Friday, 23 h 30 in Paris: already Friday in UTC too, tomorrow is Saturday there.
   const now = new Date('2026-11-20T22:30:00Z');
-  const settings = { days: [5, 6], storyMinute: 601, postMinute: 1111, massDmMinute: 1222 };
+  const settings = {
+    days: [5, 6],
+    storyMinute: 601,
+    postMinute: 1111,
+    massDmMinute: 1222,
+    reviewDays: null,
+    quietDays: null,
+  };
 
   it('is the next chosen day from tomorrow, on her clock', () => {
     expect(nextSlot(settings, new Set(), 'Europe/Paris', now)).toEqual({

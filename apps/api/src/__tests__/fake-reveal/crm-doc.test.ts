@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   createFakeCrm,
   FAKE_CRM_KEY,
-  revealSignature,
+  standardSignature,
   type DeliverWebhook,
   type FakeCrmOptions,
 } from './crm';
@@ -40,7 +40,9 @@ function world(options: FakeCrmOptions = {}) {
   return { crm, get, send, advance };
 }
 
-const WebhookSchema = z.object({ id: z.string(), secret: z.string().optional() });
+const WebhookSchema = z
+  .object({ endpoint: z.object({ id: z.string() }), secret: z.string() })
+  .transform(({ endpoint, secret }) => ({ id: endpoint.id, secret }));
 const DeliveriesSchema = z.object({
   data: z.array(
     z.object({
@@ -329,10 +331,8 @@ describe('FakeReveal’s webhooks', () => {
     await crm.pumpDeliveries();
     expect(deliver).toHaveBeenCalledTimes(1);
     const first = posted[0];
-    const t = /t=(\d+)/u.exec(first?.headers['x-reveal-signature'] ?? '')?.[1];
-    expect(first?.headers['x-reveal-signature']).toBe(
-      revealSignature(secret ?? '', Number(t), first?.body ?? ''),
-    );
+    const { 'webhook-id': deliveryId = '', 'webhook-timestamp': t } = first?.headers ?? {};
+    expect(first?.headers).toMatchObject(standardSignature(secret, deliveryId, Number(t), first?.body ?? ''));
     expect(first?.headers['x-reveal-event']).toBe('sale_created');
 
     const listed = async () =>

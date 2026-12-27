@@ -1,21 +1,41 @@
-MIT License
+Impera — Tous droits réservés
+Copyright (c) 2026 Charles Altman
 
-Copyright (c) 2026 IMPERA Agency
+Le code, les textes, les images et la marque de ce dépôt appartiennent au
+titulaire ci-dessus. Le dépôt est visible, il n'est pas libre de droits.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Sans accord écrit préalable du titulaire, il est interdit de :
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+  1. utiliser ou exploiter tout ou partie de ce dépôt, à titre commercial ou
+     non, y compris en l'offrant comme service en ligne ;
+  2. le copier, le modifier, le traduire ou en tirer une œuvre dérivée ;
+  3. le publier, le distribuer, le louer, le vendre ou en céder des droits.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Ce qui reste permis :
+
+  - lire le dépôt sur GitHub, et ce que les conditions de GitHub accordent à
+    ses utilisateurs sur un dépôt public ;
+  - l'installer sur sa propre machine, avec des données inventées, dans le
+    seul but de chercher une faille et de la signaler selon
+    .github/SECURITY.md ;
+  - ce que la loi permet sans accord du titulaire.
+
+Les bibliothèques, polices et autres éléments de tiers gardent leur propre
+licence, qui prime pour eux sur ce texte.
+
+Le logiciel est montré « en l'état », sans aucune garantie. Dans les limites
+de la loi, le titulaire ne répond d'aucun dommage lié à son usage.
+
+Cette licence vaut pour les versions du dépôt qui la contiennent.
+
+------------------------------------------------------------------------------
+
+In English, for convenience; the French text prevails.
+
+All rights reserved. This repository is visible, not open source. Without the
+prior written consent of the copyright holder, you may not use, run, copy,
+modify, distribute, sell, sublicense or host all or part of it. You may read
+it on GitHub, as GitHub's terms allow, and run it on your own machine with
+made-up data for the sole purpose of finding and reporting a security issue
+as described in .github/SECURITY.md. Third-party components keep their own
+licenses. Provided "as is", without warranty of any kind.

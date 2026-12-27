@@ -39,7 +39,7 @@ En cas de doute : on ne supprime pas, on écrit une ligne dans `docs/sessions/LO
 - `personas/**` (toute version, même inactive)
 - `evals/**` datasets et enregistrements `FakeReveal` (`apps/api/src/__tests__/fake-reveal/recordings/**`, versionnés et anonymisés)
 - `docs/reference/reveal-api-observed.md`
-- `.github/**` ; `brainstorm/` et `Contexte et cahier des charges — Agent IA Reveal.md` (historique du raisonnement, à la racine).
+- `.github/**` ; `docs/origines/**` (historique du raisonnement). Avenant du 26/12/2026 : `brainstorm/` et le cahier des charges ont quitté la racine pour ce dossier, sans une ligne changée ; les ADR et le journal gardent les anciens chemins.
 
 ## Session de nettoyage périodique
 
