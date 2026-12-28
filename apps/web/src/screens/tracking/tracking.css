@@ -548,7 +548,7 @@
 .tr-take:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: var(--nv-radius-xs);
 }
 .tr-thread .nv-bubble--creator {
   position: relative;
