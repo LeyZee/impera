@@ -6,9 +6,9 @@ Vérifié localement : sur `e770ba92`, 35 tests du simulateur, 28 tests web, 6 c
 
 Décisions : #1489 reste le brouillon de recette. #1485 et #1486 restent en pause. Aucun lancement d'évaluation payante. Aucun déploiement, accès à la production, envoi réel ou activation.
 
-Découvertes : #1478 est toujours à `aeb80589`. Seule la branche de #1485 en descend sur GitHub. Les sauvegardes disponibles ne contiennent pas la suite recherchée. La branche de #1478 reste hors de la sortie. #1344 contient une ancienne révision de #1340, mais pas `0eb0032d`, la tête actuelle.
+Découvertes : #1478 est toujours à `aeb80589`. Seule la branche de #1485 en descend sur GitHub. Les sauvegardes disponibles ne contiennent pas la suite recherchée. La branche de #1478 reste hors de la sortie. Avant le report, #1344 n'incluait pas `0eb0032d`, alors tête de #1340. L'empilement a été rattrapé dans `d70bd8cf`.
 
-Reste : Confirmer les nouvelles CI et la recette complète de #1489, puis terminer les relectures sur les têtes exactes. La version réellement en ligne reste à relever sur autorisation de déploiement.
+Reste : Terminer la relecture de cohérence et les captures sur les révisions d'origine. Attendre la confirmation du retour du quota Grok avant les évaluations. La version réellement en ligne reste à relever sur autorisation de déploiement.
 
 Synchronisation observée sur GitHub : #1430 `ae034514`, #1434 `5b13a8d2`, #1432 `7e391488`, #1379 `293f1508`. Le nouveau `main` est un parent direct des quatre têtes. Les quatre CI ont réussi sur ces têtes.
 
@@ -16,8 +16,18 @@ Corrections préparées : #1340 à `e5768f51`, avec un test qui reproduit le cas
 
 Recette locale : les 12 scénarios de bout en bout sont passés. La première suite unitaire s'est arrêtée sur une empreinte d'extension incorrecte, reproduite à l'identique sur Linux et Windows. La commande du dépôt a généré la version de recette `0.1.118`. Les 27 tests de build de l'extension ont réussi sur Linux après régénération. La suite d'intégration locale complète a rencontré une saturation de la mémoire partagée de PostgreSQL pendant des migrations de test. L'intégration découpée de GitHub est attendue. Les contrôles d'empreinte des branches locales #1340, #1388 et #1344 ont aussi réussi séparément.
 
-Report publié : #1340 `e5768f51`, #1344 `d70bd8cf`, #1428 `d77cac38`, #1388 `a9fa01f9`, #1379 `c9e5a753`. #1344 intègre la dernière révision de #1340. Le contrôle conjoint de retrait est sur #1388, qui intègre #1428. La réserve sur l’ancienne tête de #1379 a conduit à une correction validée par 137 tests de gardes en local. CI des nouvelles têtes en cours.
+Report publié : #1340 `e5768f51`, #1344 `d70bd8cf`, #1428 `d77cac38`, #1388 `a9fa01f9`, #1379 `c9e5a753`. #1344 intègre la dernière révision de #1340. Le contrôle conjoint de retrait est sur #1388, qui intègre #1428. La réserve sur l’ancienne tête de #1379 a conduit à une correction validée par 137 tests de gardes en local. Les huit CI ont réussi sur les têtes publiées.
 
-La recette #1489 est reconstruite sur `8c9304b5`, avec les huit têtes GitHub et `db634151` en parents. Arbre local et GitHub identiques (`ab3a2c7a`). La PR cible `main` et reste en brouillon. CI complète démarrée dans le run `52360819701`. Vingt captures sur comptes fictifs sont disponibles dans la galerie locale.
+La recette #1489 est reconstruite sur `8c9304b5`, avec les huit têtes GitHub et `db634151` en parents. Arbre local et GitHub identiques (`ab3a2c7a`). La PR cible `main` et reste en brouillon. La CI complète `52360819701` a réussi sur ce SHA. Unitaires, quatre lots d'intégration et tests de bout en bout sont verts. L'extension de la recette est en `0.1.118`. La suite d'intégration locale complète a buté sur la mémoire partagée de PostgreSQL. La validation complète d'intégration citée ici est celle de GitHub.
 
 Candidats à suppression : aucun.
+
+## 28/12 — Relectures techniques et preuve visuelle
+
+Les commentaires de relecture de sécurité mentionnent les SHA complets sur les huit PR Lyah. #1430 commentaire 8161063216, #1434 8161066182, #1432 8161067593, #1379 8160731225, #1428 8161064761, #1388 8161070762, #1340 8161072127, #1344 8161069321. La relecture de #1388 après évaluation est encore prévue. Le contrôle de secrets est vert sur ces révisions.
+
+La galerie locale contient 36 captures web de la recette intégrée et 12 du Copilote prises sur les SHA de #1430, #1340 et #1344. Les essais utilisent des comptes fictifs, avec les thèmes Nuit et Jour et des largeurs d'ordinateur et de téléphone.
+
+#1390 reste un essai en brouillon. Son ancienne CI avait écarté les suites à cause du statut de brouillon. Elle a été synchronisée avec `db634151` sur `6c15f2ec` et la CI ordinaire `52364014841` a été lancée manuellement, sans clé de modèle.
+
+Aucune évaluation payante. Total 0 €. La passe attend le retour du quota, prévu le 29 décembre. Le plafond courant du workflow est par lancement. Relever le total après chaque mesure avant d'engager la suivante. Aucun accès à la production, aucune activation et aucun envoi réel.
