@@ -67,3 +67,7 @@ Les neuf arbres correspondent à leur ancienne tête avec les seuls quatre fichi
 #1489 est maintenant à `5db5e262f91344bd4ffdabcd65e65fde65c77099` (arbre `f04d4ab51b848b3accdafc0d36cb9fae889edb41`). Les huit révisions et le nouveau main figurent dans son ascendance. Elle ne contient pas l'essai #1390. CI ordinaire manuelle `52371621269`. La PR reste en brouillon de recette, hors fusion. Les onze CI citées ici ont réussi sur les SHA indiqués. La CI manuelle de #1489 a fait réussir les treize contrôles, avec les suites unitaires, d’intégration et de bout en bout.
 
 Clôture au 28/12 : les vérifications ordinaires sont terminées. La prochaine condition est le retour confirmé du quota Grok, attendu le 29/12. Aucun lancement payant pour ce lot, total 0 €. La mesure historique la plus récente sur main s’est arrêtée à la sonde de quota. Les deux déclenchements planifiés restent suspendus temporairement selon l’accord donné. Aucune PR produit Lyah n’a été fusionnée et aucune version n’a été déployée. #1478 reste au commit `aeb80589`. Sa suite est introuvable aux emplacements vérifiés. #1485 et #1486 sont encore en brouillon.
+
+## Vérification du quota pour la passe
+
+Le 28/12, le tableau de bord du fournisseur indique que le quota API hebdomadaire est encore épuisé. Le renouvellement est affiché pour le 29/12 en UTC. Zéro évaluation lancée et 0 € engagé pour cette passe. Les deux déclenchements planifiés restent suspendus. Aucun déploiement.
