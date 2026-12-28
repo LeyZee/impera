@@ -64,7 +64,7 @@ export type SexualizationDecision =
   /** He is not there and it is too early, not the moment for her hint, or his age is in doubt: she does not open it. */
   | {
       readonly kind: 'no_opening';
-      /** Only her delay, his heat or the day's try holds her: a light innuendo is hers, the sexting is not opened. */
+      /** Only her delay or his heat holds her. She may tease lightly without opening sexting. */
       readonly mayTease?: true;
     }
   /** He goes there too early or while his age is in doubt: she slows down, in her voice. */
@@ -92,7 +92,8 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
     return context.ageClear &&
       !context.noExplicit &&
       (context.light === undefined || context.light === 'green') &&
-      context.triedThisEvening !== true
+      context.triedThisEvening !== true &&
+      context.afterPurchase !== true
       ? { kind: 'no_opening', mayTease: true }
       : { kind: 'no_opening' };
   return { kind: 'free' };

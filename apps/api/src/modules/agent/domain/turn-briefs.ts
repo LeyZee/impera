@@ -287,9 +287,9 @@ export function withinCursor<B extends ShapedBrief & Pick<TurnReading, 'occasion
   if (decision.kind === 'no_opening') {
     // Nothing holds her but her delay or his heat: told only when he goes that way, never on « mon train est en retard »
     // (her prompt says once that she does not open the sexting herself).
-    const held =
-      decision.mayTease !== true ? [NO_OPENING_HINT] : brief.intent === 'flirt' ? [LIGHT_TEASE_HINT] : [];
-    return flirts && brief.action === 'reply'
+    const answersFlirt = flirts && brief.action === 'reply';
+    const held = decision.mayTease !== true ? [NO_OPENING_HINT] : answersFlirt ? [LIGHT_TEASE_HINT] : [];
+    return answersFlirt
       ? { ...brief, replyBrief: COMPLIMENT_BRIEF, toneHints: [...COMPLIMENT_TONE_HINTS, ...held] }
       : { ...brief, toneHints: [...brief.toneHints, ...(flirts ? [FLIRT_HINT] : []), ...held] };
   }
