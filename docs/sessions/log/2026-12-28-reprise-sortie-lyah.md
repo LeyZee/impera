@@ -45,3 +45,23 @@ Les deux dernières évals historiques de main ont échoué sur la sonde en rais
 La CI manuelle de #1491 (52366892586) est verte. La relecture technique est au commentaire 8161599958 sur `4e762873`. GitHub exige également la CI de PR après le passage à l’état prêt. Cette exécution est 52368985771. La fusion reste soumise à ce contrôle.
 
 Répétition locale sur la recette `f1fbb041` : installation vide réussie. Mise à niveau de la version de Noël indiquée dans la passation (`84c66d96`, dernière migration `0366`, 279 migrations) vers `0383` (293 migrations) réussie. Deux comptes fictifs, isolation des données et réglage d’audience fermé par défaut vérifiés. Un deuxième passage des migrations ne modifie pas le nombre appliqué. Ces deux tests tournent sur un serveur PostgreSQL jetable. Ils sont à répéter sur le `main` final. La version effectivement en production n’a pas été vérifiée.
+
+## 28/12 — Contrôle des coûts fusionné et révisions synchronisées
+
+#1491 a été fusionnée avec autorisation après la réussite de la CI manuelle et du contrôle requis 52368985771. Nouveau `main` `241ee9df4070b95711b53d1a451fcf239ca5af37`, CI `52371277022`. Les déclenchements planifiés `evals-nightly.yml` et `evals.yml` sont en pause et `evals-pr.yml` reste actif. Aucun appel de modèle effectué pour ce lot.
+
+| PR | Commit synchronisé | Relecture sur le commit | CI ordinaire |
+| --- | --- | --- | --- |
+| #1430 | `ad8e533d5a9059e50db6847ed62c8b936f8c9b40` | 8162215437 | 52371346210 |
+| #1434 | `17d9ac2b2bd4f1aead6f0d39b3de86572cf4d5cc` | 8162213943 | 52371345257 |
+| #1432 | `febf06accd7442ba8aa109b6163b1235f80388d8` | 8162219713 | 52371347833 |
+| #1379 | `1776797ff8bf558a29648f65ee43a5239ba47237` | 8162212584 | 52371347999 |
+| #1428 | `b574078235afd419ddbb10d03bb3c02281edbec9` | 8162224841 | 52371394985 |
+| #1388 | `205f93703db12289305b02793cf0e3044d60c6fd` | 8162221742 | 52371465657 |
+| #1340 | `376a2ec58461068939680cbe7ea73f00d1e40a86` | 8162210698 | 52371354360 |
+| #1344 | `392a8109d9dc45b711347a8e83ee9d90d8e35eee` | 8162216855 | 52371462166 |
+| #1390 | `bfaf7a76465063851ac8a678552dcc852157fe99` | 8162223281 | 52371448824 |
+
+Les neuf arbres correspondent à leur ancienne tête avec les seuls quatre fichiers du contrôle des coûts intégrés. Les sources web et extension restent identiques aux captures. #1388 est empilée sur la nouvelle tête #1428 et #1344 sur la nouvelle tête #1340. L'essai #1390 reste en brouillon et hors fusion. La relecture de #1388 après évaluation est toujours prévue.
+
+#1489 est maintenant à `5db5e262f91344bd4ffdabcd65e65fde65c77099` (arbre `f04d4ab51b848b3accdafc0d36cb9fae889edb41`). Les huit révisions et le nouveau main figurent dans son ascendance. Elle ne contient pas l'essai #1390. CI ordinaire manuelle `52371621269`. La PR reste en brouillon de recette, hors fusion. Les CI des nouvelles têtes sont à confirmer avant la passe payante.
