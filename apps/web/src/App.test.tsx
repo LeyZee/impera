@@ -608,7 +608,14 @@ describe('App on the screens of a contractor’s file', () => {
     expect(screen.getByText(/compte Reveal de Lyah/u)).toBeDefined();
   });
 
-  it('keeps the extension’s guide to the team: a creator who opens its address is sent home (CREA-13)', async () => {
+  it('opens the extension’s guide for a chatter (CREA-13)', async () => {
+    serveAs(member('chatter'));
+    window.history.replaceState(null, '', '/aide/extension');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Installer l’extension' })).toBeDefined();
+  });
+
+  it('sends a creator who opens the extension’s guide home (CREA-13)', async () => {
     serveAs({
       ...member('chatter'),
       id: 'u-creator',
@@ -624,14 +631,9 @@ describe('App on the screens of a contractor’s file', () => {
     await vi.waitFor(() => {
       expect(window.location.pathname).toBe('/aujourdhui');
     });
-    // Let the creator’s redirect finish before the next session opens the same address.
-    await screen.findByRole('navigation', { name: 'Navigation' });
+    // The address and the shared navigation can both change before the destination is drawn.
+    expect(await screen.findByRole('heading', { name: /^(Bonjour|Bonsoir) Lou$/u })).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'Installer l’extension' })).toBeNull();
-    cleanup();
-    serveAs(member('chatter'));
-    window.history.replaceState(null, '', '/aide/extension');
-    render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Installer l’extension' })).toBeDefined();
   });
 
   // ADR 0024, amendement du 16/11, point 2: the manager keeps the copilot and no longer has the watch.

@@ -9,6 +9,7 @@ import { FanTiersSection } from '../fan-tiers/FanTiersSection';
 import { HoursSection } from '../hours/HoursSection';
 import { useAgentHours } from '../hours/api';
 import { replyWords } from '../hours/model';
+import { MediaSightSection } from '../media-sight/MediaSightSection';
 import { MeetingTiersSection } from '../meeting-tiers/MeetingTiersSection';
 import { PersonaSection, type AgentBlocks } from '../persona/PersonaSection';
 import { CodeTag, Fold } from '../persona/fields';
@@ -66,9 +67,9 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
   {
     id: 'lyah-fan',
     label: 'Selon le fan',
-    state: 'Paliers et rencontres',
+    state: 'Médias, paliers et rencontres',
     apart: true,
-    lead: 'S’enregistre ici, hors des versions de sa persona.',
+    lead: 'Ces réglages sont indépendants des versions de sa persona.',
   },
   {
     id: 'lyah-limites',
@@ -205,6 +206,7 @@ export function LyahTab({
         <div className="nv-plate ps-panel">{blocks.behavior}</div>
       </Group>
       <Group current={current} id="lyah-fan">
+        <MediaSightSection creatorId={creatorId} />
         <FanTiersSection creatorId={creatorId} />
         <MeetingTiersSection creatorId={creatorId} />
       </Group>

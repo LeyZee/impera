@@ -68,6 +68,7 @@ import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import { originNote } from '../domain/origin';
+import { pastMediaNote } from '../domain/past-media';
 import { offerSignals, type OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
@@ -144,6 +145,11 @@ function relationshipOfFan(
 function withOriginNote(origin: MessageOrigin | null | undefined): { originNote?: string } {
   const note = originNote(origin);
   return note === undefined ? {} : { originNote: note };
+}
+
+function withMediaNote(m: AgentComposeInput['history'][number]): { mediaNote?: string } {
+  const note = pastMediaNote(m.direction === 'inbound' ? 'fan' : 'creator', m.media);
+  return note === undefined ? {} : { mediaNote: note };
 }
 
 /** He bought something since her last answer (or before any): her short silence never follows a purchase. */
@@ -397,6 +403,8 @@ type AgentComposeResult = (
       readonly retryAt?: Date;
       /** Her short silence still holds: the brain read nothing that ends it, his message waits for its end. */
       readonly silenceHolds?: true;
+      /** A media of his could not be read for now (the platform, the vision): worth another look a little later. */
+      readonly mediaRetry?: true;
     }
 ) & {
   readonly desire?: ScoredDesire;
@@ -672,6 +680,9 @@ const EMPTY = 'no_voice';
 const failureDetail = (error: LlmFailure): readonly string[] =>
   error.attempts.map((a) => `${a.model}: ${a.outcome}`);
 
+/** What stops a look for a moment only: the platform or every vision model down. The rest would fail again. */
+const MAY_BE_SEEN_LATER: ReadonlySet<string> = new Set(['fetch_failed', 'sense_failed', 'describe_failed']);
+
 const UNSEEN = (detail: readonly string[] = []): AgentComposeResult => ({
   kind: 'held',
   reason: 'handoff',
@@ -730,8 +741,21 @@ async function seeHisMedia(
       });
     }
     const described: MediaDescription[] = [];
-    for (const result of await Promise.all(toSee.map((m) => sight.see(m)))) {
-      if (!result.ok) return { unseen: UNSEEN([result.error]) };
+    const looks = await Promise.all(toSee.map((m) => sight.see(m)));
+    // A sign on one of them ranks first, even seen without certainty or beside one that failed: read as a media merely
+    // unseen, it would go back to her once a chatter answered (ADR 0195).
+    const readable = looks.flatMap((result) => (result.ok ? [result.value] : []));
+    if (readable.some((media) => media.flags.length > 0)) return { seen: [readable] };
+    for (const result of looks) {
+      if (!result.ok) {
+        const unseen = UNSEEN([result.error]);
+        return {
+          unseen:
+            unseen.kind === 'held' && MAY_BE_SEEN_LATER.has(result.error)
+              ? { ...unseen, mediaRetry: true }
+              : unseen,
+        };
+      }
       // Described but not seen (black, blurred, cut) or seen without certainty: a minor could hide there.
       if (result.value.notVisible) return { unseen: UNSEEN(['not_visible']) };
       if (result.value.confidenceLow) return { unseen: UNSEEN(['confidence_low']) };
@@ -1125,6 +1149,7 @@ async function quietTurn(
       text: m.text,
       at: m.at,
       ...withOriginNote(m.origin),
+      ...withMediaNote(m),
     })),
     fanText: '',
     // Never under an age doubt, a weak signal included, nor in care (Sécurité, revue de #1263).
@@ -1700,6 +1725,8 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           text: m.text,
           at: m.at,
           ...withOriginNote(m.origin),
+          // Seen in this turn, a media is described; earlier, or sent by her side, code only says it was there.
+          ...(i <= lastAnswer && withMediaNote(m)),
           ...(described.length > 0 && { media: described.map((description) => ({ description })) }),
         };
       });

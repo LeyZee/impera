@@ -386,27 +386,30 @@ describe('a staircase script sold from end to end', () => {
     await answered('je suis seul chez moi, j’ai trop envie de toi');
     const draft = await drafted('t’es trop belle, continue');
     await journey.approve(id, draft.id);
-    await scenario({ type: 'server_error', times: 200, status: 503 });
+    await scenario({ type: 'script_send_unavailable', active: true });
     for (const attempt of [1, 2, 3, 4, 5]) await journey.send(id, draft.id, attempt).catch(() => undefined);
     expect(await statusOf(draft.id)).toBe('failed');
     expect((await journey.state(id)).state).toBe('error');
     expect(onReveal()).toHaveLength(1);
 
-    await fakeHealthy();
+    await scenario({ type: 'script_send_unavailable', active: false });
     await answered('t’es là ?');
     expect(onReveal().at(-1)).toEqual([step(2), PAID.first, ['media_02']]);
     expect(onReveal()).toHaveLength(2);
   });
 
-  /** Spends the faults left, as Reveal coming back. */
-  async function fakeHealthy(): Promise<void> {
-    for (let left = 0; left < 200; left += 1) {
-      const response = await fake.app.inject({
-        method: 'GET',
-        url: '/conversations',
-        headers: { authorization: fake.authorization },
-      });
-      if (response.statusCode !== 503) return;
-    }
-  }
+  it('hands off without sending anything when even the conversation cannot be read', async () => {
+    await open();
+    await answered('je suis seul chez moi, j’ai trop envie de toi');
+    const draft = await drafted('t’es trop belle, continue');
+    await journey.approve(id, draft.id);
+    const before = fake.state().messages.length;
+    await scenario({ type: 'server_error', times: 200, status: 503 });
+    await expect(journey.send(id, draft.id, 1)).rejects.toThrow();
+    await journey.send(id, draft.id, 2);
+    expect(await statusOf(draft.id)).toBe('expired');
+    expect((await journey.state(id)).state).toBe('human');
+    expect(fake.state().messages).toHaveLength(before);
+    expect(onReveal()).toHaveLength(1);
+  });
 });

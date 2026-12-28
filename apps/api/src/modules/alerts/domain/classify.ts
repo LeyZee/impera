@@ -1,6 +1,7 @@
 import {
   AGENT_STOP_CAUSES,
   EVENT_PAYLOADS,
+  MEDIA_UNSEEN_DETAIL,
   type AlertTrigger,
   type ConversationId,
   type CreatorAlertCode,
@@ -96,7 +97,10 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
     case 'handoff_requested': {
       const parsed = EVENT_PAYLOADS.handoff_requested.safeParse(payload);
       if (!parsed.success) return null;
-      const code = handoffAlert(parsed.data.cause);
+      // A media she could not see stops her like an outage does (ADR 0195 § 1): somebody must know, a fan waits.
+      const unseen =
+        parsed.data.cause === 'other' && parsed.data.detail?.includes(MEDIA_UNSEEN_DETAIL) === true;
+      const code = unseen ? 'agent_stopped' : handoffAlert(parsed.data.cause);
       if (code === null) return null;
       const { conversationId, trigger, cause } = parsed.data;
       return {

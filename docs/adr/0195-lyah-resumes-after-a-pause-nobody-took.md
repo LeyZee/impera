@@ -59,3 +59,14 @@ Négatives :
 - **Reprise seule sans alerte** : la panne passe inaperçue, et un arrêt de garde n'est jamais relu.
 - **Alerte seule** : un fan attend toute la nuit si personne ne se réveille.
 - **Un délai par défaut dans le code** : c'est une décision de l'agence, qu'elle saisit ; sans saisie, l'alerte suffit.
+
+## Avenant du 25/12/2026 : un chatteur a répondu, Lyah reprend
+
+Décision de Charles le 25/12/2026 (carte du fil « Auditer Lyah avant de l'allumer ») : après une photo que Lyah n'a pas pu voir, une panne d'IA ou le plafond du jour, la conversation lui revient dès qu'un chatteur a répondu au fan sur la plateforme. C'est la règle du 23/12 (brouillon refusé, puis réponse du chatteur) étendue à ces arrêts.
+
+- Causes : `llm_unavailable`, `budget`, et `other` avec le détail `media_unscreened` (`outageHolds`). Pas `guard`, ni aucune autre cause.
+- En Copilote seulement : une personne valide chaque message. En « Automatique », on attend « Rendre la main ».
+- Jamais si quelqu'un a pris la main, si la conversation est confiée à quelqu'un, pendant un épisode de soin, si le fan a un doute d'âge, un signalement ou « ne plus lui écrire », ni si ses derniers messages portent un signe du filet de sécurité.
+- Elle n'écrit rien tout de suite : la conversation passe au repos, et elle prépare un brouillon au prochain message du fan.
+
+Le § 2 point 4 (« les autres causes ne reviennent jamais seules ») vaut toujours pour la reprise après délai.

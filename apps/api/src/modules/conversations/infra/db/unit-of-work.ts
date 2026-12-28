@@ -50,6 +50,7 @@ import {
   ageHoldCleared,
   cardReadBarred,
   heldBy,
+  outageHolds,
   personaHoldDue,
   refusalHolds,
 } from './holds';
@@ -214,6 +215,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), refusalHolds()));
+        return row !== undefined;
+      },
+      async isHeldByOutage(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), outageHolds()));
         return row !== undefined;
       },
       async isAgeHoldCleared(id) {
