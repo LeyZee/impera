@@ -85,7 +85,7 @@ export interface PersonaForModels {
   readonly kycSlots: readonly KycSlot[];
   /** A fan resumed (`strategies.kyc.resumed_*`, « fan repris »): what she may seek a day, and her detour's form. */
   readonly resumedKyc: ResumedKycSettings;
-  /** Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): off unless her persona sets it. */
+  /** Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): on unless her persona turns it off (Charles 23/12/2026). */
   readonly ageGame?: boolean;
   /** Her age on the day read, from her sheet's birth date: what she answers when he takes her for a minor. */
   readonly herAge?: number;
@@ -293,7 +293,7 @@ export function personaForModels(
           detour: agent.strategies.kyc.resumed_detour.trim(),
         }),
     },
-    ...(agent.strategies.kyc.age_game === true && { ageGame: true }),
+    ...(agent.strategies.kyc.age_game !== false && { ageGame: true }),
     ...herAgeOf(sheet.identity.birth_date, today),
     objectionReplies: agent.objection_replies,
     spokenLanguages: spokenOf(sheet.identity.spoken_languages),

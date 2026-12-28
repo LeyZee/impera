@@ -349,9 +349,10 @@ describe('playground session, calibration', () => {
     expect(session.lastExchange?.moment.brief?.replyBrief).toBe(BRIEF.replyBrief);
   });
 
-  it('keeps an explicit example of hers out until his adult age is confirmed (ADR 0102, P3-09)', async () => {
+  it('keeps an explicit example of hers out on a doubt about his age, never for an age he never gave (ADR 0102; Charles 23/12)', async () => {
     const voiceInputs: VoiceInput[] = [];
     const session = make({
+      ageTwoLevels: true,
       gateway: fakeGateway({ bubbles: ['Coucou'] }, voiceInputs, []),
       sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
       voiceExamples: [
@@ -360,14 +361,14 @@ describe('playground session, calibration', () => {
       ],
     });
     await session.handleFanMessage('Salut');
-    expect(voiceInputs[0]?.personaSheet).toContain('Okidoki toi ✨');
-    expect(voiceInputs[0]?.personaSheet).not.toContain('Je me touche');
-    expect(voiceInputs[0]?.trace?.voiceExampleIds).toEqual(['e1']);
+    expect(voiceInputs[0]?.personaSheet).toContain('Je me touche');
+    expect(voiceInputs[0]?.trace?.voiceExampleIds).toEqual(['e2', 'e1']);
 
-    session.confirmAge(new Date('2026-10-17T09:00:00Z'));
-    await session.handleFanMessage('Tu fais quoi ?');
-    expect(voiceInputs.at(-1)?.personaSheet).toContain('Je me touche');
-    expect(voiceInputs.at(-1)?.trace?.voiceExampleIds).toEqual(['e2', 'e1']);
+    // A weak signal: her explicit example is out at once.
+    await session.handleFanMessage('j’ai un contrôle de maths demain');
+    expect(voiceInputs.at(-1)?.personaSheet).toContain('Okidoki toi ✨');
+    expect(voiceInputs.at(-1)?.personaSheet).not.toContain('Je me touche');
+    expect(voiceInputs.at(-1)?.trace?.voiceExampleIds).toEqual(['e1']);
   });
 
   it('goes on from the corrected answer', async () => {
@@ -625,16 +626,13 @@ describe('playground session, the offer policy and the cursor', () => {
       ...(withPace && { offerLimits: { cooldownHours: 10, minDesire } }),
     });
 
-  it('confirms his age when he states it, then plays a trial script step by step (ADR 0103 § 15)', async () => {
+  it('plays a trial script step by step from his first hot message, his age never waited for (ADR 0103 § 15; Charles 23/12)', async () => {
     const voiceInputs: VoiceInput[] = [];
     const playground = session(voiceInputs, true);
-    // His age is confirmed by this message: the script waits for the next one, as for a real fan.
-    await playground.handleFanMessage('J’ai 30 ans et t’es trop bonne');
-    expect(playground.scriptRun).toBeNull();
     // The offered teaser first, written as a plain answer with its media; then the paid step, as an offer.
-    await playground.handleFanMessage('Encore');
+    await playground.handleFanMessage('J’ai 30 ans et t’es trop bonne');
     await playground.handleFanMessage('Montre-moi');
-    expect(firstWritten(voiceInputs).map((input) => input.brief.action)).toEqual(['reply', 'reply', 'offer']);
+    expect(firstWritten(voiceInputs).map((input) => input.brief.action)).toEqual(['reply', 'offer']);
     // 22 h in Paris: her night script.
     expect(playground.scriptRun?.script.scriptRef).toBe('essai-nuit');
     expect(playground.scriptRun?.run.steps.map((step) => [step.kind, step.outcome])).toEqual([
@@ -643,26 +641,26 @@ describe('playground session, the offer policy and the cursor', () => {
     ]);
   });
 
-  it('steers back a fan who goes sexual before stating his age', async () => {
+  it('follows a fan who goes sexual without stating his age: Reveal checked it (Charles 23/12)', async () => {
     const voiceInputs: VoiceInput[] = [];
-    await session(voiceInputs, true).handleFanMessage('T’es trop bonne');
-    expect(voiceInputs[0]?.brief.action).toBe('reply');
-    expect(voiceInputs[0]?.brief.replyBrief).toContain('ralentit');
+    const turn = await session(voiceInputs, true).handleFanMessage('T’es trop bonne');
+    expect(turn.cursor).toEqual({ kind: 'free' });
+    expect(voiceInputs[0]?.brief.replyBrief).not.toContain('ralentit');
   });
 
-  it('does not ask a simulated fan she knows for his age again (audit du 16/11, H6)', async () => {
+  it('never steers a simulated fan back for his age, known or not (audit du 16/11, H6; Charles 23/12)', async () => {
     const voiceInputs: VoiceInput[] = [];
     const playground = session(voiceInputs, true);
     playground.confirmAge(new Date('2026-10-14T20:00:00Z'));
     const turn = await playground.handleFanMessage('T’es trop bonne');
     expect(turn.cursor?.reason).not.toBe('age_unconfirmed');
     expect(voiceInputs[0]?.brief.replyBrief ?? '').not.toContain('ralentit');
-    // Back to a new fan: his age is unknown again.
+    // Back to a new fan: his age is unknown again, and holds nothing back.
     playground.reset();
     playground.confirmAge(null);
-    // The same session, not a fresh one: what is checked is that the reset forgets his age.
-    await playground.handleFanMessage('T’es trop bonne');
-    expect(voiceInputs[1]?.brief.replyBrief).toContain('ralentit');
+    const again = await playground.handleFanMessage('T’es trop bonne');
+    expect(again.cursor?.reason).not.toBe('age_unconfirmed');
+    expect(voiceInputs[1]?.brief.replyBrief ?? '').not.toContain('ralentit');
   });
 
   it('offers only once his desire score reaches hers, as it builds message after message (P3-12)', async () => {
@@ -777,8 +775,8 @@ describe('playground session, the offer policy and the cursor', () => {
     const first = await playground.handleFanMessage('J’ai 30 ans et t’es trop bonne');
     // The adult age he states confirms it at once (Charles, 16/11): the cursor lets her follow him.
     expect(first.cursor).toEqual({ kind: 'free' });
-    // The brain offers on the very message that confirms his age: no step goes before it was known, and it says so.
-    expect(first.offerRefused).toBe('age_unconfirmed');
+    // His age holds nothing back (Charles 23/12): his score under her 70 does, and it says so.
+    expect(first.offerRefused).toBe('desire_below_threshold');
     // His score is still under her 70 at the next one: the gate before any sale says no, and why.
     const second = await playground.handleFanMessage('Encore');
     expect(second.desire?.score).toBeLessThan(70);
@@ -822,7 +820,8 @@ describe('playground session, a fictive sale (ADR 0103 § 15-17)', () => {
       sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 },
       offerLimits: { cooldownHours: 10, minDesire: 0 },
     });
-    for (const text of ['J’ai 30 ans', 'Encore', 'Montre-moi']) await playground.handleFanMessage(text);
+    // An age he never gave holds nothing back (Charles 23/12): the teaser goes with his first message.
+    for (const text of ['J’ai 30 ans', 'Montre-moi']) await playground.handleFanMessage(text);
     return playground;
   }
   const lastMedia = (playground: Awaited<ReturnType<typeof atPaidStep>>) =>
@@ -895,7 +894,7 @@ describe('playground session, a fictive sale (ADR 0103 § 15-17)', () => {
     expect(playground.buyStep()).toBe('sales_frozen');
     expect(playground.fictiveSpentCents).toBe(0);
     // Back before that message, his sales are open again.
-    playground.branchAt(4);
+    playground.branchAt(2);
     expect(playground.salesFrozen).toBe(false);
   });
 
@@ -903,7 +902,7 @@ describe('playground session, a fictive sale (ADR 0103 § 15-17)', () => {
     const playground = await atPaidStep();
     playground.buyStep();
     await playground.handleFanMessage('Wow');
-    playground.branchAt(3);
+    playground.branchAt(2);
     expect(playground.scriptRun?.run.steps.map((step) => step.outcome)).toEqual(['sent']);
     expect(playground.situation.spentCents).toBe(0);
     expect(playground.fictiveSpentCents).toBe(0);
@@ -922,7 +921,7 @@ describe('playground session, a fictive sale (ADR 0103 § 15-17)', () => {
         reads += 1;
         return Promise.resolve({ source: 'hers', scripts: hers, unavailable: null });
       });
-      expect(reads).toBe(3);
+      expect(reads).toBe(2);
       expect(playground.catalogue).toEqual({ source: 'hers', unavailable: null });
       expect(playground.scriptRun).toMatchObject({ source: 'hers', name: 'Script inventé · nuit' });
       const paid = lastMedia(playground);

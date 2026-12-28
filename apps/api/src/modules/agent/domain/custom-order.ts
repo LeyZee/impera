@@ -21,8 +21,8 @@ export interface CustomOrderContext {
    * and no chatter is called: nothing is promised to a fan who may be stopped.
    */
   readonly flags: FanFlags | undefined;
-  /** His age is confirmed now, by a human, by what he says or by his card: no order opens without it (M3). */
-  readonly ageConfirmed?: boolean;
+  /** No doubt on his age (Charles 23/12/2026; an age he never gave is clear): no order opens while one is open (M3). */
+  readonly ageClear?: boolean;
   /** He asks for something she never does (`never_do`): declined softly, never « je vais y réfléchir » (M3). */
   readonly neverDoes?: boolean;
   /**
@@ -76,8 +76,8 @@ export function customOrderDecision(context: CustomOrderContext): CustomOrderDec
   ) {
     return { kind: 'reply', brief: CUSTOM_ORDER_DECLINE_BRIEF, opens: false };
   }
-  // Unknown limits, or his age not confirmed: she commits to nothing, and no order opens nor chatter is called.
-  if (flags === undefined || context.ageConfirmed === false)
+  // Unknown limits, or his age in doubt: she commits to nothing, and no order opens nor chatter is called.
+  if (flags === undefined || context.ageClear === false)
     return { kind: 'reply', brief: CUSTOM_ORDER_WAIT_BRIEF, opens: false };
   if (context.orderOpen) return { kind: 'reply', brief: CUSTOM_ORDER_OPEN_BRIEF, opens: false };
   // A chatter on shift takes it as before (ADR 0090 § A) and talks the modalities himself.
@@ -112,7 +112,7 @@ export function saysWhatHeWants(reading: CustomOrderReading | undefined): boolea
 export type CustomOrderStopReason = 'none' | 'no_sale' | 'never_does' | 'hold';
 
 export function customOrderStop(
-  context: Pick<CustomOrderContext, 'risks' | 'flags' | 'ageConfirmed' | 'neverDoes'>,
+  context: Pick<CustomOrderContext, 'risks' | 'flags' | 'ageClear' | 'neverDoes'>,
 ): CustomOrderStopReason {
   const { flags } = context;
   if (
@@ -122,7 +122,7 @@ export function customOrderStop(
   )
     return 'no_sale';
   if (context.neverDoes === true) return 'never_does';
-  if (flags === undefined || context.ageConfirmed === false) return 'hold';
+  if (flags === undefined || context.ageClear === false) return 'hold';
   return 'none';
 }
 

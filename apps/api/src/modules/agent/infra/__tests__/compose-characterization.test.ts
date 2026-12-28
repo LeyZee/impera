@@ -138,6 +138,7 @@ const READY: NonNullable<ComposeTurnInput['availability']> = {
 const ADULT = {
   limits: { initiateAfterHours: 2, minHoursBeforeFollowing: 1, minDesireToOpen: 40 },
   ageConfirmed: true,
+  ageInDoubt: false,
   noExplicit: false,
 };
 
@@ -274,7 +275,7 @@ const CASES: readonly Case[] = [
     },
   },
   {
-    name: 'sexting goes too fast, age unknown',
+    name: 'sexting with an age he never gave: she follows (Charles 23/12)',
     script: {
       brief: reading({ intent: 'sexting', sentiment: 'aroused', desireSignals: ['states_desire'] }),
     },

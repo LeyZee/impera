@@ -98,12 +98,11 @@ describe('relaunching a PPV he has not bought (ADR 0101 § 27)', () => {
     });
   });
 
-  it('never sells to a fan closed to sales, in distress, whose age is in doubt or not confirmed', () => {
+  it('never sells to a fan closed to sales, in distress, or whose age is in doubt', () => {
     for (const flags of [
       { ...ADULT, doNotContact: true as const },
       { ...ADULT, salesFrozen: { reason: 'distress' as const, since: '2025-03-01T00:00:00.000Z' } },
       { ageDisputed: { since: '2025-03-01T00:00:00.000Z', by: 'policy' as const } },
-      {},
     ]) {
       expect(ppvRelaunchDecision(moment({ flags }))).toEqual({ kind: 'none', reason: 'fan_closed' });
     }

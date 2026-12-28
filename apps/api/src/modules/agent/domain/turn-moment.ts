@@ -34,11 +34,11 @@ export function scriptsBoughtOf(scriptHistory: ScriptHistoryView | null | undefi
   return scriptHistory?.scripts.filter((sent) => sent.boughtStepIndexes.length > 0).length ?? 0;
 }
 
-/** Anything sexual may be offered him: his adult age confirmed, nothing explicit not asked, no care, no trap, no risk. */
+/** Anything sexual may be offered him: no doubt on his age (Charles 23/12/2026), nothing explicit not asked, no care, no trap, no risk. */
 export function sexAllowedOf(
   brief: TurnReading | undefined,
   facts: {
-    readonly ageConfirmed: boolean;
+    readonly ageClear: boolean;
     readonly noExplicit: boolean;
     readonly care: boolean;
     readonly trapped: boolean;
@@ -46,7 +46,7 @@ export function sexAllowedOf(
 ): boolean {
   return (
     brief !== undefined &&
-    facts.ageConfirmed &&
+    facts.ageClear &&
     !facts.noExplicit &&
     !facts.care &&
     !facts.trapped &&
@@ -148,6 +148,7 @@ export function availabilityTurnOf(facts: {
   const freeRecord = free?.record ?? facts.previous?.freeSexting ?? null;
   const openingRecord = facts.opening ?? facts.previous?.opening ?? null;
   const doubts = facts.previous?.doubts ?? [];
+  const reframedAt = facts.previous?.reframedAt ?? null;
   const availabilityKept: FanAvailabilityRecord | undefined =
     availability === undefined
       ? undefined
@@ -157,6 +158,7 @@ export function availabilityTurnOf(facts: {
           ...(freeRecord !== null && { freeSexting: freeRecord }),
           ...(openingRecord !== null && { opening: openingRecord }),
           ...(doubts.length > 0 && { doubts }),
+          ...(reframedAt !== null && { reframedAt }),
         };
   const moment =
     gateRecord === undefined || threshold === undefined || facts.active === undefined

@@ -132,6 +132,11 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
     .nullish(),
   /** Her doubts already said to him (`HER_DOUBTS`), so that none is said twice. */
   doubts: z.array(HerDoubtSchema).max(HER_DOUBTS.length).nullish(),
+  /**
+   * When she reframed him, once, for going there too early (Charles 23/12/2026): never a second time in the
+   * conversation; if he insists, she follows him. Kept only once the voice wrote it. Absent or `null`: never.
+   */
+  reframedAt: z.coerce.date().nullish(),
 });
 export type FanAvailabilityRecord = z.infer<typeof FanAvailabilityRecordSchema>;
 

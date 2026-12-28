@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  askedHisAge,
   earlierFanTexts,
   lastFanRun,
   guardContextOf,
@@ -53,12 +52,10 @@ describe('what a turn reads of the conversation', () => {
     expect(guardContextOf(HISTORY)).not.toHaveProperty('humiliationWanted');
   });
 
-  it('reads his earlier messages without the run she answers, and her age question once asked', () => {
+  it('reads his earlier messages without the run she answers', () => {
     expect(earlierFanTexts(HISTORY)).toEqual(['Salut', 'J’ai 30 ans']);
     expect(lastFanRun(HISTORY)).toEqual(['Tu me fais ça pour 10 € ?', 'C’est combien ?']);
     expect(lastFanRun(HISTORY.slice(0, 4))).toEqual([]);
-    expect(askedHisAge(HISTORY)).toBe(true);
-    expect(askedHisAge(HISTORY.slice(0, 1))).toBe(false);
   });
 
   it('counts her answers since a moment, and dates his messages', () => {

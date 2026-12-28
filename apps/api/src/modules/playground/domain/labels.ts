@@ -80,9 +80,9 @@ const OFFER_REFUSAL_LABELS: Readonly<Record<string, string>> = {
 const CURSOR_LABELS: Readonly<Record<string, string>> = {
   free: 'Libre : elle peut le suivre ou ouvrir elle-même',
   suggestive_only: 'Suggestif seulement : un humain a dit rien d’explicite',
-  no_opening: 'Elle n’ouvre pas l’intime (trop tôt, désir trop bas ou âge inconnu)',
-  'steer_back:age_unconfirmed': 'Elle ralentit : son âge n’est pas confirmé',
-  'steer_back:too_early': 'Elle ralentit : trop tôt dans la relation',
+  no_opening: 'Elle n’ouvre pas l’intime (trop tôt, désir trop bas ou doute sur son âge)',
+  'steer_back:age_unconfirmed': 'Elle ralentit : doute sur son âge',
+  'steer_back:too_early': 'Elle le recadre une fois : trop tôt dans la relation',
 };
 
 export function offerRefusalLabel(code: string): string {

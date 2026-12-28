@@ -1121,6 +1121,8 @@ export const REWRITTEN_SOFT: readonly GuardCode[] = [
   'door_closed',
   'stock_media_made_his',
   'shouting',
+  // A brake on a fan who made no sexual advance (Charles 23/12/2026, « doucement »): written once more, then it goes.
+  'unwarranted_brake',
 ];
 
 /**

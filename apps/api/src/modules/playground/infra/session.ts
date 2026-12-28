@@ -1007,6 +1007,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           sexualization: {
             limits: deps.sexualizationLimits,
             ageConfirmed: his.ageConfirmedAt !== null,
+            ageInDoubt: his.weakSince !== null,
             // A weak signal of his age: nothing sexual (Charles 10/12/2026); nor once a care opened (ADR 0088 § 2).
             noExplicit: his.weakSince !== null || his.careOpen,
           },
