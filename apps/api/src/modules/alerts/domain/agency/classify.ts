@@ -450,6 +450,11 @@ const TOLD_BY_HER_TAB: ReadonlySet<HandoffCause> = new Set([
   'custom_order',
 ]);
 
+function handoffText(signal: Extract<Signal, { kind: 'handoff' }>): string {
+  if (signal.mediaUnseen === true) return 'Le fan a envoyé un média que Lyah n’a pas pu voir.';
+  return signal.cause === null ? 'Lyah passe la main.' : CAUSE_TEXT[signal.cause];
+}
+
 export function classify(signal: Signal): Notice | null {
   switch (signal.kind) {
     case 'handoff': {
@@ -459,7 +464,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'important',
         threadKey: signal.conversationId === null ? null : `conversation:${signal.conversationId}`,
         title: 'Important',
-        body: `${signal.cause === null ? 'Lyah passe la main.' : CAUSE_TEXT[signal.cause]} Lyah n’écrit plus à ce fan et attend un humain.`,
+        body: `${handoffText(signal)} Lyah n’écrit plus à ce fan et attend un humain.`,
         link: conversationLink(signal.conversationId),
       };
     }

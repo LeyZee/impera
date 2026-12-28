@@ -36,7 +36,7 @@ Charles a tranché le 10/12 entre trois options (reprise seule, alerte seule, le
    - pour `budget` : le passage date d'un jour de budget passé (le plafond du jour en cours tient encore) ;
    - **une seule reprise seule par message du fan** : si Lyah a déjà été rendue seule depuis son dernier message, et s'est arrêtée encore, elle reste à un humain. Une garde qui bloque de nouveau la même réponse ne tourne pas en boucle.
 3. La reprise est un « Rendre la main » du système (`takeover_ended`, acteur `system`), avec sa raison en clair ; s'il attend une réponse, `conversation.respond` est relancé comme pour tout « Rendre la main ». Rien n'est sauté : le composeur relit ses limites et ses gardes au tour suivant, sans drapeau qui court-circuite le premier tour.
-4. Les autres causes (sécurité, âge, détresse, sur-mesure, doute sur la personne, ses alertes, fiche inactive) ne reviennent **jamais** seules.
+4. Les autres causes (sécurité, âge, détresse, sur-mesure, doute sur la personne, ses alertes, fiche inactive) ne reviennent **jamais** seules. *(Avenant du 25/12/2026 : la fiche inactive revient seule pour un fan confié à Lyah, ADR 0209 § 5.)*
 
 ### 3. Traçage
 
@@ -59,3 +59,14 @@ Négatives :
 - **Reprise seule sans alerte** : la panne passe inaperçue, et un arrêt de garde n'est jamais relu.
 - **Alerte seule** : un fan attend toute la nuit si personne ne se réveille.
 - **Un délai par défaut dans le code** : c'est une décision de l'agence, qu'elle saisit ; sans saisie, l'alerte suffit.
+
+## Avenant du 25/12/2026 : un chatteur a répondu, Lyah reprend
+
+Décision de Charles le 25/12/2026 (carte du fil « Auditer Lyah avant de l'allumer ») : après une photo que Lyah n'a pas pu voir, une panne d'IA ou le plafond du jour, la conversation lui revient dès qu'un chatteur a répondu au fan sur la plateforme. C'est la règle du 23/12 (brouillon refusé, puis réponse du chatteur) étendue à ces arrêts.
+
+- Causes : `llm_unavailable`, `budget`, et `other` avec le détail `media_unscreened` (`outageHolds`). Pas `guard`, ni aucune autre cause.
+- En Copilote seulement : une personne valide chaque message. En « Automatique », on attend « Rendre la main ».
+- Jamais si quelqu'un a pris la main, si la conversation est confiée à quelqu'un, pendant un épisode de soin, si le fan a un doute d'âge, un signalement ou « ne plus lui écrire », ni si ses derniers messages portent un signe du filet de sécurité.
+- Elle n'écrit rien tout de suite : la conversation passe au repos, et elle prépare un brouillon au prochain message du fan.
+
+Le § 2 point 4 (« les autres causes ne reviennent jamais seules ») vaut toujours pour la reprise après délai.

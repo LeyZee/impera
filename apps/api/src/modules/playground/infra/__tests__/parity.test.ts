@@ -101,6 +101,7 @@ const FIELDS = {
   alerts: 'the agency’s phrases, tried in Réglages › Alertes',
   meetingTiers: 'a creator’s setting, not a persona’s',
   random: 'left to chance on both sides',
+  someoneElse: 'it alerts a person, as `alerts` does',
   herRecent: 'her messages to other fans; he is the only one',
 } as const satisfies Record<keyof ComposeTurnInput, string>;
 

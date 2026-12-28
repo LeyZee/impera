@@ -31,6 +31,12 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     }
   });
 
+  it('says that a media was not seen, rather than that she cannot answer', () => {
+    expect(classify({ kind: 'handoff', conversationId, cause: 'other', mediaUnseen: true })?.body).toContain(
+      'un média que Lyah n’a pas pu voir',
+    );
+  });
+
   it('tells the owners the other handoffs, as important, opening the conversation', () => {
     for (const cause of [
       'guard',

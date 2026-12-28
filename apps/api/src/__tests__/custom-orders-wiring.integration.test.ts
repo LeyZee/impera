@@ -15,6 +15,7 @@ import { createLogger } from '../logger';
 import type { DraftComposer } from '../modules/conversations';
 
 import { testConfig } from './support/config';
+import { entrustEveryone } from './support/persona';
 
 type ComposeResult = Awaited<ReturnType<DraftComposer['compose']>>;
 
@@ -65,6 +66,7 @@ describe('custom orders wired into the agent turn', () => {
     await test.admin.db
       .insert(schema.creators)
       .values({ id: creatorId, nameKey: creatorId, displayName: 'Test', timezone: 'Europe/Paris' });
+    await entrustEveryone(app, creatorId);
     await test.admin.db
       .insert(schema.platformAccounts)
       .values({ id: platformAccountId, creatorId, platform: 'reveal', handle: 'wiring' });

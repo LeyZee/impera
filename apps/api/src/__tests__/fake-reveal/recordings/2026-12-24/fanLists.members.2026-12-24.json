@@ -1,0 +1,15 @@
+{
+  "endpoint": "fanLists.members",
+  "capturedOn": "2026-12-24",
+  "request": {
+    "method": "GET",
+    "path": "/fan-lists/:uuid_2/members?take=20&skip=0"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [{ "id": "uuid_3", "userName": "texte_2", "avatarUrl": "https://example.test/avatar" }],
+      "total": 1
+    }
+  }
+}

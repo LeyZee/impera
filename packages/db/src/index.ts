@@ -33,6 +33,7 @@ export {
   parseEncryptionKeys,
   type EncryptionKey,
 } from './crypto';
+export { agentHas, shownState } from './entrusted';
 export { MIGRATIONS_FOLDER, migrationStatus, runMigrations, type MigrationStatus } from './migrate';
 export * as schema from './schema';
 export { removePasskeys, resetSecondFactor, revokeExtensionLinks, revokeSignIns } from './sign-ins';

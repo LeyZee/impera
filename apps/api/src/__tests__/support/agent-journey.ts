@@ -41,7 +41,7 @@ import { buildServer, type Server } from '../../server';
 
 import { testConfig } from './config';
 import { fakeGateway, type GatewayScript, type GatewaySeen } from './llm';
-import { DEMO_PERSONA } from './persona';
+import { DEMO_PERSONA, entrustEveryone } from './persona';
 import { DASHBOARD_ORIGIN, signIn } from './sign-in';
 
 /** 9 h in Paris on a Thursday: inside her hours, far from midnight. */
@@ -193,6 +193,7 @@ export async function startJourney(options: JourneyOptions = {}): Promise<Journe
     sourcePath: 'test',
     activate: true,
   });
+  await entrustEveryone(app, creatorId);
 
   let script: GatewayScript = {};
   const seen: GatewaySeen = { voiceCalls: 0, traces: [], brainInputs: [], voiceInputs: [] };

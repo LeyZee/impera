@@ -143,6 +143,24 @@ export function keywordAlerts(
   return fired;
 }
 
+/**
+ * He feels someone else writes to him (`feelsSomeoneElse`), read in code: the doubt on who she is, handled as when the
+ * brain reads it (`briefAlerts`), before any model is called.
+ */
+export function someoneElseAlert(
+  systemOn: ReadonlySet<SystemAlertCode>,
+  chatterOnShift: boolean,
+): FiredAlert[] {
+  if (!systemOn.has('identity_doubt')) return [];
+  return [
+    {
+      trigger: { alert: { kind: 'system', code: 'identity_doubt' }, matchedBy: 'rule' },
+      ...(chatterOnShift && { pauses: 'identity_doubt' }),
+      notify: true,
+    },
+  ];
+}
+
 /** One of her alerts as the brain reads it: the short id it answers with, beside the alert it stands for. */
 export interface PhraseAlert {
   readonly brainId: string;
@@ -179,7 +197,12 @@ export function briefAlerts(
   asked: readonly PhraseAlert[],
   systemOn: ReadonlySet<SystemAlertCode>,
   chatterOnShift: boolean,
+  /** The alerts read in code on the same message: a doubt on who she is already among them is told once. */
+  coded: readonly FiredAlert[] = [],
 ): FiredAlert[] {
+  const doubted = coded.some(
+    ({ trigger }) => trigger.alert.kind === 'system' && trigger.alert.code === 'identity_doubt',
+  );
   const seen = new Set(brief.alertsSeen ?? []);
   const fired = asked
     .filter((phrase) => seen.has(phrase.brainId))
@@ -193,7 +216,7 @@ export function briefAlerts(
       trigger: { alert: { kind: 'system', code: 'service_request' }, matchedBy: 'model' },
       notify: true,
     });
-  if (brief.intent === 'asks_if_bot' && systemOn.has('identity_doubt'))
+  if (brief.intent === 'asks_if_bot' && !doubted && systemOn.has('identity_doubt'))
     fired.push({
       trigger: { alert: { kind: 'system', code: 'identity_doubt' }, matchedBy: 'model' },
       ...(chatterOnShift && { pauses: 'identity_doubt' }),

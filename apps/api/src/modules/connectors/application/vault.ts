@@ -243,6 +243,17 @@ export interface PlatformReads {
    * a little shorter than from the purchase itself.
    */
   lastPurchaseAt(platformAccountId: PlatformAccountId, platformFanId: string): Promise<Date | null>;
+  /**
+   * The media of every bundle he bought or was given (`getFanPpvStats`), whoever sent it: a chatter by hand, a Mass DM or
+   * a script. A priced bundle he did not buy gives nothing: he has not seen what it holds.
+   */
+  mediaHeOwns(platformAccountId: PlatformAccountId, platformFanId: string): Promise<readonly string[]>;
+}
+
+/** The media, by the platform's id, of the bundles he bought or was given: one offered and not bought holds none of his. */
+export function ownedMediaOf(stats: Pick<FanPpvStats, 'bundles'>): string[] {
+  const owned = stats.bundles.filter((bundle) => bundle.isPaid || bundle.priceMinor === 0);
+  return [...new Set(owned.flatMap((bundle) => bundle.media.map((media) => media.ref.id)))];
 }
 
 /** The newest priced bundle he bought, by when it was sent to him; `null` when none. */
@@ -322,6 +333,15 @@ export function createPlatformReads(deps: Omit<VaultDeps, 'store'>): PlatformRea
       const stats = connector.getFanPpvStats.bind(connector);
       const fanRef = { platform: account.platform, id: platformFanId };
       return lastPurchaseOf(await read(async () => FanPpvStatsSchema.parse(await stats(fanRef))));
+    },
+    async mediaHeOwns(platformAccountId, platformFanId) {
+      const { account, connector } = await connectorOf(platformAccountId);
+      if (!connector.capabilities.ppvStats || connector.getFanPpvStats === undefined) {
+        throw new PlatformReadUnavailable('unsupported');
+      }
+      const stats = connector.getFanPpvStats.bind(connector);
+      const fanRef = { platform: account.platform, id: platformFanId };
+      return ownedMediaOf(await read(async () => FanPpvStatsSchema.parse(await stats(fanRef))));
     },
   };
 }

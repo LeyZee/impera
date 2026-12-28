@@ -1148,15 +1148,12 @@ describe('describeTrendCaptures (ADR 0060 § 2, source 6)', () => {
     expect(!second.ok && second.error.code).toBe('trend_watch_budget_reached');
   });
 
-  it('fails without a vision model, Mistral never standing in for one', async () => {
+  it('asks Mistral, which reads images too, when neither Gemini nor Grok can', async () => {
     const mistral = scripted([{ text: JSON.stringify(DESCRIPTION) }]);
     const { gateway } = setup({ mistral });
     const result = await gateway.describeTrendCaptures(input);
-    expect(!result.ok && result.error.attempts.map((attempt) => attempt.outcome)).toEqual([
-      'missing_key',
-      'missing_key',
-    ]);
-    expect(mistral.doGenerateCalls).toHaveLength(0);
+    expect(result.ok && result.value.output).toEqual(DESCRIPTION);
+    expect(mistral.doGenerateCalls).toHaveLength(1);
   });
 });
 

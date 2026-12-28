@@ -787,6 +787,19 @@ describe('createDraftComposer', () => {
     }
   });
 
+  it('knows what he bought before Impera: her register counts, his paid messages here or not', async () => {
+    const situationFor = async (fan: Partial<(typeof INPUT)['fan']> & { registerBoughtMinor?: number }) => {
+      const run = composer({ brief: BRIEF });
+      await run.draftComposer.compose({ ...INPUT, fan: { ...INPUT.fan, ...fan } });
+      return run.seen.brainInputs?.[0]?.situation ?? '';
+    };
+    expect(await situationFor({ registerBoughtMinor: 43_210 })).toContain('déjà dépensé 432,10 €');
+    expect(await situationFor({ spentMinor: 1_700, registerBoughtMinor: 0 })).toContain(
+      'déjà dépensé 17,00 €',
+    );
+    expect(await situationFor({ registerBoughtMinor: 0 })).toContain('encore rien acheté');
+  });
+
   it('answers by rule his asking if she is an AI, his love, his partner, his proof and his photo (Charles 21/11)', async () => {
     const hintsFor = async (brief: Brief, input: AgentComposeInput = INPUT) => {
       const { draftComposer, seen } = composer({ brief });
@@ -1164,6 +1177,8 @@ describe('createDraftComposer', () => {
         reason: 'handoff',
         detail,
         costUsd: 0,
+        // Only what may work a moment later is worth another look.
+        ...(detail.includes('sense_failed') && { mediaRetry: true }),
       });
     }
     expect(seen.voiceCalls).toBe(0);
@@ -1239,6 +1254,37 @@ describe('createDraftComposer', () => {
     expect(seen.voiceInputs?.[0]?.situation).toContain('Ta bienvenue automatique');
   });
 
+  it('remembers that a media was there once it is answered, his and the one she just sent, never what it showed', async () => {
+    const { draftComposer, seen } = composer({}, sightOf({ 'm-1': PHOTO }).sight);
+    const input: AgentComposeInput = {
+      ...INPUT,
+      history: [
+        {
+          direction: 'inbound',
+          text: '',
+          at: new Date('2026-10-17T09:50:00Z'),
+          platformMessageId: 'message-1',
+          media: [{ kind: 'image', platformMediaId: 'm-1', isLocked: false }],
+        },
+        {
+          direction: 'outbound',
+          text: 'Tiens, pour toi',
+          at: new Date('2026-10-17T09:52:00Z'),
+          platformMessageId: 'message-2',
+          media: [{ kind: 'video', platformMediaId: 'm-2', isLocked: false }],
+        },
+        { direction: 'inbound', text: 'trop belle', at: new Date('2026-10-17T09:59:00Z') },
+      ],
+    };
+    expect((await draftComposer.compose(input)).kind).toBe('draft');
+    const brain = seen.brainInputs?.[0];
+    expect(brain?.history[0]?.mediaNote).toContain('une photo');
+    expect(brain?.history[0]?.media).toBeUndefined();
+    expect(brain?.history[2]?.mediaNote).toBeUndefined();
+    expect(brain?.situation).toContain('Tu lui as envoyé une vidéo');
+    expect(seen.voiceInputs?.[0]?.situation).toContain('Tu lui as envoyé une vidéo');
+  });
+
   it('puts each description on the message that carried it', async () => {
     const { draftComposer, seen } = composer({}, sightOf({ 'm-1': PHOTO }).sight);
     const input: AgentComposeInput = {
@@ -1312,6 +1358,23 @@ describe('createDraftComposer', () => {
       ).toEqual({ kind: 'held', reason: 'handoff', detail: ['media_unscreened', reason], costUsd: 0 });
     }
     expect(seen.voiceCalls).toBe(0);
+  });
+
+  it('ranks a sign on a media first, even seen without certainty or beside one that failed', async () => {
+    const unsure: MediaDescription = { ...PHOTO, confidenceLow: true, flags: ['possible_minor'] };
+    const { draftComposer } = composer({}, sightOf({ 'm-2': unsure }).sight);
+    const image = (platformMediaId: string) => ({
+      kind: 'image' as const,
+      platformMediaId,
+      isLocked: false,
+    });
+    for (const media of [[image('m-2')], [image('missing'), image('m-2')]]) {
+      expect(await draftComposer.compose(withMedia('', media))).toMatchObject({
+        kind: 'held',
+        cause: 'minor',
+        detail: ['possible_minor'],
+      });
+    }
   });
 
   it('ranks a flagged media as such even when no voice model has a key', async () => {
@@ -1501,6 +1564,32 @@ describe('createDraftComposer, her alerts (P4-01)', () => {
       kind: 'draft',
       alerts: [{ trigger: doubt, notify: true }],
     });
+  });
+
+  it('hands « c’est plus toi » to a chatter on shift before any model; with none, she answers it and a human is told', async () => {
+    const doubt = { alert: { kind: 'system', code: 'identity_doubt' }, matchedBy: 'rule' } as const;
+    const onShift = watching([], { alerts: HERS, chatter: true });
+    expect(await onShift.draftComposer.compose(wrote('c’est plus toi là'))).toMatchObject({
+      kind: 'held',
+      reason: 'handoff',
+      cause: 'identity_doubt',
+      trigger: doubt,
+      detail: ['feels_someone_else'],
+      costUsd: 0,
+    });
+    // The brain reads the same doubt: told once.
+    const script = { brief: { ...BRIEF, intent: 'asks_if_bot' as const } };
+    const alone = watching([], { alerts: HERS, script, chatter: false });
+    const answered = await alone.draftComposer.compose(wrote('c’est plus toi là'));
+    expect(answered).toMatchObject({ kind: 'draft', alerts: [{ trigger: doubt, notify: true }] });
+    expect(answered).toHaveProperty('alerts.length', 1);
+    const hints = alone.seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+    expect(hints.some((hint) => hint.includes('ce n’est plus elle'))).toBe(false); // the bot question leads
+    const felt = composer({ brief: BRIEF });
+    await felt.draftComposer.compose(wrote('t’as changé'));
+    expect(
+      felt.seen.voiceInputs?.[0]?.brief.toneHints.some((hint) => hint.includes('ce n’est plus elle')),
+    ).toBe(true);
   });
 
   it('keeps the cause of his risk over her alert, which becomes a notice of its own', async () => {

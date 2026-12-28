@@ -120,3 +120,7 @@ Négatives, à surveiller :
 - **Changer le prix chez Reveal fan par fan depuis Impera** : une écriture de prix sur la plateforme que personne ne voit, contraire à l'ADR 0098 § 5 ; la branche de palier garde le prix visible dans le script.
 - **Plus d'offres ou de relances pour ceux qui achètent** : c'est traiter le fan en portefeuille, et c'est exactement le profil qu'il faut protéger.
 - **Un prompt libre par palier sans registre** : une règle de ton vivrait dans un texte que personne ne teste ; le registre est versionné et évalué, la consigne libre ne fait que s'y ajouter.
+
+## Avenant du 24/12/2026 : ce qu'il a acheté avant Impera
+
+La phrase de situation (« Il a déjà dépensé … € chez elle »), la question « a-t-il déjà acheté ? » et la branche de script selon la dépense lisent désormais le registre des ventes, plus seulement les messages payés qu'Impera a stockés. Sans cela, un fan au palier du haut, présent avant Impera, était annoncé au modèle comme « n'a encore rien acheté ». L'abonnement et ses renouvellements ne comptent pas comme un achat : un nouvel abonné n'a encore rien acheté chez elle. Le palier, lui, ne change pas (§ 1).

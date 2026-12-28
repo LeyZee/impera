@@ -169,6 +169,9 @@ describe('permittedScripts', () => {
     expect(ids({ scripts: [{ scriptRef: 'first', sentStepIndexes: [], boughtStepIndexes: [1] }] })).toEqual([
       'own',
     ]);
+    // Sold to him by hand, in no script: his all the same (24/12).
+    expect(ids({ scripts: [], ownedMediaRefs: ['media-a'] })).toEqual(['own']);
+    expect(ids({ scripts: [], ownedMediaRefs: ['media-elsewhere'] })).toEqual(['first', 'shares-a', 'own']);
   });
 
   it('reads nothing received from a step the catalogue no longer holds: only its own script is ruled out', () => {

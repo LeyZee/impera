@@ -1,10 +1,10 @@
-import { AGENT_STOP_CAUSES, NEVER_RESUMED_GUARD_CODES } from '@impera/contracts';
-import { schema, sql } from '@impera/db';
+import { AGENT_STOP_CAUSES, MEDIA_UNSEEN_DETAIL, NEVER_RESUMED_GUARD_CODES } from '@impera/contracts';
+import { agentHas, schema, sql } from '@impera/db';
 
 import type { AgentStopDue } from '../../domain/ports';
 import { AGENT_RESUME_REASON } from '../../domain/rules';
 
-const { conversationEvents, conversations, fans } = schema;
+const { conversationEvents, conversations, fans, personaVersions } = schema;
 
 type SQL = ReturnType<typeof sql>;
 
@@ -61,6 +61,31 @@ export function refusalHolds(): SQL {
 }
 
 /**
+ * Whether Lyah could not answer the row of `conversations` in scope for want of sight or of a model (ADR 0195, avenant
+ * du 25/12/2026): a media of his she could not see, no model that answered, or the day's cap is the last word on the
+ * hand; nobody took it nor gave it back since. Never for a guard, whatever it held on, nor for a fan in doubt on his
+ * age, reported, or not to be written to.
+ */
+export function outageHolds(): SQL {
+  return sql`(coalesce((
+    select e.type = 'handoff_requested'
+      and (e.payload->>'cause' in ('llm_unavailable', 'budget')
+        or (e.payload->>'cause' = 'other' and coalesce(e.payload->'detail' ? ${MEDIA_UNSEEN_DETAIL}, false)))
+      and not coalesce(e.payload->'detail' ? 'age_doubt', false)
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false)
+  and not exists (
+    select 1 from ${fans} f
+    where f.id = ${conversations.fanId}
+      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
+  ))`;
+}
+
+/**
  * Whether the row of `conversations` in scope is held by a handoff for his age (ADR 0178 § 2) that a person cleared
  * since: a `handoff_requested` of cause `minor` is the last word on the hand (no takeover nor release since: a person
  * who took him after it keeps him), his age was confirmed strictly after that handoff (an older confirmation decided
@@ -109,6 +134,58 @@ export function cardReadBarred(): SQL {
   ), false))`;
 }
 
+/** Lyah was never handed back on her own since the last message of the row of `conversations` in scope. */
+function neverResumedSinceHisMessage(): SQL {
+  return sql`not exists (
+    select 1 from ${conversationEvents} r
+    where r.conversation_id = ${conversations.id}
+      and r.type = 'takeover_ended'
+      and r.payload->>'reason' = ${AGENT_RESUME_REASON}
+      and r.seq > coalesce((
+        select max(m.seq) from ${conversationEvents} m
+        where m.conversation_id = ${conversations.id} and m.type = 'message_received'
+      ), 0)
+  )`;
+}
+
+/** Nothing about the fan of the row of `conversations` in scope forbids to write to him, the weak doubt included. */
+function mayBeWrittenTo(): SQL {
+  return sql`not exists (
+    select 1 from ${fans} f
+    where f.id = ${conversations.fanId}
+      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
+  )`;
+}
+
+/**
+ * Whether the row of `conversations` in scope waits for a person only because its creator had no active persona, and is
+ * Lyah's again (ADR 0209 § 5, Charles 25/12/2026): that handoff is the last word on the hand, she has an active persona
+ * now, the fan is entrusted, and her answers are drafts a person approves (`copilot`). Never while he is in care, nor
+ * for a fan `mayBeWrittenTo` refuses, nor twice for the same message of his. One condition for the admin's read across
+ * creators and the tenant's check under the lock.
+ */
+export function personaHoldDue(): SQL {
+  return sql`(${conversations.mode} = 'copilot'
+  and ${conversations.careSince} is null
+  and coalesce((
+    select e.type = 'handoff_requested' and e.payload->>'cause' = 'persona_inactive'
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false)
+  and exists (
+    select 1 from ${personaVersions} p where p.creator_id = ${conversations.creatorId} and p.is_active
+  )
+  and exists (
+    select 1 from ${fans} entrusted_fan
+    where entrusted_fan.id = ${conversations.fanId} and ${agentHas(sql`entrusted_fan`)}
+  )
+  and ${neverResumedSinceHisMessage()}
+  and ${mayBeWrittenTo()})`;
+}
+
 /**
  * Whether the row of `conversations` in scope was stopped by the system and is due back to Lyah (ADR 0195 § 2): a
  * `handoff_requested` of a cause of `AGENT_STOP_CAUSES` is the last word on the hand (nobody took it nor gave it back
@@ -143,19 +220,6 @@ export function agentStopHoldDue(due: AgentStopDue): SQL {
     order by e.seq desc
     limit 1
   ), false)
-  and not exists (
-    select 1 from ${conversationEvents} r
-    where r.conversation_id = ${conversations.id}
-      and r.type = 'takeover_ended'
-      and r.payload->>'reason' = ${AGENT_RESUME_REASON}
-      and r.seq > coalesce((
-        select max(m.seq) from ${conversationEvents} m
-        where m.conversation_id = ${conversations.id} and m.type = 'message_received'
-      ), 0)
-  )
-  and not exists (
-    select 1 from ${fans} f
-    where f.id = ${conversations.fanId}
-      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
-  ))`;
+  and ${neverResumedSinceHisMessage()}
+  and ${mayBeWrittenTo()})`;
 }

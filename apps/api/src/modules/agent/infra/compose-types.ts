@@ -110,6 +110,8 @@ export interface ComposeTurnInput {
    * higher ceiling, longer when he asks about her. Absent, the form as before.
    */
   readonly naturalForm?: true;
+  /** He feels someone else writes to him (`feelsSomeoneElse`): she answers that, nothing is sold. */
+  readonly someoneElse?: boolean;
   /**
    * On an ordinary turn she answers by herself, without the sentence the brain prepared (`VOICE_LEADS`, essai du
    * 23/12/2026, `isOrdinaryTurn`). Absent, she follows the brief on every turn.

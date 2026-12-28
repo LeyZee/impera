@@ -68,7 +68,8 @@ export function toMessages(history: readonly ConversationTurn[]): ModelMessage[]
       // Written by code, outside his block: he cannot forge it, and her turns never carry one to imitate.
       const time = turn.timeNote === undefined ? [] : [`[${turn.timeNote}]`];
       const origin = turn.originNote === undefined ? [] : [`[${turn.originNote}]`];
-      return { role: 'user', content: [...time, ...origin, ...text, ...media].join('\n') };
+      const past = turn.mediaNote === undefined ? [] : [`[${turn.mediaNote}]`];
+      return { role: 'user', content: [...time, ...origin, ...past, ...text, ...media].join('\n') };
     }
     return { role: 'assistant', content: [turn.text, ...media].filter((part) => part !== '').join('\n') };
   });
