@@ -194,6 +194,7 @@ Branche : task/<id>-<slug>
 | OPS-24 | Rappel quotidien de reconnexion Reveal | exploitation | review | TG-01 |
 | OPS-25 | La sauvegarde de la nuit ne vide que nos schémas | exploitation | review | OPS-02 |
 | OPS-26 | Stabiliser les tests du planning et du guide de l’extension | exploitation | review | EQ-12, CREA-13 |
+| OPS-27 | Connexion et limite des médias en recette | exploitation | review | OPS-26 |
 | SEC-01 | Audit de sécurité : premiers correctifs | exploitation | done | — |
 | SEC-02 | Deuxième facteur pour tous les comptes | exploitation | done | ADR 0046, SEC-01 |
 | SEC-03 | Limites de connexion par compte et adresse, sessions de 7 jours au plus | exploitation | done | ADR 0046, SEC-02 |
