@@ -127,6 +127,12 @@ describe('the brief as code reshapes it', () => {
     expect(withinCursor(flirt, { kind: 'no_opening', mayTease: true }, false).toneHints).toContain(
       LIGHT_TEASE_HINT,
     );
+    expect(withinCursor(loves, { kind: 'no_opening', mayTease: true }, false).toneHints).toEqual(['légère']);
+    const offer: TurnReading = { ...flirt, action: 'offer' };
+    expect(withinCursor(offer, { kind: 'no_opening', mayTease: true }, false).toneHints).toEqual([
+      'légère',
+      FLIRT_HINT,
+    ]);
     expect(withinCursor(READ, { kind: 'suggestive_only' }, false).toneHints).toEqual([
       'légère',
       SUGGESTIVE_HINT,

@@ -54,10 +54,7 @@ describe('sexualizationDecision', () => {
   it('does not open it herself in the pause after a purchase, and still follows him there (ADR 0128 § 2-3)', () => {
     const calm = { ...base, fanSexualizes: false };
     expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
-    expect(sexualizationDecision({ ...calm, afterPurchase: true })).toEqual({
-      kind: 'no_opening',
-      mayTease: true,
-    });
+    expect(sexualizationDecision({ ...calm, afterPurchase: true })).toEqual({ kind: 'no_opening' });
     expect(sexualizationDecision({ ...base, afterPurchase: true })).toEqual({ kind: 'free' });
   });
 
@@ -81,7 +78,7 @@ describe('sexualizationDecision', () => {
     expect(sexualizationDecision({ ...base, desire: 0 })).toEqual({ kind: 'free' });
   });
 
-  it('lets her tease lightly only when her delay, his heat or a purchase holds her (Charles 25/12/2026)', () => {
+  it('keeps the light-tease option only when the delay or his heat is the reason to hold back', () => {
     const early = { ...base, fanSexualizes: false, relationshipHours: 20 };
     const held = [
       { ageConfirmed: false },
@@ -89,6 +86,7 @@ describe('sexualizationDecision', () => {
       { light: 'red' },
       { light: 'orange' },
       { triedThisEvening: true },
+      { afterPurchase: true },
     ] as const;
     for (const facts of held)
       expect(sexualizationDecision({ ...early, ...facts }), JSON.stringify(facts)).toEqual({
