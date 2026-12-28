@@ -39,7 +39,6 @@ export const LYAH_GROUPS: readonly LyahGroup[] = [
     id: 'lyah-vente',
     label: 'Vers la vente',
     state: 'Connaissance, script, objections',
-    code: true,
     lead: STRATEGIES_LEAD,
     holds: ['agent.strategies', 'agent.objection_replies'],
   },

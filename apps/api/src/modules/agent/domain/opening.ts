@@ -1,6 +1,7 @@
 import {
   OPENING_DODGES_MAX,
   OPENING_NOTCHES,
+  desireBandOf,
   type FanAvailabilityRecord,
   type FlirtLever,
   type OpeningNotch,
@@ -13,7 +14,8 @@ import { NO_SALE_RISKS } from './policy';
  * the CRM is past, she glides from the ordinary conversation to the intimate by flirting, never announced, one notch at
  * a time, each notch waiting for his answer. He follows: the next notch. He dodges or cools: back to her ordinary tone,
  * no other try that day. Code holds the notch, the lever, the day and his lights; the words are hers (CLAUDE.md rule
- * 3). Whether she may open at all stays `sexualizationDecision`'s (age, delay, heat, nothing explicit, a purchase pause).
+ * 3). Whether she may open at all stays `sexualizationDecision`'s (age, delay, nothing explicit, a purchase pause); his
+ * desire score is no condition of it (Charles 25/12/2026): her hint is what warms a shy fan.
  */
 
 export type OpeningRecord = NonNullable<FanAvailabilityRecord['opening']>;
@@ -201,6 +203,24 @@ export function leverFor(
 /** Used last, at the end: the order the next pick reads. */
 const withUsed = (used: readonly FlirtLever[], lever: FlirtLever | null): FlirtLever[] =>
   lever === null ? [...used] : [...used.filter((one) => one !== lever), lever];
+
+/**
+ * Whether her first hint fits this message. No score is asked of him; it only must not come out of nowhere: on a calm
+ * fan's first « coucou » of the day she answers first, and once he had his hot moment today a calm fan is left in
+ * peace. He plays warmly, or his desire is up: it fits.
+ */
+export function hintFits(facts: {
+  readonly desire: number;
+  /** He answers warmly (`warmAnswerOf`). */
+  readonly warm: boolean;
+  /** She wrote to him already on her day. */
+  readonly talkedToday: boolean;
+  /** He went to the intimate himself today (`FanAvailabilityRecord.intimateDay`). */
+  readonly intimateToday: boolean;
+}): boolean {
+  if (desireBandOf(facts.desire) !== 'neutral') return true;
+  return !facts.intimateToday && (facts.warm || facts.talkedToday);
+}
 
 export interface OpeningTurn {
   /** The notch her answer writes, and its lever; `null` when she does not switch on this message. */

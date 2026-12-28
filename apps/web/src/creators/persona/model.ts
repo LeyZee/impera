@@ -1,6 +1,7 @@
 import {
   ACTIVE_SELLING_FIELDS,
   BANKED_OBJECTION_KINDS,
+  DESIRE_BAND_FLOORS,
   desireBandOf,
   KycSlotSchema,
   PERSONA_SHEET,
@@ -306,7 +307,6 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.kyc.max_duration_minutes': 'min',
   'agent.strategies.kyc.min_hours_before_following': 'h',
   'agent.strategies.sexualization.initiate_after_hours': 'h',
-  'agent.strategies.sexualization.min_desire_to_open': 'sur 100',
   'agent.strategies.sexualization.dodges_before_pause': 'jours d’esquive de suite',
   'agent.strategies.sexualization.pause_days_after_dodges': 'jours',
   'agent.strategies.script_launch.cooldown_hours': 'h',
@@ -471,13 +471,25 @@ const styleOf = (style: string): string =>
 
 /** The line each strategy shows while folded: its style, then the numbers the policy enforces. */
 export function strategySummaries(s: PersonaStrategies): Record<keyof PersonaStrategies, string> {
+  const {
+    style,
+    initiate_after_hours: start,
+    dodges_before_pause: dodges,
+    pause_days_after_dodges: pause,
+  } = s.sexualization;
+  const rhythm =
+    dodges === undefined || pause === undefined
+      ? 'Nouvel essai chaque jour'
+      : !Number.isFinite(dodges) || !Number.isFinite(pause)
+        ? 'Pause à vérifier'
+        : `Pause de ${plural(pause, 'jour', 'jours')} après ${plural(dodges, 'jour', 'jours')} d’esquive`;
   return {
     kyc: `${styleOf(s.kyc.style)} · ${Number.isFinite(s.kyc.max_messages) ? String(s.kyc.max_messages) : UNSET} messages, ${minutesLabel(s.kyc.max_duration_minutes)} au plus · le suit s’il chauffe après ${hoursLabel(s.kyc.min_hours_before_following)}${
       s.kyc.collect === undefined
         ? ''
         : ` · ${String(s.kyc.collect.length)} ligne${s.kyc.collect.length > 1 ? 's' : ''} du canevas sur ${String(KycSlotSchema.options.length)}`
     }`,
-    sexualization: `${styleOf(s.sexualization.style)} · ouvre après ${hoursLabel(s.sexualization.initiate_after_hours)}`,
+    sexualization: `${styleOf(style)} · Début après ${hoursLabel(start)} · ${rhythm}`,
     script_launch: `${styleOf(s.script_launch.style)} · au moins ${hoursLabel(s.script_launch.cooldown_hours)} entre deux scripts`,
     post_offer: `${styleOf(s.post_offer.style)} · relance après ${plural(s.post_offer.delay_days, 'jour', 'jours')}`,
   };
@@ -537,15 +549,16 @@ export const appendPick = <V>(values: readonly V[], value: V): V[] =>
   values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
 /**
- * Under a desire threshold, in plain words (CREA-10): « À partir de 45 : dès qu'il devient joueur. », never « bande
+ * Under a desire threshold, in plain words (CREA-10): « À partir de 45. Il est joueur dès 40. », never « bande
  * joueur », which only makes sense to who knows the bands. An empty field takes the default and says it.
  */
 export function desireHint(value: number | undefined, fallback: number): string {
   const shown = value ?? fallback;
   const band = desireBandOf(shown);
-  const when =
-    band === 'neutral' ? 'même s’il reste neutre' : `dès qu’il devient ${DESIRE_BAND_LABELS[band]}`;
-  const line = `À partir de ${String(shown)} : ${when}.`;
+  const line =
+    band === 'neutral'
+      ? `À partir de ${String(shown)}, même s’il reste neutre.`
+      : `À partir de ${String(shown)}. Il est ${DESIRE_BAND_LABELS[band]} dès ${String(DESIRE_BAND_FLOORS[band])}.`;
   return value === undefined ? `Par défaut : ${String(fallback)}. ${line}` : line;
 }
 

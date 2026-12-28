@@ -21,7 +21,7 @@ import {
 } from '@impera/contracts';
 import { parse, stringify } from 'yaml';
 
-import { DEFAULT_MIN_DESIRE_TO_OPEN, DEFAULT_SCRIPT_MIN_DESIRE } from '../domain/desire';
+import { DEFAULT_SCRIPT_MIN_DESIRE } from '../domain/desire';
 import { resolveForm } from '../domain/form';
 import { DEFAULT_GUARD_SETTINGS, type GuardSettings } from '../domain/guards';
 import { askableSlots, firstSaleLinesFirst } from '../domain/kyc';
@@ -257,12 +257,6 @@ export function personaForModels(
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,
       minHoursBeforeFollowing: agent.strategies.kyc.min_hours_before_following,
-      // She never sells before she would open it herself (audit du 16/11, B3): her opening threshold is read at most
-      // at her script threshold, whatever a version saved before says.
-      minDesireToOpen: Math.min(
-        agent.strategies.sexualization.min_desire_to_open ?? DEFAULT_MIN_DESIRE_TO_OPEN,
-        scriptMinDesire,
-      ),
       ...switchPauseOf(agent.strategies.sexualization),
     },
     followUps: {

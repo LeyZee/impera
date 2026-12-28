@@ -2,7 +2,7 @@ import type { FanAvailabilityRecord, FanTier } from '@impera/contracts';
 
 import { readAvailability, scriptStartGate, sexualizes, type ScriptStart } from './availability';
 import { freeSextingTurn, type FreeSextingOutcome } from './free-sexting';
-import type { OpeningRecord } from './opening';
+import { openingDayOf, type OpeningRecord } from './opening';
 import { NO_SALE_RISKS, offerSignals } from './policy';
 import { saleMoment, type ActiveSellingSettings } from './sale-moment';
 import type { ScriptHistoryView } from './script-run';
@@ -148,6 +148,10 @@ export function availabilityTurnOf(facts: {
   const freeRecord = free?.record ?? facts.previous?.freeSexting ?? null;
   const openingRecord = facts.opening ?? facts.previous?.opening ?? null;
   const doubts = facts.previous?.doubts ?? [];
+  const intimateDay =
+    brief !== undefined && (sexualizes(brief, facts.fanText) || facts.photoOpens === true)
+      ? openingDayOf(situation.now, situation.timeZone)
+      : (facts.previous?.intimateDay ?? null);
   const availabilityKept: FanAvailabilityRecord | undefined =
     availability === undefined
       ? undefined
@@ -157,6 +161,7 @@ export function availabilityTurnOf(facts: {
           ...(freeRecord !== null && { freeSexting: freeRecord }),
           ...(openingRecord !== null && { opening: openingRecord }),
           ...(doubts.length > 0 && { doubts }),
+          ...(intimateDay !== null && { intimateDay }),
         };
   const moment =
     gateRecord === undefined || threshold === undefined || facts.active === undefined

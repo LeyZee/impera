@@ -5,14 +5,14 @@ import { NO_SALE_RISKS } from './policy';
 /**
  * His desire score (P3-12): how hot he is right now, from 0 to 100, counted by code from closed signals. The brain
  * only reports what it reads in his last message (`desireSignals`), the code counts (CLAUDE.md rule 3). The score
- * only ever holds back: it replaces « he sexualizes now » in the policy and lifts no other condition.
+ * only ever holds a sale back: it replaces « he sexualizes now » in the policy and lifts no other condition. Her switch
+ * asks for no score (Charles 25/12/2026, `hintFits`).
  */
 
 /** Bumped whenever a weight, a bound or the emoji list changes: each score says which counting it came from. */
-export const DESIRE_WEIGHTS_VERSION = 'desire-4';
+export const DESIRE_WEIGHTS_VERSION = 'desire-5';
 
-/** Defaults of the persona's thresholds, when her file sets none. */
-export const DEFAULT_MIN_DESIRE_TO_OPEN = DESIRE_BAND_FLOORS.playful;
+/** Default of the persona's script threshold, when her file sets none. */
 export const DEFAULT_SCRIPT_MIN_DESIRE = DESIRE_BAND_FLOORS.hot;
 
 /**
@@ -85,6 +85,21 @@ const WEIGHTS: Readonly<Record<CountedSignal, number>> = {
   suggestive_emoji: 4,
   several_messages: 4,
 };
+
+/** What he says warms, whatever his pace: his place or his free time alone say nothing of it. */
+const WARM_WORDS: ReadonlySet<CountedSignal> = new Set<CountedSignal>([
+  'steers_to_intimate',
+  'body_compliment',
+  'asks_about_her_body',
+  'states_desire',
+  'explicit_language',
+  'hot_media_reaction',
+  'roleplay',
+  'intent:flirt',
+  'intent:sexting',
+  'intent:asks_for_media',
+  'sentiment:aroused',
+]);
 
 /** At most this many suggestive emojis count in one message: a row of 🔥 is not ten times hotter. */
 const MAX_EMOJIS_COUNTED = 3;
@@ -246,10 +261,18 @@ export function desireScore(turn: DesireTurn): DesireReading {
   if (turn.risks.some((risk) => NO_SALE_RISKS.includes(risk))) {
     return reading(turn.previous, before, before, ['frozen']);
   }
-  const signals: CountedSignal[] = [
+  const read: CountedSignal[] = [
     ...new Set(turn.signals.filter(isCounted)),
     ...[`intent:${turn.intent}`, `sentiment:${turn.sentiment}`].filter(isCounted),
-    ...measuredSignals(turn.measured),
+  ];
+  // « tu me plais », short or an hour later, is no cold answer: a shy or slow fan loses nothing for his pace when what
+  // he says is warm (Charles 25/12/2026).
+  const saysWarm = read.some((signal) => WARM_WORDS.has(signal));
+  const signals: CountedSignal[] = [
+    ...read,
+    ...measuredSignals(turn.measured).filter(
+      (signal) => !(saysWarm && (signal === 'short_reply' || signal === 'slow_reply')),
+    ),
   ];
   const moved = signals.reduce((sum, signal) => sum + WEIGHTS[signal], 0);
   const counted = reading(turn.previous, before, bounded(before + moved), signals);

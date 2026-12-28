@@ -1,4 +1,4 @@
-import { normalise } from '@impera/contracts';
+import { desireBandOf, normalise } from '@impera/contracts';
 
 import type { GuardViolation } from './guards';
 import { safetySigns } from './safety-net';
@@ -14,8 +14,6 @@ export interface SexualizationLimits {
   readonly initiateAfterHours: number;
   /** Relationship time before she follows him there (`strategies.kyc.min_hours_before_following`). */
   readonly minHoursBeforeFollowing: number;
-  /** His desire score before she opens it herself (`strategies.sexualization.min_desire_to_open`, P3-12). */
-  readonly minDesireToOpen: number;
   /**
    * Her switch spaced out (`dodges_before_pause`, `pause_days_after_dodges`, Charles 04/12): after this many days in a
    * row he dodged it, a pause of so many days. Absent, she tries every day.
@@ -30,8 +28,6 @@ export interface SexualizationContext {
   readonly noExplicit: boolean;
   /** He is flirting or sexting now (`offerSignals`). */
   readonly fanSexualizes: boolean;
-  /** His desire score after his message (`desireScore`): she opens it herself only once he is warm enough. */
-  readonly desire: number;
   readonly limits: SexualizationLimits;
   /**
    * She already made her switch today and he dodged it or followed it (passe 17, guide; méthode « Switch »): one try a
@@ -55,7 +51,7 @@ export type SexualizationDecision =
   | { readonly kind: 'free' }
   /** She may follow him, suggestive only: a human said nothing explicit for him. */
   | { readonly kind: 'suggestive_only' }
-  /** He is not there and it is too early, he is not warm enough, or his age is unknown: she does not open it. */
+  /** He is not there and it is too early, not the moment for her hint, or his age is unknown: she does not open it. */
   | { readonly kind: 'no_opening' }
   /** He goes there too early or without a confirmed age: she slows down, in her voice. */
   | { readonly kind: 'steer_back'; readonly reason: 'age_unconfirmed' | 'too_early' };
@@ -71,13 +67,33 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
     !context.ageConfirmed ||
     context.noExplicit ||
     hours < limits.initiateAfterHours ||
-    context.desire < limits.minDesireToOpen ||
     context.triedThisEvening === true ||
     (context.light !== undefined && context.light !== 'green') ||
     context.afterPurchase === true
   )
     return { kind: 'no_opening' };
   return { kind: 'free' };
+}
+
+/**
+ * A calm fan (his desire still neutral) gets her hint and nothing else (Charles 25/12/2026): on every other message of
+ * hers she keeps to the ordinary conversation, as before her delay. Warmer, or once he goes there himself, she is free.
+ */
+export function hintOnly(
+  decision: SexualizationDecision,
+  facts: {
+    /** Her switch writes a notch on this message (`openingTurnOf`). */
+    readonly hints: boolean;
+    readonly fanSexualizes: boolean;
+    readonly desire: number;
+  },
+): SexualizationDecision {
+  return decision.kind === 'free' &&
+    !facts.fanSexualizes &&
+    !facts.hints &&
+    desireBandOf(facts.desire) === 'neutral'
+    ? { kind: 'no_opening' }
+    : decision;
 }
 
 // When his words do not plainly give an adult age, no age is confirmed this turn (relecture Sécurité, #798): a

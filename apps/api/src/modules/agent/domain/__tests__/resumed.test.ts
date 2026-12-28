@@ -24,7 +24,6 @@ const tiers: MeetingTierSettings = { newFanHours: 11, closeFanHours: 222, veryCl
 const limits: SexualizationLimits = {
   initiateAfterHours: 77,
   minHoursBeforeFollowing: 55,
-  minDesireToOpen: 0,
 };
 
 describe('relationshipStartOf', () => {

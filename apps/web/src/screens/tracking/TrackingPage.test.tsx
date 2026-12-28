@@ -2053,7 +2053,7 @@ describe('his desire score in Suivi (P3-12)', () => {
     });
     renderPage(OPEN);
     const gauge = await screen.findByRole('meter', { name: 'Note de désir' });
-    expect(gauge.getAttribute('aria-valuetext')).toBe('60 sur 100, joueur');
+    expect(gauge.getAttribute('aria-valuetext')).toBe('joueur, 60 sur 100');
     const sheet = gauge.closest('details');
     if (sheet === null) throw new Error('no desire sheet');
     sheet.open = true;
@@ -2061,6 +2061,8 @@ describe('his desire score in Suivi (P3-12)', () => {
     const chart = await screen.findByLabelText(/Note de désir au fil de ses messages/u);
     fireEvent.focus(chart);
     const tip = await tipOf(chart);
+    expect(sheet.querySelector('summary')?.textContent).toContain('60/100+14');
+    expect(tip.textContent).toContain('60/100');
     expect(tip.textContent).toContain('+14');
     expect(tip.textContent).toContain('Il ramène vers l’intime, réponse longue, emoji suggestif ×2');
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
@@ -2092,8 +2094,12 @@ describe('his desire score in Suivi (P3-12)', () => {
     fireEvent.focus(chart);
     const tip = await tipOf(chart);
     expect(tip.textContent).toContain('Maintenant');
+    expect(chart.closest('details')?.querySelector('summary')?.textContent).toContain('62/100−16');
     expect(tip.textContent).toContain('−16');
-    expect(tip.textContent).toContain('Retombée depuis son dernier message : 78 → 62');
+    expect(tip.textContent).toContain('−16 points depuis son dernier message');
+    expect(tip.textContent).toContain(
+      'Sa note est passée de 78 à 62. Il passe en catégorie «\u00a0joueur\u00a0».',
+    );
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
     expect(tipNow(chart).textContent).toContain('+32');
     expect(tipNow(chart).textContent).toContain('Sexto');
@@ -2128,7 +2134,7 @@ describe('his desire score in Suivi (P3-12)', () => {
     expect(tip.querySelector('.tr-desire__signals')).toBeNull();
   });
 
-  it('says when there is not enough for a curve yet', async () => {
+  it.each([0, 1])('says when there is not enough for a curve yet (%i)', async (count) => {
     serve({
       ...ONE,
       conversations: listed,
@@ -2136,7 +2142,10 @@ describe('his desire score in Suivi (P3-12)', () => {
       desire: {
         status: 200,
         body: {
-          points: [{ at: '2026-10-17T19:00:00Z', before: null, score: 46, signals: ['intent:flirt'] }],
+          points:
+            count === 0
+              ? []
+              : [{ at: '2026-10-17T19:00:00Z', before: null, score: 46, signals: ['intent:flirt'] }],
         },
       },
     });

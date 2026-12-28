@@ -6,7 +6,7 @@ import { withoutForbiddenThemes } from './forbidden-themes';
 import { holdsBackNow } from './gauge';
 import { touchesTerm, type GuardSettings } from './guards';
 import type { LanguageDecision } from './language';
-import { offerSignals, sameEvening, type OfferContext } from './policy';
+import { activeSelling, offerSignals, sameEvening, type OfferContext } from './policy';
 import { scriptReplyOf } from './script-reply';
 import {
   mayOpenScript,
@@ -255,7 +255,10 @@ export function scriptsTurnOf(facts: {
     history: scripts.history,
     language: facts.language,
     moment: isNight(situation) ? 'night' : 'day',
-    hotSession: heat >= offer.limits.minDesire,
+    // In active selling a script may open under her desire threshold, on the score of the moment (ADR 0196): its next
+    // steps go on while that score holds, else his first teaser would spend the script and nothing could follow it.
+    hotSession:
+      heat >= offer.limits.minDesire || (activeSelling(offer.limits) && facts.scriptStart?.open === true),
     // Only an id it was given: anything else picks nothing.
     brainPick: facts.choices.find(({ id }) => id === brief?.scriptPick)?.script.scriptRef ?? null,
     offer: {

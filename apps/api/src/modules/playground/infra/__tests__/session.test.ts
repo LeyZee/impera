@@ -353,7 +353,7 @@ describe('playground session, calibration', () => {
     const voiceInputs: VoiceInput[] = [];
     const session = make({
       gateway: fakeGateway({ bubbles: ['Coucou'] }, voiceInputs, []),
-      sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+      sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
       voiceExamples: [
         { id: 'e2', text: 'Je me touche en pensant à toi' },
         { id: 'e1', text: 'Okidoki toi ✨' },
@@ -509,9 +509,8 @@ describe('persona file', () => {
     expect(persona.creatorName).toBe('Lina');
     expect(persona.forbiddenTerms).toEqual([]);
     expect(persona.alertKeywords).toEqual([]);
-    // Without her own thresholds, his desire score waits for the defaults (P3-12).
+    // Without her own threshold, a script waits for the default (P3-12).
     expect(persona.offerLimits.minDesire).toBe(70);
-    expect(persona.sexualizationLimits.minDesireToOpen).toBe(40);
   });
 
   it('takes the first name, the disgusts and the forbidden words of a filled persona', () => {
@@ -519,7 +518,6 @@ describe('persona file', () => {
     expect(persona.creatorName).toBe('Elena');
     // Her pace of scripts and the heat they wait for come from her persona, for the policy (strategies.script_launch).
     expect(persona.offerLimits).toEqual({ cooldownHours: 12, minDesire: 75, afterPurchaseHours: 48 });
-    expect(persona.sexualizationLimits.minDesireToOpen).toBe(45);
     expect(persona.forbiddenTerms).toEqual([
       'Insultes',
       'Humiliation',
@@ -621,7 +619,7 @@ describe('playground session, the offer policy and the cursor', () => {
       guardSettings: settings,
       languages: FRENCH,
       now: () => new Date('2026-10-17T20:00:00Z'),
-      sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 },
+      sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0 },
       ...(withPace && { offerLimits: { cooldownHours: 10, minDesire } }),
     });
 
@@ -670,29 +668,19 @@ describe('playground session, the offer policy and the cursor', () => {
     const playground = session(voiceInputs, true, 99);
     const scores: number[] = [];
     const opened: boolean[] = [];
-    for (const text of [
-      'J’ai 30 ans et t’es trop bonne',
-      'Tu me rends fou',
-      'J’ai envie de toi',
-      'Montre-moi',
-    ]) {
+    for (const text of ['J’ai 30 ans et t’es trop bonne', 'Tu me rends fou', 'J’ai envie de toi']) {
       // Three minutes between messages: neither a quick nor a slow reply, only what he says counts here.
       playground.advance(3 * 60_000);
       scores.push((await playground.handleFanMessage(text)).desire?.score ?? -1);
       opened.push(playground.scriptRun !== null);
     }
-    expect(opened).toEqual([false, false, false, true]);
+    expect(opened).toEqual([false, false, true]);
     expect(scores.every((score, i) => i === 0 || score > (scores[i - 1] ?? 0))).toBe(true);
-    // 34, 64, 98, then 100: her 99 is reached on the fourth message only.
+    // Her 99 is reached on the third message only.
     expect(scores.at(-2)).toBeLessThan(99);
     expect(scores.at(-1)).toBeGreaterThanOrEqual(99);
-    // The script opens on the fourth message only, with its offered teaser.
-    expect(firstWritten(voiceInputs).map((input) => input.brief.action)).toEqual([
-      'reply',
-      'reply',
-      'reply',
-      'reply',
-    ]);
+    // The script opens on the third message only, with its offered teaser.
+    expect(firstWritten(voiceInputs).map((input) => input.brief.action)).toEqual(['reply', 'reply', 'reply']);
     expect(playground.scriptRun?.run.steps.map((step) => step.kind)).toEqual(['free']);
   });
 
@@ -743,7 +731,8 @@ describe('playground session, the offer policy and the cursor', () => {
     const unmeasured = await still.handleFanMessage('Je suis là');
     expect(unmeasured.desire?.signals).not.toContain('quick_reply');
 
-    const slow = session([], true);
+    // A flat answer, or his pace would cost him nothing (Charles 25/12).
+    const slow = session([], true, 0, { ...FREE_OFFER, intent: 'small_talk', sentiment: 'neutral' });
     await slow.handleFanMessage('Salut toi');
     slow.advance(2 * 3_600_000);
     const late = await slow.handleFanMessage('Je suis là');
@@ -819,7 +808,7 @@ describe('playground session, a fictive sale (ADR 0103 § 15-17)', () => {
       guardSettings: settings,
       languages: FRENCH,
       now: () => new Date('2026-10-17T20:00:00Z'),
-      sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0, minDesireToOpen: 0 },
+      sexualizationLimits: { initiateAfterHours: 0, minHoursBeforeFollowing: 0 },
       offerLimits: { cooldownHours: 10, minDesire: 0 },
     });
     for (const text of ['J’ai 30 ans', 'Encore', 'Montre-moi']) await playground.handleFanMessage(text);

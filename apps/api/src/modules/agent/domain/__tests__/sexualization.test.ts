@@ -4,6 +4,7 @@ import {
   checkDoorKept,
   checkWelcome,
   declaredAdultAge,
+  hintOnly,
   type SexualizationContext,
   sexualizationDecision,
 } from '../sexualization';
@@ -13,8 +14,7 @@ const base: SexualizationContext = {
   ageConfirmed: true,
   noExplicit: false,
   fanSexualizes: true,
-  desire: 50,
-  limits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+  limits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
 };
 
 describe('sexualizationDecision', () => {
@@ -65,11 +65,17 @@ describe('sexualizationDecision', () => {
     expect(sexualizationDecision({ ...calm, ageConfirmed: false })).toEqual({ kind: 'no_opening' });
   });
 
-  it('opens it herself only once he is warm enough, and follows him whatever his score (P3-12)', () => {
-    const calm = { ...base, fanSexualizes: false };
-    expect(sexualizationDecision({ ...calm, desire: 39 })).toEqual({ kind: 'no_opening' });
-    expect(sexualizationDecision({ ...calm, desire: 40 })).toEqual({ kind: 'free' });
-    expect(sexualizationDecision({ ...base, desire: 0 })).toEqual({ kind: 'free' });
+  it('gives a calm fan her hint and nothing else, no score asked (Charles 25/12)', () => {
+    const free = sexualizationDecision({ ...base, fanSexualizes: false });
+    const calm = { hints: false, fanSexualizes: false, desire: 0 };
+    expect(hintOnly(free, { ...calm, hints: true })).toEqual({ kind: 'free' });
+    expect(hintOnly(free, calm)).toEqual({ kind: 'no_opening' });
+    // Warmer, or once he goes there himself, she is free.
+    expect(hintOnly(free, { ...calm, desire: 40 })).toEqual({ kind: 'free' });
+    expect(hintOnly(free, { ...calm, fanSexualizes: true })).toEqual({ kind: 'free' });
+    // It never opens what is closed.
+    const early = sexualizationDecision({ ...base, relationshipHours: 1 });
+    expect(hintOnly(early, { ...calm, hints: true })).toEqual({ kind: 'steer_back', reason: 'too_early' });
   });
 
   it('stays suggestive with a fan a human set to nothing explicit, and never opens it herself', () => {

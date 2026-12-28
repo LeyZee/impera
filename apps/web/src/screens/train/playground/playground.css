@@ -1168,27 +1168,44 @@
   flex-direction: column;
   gap: 8px;
 }
+.pg-desire__reasons {
+  list-style: none;
+  display: grid;
+  gap: var(--nv-space-1);
+  margin: 0;
+  padding: 0 0 var(--nv-space-3);
+  border-bottom: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-callout);
+}
+.pg-desire__reasons li {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.pg-desire__reasons svg {
+  color: var(--nv-warning);
+  flex: none;
+}
 .pg-desire__head {
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  color: var(--nv-ink-muted);
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
 }
 .pg-desire__head b {
-  font-size: 22px;
-  color: var(--nv-ink);
-  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+  font-weight: 500;
 }
 .pg-desire__move {
-  margin-left: auto;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 .pg-desire__gauge {
   overflow: visible;
 }
-/* Her two thresholds, ticks across the track: never a colour of their own. */
+/* Her script threshold, a tick across the track: never a colour of its own. */
 .pg-desire__mark {
   position: absolute;
   top: -3px;
@@ -1199,14 +1216,30 @@
   background: var(--nv-ink);
   opacity: 0.55;
 }
-.pg-desire__scale,
-.pg-desire__verdict {
+.pg-desire__scale {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
-.pg-desire__verdict {
-  color: var(--nv-ink);
+.pg-desire__scale span {
+  display: inline-block;
+}
+.pg-desire__band {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--nv-text-footnote);
+}
+.pg-desire__signals .pg-availability li > span:first-child {
+  flex-shrink: 1;
+}
+.pg-desire__signals .pg-availability__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pg-desire__signals {
+  border-top: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-callout);
 }
 /* His availability and the gate (ADR 0103 § 14): one form for every line, the label left and the value right, the
    gate's value in ink; never a colour of its own. */
