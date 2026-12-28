@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { asksAboutHer, NO_QUESTION_HINT, paceHints, QUIET_FAN_HINT, TALKATIVE_FAN_HINT } from '../pace';
+import {
+  asksAboutHer,
+  BOUNCING_QUESTION_HINT,
+  NO_QUESTION_HINT,
+  paceHints,
+  QUIET_FAN_HINT,
+  TALKATIVE_FAN_HINT,
+} from '../pace';
 
 describe('paceHints: getting to know him at his pace, never a questionnaire (Playground, Charles 16/11)', () => {
   it('asks a quiet fan an open question on what he said, and lets a talkative one tell', () => {
@@ -18,8 +25,9 @@ describe('paceHints: getting to know him at his pace, never a questionnaire (Pla
     expect(paceHints('Lyon et toi ?', [['Coucou ✨']])).toEqual([QUIET_FAN_HINT]);
   });
 
-  it('asks nothing when her last answer asked him something (Charles 21/11, no questionnaire)', () => {
-    expect(paceHints('ok', [['Tu fais quoi ce soir ?']])).toEqual([NO_QUESTION_HINT]);
+  it('lets a second question bounce on his words, never a third in a row (Charles 21/11, then 25/12)', () => {
+    expect(paceHints('ok', [['Tu fais quoi ce soir ?']])).toEqual([BOUNCING_QUESTION_HINT]);
+    expect(paceHints('ok', [['T’es d’où ?'], ['Tu fais quoi ce soir ?']])).toEqual([NO_QUESTION_HINT]);
     expect(paceHints('ok', [['Trop bien 😅']])).toEqual([QUIET_FAN_HINT]);
   });
 });

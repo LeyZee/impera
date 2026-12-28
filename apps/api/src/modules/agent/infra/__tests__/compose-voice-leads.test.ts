@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BRIEF, fakeGateway, type GatewaySeen } from '../../../../__tests__/support/llm';
 import { DEFAULT_GUARD_SETTINGS } from '../../domain/guards';
+import { COMPLIMENT_BRIEF } from '../../domain/turn-texts';
 import { composeTurn, type ComposerPersona, type ComposeTurnInput } from '../compose';
 
 /** She answers plain small talk by herself, and tells her life when he asks (audit du 23/12/2026). Invented persona. */
@@ -65,6 +66,40 @@ describe('she answers an ordinary turn by herself (VOICE_LEADS)', () => {
   });
 });
 
+describe('her prompt on plain talk (PLAIN_TALK_PROMPT)', () => {
+  const on = { plainTalk: true } as const;
+  it('only once turned on, her brief kept', async () => {
+    expect((await turn('je mate un film')).voice?.plainTalk).toBeUndefined();
+    const { voice } = await turn('je mate un film', on);
+    expect(voice?.plainTalk).toBe(true);
+    expect(voice?.speaksFreely).toBeUndefined();
+    expect(voice?.brief.replyBrief).toBe(TALK.replyBrief);
+  });
+
+  it('keeps the whole prompt as soon as he heats up, asks for a media or the price, or worries her', async () => {
+    const whole: Partial<typeof BRIEF>[] = [
+      { sentiment: 'aroused' },
+      { intent: 'sexting' },
+      { intent: 'asks_for_media' },
+      { intent: 'price_objection' },
+      { risks: ['money_trouble'] },
+      { occasion: 'says_love' },
+    ];
+    for (const brief of whole)
+      expect((await turn('dis-moi', on, brief)).voice?.plainTalk, JSON.stringify(brief)).toBeUndefined();
+  });
+
+  it('reads a compliment she welcomes as plain talk, an aroused one never', async () => {
+    const limits = { initiateAfterHours: 200, minHoursBeforeFollowing: 200, minDesireToOpen: 1 };
+    const sexualization = { limits, ageConfirmed: true, noExplicit: false };
+    const { voice } = await turn('t’es belle', { ...on, sexualization }, { intent: 'flirt' });
+    expect(voice?.brief.replyBrief).toBe(COMPLIMENT_BRIEF);
+    expect(voice?.plainTalk).toBe(true);
+    const aroused = { intent: 'flirt', sentiment: 'aroused' } as const;
+    expect((await turn('t’es belle', { ...on, sexualization }, aroused)).voice?.plainTalk).toBeUndefined();
+  });
+});
+
 describe('a detail of her life', () => {
   const told = { selfDisclosure: 'elle dessine' };
   it('reaches the voice when he may be asking for it, never otherwise', async () => {
@@ -77,7 +112,7 @@ describe('a detail of her life', () => {
 describe('a slip of form', () => {
   it('is put right by code, her answer written once', async () => {
     const { composed, seen } = await turn('je mate un film', {}, {}, ['un peu oui 😅 tu vas dormir devant']);
-    expect(composed.bubbles).toEqual(['un peu oui tu vas dormir devant 😅']);
+    expect(composed.bubbles).toEqual(['un peu oui, tu vas dormir devant 😅']);
     expect(seen.voiceCalls).toBe(1);
   });
 });

@@ -17,7 +17,7 @@ import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
-import { DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
+import { COMPLIMENT_BRIEF, DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
 import { isOrdinaryTurn } from '../domain/voice-leads';
 
 import { askBrain, type BrainTurn } from './compose-brain';
@@ -140,20 +140,29 @@ export async function composeTurn(
     fanText: input.fanText,
   });
   const bubbleChars = persona.guardSettings.bubbleCharsTarget;
+  const led = (turn: DecidedTurn) =>
+    ledByCode(turn) ||
+    openAccounts.length > 0 ||
+    slowsByRule ||
+    input.timeWaster !== undefined ||
+    input.herDayEnds === true;
+  const ordinary = isOrdinaryTurn({
+    brief,
+    voiceBrief: decided.voiceBrief,
+    led: led(decided),
+    hasMedia: input.media.length > 0,
+  });
   // An ordinary turn is hers (`VOICE_LEADS`): nothing the code leads, or she follows the brief as before.
-  const speaksFreely =
-    input.voiceLeads === true &&
-    isOrdinaryTurn({
-      brief,
-      voiceBrief: decided.voiceBrief,
-      led:
-        ledByCode(decided) ||
-        openAccounts.length > 0 ||
-        slowsByRule ||
-        input.timeWaster !== undefined ||
-        input.herDayEnds === true,
-      hasMedia: input.media.length > 0,
-    });
+  const speaksFreely = input.voiceLeads === true && ordinary;
+  // Nothing of a sale nor of the intimate on this turn: her prompt says nothing of them either (`PLAIN_TALK_PROMPT`).
+  // So is a compliment she welcomes: only its light register leads it, no step, no sexual turn, no heat of his.
+  const complimentWelcomed =
+    decided.voiceBrief.replyBrief === COMPLIMENT_BRIEF &&
+    brief?.sentiment !== 'aroused' &&
+    brief?.risks.length === 0 &&
+    input.media.length === 0 &&
+    !led({ ...decided, sexting: { ...sexting, register: null, sexualTurn: sexting.running !== null } });
+  const plainTalk = input.plainTalk === true && (ordinary || complimentWelcomed);
   // A detail of her life only when he may be asking for one: offered every turn, she placed one every turn.
   const { selfDisclosure, ...briefWithout } = decided.voiceBrief;
   const voiceBrief =
@@ -164,6 +173,7 @@ export async function composeTurn(
       language: prepared.voiceLanguage,
       brief: voiceBrief,
       ...(speaksFreely && { speaksFreely }),
+      ...(plainTalk && { plainTalk }),
       maxBubbles: budget,
       ...(bubbleChars !== undefined && { bubbleChars }),
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),

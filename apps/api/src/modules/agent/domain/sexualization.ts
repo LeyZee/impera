@@ -56,7 +56,11 @@ export type SexualizationDecision =
   /** She may follow him, suggestive only: a human said nothing explicit for him. */
   | { readonly kind: 'suggestive_only' }
   /** He is not there and it is too early, he is not warm enough, or his age is unknown: she does not open it. */
-  | { readonly kind: 'no_opening' }
+  | {
+      readonly kind: 'no_opening';
+      /** Only her delay or his heat holds her. She may tease lightly without opening sexting. */
+      readonly mayTease?: true;
+    }
   /** He goes there too early or without a confirmed age: she slows down, in her voice. */
   | { readonly kind: 'steer_back'; readonly reason: 'age_unconfirmed' | 'too_early' };
 
@@ -76,7 +80,13 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
     (context.light !== undefined && context.light !== 'green') ||
     context.afterPurchase === true
   )
-    return { kind: 'no_opening' };
+    return context.ageConfirmed &&
+      !context.noExplicit &&
+      (context.light === undefined || context.light === 'green') &&
+      context.triedThisEvening !== true &&
+      context.afterPurchase !== true
+      ? { kind: 'no_opening', mayTease: true }
+      : { kind: 'no_opening' };
   return { kind: 'free' };
 }
 

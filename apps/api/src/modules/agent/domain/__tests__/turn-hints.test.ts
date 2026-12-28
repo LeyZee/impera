@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { asksHerToTellIt } from '../fantasy-told';
+import { NO_QUESTION_HINT } from '../pace';
 import type { TurnReading } from '../turn-briefs';
 import {
   asksAvailabilityNow,
@@ -21,6 +22,7 @@ import {
   AFTERGLOW_HINTS,
   AFTERGLOW_HIS_GOODNIGHT_HINT,
   ANNOYED_HINT,
+  COMPLIMENT_HINT,
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
@@ -399,8 +401,28 @@ describe('the hints of a turn', () => {
 
   it('asks his availability and paces her questions only when nothing else leads', () => {
     expect(asksAvailabilityNow(undefined, undefined, NO_LEADS)).toBe(false);
-    expect(pacedHints({ action: 'offer' }, false, 'Salut', [], NO_LEADS)).toEqual([]);
-    expect(pacedHints({ action: 'reply' }, false, 'Salut', [], { ...NO_LEADS, trapped: true })).toEqual([]);
+    const talk = { action: 'reply', intent: 'small_talk' } as const;
+    expect(pacedHints({ ...talk, action: 'offer' }, false, 'Salut', [], NO_LEADS)).toEqual([]);
+    expect(pacedHints(talk, false, 'Salut', [], { ...NO_LEADS, trapped: true })).toEqual([]);
+  });
+
+  it('does not ask her to make him say more on the turn that may ask nothing (audit du 25/12/2026)', () => {
+    const sexting = { ...PLAIN.sexting, compliment: true };
+    expect(toneHintsOfTurn({ ...PLAIN, sexting })).toContain(COMPLIMENT_HINT);
+    expect(toneHintsOfTurn({ ...PLAIN, sexting, paced: [NO_QUESTION_HINT] })).not.toContain(COMPLIMENT_HINT);
+  });
+
+  it('never forbids the question the bot hint asks for (audit du 25/12/2026)', () => {
+    const at = new Date('2026-12-25T20:00:00Z');
+    const history = [
+      { from: 'creator', text: 'tu viens d’où ?', at },
+      { from: 'fan', text: 'de loin', at },
+      { from: 'creator', text: 'tu fais quoi ?', at },
+    ] as const;
+    const paced = (intent: 'small_talk' | 'asks_if_bot') =>
+      pacedHints({ action: 'reply', intent }, false, 'une question pour toi là', history, NO_LEADS);
+    expect(paced('small_talk')).toContain(NO_QUESTION_HINT);
+    expect(paced('asks_if_bot')).not.toContain(NO_QUESTION_HINT);
   });
 });
 

@@ -125,8 +125,8 @@ describe('prompts', () => {
 
   it('keeps her playful « doucement » for a sexual advance, never for a compliment (Charles 23/12)', () => {
     const voice = loadPrompt('voice').body;
-    expect(voice).toContain('une avance sexuelle trop rapide reçoit un « doucement » joueur');
-    expect(voice).toContain("Un compliment, même appuyé, n'en reçoit jamais");
+    expect(voice).toContain('Une avance sexuelle trop rapide');
+    expect(voice).toContain('Un compliment, même appuyé, elle le savoure et taquine');
     expect(voice).not.toContain('un compliment lourd ou une avance trop rapide');
   });
 

@@ -7,7 +7,7 @@ import { asksAvailability, type ScriptStart } from './availability';
 import { echoHintsOf, type HisEcho, type MemoryProbe } from './echoes';
 import { HIS_DAY_ANSWERED_HINT } from './his-day';
 import type { MeetingAnswer } from './meeting';
-import { paceHints } from './pace';
+import { NO_QUESTION_HINT, paceHints } from './pace';
 import { asksForRefund } from './refund';
 import type { RefusalMove } from './refusal';
 import { asksSchoolRole } from './safety-net';
@@ -121,16 +121,19 @@ export function asksAvailabilityNow(
 
 /** Getting to know him at his pace, never a questionnaire (Playground, Charles 16/11): on an ordinary answer only. */
 export function pacedHints(
-  answered: Pick<ShapedBrief, 'action'>,
+  answered: Pick<ShapedBrief, 'action' | 'intent'>,
   asking: boolean,
   fanText: string,
   history: readonly HistoryTurn[],
   leads: AnswerLeads,
   natural = false,
 ): string[] {
-  return !leads.care && !asking && answered.action === 'reply' && nothingLeads(leads)
-    ? paceHints(fanText, paceTurnsOf(history), natural)
-    : [];
+  if (leads.care || asking || answered.action !== 'reply' || !nothingLeads(leads)) return [];
+  // He is in the intimate: « elle écrit court », « pas de question » are for getting to know him, and would cool him.
+  if (answered.intent === 'sexting') return [];
+  const paced = paceHints(fanText, paceTurnsOf(history), natural);
+  // « T'es un robot ? »: she asks what makes him think so (`ASKS_IF_BOT_HINT`), never told the contrary beside it.
+  return answered.intent === 'asks_if_bot' ? paced.filter((hint) => hint !== NO_QUESTION_HINT) : paced;
 }
 
 /** He leaves: a goodbye, unless she brings or helps him open a step (his own words then lead). */
@@ -342,7 +345,8 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(sexting.inTension ? [IN_TENSION_HINT] : []),
     ...(sexting.limitReached ? [STAIRCASE_TOP_HINT] : []),
     ...(sexting.justBought ? [AFTER_PURCHASE_HINT] : []),
-    ...(sexting.compliment ? [COMPLIMENT_HINT] : []),
+    // To make him say more is to ask him: not on the turn that may ask nothing (audit du 25/12/2026).
+    ...(sexting.compliment && !facts.paced.includes(NO_QUESTION_HINT) ? [COMPLIMENT_HINT] : []),
     ...(facts.tellsFantasy && !care ? [TELLS_FANTASY_HINT] : []),
     ...(sexting.holdsBack ? [CLOSE_TO_COMING_HINT] : []),
     ...(sexting.gauge ? [GAUGE_HINT] : []),

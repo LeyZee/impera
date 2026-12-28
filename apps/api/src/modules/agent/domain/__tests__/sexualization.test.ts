@@ -60,16 +60,38 @@ describe('sexualizationDecision', () => {
 
   it('opens it herself only after her delay, and never with his age unknown', () => {
     const calm = { ...base, fanSexualizes: false };
-    expect(sexualizationDecision({ ...calm, relationshipHours: 20 })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, relationshipHours: 20 })).toEqual({
+      kind: 'no_opening',
+      mayTease: true,
+    });
     expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
     expect(sexualizationDecision({ ...calm, ageConfirmed: false })).toEqual({ kind: 'no_opening' });
   });
 
   it('opens it herself only once he is warm enough, and follows him whatever his score (P3-12)', () => {
     const calm = { ...base, fanSexualizes: false };
-    expect(sexualizationDecision({ ...calm, desire: 39 })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, desire: 39 })).toEqual({
+      kind: 'no_opening',
+      mayTease: true,
+    });
     expect(sexualizationDecision({ ...calm, desire: 40 })).toEqual({ kind: 'free' });
     expect(sexualizationDecision({ ...base, desire: 0 })).toEqual({ kind: 'free' });
+  });
+
+  it('keeps the light-tease option only when the delay or his heat is the reason to hold back', () => {
+    const early = { ...base, fanSexualizes: false, relationshipHours: 20 };
+    const held = [
+      { ageConfirmed: false },
+      { noExplicit: true },
+      { light: 'red' },
+      { light: 'orange' },
+      { triedThisEvening: true },
+      { afterPurchase: true },
+    ] as const;
+    for (const facts of held)
+      expect(sexualizationDecision({ ...early, ...facts }), JSON.stringify(facts)).toEqual({
+        kind: 'no_opening',
+      });
   });
 
   it('stays suggestive with a fan a human set to nothing explicit, and never opens it herself', () => {
