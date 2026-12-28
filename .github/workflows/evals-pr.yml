@@ -22,6 +22,10 @@ on:
         description: Dernier commit de la PR, relu (40 caractères)
         required: true
         type: string
+      cap_eur:
+        description: Plafond de lancement en euros (6 par défaut)
+        default: '6'
+        type: string
 
 concurrency:
   group: evals
@@ -38,10 +42,11 @@ jobs:
     environment:
       name: ai-keys
       deployment: false
-    # 57 conversations of one draw, 4 at a time: well under an hour; the 6 € cap stops the spend, not the clock.
+    # 57 conversations of one draw, 4 at a time: well under an hour.
     timeout-minutes: 90
     env:
       HAS_XAI_KEY: ${{ secrets.LLM_XAI_API_KEY != '' }}
+      EVALS_RUN_CAP_EUR: ${{ inputs.cap_eur }}
     steps:
       # Unlike the nightly, no key is red here: a pass that measured nothing must never let a merge through.
       - name: Clé xAI absente
@@ -70,9 +75,12 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version-file: .nvmrc }
+      - name: Vérifier le plafond de la passe
+        run: |
+          node -e 'const cap = Number(process.env.EVALS_RUN_CAP_EUR); if (!(cap > 0 && cap <= 6)) process.exit(1)'
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm evals
+      - run: pnpm evals --cap-eur "$EVALS_RUN_CAP_EUR"
         env:
           EVALS_DRAWS: '1'
           EVALS_CONCURRENCY: '4'
