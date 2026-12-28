@@ -1,12 +1,10 @@
-import { CopilotAssistSchema, type CopilotAssist, type FanStanding } from '@impera/contracts';
+import { CopilotAssistSchema, type CopilotAssist } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { HEAT_MARK, heatOf, type HeatInput } from './heat';
 import { standingOf } from './standing';
 
 /* Invented data (ADR 0010). */
-const NOW = new Date('2026-11-27T21:00:00Z');
-
 const assist = (patch: Partial<CopilotAssist> = {}): CopilotAssist =>
   CopilotAssistSchema.parse({
     nextMove: null,
@@ -19,18 +17,10 @@ const assist = (patch: Partial<CopilotAssist> = {}): CopilotAssist =>
     ...patch,
   });
 
-const money = (lastPurchaseAt: string | null): FanStanding => ({
-  tier: null,
-  spentMinor: 4_500,
-  lastPurchaseAt,
-});
-
 const input = (patch: Partial<HeatInput> = {}): HeatInput => ({
   standing: standingOf({}, 'hot'),
-  money: money(null),
   assist: assist(),
   cut: null,
-  now: NOW,
   ...patch,
 });
 
@@ -93,22 +83,18 @@ describe('his desire on a track (« ok maquette » du 24/12)', () => {
     expect(up?.label).toContain('en hausse');
   });
 
-  it('rests after a purchase for the pause of the method, unless the script goes on tonight', () => {
-    const bought = money('2026-11-27T20:40:00Z');
-    expect(heatOf(input({ money: bought }))).toMatchObject({
-      rest: true,
-      word: 'en pause',
-    });
-    expect(heatOf(input({ money: bought, assist: good }))?.rest).toBe(false);
-    expect(heatOf(input({ money: money('2026-11-25T20:00:00Z') }))?.rest).toBe(false);
-  });
-
-  it('rests when the server says the pause after a purchase, whatever its length', () => {
+  it('rests only for the server’s after-purchase block', () => {
     const paused = assist({
       nextMove: { kind: 'no_sale', label: 'Ne rien vendre', priceMinor: null, block: 'after_purchase' },
     });
-    // Bought three days ago: past the panel's own 48 h, but the creator's pause is longer.
-    expect(heatOf(input({ money: money('2026-11-24T20:00:00Z'), assist: paused }))?.rest).toBe(true);
+    expect(heatOf(input({ assist: paused }))).toMatchObject({ rest: true, word: 'en pause' });
+    expect(heatOf(input({ assist: paused, cut: 'sales_frozen' }))).toBeNull();
+    expect(heatOf(input({ assist: null }))?.rest).toBe(false);
+    expect(heatOf(input({ assist: good }))?.rest).toBe(false);
+    const other = assist({
+      nextMove: { kind: 'no_sale', label: 'Ne rien vendre', priceMinor: null, block: 'low_desire' },
+    });
+    expect(heatOf(input({ assist: other }))?.rest).toBe(false);
   });
 
   it('says nothing of his desire under a cut, a contested age, or before his band is known', () => {

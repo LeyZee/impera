@@ -1257,6 +1257,25 @@ describe('a sale paid (maquette v4, cadre 9; Charles 27/11)', () => {
     expect(text(at({ sold: sold(now.getTime(), null) }), '.cp-sold')).toBe('Vendu, 15\u00a0€');
   });
 
+  it('shows a recent purchase without inferring a pause, then follows the server on redraw', () => {
+    const money = { tier: null, spentMinor: 1_500, lastPurchaseAt: now.toISOString() };
+    const screen = (assist: CopilotAssist | null): PanelScreen =>
+      onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot'), money, assist });
+    const { root, actions } = draw(screen(null));
+    const gauge = (): HTMLElement | null => root.querySelector('.cp-heat__fill');
+    expect(gauge()).not.toBeNull();
+    expect(gauge()?.dataset['rest']).toBeUndefined();
+    const paused = assistOf({
+      nextMove: { kind: 'no_sale', label: 'Ne rien vendre', priceMinor: null, block: 'after_purchase' },
+    });
+    render(root, screen(paused), actions);
+    expect(gauge()?.dataset['rest']).toBe('true');
+    expect(text(root, '.cp-heat__word')).toBe('en pause');
+    render(root, screen(assistOf()), actions);
+    expect(gauge()?.dataset['rest']).toBeUndefined();
+    expect(text(root, '.cp-heat__word')).not.toBe('en pause');
+  });
+
   it('is never celebrated under a cut', () => {
     const root = at({
       sold: sold(now.getTime()),

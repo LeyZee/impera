@@ -1441,7 +1441,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
   // A sale is never celebrated under a cut: the panel then says only the cut (§ 9).
   const sold = cut === null ? (screen.sold ?? null) : null;
   const withheld = withheldOf(screen.standing, assist?.cuts);
-  const heat = heatOf({ standing: screen.standing, money: screen.money, assist, cut, now: screen.now });
+  const heat = heatOf({ standing: screen.standing, assist, cut });
   const offers = cut === null && assist?.nextMove?.kind === 'offer_step' ? assist.nextMove : null;
   const stops: DraftStops = {
     withheld,
