@@ -38,6 +38,7 @@ describe('createCostMeter', () => {
     expect(a.value).toBe(3);
     expect(a.costEur).toBeCloseTo(0.3);
     expect(b.costEur).toBeCloseTo(1);
+    expect(meter.spentEur()).toBeCloseTo(1.3);
     // The gateway's journal keeps every call, for the pass's cap.
     expect(inner.since(new Date(0))).toHaveLength(5);
   });
@@ -50,5 +51,7 @@ describe('createCostMeter', () => {
       return Promise.resolve();
     });
     expect(costEur).toBeCloseTo(UNKNOWN_CALL_COST_USD);
+    meter.log.append({ ...call(0.01), at: new Date('2026-11-07T08:00:00Z') });
+    expect(meter.spentEur()).toBeCloseTo(UNKNOWN_CALL_COST_USD + 0.01);
   });
 });
