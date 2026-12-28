@@ -39,7 +39,7 @@ const STATE: PlaygroundState = {
   persona: { name: 'Mia', played: { creatorId: MIA, versionId: DRAFT, version: '0.0.3' } },
   presets: [],
   presetId: null,
-  desireThresholds: { open: 40, script: 70 },
+  desireThresholds: { script: 70 },
   situation: {
     now: '2026-10-17T21:40:00.000Z',
     timeZone: 'Europe/Paris',

@@ -8,6 +8,7 @@ import {
   InvoiceKindSchema,
   InvoiceNotIssuedReasonSchema,
   isSafetyJob,
+  MEDIA_UNSEEN_DETAIL,
   JOB_FAILURES_BURST_CODE,
   KillSwitchScopeSchema,
   PayPeriodSchema,
@@ -69,6 +70,7 @@ function minorCaseOf(payload: unknown): Signal | null {
 const HandoffSchema = z.object({
   conversationId: ConversationIdSchema.optional().catch(undefined),
   cause: HandoffCauseSchema.optional().catch(undefined),
+  detail: z.array(z.string()).optional().catch(undefined),
 });
 
 const BudgetSchema = z.object({
@@ -187,6 +189,7 @@ function signalOf(type: string, payload: unknown): Signal | null {
         kind: 'handoff',
         conversationId: parsed.data.conversationId ?? null,
         cause: parsed.data.cause ?? null,
+        ...(parsed.data.detail?.includes(MEDIA_UNSEEN_DETAIL) === true && { mediaUnseen: true as const }),
       };
     }
     case 'budget_threshold_crossed': {

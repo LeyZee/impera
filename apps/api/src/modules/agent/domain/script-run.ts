@@ -212,6 +212,11 @@ export interface ScriptHistoryView {
      */
     readonly family?: string;
   }[];
+  /**
+   * The media he already owns whatever sent them, by the platform's id: a bundle a chatter sold him by hand is in no
+   * script's history. Absent: not read.
+   */
+  readonly ownedMediaRefs?: readonly string[];
 }
 
 /** The branch of a step Reveal says went, among the step's own branches; `undefined` when it does not say. */
@@ -226,14 +231,15 @@ function sentBranchOf(
 /**
  * Every media Reveal's history says he received, through her catalogue: each step sent or bought, by script and index,
  * gives the media of that step. A step the catalogue no longer holds (script gone, index past its end) gives nothing:
- * what it sent is unknown, and only its own script is ruled out, by `playedScriptRefs` (§ 6).
+ * what it sent is unknown, and only its own script is ruled out, by `playedScriptRefs` (§ 6). With them, the media he
+ * owns outside any script (`ownedMediaRefs`): nothing he bought is sold to him twice.
  */
 function receivedMediaRefs(
   catalogue: readonly PlatformScriptView[],
   history: ScriptHistoryView,
 ): ReadonlySet<string> {
   const byRef = new Map(catalogue.map((script) => [script.scriptRef, script]));
-  const received = new Set<string>();
+  const received = new Set<string>(history.ownedMediaRefs);
   for (const entry of history.scripts) {
     const script = byRef.get(entry.scriptRef);
     if (script === undefined) continue;

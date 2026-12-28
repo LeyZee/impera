@@ -25,9 +25,11 @@ import {
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
   NAMED_MEDIA_HINT,
+  LIGHT_TEASE_HINT,
   NO_OPENING_HINT,
   refusedOfferBrief,
   STEER_BACK_BRIEF,
+  TASTES_KYC_HINT,
   SUGGESTIVE_HINT,
 } from './turn-texts';
 
@@ -260,38 +262,37 @@ export function trappedBrief<B extends ShapedBrief>(read: B, trap: TrapAssessmen
 }
 
 /**
- * The brief as the cursor lets the voice write it. His age is asked at most once, and never right after he gave it
- * (`ageAsked`): she slows down without asking it again; a fan resumed is asked it by a detour (`resumed`). A flirt she
- * may not take further is still welcomed, in code's words (`COMPLIMENT_BRIEF`).
+ * The brief as the cursor lets the voice write it. She never asks his age to slow down (Charles 23/12/2026); a fan
+ * resumed is never treated as a stranger (`resumed`). Too early, one light reframe, then she follows him by his tastes
+ * (`fromTastes`). A flirt she may not take further is still welcomed, in code's words (`COMPLIMENT_BRIEF`).
  */
-export function withinCursor<B extends ShapedBrief>(
+export function withinCursor<B extends ShapedBrief & Pick<TurnReading, 'occasion'>>(
   brief: B,
   decision: SexualizationDecision,
-  ageAsked: boolean,
   resumed = false,
 ): B {
   if (decision.kind === 'steer_back') {
     const reason =
       decision.reason !== 'age_unconfirmed'
         ? decision.reason
-        : ageAsked
-          ? 'too_early'
-          : resumed
-            ? 'age_unconfirmed_resumed'
-            : 'age_unconfirmed';
+        : resumed
+          ? 'age_unconfirmed_resumed'
+          : 'age_unconfirmed';
     return { ...brief, action: 'reply', replyBrief: STEER_BACK_BRIEF[reason] };
   }
-  if (decision.kind === 'no_opening')
-    return brief.intent === 'flirt' && brief.action === 'reply'
-      ? {
-          ...brief,
-          replyBrief: COMPLIMENT_BRIEF,
-          toneHints: [...COMPLIMENT_TONE_HINTS, FLIRT_HINT, NO_OPENING_HINT],
-        }
-      : {
-          ...brief,
-          toneHints: [...brief.toneHints, ...(brief.intent === 'flirt' ? [FLIRT_HINT] : []), NO_OPENING_HINT],
-        };
+  if (decision.kind === 'free' && decision.fromTastes === true)
+    return { ...brief, toneHints: [...brief.toneHints, TASTES_KYC_HINT] };
+  // « Je t'aime » is no compliment to welcome: the brain's brief and its own hint lead it (`SAYS_LOVE_HINT`).
+  const flirts = brief.intent === 'flirt' && brief.occasion !== 'says_love';
+  if (decision.kind === 'no_opening') {
+    // Nothing holds her but her delay or his heat: told only when he goes that way, never on « mon train est en retard »
+    // (her prompt says once that she does not open the sexting herself).
+    const held =
+      decision.mayTease !== true ? [NO_OPENING_HINT] : brief.intent === 'flirt' ? [LIGHT_TEASE_HINT] : [];
+    return flirts && brief.action === 'reply'
+      ? { ...brief, replyBrief: COMPLIMENT_BRIEF, toneHints: [...COMPLIMENT_TONE_HINTS, ...held] }
+      : { ...brief, toneHints: [...brief.toneHints, ...(flirts ? [FLIRT_HINT] : []), ...held] };
+  }
   if (decision.kind === 'suggestive_only')
     return { ...brief, toneHints: [...brief.toneHints, SUGGESTIVE_HINT] };
   return brief;

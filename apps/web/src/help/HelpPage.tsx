@@ -78,7 +78,9 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
   const guides = [...book.guides]
     .sort((left, right) => Number(right.essential === true) - Number(left.essential === true))
     .filter((guide) => !searching || says(wordsOf(guide), query.trim()));
-  const questions = book.faq.filter((item) => !searching || says([item.q, item.a], query.trim()));
+  const questions = book.faq.filter(
+    (item) => !searching || says([item.q, item.a, ...(item.reasons ?? [])], query.trim()),
+  );
   return (
     <div className="hp__stack" style={{ '--_c': colour }}>
       <label className="hp__search">
@@ -146,6 +148,15 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
                   {questions.map((item) => (
                     <Fold key={item.q} title={french(item.q)}>
                       <p className="hp__a">{withKeys(item.a)}</p>
+                      {item.reasons === undefined ? null : (
+                        <Fold title="Voir les motifs possibles">
+                          <ul className="hp__a">
+                            {item.reasons.map((reason) => (
+                              <li key={reason}>{french(reason)}</li>
+                            ))}
+                          </ul>
+                        </Fold>
+                      )}
                     </Fold>
                   ))}
                 </div>

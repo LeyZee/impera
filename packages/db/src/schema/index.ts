@@ -1,3 +1,4 @@
+export * from './agent-audience';
 export * from './agency-style';
 export * from './agent-hours';
 export * from './alerts';

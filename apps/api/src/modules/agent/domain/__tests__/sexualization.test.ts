@@ -4,17 +4,17 @@ import {
   checkDoorKept,
   checkWelcome,
   declaredAdultAge,
+  hintOnly,
   type SexualizationContext,
   sexualizationDecision,
 } from '../sexualization';
 
 const base: SexualizationContext = {
   relationshipHours: 48,
-  ageConfirmed: true,
+  ageClear: true,
   noExplicit: false,
   fanSexualizes: true,
-  desire: 50,
-  limits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
+  limits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2 },
 };
 
 describe('sexualizationDecision', () => {
@@ -23,7 +23,7 @@ describe('sexualizationDecision', () => {
   });
 
   it('steers him back before his age is confirmed, whatever the time', () => {
-    expect(sexualizationDecision({ ...base, ageConfirmed: false })).toEqual({
+    expect(sexualizationDecision({ ...base, ageClear: false })).toEqual({
       kind: 'steer_back',
       reason: 'age_unconfirmed',
     });
@@ -34,6 +34,24 @@ describe('sexualizationDecision', () => {
       kind: 'steer_back',
       reason: 'too_early',
     });
+  });
+
+  it('reframes him once before the KYC minimum, then follows him by his tastes (Charles 23/12/2026)', () => {
+    const early = { ...base, relationshipHours: 1, reframedBefore: true };
+    expect(sexualizationDecision(early)).toEqual({ kind: 'free', fromTastes: true });
+    expect(sexualizationDecision({ ...early, noExplicit: true })).toEqual({ kind: 'suggestive_only' });
+    // Never on a doubt about his age, nor with no delay set (closed by default).
+    expect(sexualizationDecision({ ...early, ageClear: false })).toEqual({
+      kind: 'steer_back',
+      reason: 'age_unconfirmed',
+    });
+    const unset = { ...base.limits, minHoursBeforeFollowing: Number.POSITIVE_INFINITY };
+    expect(sexualizationDecision({ ...early, limits: unset })).toEqual({
+      kind: 'steer_back',
+      reason: 'too_early',
+    });
+    // Past the minimum, nothing of his tastes is added.
+    expect(sexualizationDecision({ ...early, relationshipHours: 3 })).toEqual({ kind: 'free' });
   });
 
   it('opens it herself once an evening at most with a fan who does not go there (passe 17, guide 26/11)', () => {
@@ -54,22 +72,49 @@ describe('sexualizationDecision', () => {
   it('does not open it herself in the pause after a purchase, and still follows him there (ADR 0128 § 2-3)', () => {
     const calm = { ...base, fanSexualizes: false };
     expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
-    expect(sexualizationDecision({ ...calm, afterPurchase: true })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, afterPurchase: true })).toEqual({
+      kind: 'no_opening',
+      mayTease: true,
+    });
     expect(sexualizationDecision({ ...base, afterPurchase: true })).toEqual({ kind: 'free' });
   });
 
   it('opens it herself only after her delay, and never with his age unknown', () => {
     const calm = { ...base, fanSexualizes: false };
-    expect(sexualizationDecision({ ...calm, relationshipHours: 20 })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, relationshipHours: 20 })).toEqual({
+      kind: 'no_opening',
+      mayTease: true,
+    });
     expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
-    expect(sexualizationDecision({ ...calm, ageConfirmed: false })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, ageClear: false })).toEqual({ kind: 'no_opening' });
   });
 
-  it('opens it herself only once he is warm enough, and follows him whatever his score (P3-12)', () => {
-    const calm = { ...base, fanSexualizes: false };
-    expect(sexualizationDecision({ ...calm, desire: 39 })).toEqual({ kind: 'no_opening' });
-    expect(sexualizationDecision({ ...calm, desire: 40 })).toEqual({ kind: 'free' });
-    expect(sexualizationDecision({ ...base, desire: 0 })).toEqual({ kind: 'free' });
+  it('gives a calm fan her hint and nothing else, no score asked (Charles 25/12)', () => {
+    const free = sexualizationDecision({ ...base, fanSexualizes: false });
+    const calm = { hints: false, fanSexualizes: false, desire: 0 };
+    expect(hintOnly(free, { ...calm, hints: true })).toEqual({ kind: 'free' });
+    expect(hintOnly(free, calm)).toEqual({ kind: 'no_opening' });
+    // Warmer, or once he goes there himself, she is free.
+    expect(hintOnly(free, { ...calm, desire: 40 })).toEqual({ kind: 'free' });
+    expect(hintOnly(free, { ...calm, fanSexualizes: true })).toEqual({ kind: 'free' });
+    // It never opens what is closed.
+    const early = sexualizationDecision({ ...base, relationshipHours: 1 });
+    expect(hintOnly(early, { ...calm, hints: true })).toEqual({ kind: 'steer_back', reason: 'too_early' });
+  });
+
+  it('lets her tease lightly only when her delay, his heat or a purchase holds her (Charles 25/12/2026)', () => {
+    const early = { ...base, fanSexualizes: false, relationshipHours: 20 };
+    const held = [
+      { ageClear: false },
+      { noExplicit: true },
+      { light: 'red' },
+      { light: 'orange' },
+      { triedThisEvening: true },
+    ] as const;
+    for (const facts of held)
+      expect(sexualizationDecision({ ...early, ...facts }), JSON.stringify(facts)).toEqual({
+        kind: 'no_opening',
+      });
   });
 
   it('stays suggestive with a fan a human set to nothing explicit, and never opens it herself', () => {

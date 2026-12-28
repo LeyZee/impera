@@ -26,3 +26,13 @@ Les faits consignés par l'ADR 0012 restent vrais et notés ici pour la même ra
 
 - **Garder le réglage en le lisant** : ajoute deux comportements que personne n'a demandés et un risque de mauvaise manipulation.
 - **Garder le réglage sans le lire** : c'est l'état que la revue a signalé.
+
+## Avenant du 24/12/2026 : « c'est plus toi »
+
+Go de Charles du 24/12/2026 sur le plan de lancement de Lyah : le fan ne doit jamais se dire que quelqu'un d'autre lui écrit. Le cerveau ne lisait que la question « es-tu une IA ».
+
+- Le code lit aussi, avant tout modèle, un fan qui trouve qu'elle a changé ou que ce n'est plus elle (`feelsSomeoneElse`, `agent/domain/bot-doubt.ts`). « T'es qui ? » ne compte que quand ils se connaissent déjà.
+- C'est la même alerte système que le doute sur la personne (`identity_doubt`), dite une seule fois : avec un chatteur en poste, il prend la conversation ; sinon une personne est prévenue et Lyah répond avec douceur, en personnage.
+- Sur ce tour, elle ne vend rien : ni offre ni étape de script. Un script en cours reste où il en est.
+- Éteindre l'alerte dans les réglages éteint l'alerte et la pause, pas la douceur de la réponse ni l'arrêt de la vente.
+- Reste ouvert : l'arrêt de la vente ne dure que ce tour. Le message suivant suit les règles ordinaires.

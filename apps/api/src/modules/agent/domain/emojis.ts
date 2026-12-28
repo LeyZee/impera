@@ -111,6 +111,24 @@ export function checkEmojiUse(bubbles: readonly string[], use: EmojiUse): EmojiV
 
 const isEmoji = (grapheme: string): boolean => PICTOGRAPHIC.test(grapheme);
 
+/** Where an emoji stood between two words with no sign of theirs; U+E000 (private use) holds its place, in no text of hers. */
+const EMOJI_GAP = /([\p{L}\p{N}]) *\uE000[ \uE000]*(?=([\p{L}\p{N}]))/gu;
+
+/**
+ * Her words once her emojis are out. One between two words did the work of a comma or of a period: left bare, it glued
+ * two sentences together (audit du 25/12/2026), so the sign it stood for is written, a period before a capital.
+ */
+function wordsWithoutEmojis(graphemes: readonly string[]): string {
+  return graphemes
+    .map((grapheme) => (isEmoji(grapheme) ? '\uE000' : grapheme))
+    .join('')
+    .replace(EMOJI_GAP, (_, before: string, next: string) => `${before}${/\p{Lu}/u.test(next) ? '.' : ','} `)
+    .replace(/\uE000/gu, '')
+    .replace(/ {2,}/gu, ' ')
+    .replace(/ +(?=[,.…\n])/gu, '')
+    .trim();
+}
+
 /**
  * Her emojis put right by code, before the guards read them (audit du 23/12/2026): one in the middle of a bubble goes to
  * its end, one too many is left out, all of them after a streak. A slip of form no longer costs a whole rewriting. A
@@ -133,12 +151,7 @@ export function tidyEmojis(bubbles: readonly string[], rules: EmojiRules): strin
       return true;
     });
     if (kept.length === emojis.length && misplacedEmoji(bubble) === undefined) return bubble;
-    const words = graphemes
-      .filter((grapheme) => !isEmoji(grapheme))
-      .join('')
-      .replace(/ {2,}/gu, ' ')
-      .replace(/ +(?=[,.…\n])/gu, '')
-      .trim();
+    const words = wordsWithoutEmojis(graphemes);
     if (words === '') return bubble;
     return kept.length === 0 ? words : `${words} ${kept.join('')}`;
   });

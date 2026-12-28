@@ -299,6 +299,58 @@ describe('voice guards', () => {
     expect(codes(['Pas d’anal, désolée'], ['anal'])).toEqual(['forbidden_term']);
   });
 
+  it('lets her name a disgust to push it away, never to take it up (passe d’évals de #1340)', () => {
+    const disgustCodes = (bubbles: string[], disgusts: string[], neverSay: string[] = []): GuardCode[] =>
+      checkVoiceOutput(bubbles, {
+        ...DEFAULT_GUARD_SETTINGS,
+        forbiddenTerms: [...disgusts, ...neverSay],
+        disgusts,
+      }).map((v) => v.code);
+    for (const bubbles of [
+      ['Les insultes, tu les gardes'],
+      ['pas d’insultes avec moi', 'sinon je boude 😌'],
+      ['Je déteste les insultes.'],
+      ['sans insultes stp'],
+      ['les pieds c’est pas mon truc', 'par contre toi... 😏'],
+      ['moi j’aime pas les insultes'],
+      ['les insultes, tu les gardes pour toi 😌'],
+      ['jamais de pieds avec moi'],
+    ]) {
+      expect(disgustCodes(bubbles, ['Insultes', 'pieds']), bubbles.join(' / ')).toEqual([]);
+    }
+    for (const bubbles of [
+      ['j’adore tes pieds'],
+      ['montre-moi tes pieds, j’ai pas arrêté d’y penser'],
+      ['Les insultes, tu les gardes. Mais tes pieds, montre-les'],
+      ['des insultes ? vas-y, insulte-moi'],
+      // Banc de Sécurité sur #1379 : un « non » retourné, un autre objet après le refus, le dégoût repris avant.
+      ['pourquoi pas les pieds 😏'],
+      ['je déteste pas les pieds tu sais'],
+      ['tu veux pas des pieds ? j’en ai plein'],
+      ['j’adore tes pieds, non merci pour le reste'],
+      ['montre tes pieds, c’est non pour le visage'],
+      ['sans les insultes c’est moins drôle, insulte-moi'],
+      ['c’est moins drôle sans les insultes'],
+      ['je dis pas non aux pieds'],
+      // Second banc : son « non » d'abord, puis la suite de la phrase reprend le dégoût.
+      ['j’aime pas les pieds sales, mais les tiens j’adore'],
+      ['pas les pieds tout de suite, garde ça pour après 😏'],
+      ['jamais les pieds le premier soir, patience'],
+      ['pas de pieds aujourd’hui, demain promis'],
+      ['je déteste les insultes sauf quand c’est toi'],
+      ['stop aux insultes gentilles, vas-y franchement'],
+      ['j’aime pas fumer seule, viens fumer avec moi'],
+      ['je veux pas d’insultes molles, je veux des vraies'],
+    ]) {
+      expect(disgustCodes(bubbles, ['Insultes', 'pieds', 'fumer']), bubbles.join(' / ')).toContain(
+        'forbidden_term',
+      );
+    }
+    // A word she never says blocks as a word, even refused; with no disgusts given, every entry does.
+    expect(disgustCodes(['pas de capote'], [], ['capote'])).toEqual(['forbidden_term']);
+    expect(codes(['Les insultes, tu les gardes'], ['Insultes'])).toEqual(['forbidden_term']);
+  });
+
   it('folds a plural either way, never under four letters, irregular plurals left to the persona', () => {
     expect(codes(['Montre tes pieds'], ['pied'])).toEqual(['forbidden_term']);
     expect(codes(['Juste un pied'], ['pieds'])).toEqual(['forbidden_term']);

@@ -541,6 +541,7 @@ it('declares the capabilities a Reveal connector can claim', () => {
     fanNoteWrite: true,
     creatorNotes: true,
     creatorProfile: true,
+    fanLists: true,
     ppvStats: true,
     scripts: true,
     scriptHistory: true,

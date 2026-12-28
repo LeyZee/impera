@@ -34,6 +34,7 @@ export function FanSheet({
   canDecide,
   canSetLimits,
   age,
+  entrustment,
   foot,
   onClose,
 }: {
@@ -54,6 +55,8 @@ export function FanSheet({
   canSetLimits: boolean;
   /** What a chatter can do about his age. */
   age: ReactNode;
+  /** Whether Lyah has him, the owner's to change (ADR 0209); nothing for the others. */
+  entrustment: ReactNode;
   /** Who answers him, and the switch; nothing for whoever cannot turn it here. */
   foot: ReactNode;
   /** Set when it opens over the conversation: the way back to it. */
@@ -148,6 +151,7 @@ export function FanSheet({
             <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
             {age}
           </section>
+          {entrustment}
         </div>
       </div>
       <div className="fs-slot" ref={setBar} />

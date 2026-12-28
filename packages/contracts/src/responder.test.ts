@@ -8,6 +8,7 @@ const base: ResponderFacts = {
   heldBy: null,
   ageMuted: false,
   agentStatus: 'auto',
+  entrusted: true,
 };
 const of = (over: Partial<ResponderFacts>): string => responderOf({ ...base, ...over });
 
@@ -16,6 +17,14 @@ describe('responderOf', () => {
     expect(of({})).toBe('lyah');
     expect(of({ agentStatus: null })).toBe('lyah');
     expect(of({ agentStatus: 'no_scripts' })).toBe('lyah');
+  });
+
+  it('says a chatter for a fan not entrusted to her, unless her draft still waits', () => {
+    expect(of({ entrusted: false })).toBe('chatter');
+    expect(of({ entrusted: false, mode: 'copilot', agentStatus: 'stopped' })).toBe('chatter');
+    expect(of({ entrusted: false, state: 'awaiting_approval' })).toBe('lyah_proposes');
+    expect(of({ entrusted: false, state: 'error' })).toBe('nobody');
+    expect(of({ entrusted: false, ageMuted: true })).toBe('nobody');
   });
 
   it('says Lyah proposes whenever a person approves', () => {

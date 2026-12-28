@@ -229,6 +229,14 @@ describe('which alert of her tab an event is (ADR 0150 § B)', () => {
 
   it('skips what is none of the tab’s, and a payload that does not read', () => {
     expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause: 'other' })).toBeNull();
+    // A photo she could not see: the fan waits and only a human can answer him.
+    expect(
+      classifyEvent('handoff_requested', {
+        conversationId: CONVERSATION,
+        cause: 'other',
+        detail: ['media_unscreened', 'sense_failed'],
+      }),
+    ).toMatchObject({ code: 'agent_stopped', conversationId: CONVERSATION });
     expect(classifyEvent('handoff_requested', { cause: 'minor' })).toBeNull();
     expect(classifyEvent('message_received', {})).toBeNull();
   });

@@ -1,5 +1,3 @@
-import { normalise } from '@impera/contracts';
-
 import { gapNotes, timingLines } from './elapsed';
 import { asksPrice, previousTurnsOf, sumsMinorOf, type GuardContext } from './guards';
 import { hisDayAnswered } from './his-day';
@@ -16,6 +14,8 @@ export interface HistoryTurn {
   readonly text: string;
   readonly at?: Date;
   readonly originNote?: string;
+  /** A media of an earlier turn, whose description is gone (`past-media.ts`). */
+  readonly mediaNote?: string;
 }
 
 /**
@@ -107,10 +107,15 @@ export function describeMoment(situation: Situation, history: readonly HistoryTu
       turn.from === 'creator' && turn.originNote !== undefined ? [turn.originNote] : [],
     ),
   );
+  // What she sent just before his last words (« trop belle »): older ones would only weigh on the turn.
+  const hers = history.slice(0, history.findLastIndex((turn) => turn.from === 'creator') + 1);
+  const herLastRun = hers.slice(hers.findLastIndex((turn) => turn.from === 'fan') + 1);
+  const sent = new Set(herLastRun.flatMap((turn) => (turn.mediaNote === undefined ? [] : [turn.mediaNote])));
   return [
     describeSituation(situation),
     ...timingLines(history.map(datedOf), situation.now),
     ...automated,
+    ...sent,
   ].join('\n');
 }
 
@@ -177,14 +182,6 @@ export function sittingTurns(history: readonly HistoryTurn[], now: Date): readon
 
 /** Two messages further apart than this belong to two sittings: the hot session's lapse (ADR 0103). */
 const SITTING_GAP_MS = 2 * 60 * 60_000;
-
-// She asked his age already in this conversation: « t'as quel âge ? », « tu as quel âge », « et ton âge ? ».
-const ASKED_AGE = /\b(?:quel age|ton age|age as[- ]tu|age t'?as)\b/u;
-
-/** She asked his age already: she never asks it twice in a conversation (audit du 16/11, C2). */
-export function askedHisAge(history: readonly HistoryTurn[]): boolean {
-  return history.some((turn) => turn.from === 'creator' && ASKED_AGE.test(normalise(turn.text)));
-}
 
 /** Her answers since a moment: since the run ended for the refusal's next move, since it started for the gauge. */
 export function herAnswersSince(history: readonly HistoryTurn[], since: Date | null): number {

@@ -1,4 +1,4 @@
-import type { CopilotAssist, FanStanding } from '@impera/contracts';
+import type { CopilotAssist } from '@impera/contracts';
 
 import { missingWords, type PanelCut } from './assist';
 import { DESIRE_WORDS, type Standing } from './standing';
@@ -6,8 +6,8 @@ import { DESIRE_WORDS, type Standing } from './standing';
 /**
  * His desire, the last line of the header (« ok maquette » de Charles le 24/12): a track, the line where it becomes the
  * moment to sell, and what it means in words. Never a figure (ADR 0141 § 4): the fill is placed from his band and the
- * code's verdict, never from his score. Under a cut or a contested age nothing of his desire is said; after a purchase it
- * rests for the pause of the method.
+ * code's verdict, never from his score. Under a cut or a contested age nothing of his desire is said; only the server can
+ * signal a pause after a purchase.
  */
 
 /** Where the line of the moment to sell sits on the track, in %. */
@@ -19,9 +19,6 @@ const BURNING = 86;
 const REST = 30;
 /** His direction moves the fill a little, never across the line. */
 const NUDGE = 5;
-
-/** The pause after a purchase (méthode : « pause 48 h après un achat »). */
-const PAUSE_AFTER_PURCHASE_MS = 48 * 60 * 60 * 1000;
 
 export interface Heat {
   /** The fill, 0 to 100, for `--_w`: a place on the track, never shown as a number. */
@@ -36,28 +33,19 @@ export interface Heat {
 
 export interface HeatInput {
   readonly standing: Standing | null;
-  readonly money: FanStanding | null;
   readonly assist: CopilotAssist | null;
   readonly cut: PanelCut | null;
-  readonly now: Date;
 }
 
-const recentPurchase = (money: FanStanding | null, now: Date): boolean =>
-  money?.lastPurchaseAt != null && now.getTime() - Date.parse(money.lastPurchaseAt) < PAUSE_AFTER_PURCHASE_MS;
-
-export function heatOf({ standing, money, assist, cut, now }: HeatInput): Heat | null {
+export function heatOf({ standing, assist, cut }: HeatInput): Heat | null {
   // What forbids the sale (a stop in red) takes its place: nothing of his desire next to it (maquette v4, cadre 6).
   // His age to check (a weak signal, Design 10/12): no desire gauge next to it either.
   if (cut !== null || standing === null || standing.ageDisputed || standing.ageCheck !== null) return null;
   if (standing.stops.length > 0) return null;
-  const verdict = assist?.saleMoment?.verdict ?? null;
-  const offering = assist?.nextMove?.kind === 'offer_step';
-  // A step bought tonight with the next one offered: the script goes on, no pause yet.
-  // The server's pause wins when it says one (its length is the creator's setting); else the panel's own reading.
-  const paused =
-    assist?.nextMove?.block === 'after_purchase' ||
-    (recentPurchase(money, now) && !offering && verdict !== 'good');
+  // The server accounts for the creator’s settings and any exceptions.
+  const paused = assist?.nextMove?.block === 'after_purchase';
   if (paused) return { level: REST, rest: true, word: 'en pause', label: 'Désir en pause après un achat' };
+  const verdict = assist?.saleMoment?.verdict ?? null;
   const said = (level: number, word: string, way = ''): Heat => ({
     level,
     rest: false,

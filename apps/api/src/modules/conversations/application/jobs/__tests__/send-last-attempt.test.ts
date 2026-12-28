@@ -85,8 +85,10 @@ function world(
       idOfFan: unused,
       isHeldBy: unused,
       isHeldByRefusal: () => Promise.resolve(false),
+      isHeldByOutage: () => Promise.resolve(false),
       isAgeHoldCleared: unused,
       isAgentStopDue: unused,
+      isPersonaHoldDue: unused,
     },
     messages: {
       insertIfNew,
@@ -129,6 +131,7 @@ function world(
       list: unused,
       last: unused,
       alertsSince: unused,
+      someoneElseToday: unused,
       fanSignsSince: unused,
       timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,

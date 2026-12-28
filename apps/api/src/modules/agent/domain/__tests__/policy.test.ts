@@ -40,7 +40,17 @@ describe('offerDecision', () => {
         flags: { ...base.flags, salesFrozen: { reason: 'spending_limit', since: '2026-10-10T10:00:00Z' } },
       }),
     ).toEqual({ allowed: false, reason: 'sales_frozen' });
-    expect(offerDecision({ ...asks, flags: {} })).toEqual({ allowed: false, reason: 'age_unconfirmed' });
+    expect(
+      offerDecision({
+        ...asks,
+        flags: { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } },
+      }),
+    ).toEqual({
+      allowed: false,
+      reason: 'age_unconfirmed',
+    });
+    // An age he never gave is no doubt: Reveal checked it at sign-up (Charles 23/12).
+    expect(offerDecision({ ...asks, flags: {} })).toEqual({ allowed: true });
   });
 
   it('allows a first script to a fan who is getting hot', () => {
@@ -140,7 +150,9 @@ describe('offerDecision, whatever the rest (P3-12)', () => {
               hasNoBudget: noBudget,
               lastOfferAt,
               risks,
-              flags: adult ? base.flags : {},
+              flags: adult
+                ? base.flags
+                : { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } },
             })),
           ),
         ),
@@ -148,10 +160,10 @@ describe('offerDecision, whatever the rest (P3-12)', () => {
     ),
   );
 
-  it('never offers without a confirmed age or on a risk', () => {
+  it('never offers on a doubt about his age or on a risk', () => {
     for (const context of cases) {
       const risky = context.risks.some((risk) => risk !== 'meet_request');
-      if (context.flags.ageConfirmedAt === undefined || risky)
+      if (context.flags.ageDisputed !== undefined || risky)
         expect(offerDecision(context).allowed, JSON.stringify(context)).toBe(false);
     }
   });
@@ -384,7 +396,15 @@ describe('the pause after a purchase (ADR 0128 § 1-3)', () => {
       reason: 'cooldown',
     });
     expect(offerDecision({ ...lifted, risks: ['distress'] })).toEqual({ allowed: false, reason: 'risk' });
-    expect(offerDecision({ ...lifted, flags: {} })).toEqual({ allowed: false, reason: 'age_unconfirmed' });
+    expect(
+      offerDecision({
+        ...lifted,
+        flags: { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } },
+      }),
+    ).toEqual({
+      allowed: false,
+      reason: 'age_unconfirmed',
+    });
   });
 
   it('applies no pause without a known purchase or a pause set', () => {
@@ -431,8 +451,14 @@ describe('the first sale to a new fan (méthode § 10.35, invented settings)', (
     const early = { ...held, firstSale: { ...newFan, relationshipHours: 1, kycMissing: ['prénom'] } };
     expect(offerDecision({ ...early, fanSexualizes: true })).toEqual({ allowed: true });
     expect(offerDecision({ ...early, fanAsksForPaid: true })).toEqual({ allowed: true });
-    // His age is never lifted.
-    expect(offerDecision({ ...early, fanSexualizes: true, flags: {} })).toEqual({
+    // A doubt on his age is never lifted.
+    expect(
+      offerDecision({
+        ...early,
+        fanSexualizes: true,
+        flags: { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } },
+      }),
+    ).toEqual({
       allowed: false,
       reason: 'age_unconfirmed',
     });

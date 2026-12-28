@@ -35,12 +35,14 @@ import type {
   Transaction,
   UnitOfWork,
 } from '../../domain/ports';
-import { deferredRespondAt, waitLeftMs } from '../../domain/rules';
+import { deferredRespondAt, nextMediaLook, waitLeftMs } from '../../domain/rules';
 import { ageInDigits } from '../../domain/team-note';
 import { closeAutomaticIfLocked } from '../automatic';
+import { answersHim } from '../entrusted';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
 import { unsounded } from '../sounded';
+import { readsSomeoneElse, stopOnDoubts } from '../stop-on-doubts';
 import {
   ALL_SIGNS_SINCE,
   DEFAULT_TIME_ZONE,
@@ -316,6 +318,11 @@ async function stillPending(
     (await tx.gate.isReadByKey(conversation, now));
   if (blocked !== null && !drafted) {
     logger.info({ blocked }, 'respond: blocked');
+    return false;
+  }
+  // Not entrusted to her (ADR 0209): his message waits for a chatter.
+  if (!(await answersHim(tx, conversation))) {
+    logger.info({}, 'respond: not entrusted to the agent');
     return false;
   }
   return true;
@@ -797,6 +804,24 @@ export function createRespondJob({
         logger.info({ until: holding.until.toISOString() }, 'respond: short silence, deferred');
         return;
       }
+      // The platform or the vision failed for a moment: the conversation stays pending and the same job looks again.
+      if (result.kind === 'held' && result.mediaRetry === true) {
+        const tries = payload.mediaTries ?? 0;
+        const again = nextMediaLook(tries, clock.now());
+        if (again !== null) {
+          await tx.jobs.enqueue(
+            'conversation.respond',
+            { ...payload, mediaTries: tries + 1 },
+            {
+              queueName: queueNameFor(locked.id),
+              jobKey: jobKeyFor('conversation.respond', locked.id),
+              runAt: again,
+            },
+          );
+          logger.info({ tries: tries + 1 }, 'respond: his media not read, looked at again');
+          return;
+        }
+      }
       const meta: EventMeta = { actor: 'ai', correlationId: payload.correlationId, at: clock.now() };
       let conversation = await recordAvailability(
         tx,
@@ -1043,5 +1068,12 @@ export function createRespondJob({
       }
       logger.info({ reason: result.reason, costUsd: result.costUsd }, 'respond: held');
     });
+    if (readsSomeoneElse(result))
+      await stopOnDoubts(
+        uow,
+        payload.creatorId,
+        { actor: 'system', correlationId: payload.correlationId, at: clock.now() },
+        logger,
+      );
   };
 }

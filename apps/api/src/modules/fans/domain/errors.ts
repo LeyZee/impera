@@ -104,3 +104,10 @@ export class SpendingLimitRaised extends DomainError {
     );
   }
 }
+
+/** A list ticked that her platform no longer has, or that is not hers (ADR 0209): the page is read again. */
+export class FanListUnknown extends DomainError {
+  constructor() {
+    super('fan_list_conflict', 'Une de ces listes n’existe plus dans Reveal');
+  }
+}

@@ -41,6 +41,12 @@ describe('the form of her bubbles (formBubble)', () => {
     expect(formBubble('à demain.', free)).toBe('à demain.');
   });
 
+  it('keeps the period of a dry one-word answer: it is the joke (Charles 25/12/2026)', () => {
+    for (const dry of ['Non.', 'Ha. Ha.', 'Ah. D’accord. Bon.'])
+      expect(formBubble(dry, DEFAULT_FORM_SETTINGS)).toBe(dry);
+    expect(formBubble('Non. Pas ce soir.', DEFAULT_FORM_SETTINGS)).toBe('Non. Pas ce soir');
+  });
+
   it('puts a space before « ? » and « ! », takes it off, or leaves it', () => {
     const space = { ...free, markSpacing: 'space' as const };
     const none = { ...free, markSpacing: 'none' as const };

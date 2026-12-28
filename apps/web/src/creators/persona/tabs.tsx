@@ -228,7 +228,6 @@ function StyleFields<S extends Strategy>({
   const id = useId();
   return (
     <>
-      {/* What the two styles mean is said once, in the lead of the tab (CREA-09). */}
       <Field label="Style" path={`${path}.style`}>
         <Segment
           label="Style"
@@ -248,7 +247,7 @@ function StyleFields<S extends Strategy>({
           <Field
             label="Comment elle doit faire"
             id={id}
-            hint="Le ton et la manière, pas les chiffres : ceux-là sont réglés plus bas."
+            hint="Décris le ton et la manière de répondre."
             path={`${path}.instructions`}
           >
             <TextArea
@@ -273,9 +272,8 @@ export type StrategyKey = (typeof STRATEGY_KEYS)[number];
 /** What the four strategies mean, said once above them (CREA-09). */
 export const STRATEGIES_LEAD = (
   <>
-    Comment elle mène la conversation jusqu’à la vente, étape par étape. Les prix ne se négocient jamais : ce
-    n’est pas un réglage. Pour chaque étape, le style par défaut suit la méthode de l’agence ; Personnalisé :
-    tu écris comment elle doit faire.
+    <strong>Les prix ne se négocient jamais.</strong> Les délais et les seuils s’appliquent aussi en mode
+    personnalisé.
   </>
 );
 
@@ -424,74 +422,72 @@ export function StrategyFold({
               set('sexualization', v);
             }}
           />
-          <Field
-            label="Elle lance le sujet après"
-            id={`${id}-sx`}
-            hint="Temps de relation avec le fan. S’il le lance avant, c’est la règle de « Faire connaissance » qui joue."
-            path="strategies.sexualization.initiate_after_hours"
-          >
-            <NumberInput
+          <div className="ps-rhythm">
+            <Field
+              label="Délai avant d’aborder le sujet"
               id={`${id}-sx`}
-              unit="h"
-              bounds={PERSONA_BOUNDS.sexualizationInitiateAfterHours}
-              value={s.sexualization.initiate_after_hours}
-              onChange={(v) => {
-                set('sexualization', { ...s.sexualization, initiate_after_hours: v ?? Number.NaN });
-              }}
-            />
-          </Field>
-          <Field
-            label="Elle ne l’ouvre qu’à partir d’une note de désir de"
-            id={`${id}-sd`}
-            hint={desireHint(s.sexualization.min_desire_to_open, DESIRE_BAND_FLOORS.playful)}
-            path="strategies.sexualization.min_desire_to_open"
-          >
-            <NumberInput
-              id={`${id}-sd`}
-              unit="sur 100"
-              nullable
-              bounds={PERSONA_BOUNDS.sexualizationMinDesireToOpen}
-              value={s.sexualization.min_desire_to_open ?? null}
-              onChange={(v) => {
-                // Emptied, the default applies: an absent key, which the saved version leaves out.
-                set('sexualization', { ...s.sexualization, min_desire_to_open: v ?? undefined });
-              }}
-            />
-          </Field>
-          <Field
-            label="Elle fait une pause après"
-            id={`${id}-sp`}
-            hint="Il esquive le sujet ce nombre de jours de suite, elle laisse reposer. Vide, elle retente chaque jour."
-            path="strategies.sexualization.dodges_before_pause"
-          >
-            <NumberInput
+              path="strategies.sexualization.initiate_after_hours"
+            >
+              <NumberInput
+                id={`${id}-sx`}
+                unit="h"
+                bounds={PERSONA_BOUNDS.sexualizationInitiateAfterHours}
+                value={s.sexualization.initiate_after_hours}
+                onChange={(v) => {
+                  set('sexualization', { ...s.sexualization, initiate_after_hours: v ?? Number.NaN });
+                }}
+              />
+            </Field>
+            <Field
+              label="Jours d’esquive consécutifs"
               id={`${id}-sp`}
-              unit="jours d’esquive de suite"
-              nullable
-              bounds={PERSONA_BOUNDS.sexualizationDodgesBeforePause}
-              value={s.sexualization.dodges_before_pause ?? null}
-              onChange={(v) => {
-                set('sexualization', { ...s.sexualization, dodges_before_pause: v ?? undefined });
-              }}
-            />
-          </Field>
-          <Field
-            label="Elle retente après"
-            id={`${id}-spd`}
-            hint="Jours sans relancer le sujet après ces esquives. S’il y vient lui-même, la pause s’arrête."
-            path="strategies.sexualization.pause_days_after_dodges"
-          >
-            <NumberInput
+              path="strategies.sexualization.dodges_before_pause"
+            >
+              <NumberInput
+                id={`${id}-sp`}
+                unit="j"
+                nullable
+                bounds={PERSONA_BOUNDS.sexualizationDodgesBeforePause}
+                value={s.sexualization.dodges_before_pause ?? null}
+                onChange={(v) => {
+                  set('sexualization', { ...s.sexualization, dodges_before_pause: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
+              label="Durée de la pause"
               id={`${id}-spd`}
-              unit="jours"
-              nullable
-              bounds={PERSONA_BOUNDS.sexualizationPauseDaysAfterDodges}
-              value={s.sexualization.pause_days_after_dodges ?? null}
-              onChange={(v) => {
-                set('sexualization', { ...s.sexualization, pause_days_after_dodges: v ?? undefined });
-              }}
-            />
-          </Field>
+              path="strategies.sexualization.pause_days_after_dodges"
+            >
+              <NumberInput
+                id={`${id}-spd`}
+                unit="j"
+                nullable
+                bounds={PERSONA_BOUNDS.sexualizationPauseDaysAfterDodges}
+                value={s.sexualization.pause_days_after_dodges ?? null}
+                onChange={(v) => {
+                  set('sexualization', { ...s.sexualization, pause_days_after_dodges: v ?? undefined });
+                }}
+              />
+            </Field>
+          </div>
+          <details className="nv-disclosure nv-disclosure--flush ps-rhythm-help">
+            <summary>Comment fonctionnent ces délais ?</summary>
+            <div className="nv-disclosure__body">
+              <p>
+                Le délai part du début de la relation. Si le fan aborde le sujet avant, les règles de « Faire
+                connaissance » s’appliquent.
+              </p>
+              <p>
+                Pour prévoir une pause, renseigne les deux durées en jours. Si l’une reste vide, Lyah réessaie
+                chaque jour. La pause prend fin si le fan revient sur le sujet.
+              </p>
+              <p>
+                Le style par défaut suit la méthode de l’agence. En mode personnalisé, tu précises le ton de
+                Lyah.
+              </p>
+            </div>
+          </details>
         </Fold>
       );
     case 'script_launch':

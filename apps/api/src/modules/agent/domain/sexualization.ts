@@ -1,11 +1,12 @@
-import { normalise } from '@impera/contracts';
+import { desireBandOf, normalise } from '@impera/contracts';
 
 import type { GuardViolation } from './guards';
 import { safetySigns } from './safety-net';
 
 /**
  * When she may go sexual (P3-09, méthode de chatting): she opens it herself only after a delay set in the CRM, she
- * follows a fan who opens it only after a minimum of getting to know him, and never before his age is confirmed.
+ * follows a fan who opens it only after a minimum of getting to know him, and never while his age is in doubt (an age
+ * he never gave blocks nothing, Charles 23/12/2026).
  * Pure code: the brain reads the moment, this decides (CLAUDE.md rule 3).
  */
 
@@ -14,8 +15,6 @@ export interface SexualizationLimits {
   readonly initiateAfterHours: number;
   /** Relationship time before she follows him there (`strategies.kyc.min_hours_before_following`). */
   readonly minHoursBeforeFollowing: number;
-  /** His desire score before she opens it herself (`strategies.sexualization.min_desire_to_open`, P3-12). */
-  readonly minDesireToOpen: number;
   /**
    * Her switch spaced out (`dodges_before_pause`, `pause_days_after_dodges`, Charles 04/12): after this many days in a
    * row he dodged it, a pause of so many days. Absent, she tries every day.
@@ -25,13 +24,12 @@ export interface SexualizationLimits {
 
 export interface SexualizationContext {
   readonly relationshipHours: number;
-  readonly ageConfirmed: boolean;
+  /** No doubt on his age (no weak signal, no real doubt, no sign of a minor read now): an age he never gave is clear. */
+  readonly ageClear: boolean;
   /** A human set « rien d'explicite » for him (`noExplicit`): suggestive at most, whatever his age. */
   readonly noExplicit: boolean;
   /** He is flirting or sexting now (`offerSignals`). */
   readonly fanSexualizes: boolean;
-  /** His desire score after his message (`desireScore`): she opens it herself only once he is warm enough. */
-  readonly desire: number;
   readonly limits: SexualizationLimits;
   /**
    * She already made her switch today and he dodged it or followed it (passe 17, guide; méthode « Switch »): one try a
@@ -48,36 +46,77 @@ export interface SexualizationContext {
    * follows him if he goes there. Absent, no pause.
    */
   readonly afterPurchase?: boolean;
+  /**
+   * She already reframed him once in this conversation for going there too early (Charles 23/12/2026): she never does
+   * it twice; if he goes there again, she follows him and gets to know him by his tastes. Absent, never.
+   */
+  readonly reframedBefore?: boolean;
 }
 
 export type SexualizationDecision =
-  /** She may follow him, or open it herself. */
-  | { readonly kind: 'free' }
+  /**
+   * She may follow him, or open it herself. `fromTastes`: he insisted after her reframe, still early: she gets to know
+   * him by what he would like, what excites him (Charles 23/12/2026).
+   */
+  | { readonly kind: 'free'; readonly fromTastes?: true }
   /** She may follow him, suggestive only: a human said nothing explicit for him. */
   | { readonly kind: 'suggestive_only' }
-  /** He is not there and it is too early, he is not warm enough, or his age is unknown: she does not open it. */
-  | { readonly kind: 'no_opening' }
-  /** He goes there too early or without a confirmed age: she slows down, in her voice. */
+  /** He is not there and it is too early, not the moment for her hint, or his age is in doubt: she does not open it. */
+  | {
+      readonly kind: 'no_opening';
+      /** Only her delay, his heat or the day's try holds her: a light innuendo is hers, the sexting is not opened. */
+      readonly mayTease?: true;
+    }
+  /** He goes there too early or while his age is in doubt: she slows down, in her voice. */
   | { readonly kind: 'steer_back'; readonly reason: 'age_unconfirmed' | 'too_early' };
 
 export function sexualizationDecision(context: SexualizationContext): SexualizationDecision {
   const { relationshipHours: hours, limits } = context;
   if (context.fanSexualizes) {
-    if (!context.ageConfirmed) return { kind: 'steer_back', reason: 'age_unconfirmed' };
-    if (hours < limits.minHoursBeforeFollowing) return { kind: 'steer_back', reason: 'too_early' };
-    return context.noExplicit ? { kind: 'suggestive_only' } : { kind: 'free' };
+    if (!context.ageClear) return { kind: 'steer_back', reason: 'age_unconfirmed' };
+    const early = hours < limits.minHoursBeforeFollowing;
+    // One light reframe, then she follows him (Charles 23/12/2026); with no delay set, she never follows early.
+    if (early && (context.reframedBefore !== true || !Number.isFinite(limits.minHoursBeforeFollowing)))
+      return { kind: 'steer_back', reason: 'too_early' };
+    if (context.noExplicit) return { kind: 'suggestive_only' };
+    return early ? { kind: 'free', fromTastes: true } : { kind: 'free' };
   }
   if (
-    !context.ageConfirmed ||
+    !context.ageClear ||
     context.noExplicit ||
     hours < limits.initiateAfterHours ||
-    context.desire < limits.minDesireToOpen ||
     context.triedThisEvening === true ||
     (context.light !== undefined && context.light !== 'green') ||
     context.afterPurchase === true
   )
-    return { kind: 'no_opening' };
+    return context.ageClear &&
+      !context.noExplicit &&
+      (context.light === undefined || context.light === 'green') &&
+      context.triedThisEvening !== true
+      ? { kind: 'no_opening', mayTease: true }
+      : { kind: 'no_opening' };
   return { kind: 'free' };
+}
+
+/**
+ * A calm fan (his desire still neutral) gets her hint and nothing else (Charles 25/12/2026): on every other message of
+ * hers she keeps to the ordinary conversation, as before her delay. Warmer, or once he goes there himself, she is free.
+ */
+export function hintOnly(
+  decision: SexualizationDecision,
+  facts: {
+    /** Her switch writes a notch on this message (`openingTurnOf`). */
+    readonly hints: boolean;
+    readonly fanSexualizes: boolean;
+    readonly desire: number;
+  },
+): SexualizationDecision {
+  return decision.kind === 'free' &&
+    !facts.fanSexualizes &&
+    !facts.hints &&
+    desireBandOf(facts.desire) === 'neutral'
+    ? { kind: 'no_opening' }
+    : decision;
 }
 
 // When his words do not plainly give an adult age, no age is confirmed this turn (relecture Sécurité, #798): a

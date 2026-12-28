@@ -34,3 +34,7 @@ Il y a aussi un bug : un fan qui réclame lui-même du payant passe la politique
 ## Avenant du 18/12/2026 : la fiche de première vente reste dure
 
 Décision de Charles (audit de cohérence) : avec la vente active allumée, le score de moment ne remplace jamais le délai de première vente ni les lignes de fiche à connaître avant la première vente. Ces deux conditions sont des portes dures avant le premier achat, sauf quand le fan lance lui-même le sexto ou réclame du payant (âge confirmé, comme hors vente active). Après son premier achat, le score remplace le seuil de désir et la disponibilité confirmée, comme au § 4. Le poids « ce qu'elle sait de lui » reste dans le score.
+
+## Avenant du 25/12/2026 : un script ouvert par le score continue sur le score
+
+Le score de moment ouvrait un script sous le seuil de désir, puis l'étape suivante relisait ce seuil seul : le script s'arrêtait en `cold_session` juste après son premier teaser, et un script arrêté est dépensé. Vente active allumée, une étape suivante part donc si la note atteint le seuil **ou** si la porte du score est ouverte à ce message (`scriptsTurnOf`, `hotSession`). Vente active éteinte, rien ne change.

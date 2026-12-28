@@ -211,6 +211,16 @@ export function defaultFixture(): FakeFixture {
     sequences,
     transactions,
     notifications: [],
+    fanLists: [
+      {
+        id: 'list_regulars',
+        name: 'Habitués inventés',
+        type: 'dynamic',
+        fanIds: fans.slice(0, 7).map((f) => f.id),
+      },
+      { id: 'list_picked', name: 'Choisis à la main', type: 'manual', fanIds: ['fan_02', 'fan_09'] },
+      { id: 'list_nobody', name: 'Liste vide', type: 'manual', fanIds: [] },
+    ],
   };
 }
 

@@ -149,7 +149,15 @@ describe('offerDecision in active selling', () => {
   });
 
   it('keeps every hard stop: his age, the days before a first sale, a risk, money', () => {
-    expect(offerDecision({ ...base, flags: {} })).toEqual({ allowed: false, reason: 'age_unconfirmed' });
+    expect(
+      offerDecision({
+        ...base,
+        flags: { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } },
+      }),
+    ).toEqual({
+      allowed: false,
+      reason: 'age_unconfirmed',
+    });
     expect(offerDecision({ ...base, limits: { ...base.limits, firstSaleAfterHours: 48 } })).toEqual({
       allowed: false,
       reason: 'first_sale',

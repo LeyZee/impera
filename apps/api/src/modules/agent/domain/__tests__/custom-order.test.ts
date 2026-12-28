@@ -64,12 +64,12 @@ describe('customOrderDecision (ADR 0090 § A)', () => {
   });
 
   it('opens no order and calls no chatter while his age is not confirmed (audit du 16/11, M3)', () => {
-    expect(customOrderDecision({ ...asks, ageConfirmed: false, chatterOnShift: true })).toEqual({
+    expect(customOrderDecision({ ...asks, ageClear: false, chatterOnShift: true })).toEqual({
       kind: 'reply',
       brief: CUSTOM_ORDER_WAIT_BRIEF,
       opens: false,
     });
-    expect(customOrderDecision({ ...asks, ageConfirmed: true })).toMatchObject({ opens: true });
+    expect(customOrderDecision({ ...asks, ageClear: true })).toMatchObject({ opens: true });
   });
 
   it('with his limits unknown, commits to nothing and opens nothing', () => {
@@ -129,7 +129,7 @@ describe('modalities before the order (Charles 27/11)', () => {
       }),
     ).toEqual(declined);
     expect(customOrderDecision({ ...vague, neverDoes: true })).toEqual(declined);
-    expect(customOrderDecision({ ...vague, ageConfirmed: false })).toMatchObject({
+    expect(customOrderDecision({ ...vague, ageClear: false })).toMatchObject({
       brief: CUSTOM_ORDER_WAIT_BRIEF,
       opens: false,
     });
@@ -221,7 +221,7 @@ describe('customOrderStop (ADR 0159 § A.1)', () => {
 
   it('opens nothing while his limits are unknown or his age is not confirmed', () => {
     expect(customOrderStop({ risks: [], flags: undefined })).toBe('hold');
-    expect(customOrderStop({ ...adult, ageConfirmed: false })).toBe('hold');
+    expect(customOrderStop({ ...adult, ageClear: false })).toBe('hold');
   });
 
   it('puts no sale above his age: a frozen fan is declined, never kept waiting', () => {

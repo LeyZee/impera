@@ -167,6 +167,12 @@ const configSchema = z
      */
     VOICE_LEADS: z.enum(['on', 'off']).default('off'),
     /**
+     * Her prompt on plain talk (25/12/2026): `on`, the voice is not given its passages for a sale, a script or a sexual
+     * turn when nothing of the kind is going on; the brain's sentence, the code's hints and every guard stay, and the
+     * passages are back as soon as anything leads the turn. `off` (default) until Charles turns it on.
+     */
+    PLAIN_TALK_PROMPT: z.enum(['on', 'off']).default('off'),
+    /**
      * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
      * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
      * nothing is written nor read, so nothing is spent before Charles turns it on.

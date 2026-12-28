@@ -169,6 +169,9 @@ describe('permittedScripts', () => {
     expect(ids({ scripts: [{ scriptRef: 'first', sentStepIndexes: [], boughtStepIndexes: [1] }] })).toEqual([
       'own',
     ]);
+    // Sold to him by hand, in no script: his all the same (24/12).
+    expect(ids({ scripts: [], ownedMediaRefs: ['media-a'] })).toEqual(['own']);
+    expect(ids({ scripts: [], ownedMediaRefs: ['media-elsewhere'] })).toEqual(['first', 'shares-a', 'own']);
   });
 
   it('reads nothing received from a step the catalogue no longer holds: only its own script is ruled out', () => {
@@ -777,7 +780,13 @@ describe('mayOpenScript (recette REV-13)', () => {
     const open = play([sent(0, 1)]);
     expect(mayOpenScript({ offer: offer, latest: open, careMode: false })).toBe(false);
     expect(mayOpenScript({ offer: offer, latest: null, careMode: true })).toBe(false);
-    expect(mayOpenScript({ offer: { ...offer, flags: {} }, latest: null, careMode: false })).toBe(false);
+    expect(
+      mayOpenScript({
+        offer: { ...offer, flags: { ageDisputed: { since: '2026-10-10T10:00:00Z', by: 'policy' as const } } },
+        latest: null,
+        careMode: false,
+      }),
+    ).toBe(false);
     const frozen = {
       ...offer.flags,
       salesFrozen: { reason: 'operator' as const, since: '2026-11-01T10:00:00Z' },

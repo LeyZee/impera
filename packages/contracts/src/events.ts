@@ -218,6 +218,9 @@ export const AGENT_STOP_CAUSES = [
 ] as const satisfies readonly HandoffCause[];
 export type AgentStopCause = (typeof AGENT_STOP_CAUSES)[number];
 
+/** In a handoff's `detail`: a media of his that Lyah could not see (ADR 0199), so nobody read his message. */
+export const MEDIA_UNSEEN_DETAIL = 'media_unscreened';
+
 const handoffPayload = z.object({
   conversationId: ConversationIdSchema,
   cause: HandoffCauseSchema,

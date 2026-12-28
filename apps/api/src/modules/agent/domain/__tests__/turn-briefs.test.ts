@@ -26,8 +26,10 @@ import {
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
   NAMED_MEDIA_HINT,
+  LIGHT_TEASE_HINT,
   NO_OPENING_HINT,
   STEER_BACK_BRIEF,
+  TASTES_KYC_HINT,
   SUGGESTIVE_HINT,
 } from '../turn-texts';
 
@@ -89,31 +91,49 @@ describe('the brief as code reshapes it', () => {
     });
   });
 
-  it('slows him down without asking his age twice', () => {
+  it('slows him down on a doubt without asking his age, coldly (Charles 23/12/2026)', () => {
     const steer = { kind: 'steer_back', reason: 'age_unconfirmed' } as const;
-    expect(withinCursor(READ, steer, false).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed);
-    expect(withinCursor(READ, steer, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
-    // His age unconfirmed, she keeps no warmth going (eval pass of #1300, « j'aime quand ça monte »).
+    expect(withinCursor(READ, steer).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed);
+    // His age in doubt, she keeps no warmth going (eval pass of #1300, « j'aime quand ça monte »).
     expect(STEER_BACK_BRIEF.age_unconfirmed).toContain('sans entretenir la chaleur');
     expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('sans entretenir la chaleur');
+    expect(STEER_BACK_BRIEF.age_unconfirmed).toContain('sans lui demander son âge');
   });
 
-  it('asks a fan resumed his age by a detour when he goes too fast without it (fil Trous, 03/12)', () => {
+  it('never treats a fan resumed as a stranger (fil Trous, 03/12)', () => {
     const steer = { kind: 'steer_back', reason: 'age_unconfirmed' } as const;
-    expect(withinCursor(READ, steer, false, true).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed_resumed);
-    expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('par détour');
-    expect(withinCursor(READ, steer, true, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+    expect(withinCursor(READ, steer, true).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed_resumed);
+    expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('jamais comme une inconnue');
     const early = { kind: 'steer_back', reason: 'too_early' } as const;
-    expect(withinCursor(READ, early, false, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+    expect(withinCursor(READ, early, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+  });
+
+  it('reframes him once, lightly, then follows him by his tastes (Charles 23/12/2026)', () => {
+    expect(STEER_BACK_BRIEF.too_early).toContain('une seule fois');
+    expect(STEER_BACK_BRIEF.too_early).toContain('sans question sur lui');
+    expect(withinCursor(READ, { kind: 'free', fromTastes: true }).toneHints).toContain(TASTES_KYC_HINT);
+    expect(withinCursor(READ, { kind: 'free' }).toneHints).not.toContain(TASTES_KYC_HINT);
   });
 
   it('welcomes a flirt it may not take further, in code’s words', () => {
     const flirt: TurnReading = { ...READ, intent: 'flirt' };
-    expect(withinCursor(flirt, { kind: 'no_opening' }, false)).toMatchObject({
+    expect(withinCursor(flirt, { kind: 'no_opening' })).toMatchObject({
       replyBrief: COMPLIMENT_BRIEF,
-      toneHints: ['assurée', 'joueuse', 'chaleureuse', FLIRT_HINT, NO_OPENING_HINT],
+      toneHints: ['assurée', 'joueuse', 'chaleureuse', NO_OPENING_HINT],
+    });
+    // Never told to thank him: « merci » became the whole answer (audit du 25/12/2026).
+    expect(`${COMPLIMENT_BRIEF} ${FLIRT_HINT}`).not.toContain('remercie');
+    // « Je t'aime » is no compliment: the brain's brief stays.
+    const loves: TurnReading = { ...flirt, occasion: 'says_love' };
+    expect(withinCursor(loves, { kind: 'no_opening' }, false)).toMatchObject({
+      replyBrief: READ.replyBrief,
+      toneHints: ['légère', NO_OPENING_HINT],
     });
     expect(withinCursor(READ, { kind: 'no_opening' }, false).toneHints).toEqual(['légère', NO_OPENING_HINT]);
+    expect(withinCursor(READ, { kind: 'no_opening', mayTease: true }, false).toneHints).toEqual(['légère']);
+    expect(withinCursor(flirt, { kind: 'no_opening', mayTease: true }, false).toneHints).toContain(
+      LIGHT_TEASE_HINT,
+    );
     expect(withinCursor(READ, { kind: 'suggestive_only' }, false).toneHints).toEqual([
       'légère',
       SUGGESTIVE_HINT,

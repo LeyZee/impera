@@ -249,7 +249,7 @@ export async function writeAnswer(
   // du 16/11, M1). The second answer is read by the same guards; still blocked, a human answers. A formula she already
   // used with him is rewritten once the same way, and the second answer goes even if it still has one (passe 1).
   // Nothing left once her hollow bubbles dropped (« . »): written again the same way (passe 2, conversation 37).
-  const retried =
+  const second =
     first.voice.ok && (wantsRewrite(first.violations) || first.written.length === 0)
       ? await attempt({
           ...voiceInput,
@@ -262,6 +262,7 @@ export async function writeAnswer(
           },
         })
       : undefined;
+  const retried = second === undefined ? undefined : withoutWaiting(second);
   // A rewrite asked for a soft fault only (a long bubble, a worn formula, emojis) and the models failed to write it:
   // the first answer goes, as it would have after a rewrite that kept the fault (grande recette 04/12). Before, a
   // sound answer was thrown away and the fan waited for a person.
@@ -299,6 +300,28 @@ export async function writeAnswer(
       retried !== undefined && !firstStands && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
     ...(retried !== undefined && !firstStands && guards.doubt !== undefined && { doubtDropped: true }),
   };
+}
+
+/**
+ * Written again and still making him wait (« attends 2 min »): that bubble alone goes when she wrote another one,
+ * instead of calling a human for it (Charles, 25/12/2026). Its other bubbles were read already; anything else blocks.
+ */
+function withoutWaiting<T extends Pick<WrittenAnswer, 'written' | 'violations'>>(answer: T): T {
+  const blocking = answer.violations.filter((violation) => violation.severity === 'blocking');
+  if (blocking.length === 0 || blocking.some(({ code }) => code !== 'waiting_bubble')) return answer;
+  const waits = new Set(blocking.map(({ bubbleIndex }) => bubbleIndex));
+  const written = answer.written.filter((_, index) => !waits.has(index));
+  if (written.length === 0) return answer;
+  const removedBefore = (index: number) =>
+    [...waits].filter((one) => one !== undefined && one < index).length;
+  const violations = answer.violations
+    .filter(({ bubbleIndex }) => bubbleIndex === undefined || !waits.has(bubbleIndex))
+    .map((violation) =>
+      violation.bubbleIndex === undefined
+        ? violation
+        : { ...violation, bubbleIndex: violation.bubbleIndex - removedBefore(violation.bubbleIndex) },
+    );
+  return { ...answer, written, violations };
 }
 
 /** Her violations once a second look has (or has not) read them. */

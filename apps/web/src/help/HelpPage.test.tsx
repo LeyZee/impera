@@ -33,6 +33,16 @@ async function renderPage(audience: HelpAudience): Promise<void> {
 const AUDIENCES: readonly HelpAudience[] = ['owner', 'manager', 'chatter', 'creator'];
 
 describe('HelpPage', () => {
+  it('finds a folded reason and shows where to look first', async () => {
+    await renderPage('owner');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ventes gelées' } });
+    fireEvent.click(screen.getByText(/Pourquoi elle ne lui vend rien/u));
+    expect(screen.getByText(/lis le motif sous/u)).toBeDefined();
+    const reason = screen.getByText(/Des difficultés financières ou des ventes gelées/u);
+    expect(reason.closest('details')?.open).toBe(false);
+    fireEvent.click(screen.getByText('Voir les motifs possibles'));
+    expect(reason.closest('details')?.open).toBe(true);
+  });
   it.each(AUDIENCES)(
     'gives the %s their own guides, each folded, the essential ones first',
     async (audience) => {
