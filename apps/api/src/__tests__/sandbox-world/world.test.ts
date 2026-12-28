@@ -308,14 +308,19 @@ describe('the media Impera sends, as large as the API lets them be', () => {
     return { llm, log };
   }
 
-  it('takes up to one 20 MiB media in base64 and the prompts around it, refuses beyond', async () => {
+  it('accepts a request at the body limit and rejects one extra byte', async () => {
     expect(WORLD_BODY_LIMIT).toBe(Math.ceil((INLINE_VIDEO_MAX_BYTES * 4) / 3) + MIB);
-    const past = await fetch(`${base}/xai/v1/responses`, {
-      method: 'POST',
-      headers: { authorization: 'Bearer xai-recette-ok-0000000001', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'grok-4.7', padding: 'x'.repeat(WORLD_BODY_LIMIT) }),
-    });
-    expect(past.status).toBe(413);
+    // On Windows a socket can reset before the client reads the 413. Exercise Fastify's parser directly.
+    const body = JSON.stringify({ model: 'grok-4.7' });
+    const send = (bytes: number) =>
+      world.app.inject({
+        method: 'POST',
+        url: '/xai/v1/responses',
+        headers: { authorization: 'Bearer xai-recette-ok-0000000001', 'content-type': 'application/json' },
+        payload: body.padEnd(bytes),
+      });
+    expect((await send(WORLD_BODY_LIMIT)).statusCode).toBe(200);
+    expect((await send(WORLD_BODY_LIMIT + 1)).statusCode).toBe(413);
   });
 
   it.each([
