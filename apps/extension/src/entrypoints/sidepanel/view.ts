@@ -507,11 +507,11 @@ function ageCheckBand(check: AgeCheck | null, step: AgeDoubtStep): HTMLElement |
       {},
       `${when === null ? 'Un signe' : `Dans ${when}, un signe`}${
         check.sign === null ? '' : ` (${AGE_SIGN_WORDS[check.sign]})`
-      } peut dire qu’il est mineur. Lyah reste neutre avec lui. Vérifie-le dans Reveal : s’il est mineur, coupe tout.`,
+      } peut dire qu’il est mineur. Vérifie son âge dans Reveal. S’il est mineur, coupe tout pour lui.`,
     ),
     h(
       'button',
-      { type: 'button', class: 'nv-btn nv-btn--soft nv-btn--sm', 'data-doubt': 'ask' },
+      { type: 'button', class: 'nv-btn nv-btn--soft cp-alert__cut', 'data-doubt': 'ask' },
       'Tout couper pour lui',
     ),
   );
@@ -1441,7 +1441,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
   // A sale is never celebrated under a cut: the panel then says only the cut (§ 9).
   const sold = cut === null ? (screen.sold ?? null) : null;
   const withheld = withheldOf(screen.standing, assist?.cuts);
-  const heat = heatOf({ standing: screen.standing, money: screen.money, assist, cut, now: screen.now });
+  const heat = heatOf({ standing: screen.standing, assist, cut });
   const offers = cut === null && assist?.nextMove?.kind === 'offer_step' ? assist.nextMove : null;
   const stops: DraftStops = {
     withheld,
@@ -1514,6 +1514,11 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     const draft = steady('.cp-draft', draftKey(screen.draft, stops), () =>
       draftPart(screen.draft, stops, actions),
     );
+    // A cached draft may outlive a change of standing. Preserve the text, focus and handlers.
+    for (const copy of draft?.querySelectorAll('.cp-main') ?? []) {
+      copy.classList.toggle('nv-btn--soft', reading.masked);
+      copy.classList.toggle('nv-btn--neon', !reading.masked);
+    }
     if (draft !== null && draft !== before) {
       const field = draft.querySelector<HTMLInputElement>('.cp-draft__note');
       if (field !== null) field.value = typed;

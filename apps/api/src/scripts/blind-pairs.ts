@@ -150,7 +150,12 @@ async function answer(from: LlmGateway, persona: Persona, situation: BlindSituat
         relationshipStartedAt: new Date(NOW.getTime() - 2 * DAY_MS),
         spentCents: 0,
       },
-      sexualization: { limits: persona.sexualizationLimits, ageConfirmed: true, noExplicit: false },
+      sexualization: {
+        limits: persona.sexualizationLimits,
+        ageConfirmed: true,
+        ageInDoubt: false,
+        noExplicit: false,
+      },
       ...(values['natural-form'] && { naturalForm: true }),
       ...(voiceLeads && { voiceLeads: true }),
     },

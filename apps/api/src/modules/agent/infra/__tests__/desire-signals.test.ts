@@ -29,6 +29,8 @@ describe('desire signals', () => {
           measures.map((measured) => ({ ...base, intent, sentiment, measured })),
         ),
       ),
+      // His pace costs him points only when what he says is cold.
+      ...measures.map((measured) => ({ ...base, signals: [], measured })),
       ...BriefSchema.shape.risks.element.options.map((risk) => ({ ...base, risks: [risk] })),
       { ...base, ageDisputed: true },
       // He came, hot, as a new fan and as a client: each rest level.

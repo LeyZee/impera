@@ -62,11 +62,12 @@ export interface LyahOverviewFacts {
   readonly talks: readonly LyahTalkFacts[];
 }
 
-/** Conversations alike for `responderOf`: their state, mode, whether a person holds them, whether he is muted. */
+/** Conversations alike for `responderOf`: their state, mode, whether a person holds them, whether he is hers, muted. */
 interface LyahTalkFacts {
   readonly state: ConversationState;
   readonly mode: ConversationMode;
   readonly held: boolean;
+  readonly entrusted: boolean;
   readonly ageMuted: boolean;
   readonly count: number;
 }
@@ -254,6 +255,7 @@ export function lyahOverview(input: {
         heldBy: talk.held ? 'other' : null,
         ageMuted: talk.ageMuted,
         agentStatus: one.agentStatus,
+        entrusted: talk.entrusted,
       });
       responders[who] += talk.count;
     }

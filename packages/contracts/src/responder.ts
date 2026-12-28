@@ -38,6 +38,8 @@ export interface ResponderFacts {
   readonly ageMuted: boolean;
   /** Her agent's state; `null` when the reader cannot know it: Lyah is then taken as running. */
   readonly agentStatus: AgentStatus | null;
+  /** The agency entrusts him to the agent (ADR 0209); otherwise his messages are the chatters'. */
+  readonly entrusted: boolean;
 }
 
 /** The agent states where Lyah writes; every other one (an Arrêt, a session to capture, no persona…) writes nothing. */
@@ -45,12 +47,14 @@ const LYAH_WRITES: ReadonlySet<AgentStatus> = new Set<AgentStatus>(['auto', 'cop
 
 /**
  * The first that holds: a fan nobody may write to: nobody; a person who holds it answers, whatever the rest; a
- * conversation in human hands nobody took, paused or in error: nobody; an agent that writes nothing: nobody; then Copilote whenever a person must approve (her mode, or a draft waiting), else Lyah.
+ * conversation in human hands nobody took, paused or in error: nobody; a fan not
+ * entrusted to the agent: a chatter, unless a draft of hers still waits; an agent that writes nothing: nobody; then Copilote whenever a person must approve (her mode, or a draft waiting), else Lyah.
  */
 export function responderOf(facts: ResponderFacts): Responder {
   if (facts.ageMuted) return 'nobody';
   if (facts.heldBy !== null) return 'chatter';
   if (facts.state === 'human' || facts.state === 'paused' || facts.state === 'error') return 'nobody';
+  if (!facts.entrusted && facts.state !== 'awaiting_approval') return 'chatter';
   if (facts.agentStatus !== null && !LYAH_WRITES.has(facts.agentStatus)) return 'nobody';
   if (facts.agentStatus === 'copilot' || facts.mode === 'copilot' || facts.state === 'awaiting_approval') {
     return 'lyah_proposes';

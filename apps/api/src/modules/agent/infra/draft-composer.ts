@@ -36,6 +36,7 @@ import {
 import {
   briefAlerts,
   keywordAlerts,
+  someoneElseAlert,
   noticeOf,
   phraseAlerts,
   settleAlerts,
@@ -46,6 +47,7 @@ import {
 } from '../domain/alerts';
 import type { TimeWasterLevel } from '../domain/attention';
 import type { FanAvailabilityRecord } from '../domain/availability';
+import { feelsSomeoneElse } from '../domain/bot-doubt';
 import { helpBubble, helpLanguageOf } from '../domain/care';
 import { copilotTrace } from '../domain/copilot-trace';
 import { herDayEndsSoon } from '../domain/day-end';
@@ -66,6 +68,7 @@ import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import { originNote } from '../domain/origin';
+import { pastMediaNote } from '../domain/past-media';
 import { offerSignals, type OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
@@ -144,6 +147,11 @@ function withOriginNote(origin: MessageOrigin | null | undefined): { originNote?
   return note === undefined ? {} : { originNote: note };
 }
 
+function withMediaNote(m: AgentComposeInput['history'][number]): { mediaNote?: string } {
+  const note = pastMediaNote(m.direction === 'inbound' ? 'fan' : 'creator', m.media);
+  return note === undefined ? {} : { mediaNote: note };
+}
+
 /** He bought something since her last answer (or before any): her short silence never follows a purchase. */
 function boughtSinceHerAnswer(input: AgentComposeInput): boolean {
   const bought = input.fan.lastPurchaseAt;
@@ -211,7 +219,10 @@ export interface AgentComposeInput {
     readonly brainNotes?: readonly string[];
     /** Her memory of him (ADR 0198 § 4), one line each; absent or empty: none. */
     readonly memories?: readonly string[];
+    /** Paid messages Impera holds: nothing of what he bought before it. */
     readonly spentMinor: number;
+    /** What he bought in her sales register, subscription left out; absent, not read. */
+    readonly registerBoughtMinor?: number;
     readonly firstMessageAt: Date | null;
     /**
      * His conversation existed before Impera (« fan repris », 03/12/2026), with his seniority as the platform gave it;
@@ -392,6 +403,8 @@ type AgentComposeResult = (
       readonly retryAt?: Date;
       /** Her short silence still holds: the brain read nothing that ends it, his message waits for its end. */
       readonly silenceHolds?: true;
+      /** A media of his could not be read for now (the platform, the vision): worth another look a little later. */
+      readonly mediaRetry?: true;
     }
 ) & {
   readonly desire?: ScoredDesire;
@@ -469,6 +482,8 @@ export interface DraftComposerDeps {
   readonly naturalForm?: true;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
   readonly voiceLeads?: true;
+  /** Her prompt without its sale and sexting passages on plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026); absent, off. */
+  readonly plainTalk?: true;
   /** `GUARD_CONFIRM` (avenant du 10/12/2026 à l'ADR 0193): a draft cut by guards of meaning only is read again. */
   readonly guardConfirm?: true;
   /**
@@ -566,16 +581,19 @@ export interface ScriptSource {
   ): Promise<ScriptHistoryView>;
 }
 
-/** Her scripts for this message: what the source reads, and nothing readable when it cannot (fail closed). */
-async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): Promise<ScriptsInput> {
-  const { platformAccountId, platformConversationId } = input;
-  const closed: ScriptsInput = {
-    conversationRef: platformConversationId ?? input.conversationId,
+/** What he bought from her, her register first: a whale from before Impera is never told as « rien acheté ». */
+const boughtMinorOf = (fan: AgentComposeInput['fan']): number =>
+  Math.max(fan.spentMinor, fan.registerBoughtMinor ?? 0);
+
+/** Nothing to sell him: no catalogue, no history. */
+function closedScripts(input: AgentComposeInput): ScriptsInput {
+  return {
+    conversationRef: input.platformConversationId ?? input.conversationId,
     catalogue: [],
     history: null,
     latest: input.scriptRun ?? null,
     countsHisMessage: (input.waited ?? 0) === 0,
-    spentMinor: input.fan.spentMinor,
+    spentMinor: boughtMinorOf(input.fan),
     pricing: {
       biggestPurchaseMinor: input.fan.biggestPurchaseMinor ?? null,
       ...(input.fan.staircase !== undefined && { setting: input.fan.staircase }),
@@ -585,6 +603,12 @@ async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): 
       teased: input.scriptAbandon.teased,
     }),
   };
+}
+
+/** Her scripts for this message: what the source reads, and nothing readable when it cannot (fail closed). */
+async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): Promise<ScriptsInput> {
+  const { platformAccountId, platformConversationId } = input;
+  const closed = closedScripts(input);
   if (deps.scripts === undefined || platformAccountId === undefined || platformConversationId === undefined)
     return closed;
   try {
@@ -658,6 +682,9 @@ const EMPTY = 'no_voice';
 const failureDetail = (error: LlmFailure): readonly string[] =>
   error.attempts.map((a) => `${a.model}: ${a.outcome}`);
 
+/** What stops a look for a moment only: the platform or every vision model down. The rest would fail again. */
+const MAY_BE_SEEN_LATER: ReadonlySet<string> = new Set(['fetch_failed', 'sense_failed', 'describe_failed']);
+
 const UNSEEN = (detail: readonly string[] = []): AgentComposeResult => ({
   kind: 'held',
   reason: 'handoff',
@@ -716,8 +743,21 @@ async function seeHisMedia(
       });
     }
     const described: MediaDescription[] = [];
-    for (const result of await Promise.all(toSee.map((m) => sight.see(m)))) {
-      if (!result.ok) return { unseen: UNSEEN([result.error]) };
+    const looks = await Promise.all(toSee.map((m) => sight.see(m)));
+    // A sign on one of them ranks first, even seen without certainty or beside one that failed: read as a media merely
+    // unseen, it would go back to her once a chatter answered (ADR 0195).
+    const readable = looks.flatMap((result) => (result.ok ? [result.value] : []));
+    if (readable.some((media) => media.flags.length > 0)) return { seen: [readable] };
+    for (const result of looks) {
+      if (!result.ok) {
+        const unseen = UNSEEN([result.error]);
+        return {
+          unseen:
+            unseen.kind === 'held' && MAY_BE_SEEN_LATER.has(result.error)
+              ? { ...unseen, mediaRetry: true }
+              : unseen,
+        };
+      }
       // Described but not seen (black, blurred, cut) or seen without certainty: a minor could hide there.
       if (result.value.notVisible) return { unseen: UNSEEN(['not_visible']) };
       if (result.value.confidenceLow) return { unseen: UNSEEN(['confidence_low']) };
@@ -1111,6 +1151,7 @@ async function quietTurn(
       text: m.text,
       at: m.at,
       ...withOriginNote(m.origin),
+      ...withMediaNote(m),
     })),
     fanText: '',
     // Never under an age doubt, a weak signal included, nor in care (Sécurité, revue de #1263).
@@ -1128,7 +1169,7 @@ async function quietTurn(
       now: input.now,
       timeZone,
       ...relationshipOfFan(input, timeZone, her.deps.persona.resumedKyc),
-      spentCents: input.fan.spentMinor,
+      spentCents: boughtMinorOf(input.fan),
       ...(input.hours !== undefined && { night: input.hours.night }),
     },
     trace: { creatorId: input.creatorId, conversationId: input.conversationId, draftId: input.draftId },
@@ -1207,7 +1248,9 @@ const firedWith = (
   settings: AlertSettings,
   chatter: boolean,
 ): FiredAlert[] =>
-  brief === undefined ? [...coded] : [...coded, ...briefAlerts(brief, asked, settings.systemOn, chatter)];
+  brief === undefined
+    ? [...coded]
+    : [...coded, ...briefAlerts(brief, asked, settings.systemOn, chatter, coded)];
 
 /**
  * A result with what ADR 0090 journals: a custom order that now waits for the team (taken by a chatter, or answered
@@ -1649,15 +1692,30 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       const { settings } = read;
       // Her words, in code and at no cost (P4-01): one that pauses hands him over before any model. The journal names
       // the word she declared, never his.
-      const coded = keywordAlerts(fanText, withHer.alertKeywords ?? [], settings);
+      const chatter = await onShift(deps, input);
+      // « C'est plus toi »: a doubt on who writes, told to a human whatever she answers. Care comes first.
+      const someoneElse =
+        !careForced &&
+        feelsSomeoneElse(
+          sinceAnswer.map((m) => m.text),
+          input.history.length - sinceAnswer.length,
+        );
+      const coded = [
+        ...keywordAlerts(fanText, withHer.alertKeywords ?? [], settings),
+        ...(someoneElse ? someoneElseAlert(settings.systemOn, chatter) : []),
+      ];
       const early = settleAlerts(coded);
       if (early.pause !== null)
         return withNotices(
-          { ...HANDOFF, cause: early.pause.cause, trigger: early.pause.trigger, detail: ['alert_keyword'] },
+          {
+            ...HANDOFF,
+            cause: early.pause.cause,
+            trigger: early.pause.trigger,
+            detail: [early.pause.cause === 'identity_doubt' ? 'feels_someone_else' : 'alert_keyword'],
+          },
           early.notices,
         );
       const asked = phraseAlerts(settings, coded, brainAlertId, BRAIN_ALERTS_MAX);
-      const chatter = await onShift(deps, input);
       if (voiceUnavailable(deps.gateway)) {
         if (careForced) return careUnanswered(known.signs, ['no voice key'], 0);
         return { kind: 'held', reason: 'llm_unavailable', detail: ['no voice key'], costUsd: 0 };
@@ -1669,11 +1727,16 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           text: m.text,
           at: m.at,
           ...withOriginNote(m.origin),
+          // Seen in this turn, a media is described; earlier, or sent by her side, code only says it was there.
+          ...(i <= lastAnswer && withMediaNote(m)),
           ...(described.length > 0 && { media: described.map((description) => ({ description })) }),
         };
       });
-      const offer = await offerInput(withHer, input, stop.flags);
-      const scripts = await scriptsInput(deps, input);
+      // Nothing is sold to a fan who feels someone else writes: no offer, no step, and his words refuse none.
+      const offer = someoneElse ? undefined : await offerInput(withHer, input, stop.flags);
+      const scripts = someoneElse
+        ? { ...closedScripts(input), countsHisMessage: false }
+        : await scriptsInput(deps, input);
       const waited = (input.waited ?? 0) >= 1;
       const timeZone = await deps.timeZoneOf(input.creatorId);
       // Her short silence holds (Charles 23/12/2026): the brain still reads each message of his, and a risk that needs
@@ -1690,8 +1753,10 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(someoneElse && { someoneElse }),
         ...(deps.naturalForm === true && { naturalForm: true }),
         ...(deps.voiceLeads === true && { voiceLeads: true }),
+        ...(deps.plainTalk === true && { plainTalk: true }),
         // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
         ...(deps.guardConfirm === true &&
           secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
@@ -1725,6 +1790,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           sexualization: {
             limits: withHer.sexualizationLimits,
             ageConfirmed: stop.flags?.ageConfirmedAt !== undefined || adultOnCard(input, stop.flags),
+            ageInDoubt: stop.flags?.ageDisputed !== undefined,
             noExplicit: stop.flags?.noExplicit === true,
           },
         }),
@@ -1732,7 +1798,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           now: input.now,
           timeZone,
           ...relationshipOfFan(input, timeZone, withHer.persona.resumedKyc),
-          spentCents: input.fan.spentMinor,
+          spentCents: boughtMinorOf(input.fan),
           ...(input.hours !== undefined && { night: input.hours.night }),
         },
         trace: { creatorId: input.creatorId, conversationId: input.conversationId, draftId: input.draftId },
@@ -1792,7 +1858,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         saleTrouble: {
           seen: input.saleTrouble ?? NO_SALE_TROUBLE,
           // He bought from her: Reveal's spending, or a step of hers recorded paid.
-          hasBought: input.fan.spentMinor > 0 || paidStepOf(input.scriptRun),
+          hasBought: boughtMinorOf(input.fan) > 0 || paidStepOf(input.scriptRun),
         },
       });
       if (silence.held)

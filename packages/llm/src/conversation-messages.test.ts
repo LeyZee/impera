@@ -44,6 +44,17 @@ describe('toMessages', () => {
   });
 });
 
+describe('a media of an earlier turn (ADR 0199)', () => {
+  it('is said outside his block, even when he wrote nothing with it, and never in her turn', () => {
+    const messages = toMessages([
+      { from: 'fan', text: '', mediaNote: 'une photo ici' },
+      { from: 'creator', text: 'hello', mediaNote: 'ignored' },
+    ]);
+    expect(messages[0]?.content).toBe('[une photo ici]');
+    expect(messages[1]).toEqual({ role: 'assistant', content: 'hello' });
+  });
+});
+
 describe('describeBrief, the bubbles she may write', () => {
   const brief: Brief = {
     intent: 'small_talk',
@@ -59,7 +70,7 @@ describe('describeBrief, the bubbles she may write', () => {
   it('says the count code decided, after the brief, outside any block', () => {
     expect(
       describeBrief(brief, undefined, undefined, 1).endsWith(
-        '\nBulles : une seule.\nQuestions : au plus une.',
+        '\nBulles : une seule.\nQuestions : au plus une, seulement si elle rebondit sur ce qu’il vient de dire ; aucune suffit souvent.',
       ),
     ).toBe(true);
     expect(describeBrief(brief, undefined, undefined, 3)).toContain(
@@ -106,7 +117,7 @@ describe('describeBrief, the bubbles she may write', () => {
   });
 
   it('keeps one question at most when the natural form is off', () => {
-    expect(describeBrief(brief)).toContain('Questions : au plus une.');
+    expect(describeBrief(brief)).toContain('Questions : au plus une,');
   });
 
   it('says nothing of them when code decided nothing', () => {

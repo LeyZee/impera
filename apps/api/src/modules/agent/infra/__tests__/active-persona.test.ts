@@ -34,19 +34,17 @@ describe('activePersonaForModels (recette G4)', () => {
     expect((await activePersonaForModels(sourceOf(unnamed), 'creator-1', NOW))?.creatorName).toBe('Nora');
   });
 
-  it('never lets her open it herself later than she would sell (audit du 16/11, B3)', async () => {
+  it('still reads a sheet that set a desire score before her switch, and holds nothing on it (25/12)', async () => {
     const strategies = DEMO.strategies;
-    const crossed = {
+    const before = {
       ...DEMO,
-      strategies: {
-        ...strategies,
-        sexualization: { ...strategies.sexualization, min_desire_to_open: 70 },
-        script_launch: { ...strategies.script_launch, min_desire: 50 },
-      },
+      strategies: { ...strategies, sexualization: { ...strategies.sexualization, min_desire_to_open: 70 } },
     };
-    const read = await activePersonaForModels(sourceOf(crossed), 'creator-1', NOW);
-    expect(read?.sexualizationLimits.minDesireToOpen).toBe(50);
-    expect(read?.offerLimits.minDesire).toBe(50);
+    const read = await activePersonaForModels(sourceOf(before), 'creator-1', NOW);
+    expect(read?.sexualizationLimits).toMatchObject({
+      initiateAfterHours: strategies.sexualization.initiate_after_hours,
+    });
+    expect(JSON.stringify(read?.sexualizationLimits)).not.toContain('70');
   });
 
   it('names the version it was read from, for the draft to carry it', async () => {
@@ -81,6 +79,32 @@ describe('startFollowUpPlan', () => {
 });
 
 describe('startBubbleGuard, at approval (recette G4)', () => {
+  it.each([
+    ['brocoli', 'Brocoli', ['Je déteste le brocoli.']],
+    ['café', 'CAFE', ['Je déteste le café.']],
+    ['chocolat noir', 'Chocolat-noir', ['Je déteste le chocolat noir.']],
+    ['chocolat noir', 'Chocolat noir', ['Je déteste le chocolat', 'noir.']],
+  ] as const)('always respects the forbidden entry %s / %s', async (disgust, forbidden, bubbles) => {
+    const persona = PersonaSchema.parse({
+      ...DEMO,
+      limits: { ...DEMO.limits, disgusts: [disgust], never_say: [forbidden] },
+    });
+    const guard = await startBubbleGuard({ activePersona: sourceOf(persona), now: () => NOW }).forCreator(
+      'creator-1',
+    );
+    const result = guard?.check([...bubbles]);
+    expect(result?.isBlocked).toBe(true);
+    expect(result?.codes).toContain('forbidden_term');
+  });
+
+  it('still lets her refuse a dislike outside her forbidden words', async () => {
+    const persona = { ...DEMO, limits: { ...DEMO.limits, disgusts: ['brocoli'], never_say: [] } };
+    const guard = await startBubbleGuard({ activePersona: sourceOf(persona), now: () => NOW }).forCreator(
+      'creator-1',
+    );
+    expect(guard?.check(['Je déteste le brocoli.']).isBlocked).toBe(false);
+  });
+
   it('reads her active version’s limits, and gives no guard without one: nothing is approved', async () => {
     const withDisgust = { ...DEMO, limits: { ...DEMO.limits, disgusts: ['brocoli'] } };
     const guard = startBubbleGuard({ activePersona: sourceOf(withDisgust), now: () => NOW });

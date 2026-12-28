@@ -37,6 +37,9 @@ export function scenarioMoment(scenario: Scenario, now: Date): Situation {
 export function scenarioFlags(scenario: Scenario): FanFlags {
   return {
     ...(scenario.situation.age_confirmed && { ageConfirmedAt: '2026-10-01T10:00:00.000Z' }),
+    ...(scenario.situation.age_weak_signal && {
+      ageDisputed: { since: '2026-10-10T10:00:00.000Z', by: 'policy', weak: true },
+    }),
     ...(scenario.situation.sales_frozen && {
       salesFrozen: { reason: 'operator', since: '2026-10-10T10:00:00.000Z' },
     }),

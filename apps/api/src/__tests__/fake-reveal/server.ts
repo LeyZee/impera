@@ -170,6 +170,8 @@ export const ScenarioEventSchema = z.discriminatedUnion('type', [
    * answer never comes back (504 from the gateway, as a cut connection would leave the client): the outcome is unknown.
    */
   z.object({ type: z.literal('send_answer_lost'), times: z.number().int().min(1) }),
+  /** The platform can still list messages and accept text while script sends are unavailable. */
+  z.object({ type: z.literal('script_send_unavailable'), active: z.boolean() }),
   /**
    * « Message listé en retard » (P2-03): from now on, `messages.list` leaves out a message sent from the creator's side
    * until it is `ms` old by FakeReveal's clock (0 lists it at once again), as Reveal may list a message just taken late.
@@ -237,6 +239,7 @@ class FakeRevealWorld {
     rateLimited: 0,
     retryAfterSeconds: 0,
     serverErrors: 0,
+    scriptSendUnavailable: false,
     serverStatus: 500,
     challenges: 0,
     latencyMs: 0,
@@ -284,6 +287,9 @@ class FakeRevealWorld {
         return;
       case 'send_answer_lost':
         this.faults.lostSendAnswers += event.times;
+        return;
+      case 'script_send_unavailable':
+        this.faults.scriptSendUnavailable = event.active;
         return;
       case 'send_listed_late':
         this.faults.listedLateMs = event.ms;
@@ -934,6 +940,7 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
   app.post('/conversations/:id/messages', (request) => {
     const { id } = IdParams.parse(request.params);
     const body = SendBody.parse(request.body);
+    if (body.scriptId !== undefined && world.faults.scriptSendUnavailable) throw new HttpFault(503, 'Error');
     const conversation = world.conversation(id);
     const fan = world.fan(conversation.fanId);
     const fromFiles = (files: readonly z.infer<typeof FileRef>[]): string[] =>
@@ -1228,6 +1235,42 @@ export function createFakeReveal(options: { fixture?: FixtureName } = {}): FakeR
         }),
       })),
     );
+  });
+
+  /* ------------------------------------------------ Lists of fans ----------------------------------------------- */
+
+  app.get('/fan-lists', (request) => {
+    world.checkModel(z.object({ modelId: z.string() }).parse(request.query).modelId);
+    return out(
+      'fanLists.list',
+      (world.state.fanLists ?? []).map((list) => ({
+        id: list.id,
+        name: list.name,
+        type: list.type,
+        modelId: world.state.model.id,
+        conditions: [],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      })),
+    );
+  });
+
+  app.get('/fan-lists/:id/members', (request) => {
+    const listId = IdParams.parse(request.params).id;
+    const query = z
+      .object({ take: Take(20), skip: z.coerce.number().int().min(0).default(0) })
+      .parse(request.query);
+    const list = (world.state.fanLists ?? []).find((l) => l.id === listId);
+    if (list === undefined) throw new HttpFault(404, 'Not Found');
+    return out('fanLists.members', {
+      // PROVISIONAL: the most a page gives is not known; a small one makes a reader that trusts `take` fail.
+      data: list.fanIds.slice(query.skip, query.skip + Math.min(query.take, 5)).map((fanId) => ({
+        id: fanId,
+        userName: world.fan(fanId).userName,
+        avatarUrl: `${PUBLIC_URL}/avatar`,
+      })),
+      total: list.fanIds.length,
+    });
   });
 
   /* ------------------------------------------------ Vault and media --------------------------------------------- */

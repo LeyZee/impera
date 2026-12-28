@@ -110,11 +110,18 @@ export interface ComposeTurnInput {
    * higher ceiling, longer when he asks about her. Absent, the form as before.
    */
   readonly naturalForm?: true;
+  /** He feels someone else writes to him (`feelsSomeoneElse`): she answers that, nothing is sold. */
+  readonly someoneElse?: boolean;
   /**
    * On an ordinary turn she answers by herself, without the sentence the brain prepared (`VOICE_LEADS`, essai du
    * 23/12/2026, `isOrdinaryTurn`). Absent, she follows the brief on every turn.
    */
   readonly voiceLeads?: true;
+  /**
+   * On plain talk her prompt leaves out its passages for a sale, a script or a sexual turn (`PLAIN_TALK_PROMPT`,
+   * 25/12/2026, `isOrdinaryTurn`); the brief stays. Absent, the whole prompt on every turn.
+   */
+  readonly plainTalk?: true;
   /**
    * A draft cut by guards of meaning only is read a second time by a model before it is cut (`GUARD_CONFIRM`, avenant du
    * 10/12/2026 à l'ADR 0193). Absent, cut as before.
@@ -158,12 +165,15 @@ export interface ComposeTurnInput {
     readonly backFrom: boolean;
   };
   /**
-   * When she may go sexual (`sexualizationDecision`): her limits, and whether his age is confirmed. Absent, it is
-   * as if his age were unknown: she does not open it, and steers back a fan who does.
+   * When she may go sexual (`sexualizationDecision`): her limits, whether his age is confirmed and whether it is in
+   * doubt. An age he never gave blocks nothing (Charles 23/12/2026): only a doubt does (a weak signal or a real doubt,
+   * `ageDisputed`). Absent, it is as if his age were in doubt: she does not open it, and steers back a fan who does.
    */
   readonly sexualization?: {
     readonly limits: SexualizationLimits;
     readonly ageConfirmed: boolean;
+    /** His age in doubt (`ageDisputed`, a weak signal or a real doubt): neutral, nothing sexual, no sale. */
+    readonly ageInDoubt: boolean;
     /** A human's « rien d'explicite » for him. */
     readonly noExplicit: boolean;
   };

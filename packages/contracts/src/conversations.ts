@@ -109,6 +109,8 @@ export const ConversationSummarySchema = z.object({
    * and reported); `null` when his age stops nobody. Null from an older server.
    */
   ageState: AgeStateSchema.nullable().default(null),
+  /** The agency entrusts him to the agent (ADR 0209); his messages are the chatters' otherwise. True from an older server. */
+  entrusted: z.boolean().default(true),
   /**
    * What he spent with her, his tier and his last purchase, for whoever answers him, a chatter included (Charles,
    * 24/12): the inbox is the agency's, a creator never reads it. In a chatter's list, his tier alone (`spentMinor` and

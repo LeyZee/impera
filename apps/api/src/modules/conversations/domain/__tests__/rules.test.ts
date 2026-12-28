@@ -18,6 +18,7 @@ import {
   followUpIdempotencyKey,
   followUpRetry,
   nextFollowUp,
+  nextMediaLook,
   PREPARE_AFTER_SECONDS,
   respondAt,
   waitLeftMs,
@@ -254,5 +255,14 @@ describe('afterMediaRuns (ADR 0112 § 9 bis)', () => {
     expect(afterMediaIdempotencyKey('conv-1', { ...target, trigger: 'just_after' })).not.toBe(
       afterMediaIdempotencyKey('conv-1', target),
     );
+  });
+});
+
+describe('nextMediaLook (ADR 0199)', () => {
+  it('looks twice more, soon, then leaves him to a human', () => {
+    const now = new Date('2026-12-25T10:00:00Z');
+    expect(nextMediaLook(0, now)?.getTime()).toBeGreaterThan(now.getTime());
+    expect(nextMediaLook(1, now)?.getTime()).toBeGreaterThan(nextMediaLook(0, now)?.getTime() ?? 0);
+    expect(nextMediaLook(2, now)).toBeNull();
   });
 });

@@ -53,9 +53,14 @@ const BASE_STYLE: AgencyStyleContent = {
  * What differs on purpose, and only that: the trace names a draft in production and nothing in the playground.
  * `toEqual` reads a key set to `undefined` as absent.
  */
-const without = <T extends object>(input: T): T & { readonly trace: undefined } => ({
+const without = <T extends object>(
+  input: T,
+): T & { readonly trace: undefined; readonly scripts: undefined } => ({
   ...input,
   trace: undefined,
+  // Her scripts: the playground plays its trial catalogue, the composer here is given none. An age he never gave no
+  // longer hides them (Charles 23/12), so the difference shows from his first message.
+  scripts: undefined,
 });
 
 /**
@@ -68,6 +73,7 @@ const FIELDS = {
   fanText: 'given',
   naturalForm: 'given',
   voiceLeads: 'given',
+  plainTalk: 'given',
   guardConfirm: 'given',
   media: 'given',
   fanNotes: 'given',
@@ -101,6 +107,7 @@ const FIELDS = {
   alerts: 'the agency’s phrases, tried in Réglages › Alertes',
   meetingTiers: 'a creator’s setting, not a persona’s',
   random: 'left to chance on both sides',
+  someoneElse: 'it alerts a person, as `alerts` does',
   herRecent: 'her messages to other fans; he is the only one',
 } as const satisfies Record<keyof ComposeTurnInput, string>;
 

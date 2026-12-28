@@ -3,7 +3,8 @@ import type { BriefIntent } from '@impera/contracts';
 /**
  * Her voice answers him by herself on an ordinary turn (`VOICE_LEADS`, essai du 23/12/2026, Charles): the brain still
  * reads his message and code still decides, but the sentence the brain prepared (« À dire ») is not given to her. Off by
- * default. Every doubt leaves the turn led as before: only what is plainly small talk is hers.
+ * default. The same test tells plain talk, on which her prompt leaves out its passages for a sale, a script or a sexual
+ * turn, the sentence kept (`PLAIN_TALK_PROMPT`, 25/12/2026). Every doubt leaves the turn led as before: only what is plainly small talk is hers.
  */
 
 /** What this test reads of the brain's reading: its closed fields, never a type of a provider. */

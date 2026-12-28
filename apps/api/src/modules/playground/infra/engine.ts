@@ -83,6 +83,8 @@ export interface EngineDeps {
   readonly naturalForm?: true;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent, off. */
   readonly voiceLeads?: true;
+  /** Use the shorter prompt only when explicitly enabled. */
+  readonly plainTalk?: true;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
   readonly ageTwoLevels?: true;
   /** The guards in two stages (`GUARD_CONFIRM`), as her real drafts read them; absent, off. */
@@ -270,6 +272,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
       offerLimits: deps.persona.offerLimits,
       ...(deps.naturalForm === true && { naturalForm: true }),
       ...(deps.voiceLeads === true && { voiceLeads: true }),
+      ...(deps.plainTalk === true && { plainTalk: true }),
       ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
       ...(deps.guardConfirm === true && { guardConfirm: true }),
       sexualizationLimits: deps.persona.sexualizationLimits,
@@ -364,7 +367,6 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
       presets: FAN_PRESETS.map((p) => ({ id: p.id, label: p.label, tests: p.tests, opening: p.opening })),
       presetId,
       desireThresholds: {
-        open: deps.persona.sexualizationLimits.minDesireToOpen,
         script: deps.persona.offerLimits.minDesire,
       },
       situation: {

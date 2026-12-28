@@ -44,8 +44,16 @@ import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { presenceOf } from './fan-presence';
-import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy, refusalHolds } from './holds';
+import { agentRulesFor, fanBoughtMinor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
+import {
+  agentStopHoldDue,
+  ageHoldCleared,
+  cardReadBarred,
+  heldBy,
+  outageHolds,
+  personaHoldDue,
+  refusalHolds,
+} from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -209,6 +217,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(and(eq(schema.conversations.id, id), refusalHolds()));
         return row !== undefined;
       },
+      async isHeldByOutage(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), outageHolds()));
+        return row !== undefined;
+      },
       async isAgeHoldCleared(id) {
         const [row] = await tx
           .select({ id: schema.conversations.id })
@@ -221,6 +236,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), agentStopHoldDue(due)));
+        return row !== undefined;
+      },
+      async isPersonaHoldDue(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), personaHoldDue()));
         return row !== undefined;
       },
     },
@@ -402,6 +424,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
             tier: standing.tier,
             lastPurchaseAt: standing.lastPurchaseAt === null ? null : new Date(standing.lastPurchaseAt),
             registerSpentMinor: standing.spentMinor,
+            registerBoughtMinor: await fanBoughtMinor(tx, CreatorIdSchema.parse(creatorId), fanId),
           }),
           ...rules,
           ...(staircase !== undefined && { staircase }),
@@ -666,6 +689,20 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
                 ? [body.payload.trigger]
                 : [],
           );
+      },
+      async someoneElseToday(now) {
+        // Since her day began on her clock, or since her agent was last switched on again: what was seen then is settled.
+        const rows = await tx.execute(sql`
+          select count(distinct e.conversation_id)::int as fans
+            from conversation_events e join creators c on c.id = e.creator_id
+           where e.creator_id = ${creatorId}::uuid
+             and e.type in ('alert_triggered', 'handoff_requested')
+             and e.created_at >= date_trunc('day', ${now.toISOString()}::timestamptz at time zone c.timezone) at time zone c.timezone
+             and e.created_at > coalesce((select max(k.set_at) from kill_switches k
+                   where k.scope = 'creator' and k.scope_id = e.creator_id), '-infinity'::timestamptz)
+             and e.payload -> 'trigger' -> 'alert' ->> 'code' = 'identity_doubt'
+             and e.payload -> 'trigger' ->> 'matchedBy' = 'rule'`);
+        return z.array(z.object({ fans: z.number().int() })).parse(rows.rows)[0]?.fans ?? 0;
       },
       async fanSignsSince(conversationId, since) {
         const rows = await tx
@@ -1035,6 +1072,27 @@ export interface CustomOrderStorePort {
   >;
 }
 
+/** The `fans` module's audience (ADR 0209, `FansModule.audience`), matched by shape: in the turn's own transaction. */
+export interface AgentAudiencePort {
+  entrustedIn(
+    tx: DbTransaction,
+    who: { readonly creatorId: CreatorId; readonly fanId: FanId },
+  ): Promise<{ readonly entrusted: boolean; readonly why: string }>;
+  stopAfterIn(tx: DbTransaction, creatorId: CreatorId): Promise<number | null>;
+}
+
+const bindAudience = (
+  port: AgentAudiencePort,
+  tx: DbTransaction,
+  creatorId: CreatorId,
+): NonNullable<Transaction['audience']> => ({
+  of: async (fanId) => {
+    const { entrusted, why } = await port.entrustedIn(tx, { creatorId, fanId });
+    return { entrusted, excluded: why === 'excluded' };
+  },
+  stopAfter: () => port.stopAfterIn(tx, creatorId),
+});
+
 /** His custom order in this transaction, bound to her tenant. */
 const bindCustomOrders = (
   store: CustomOrderStorePort,
@@ -1054,17 +1112,17 @@ const bindCustomOrders = (
 
 export function createDrizzleUnitOfWork(
   db: Database,
-  options: { readonly customOrders?: CustomOrderStorePort } = {},
+  options: { readonly customOrders?: CustomOrderStorePort; readonly audience?: AgentAudiencePort } = {},
 ): UnitOfWork {
-  const { customOrders } = options;
+  const { audience, customOrders } = options;
   return {
     inTenant: (creatorId, work) =>
       withTenant(db, creatorId, (tx) =>
-        work(
-          customOrders === undefined
-            ? bind(tx, creatorId)
-            : { ...bind(tx, creatorId), customOrders: bindCustomOrders(customOrders, tx, creatorId) },
-        ),
+        work({
+          ...bind(tx, creatorId),
+          ...(customOrders !== undefined && { customOrders: bindCustomOrders(customOrders, tx, creatorId) }),
+          ...(audience !== undefined && { audience: bindAudience(audience, tx, creatorId) }),
+        }),
       ),
   };
 }

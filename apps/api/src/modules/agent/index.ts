@@ -233,6 +233,8 @@ export interface DraftComposerStartOptions {
   readonly naturalForm?: boolean;
   /** She answers an ordinary turn by herself (`VOICE_LEADS`, 23/12/2026); absent or false, off. */
   readonly voiceLeads?: boolean;
+  /** Her prompt without its sale and sexting passages on plain talk (`PLAIN_TALK_PROMPT`, 25/12/2026); absent, off. */
+  readonly plainTalk?: boolean;
   /** The guards in two stages (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR 0193); absent or false, off. */
   readonly guardConfirm?: boolean;
 }
@@ -350,6 +352,7 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     ...(options.gridOf !== undefined && { gridOf: options.gridOf }),
     ...(options.naturalForm === true && { naturalForm: true }),
     ...(options.voiceLeads === true && { voiceLeads: true }),
+    ...(options.plainTalk === true && { plainTalk: true }),
     ...(options.guardConfirm === true && { guardConfirm: true }),
     ...(options.ageTwoLevels === true && { ageTwoLevels: true }),
   });

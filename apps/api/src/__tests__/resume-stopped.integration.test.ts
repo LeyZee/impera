@@ -51,7 +51,11 @@ describe('conversation.resume_stopped (ADR 0195 § 2)', () => {
   let budgetDayStart = new Date(0);
   let counter = 0;
 
-  async function fanWrites(conversation: string, text: string): Promise<ConversationId> {
+  async function writes(
+    conversation: string,
+    text: string,
+    direction: 'inbound' | 'outbound',
+  ): Promise<ConversationId> {
     counter += 1;
     const { conversationId } = await conversations.ingestMessage({
       creatorId,
@@ -62,7 +66,7 @@ describe('conversation.resume_stopped (ADR 0195 § 2)', () => {
       message: {
         ref: { platform: 'reveal', id: `m-${String(counter)}` },
         conversationRef: { platform: 'reveal', id: conversation },
-        direction: 'inbound',
+        direction,
         text,
         media: [],
         priceMinor: null,
@@ -74,6 +78,10 @@ describe('conversation.resume_stopped (ADR 0195 § 2)', () => {
     });
     return conversationId;
   }
+
+  const fanWrites = (conversation: string, text: string) => writes(conversation, text, 'inbound');
+  /** A chatter answers him on the platform, by hand. */
+  const chatterWrites = (conversation: string, text: string) => writes(conversation, text, 'outbound');
 
   /** Lyah stops on his message for `reason`: the conversation goes to `human`. */
   async function stops(
@@ -283,5 +291,57 @@ describe('conversation.resume_stopped (ADR 0195 § 2)', () => {
     await run(10 * DELAY_MINUTES);
     expect([await state(taken), await state(human)]).toEqual(['human', 'human']);
     expect([(await resumes(taken)).length, (await resumes(human)).length]).toEqual([0, 0]);
+  });
+
+  it('goes back to Lyah once a chatter answered what she could not see or write, in Copilote only (Charles 25/12)', async () => {
+    const unseen = async (id: ConversationId, detail: readonly string[] = []) => {
+      composer.next = {
+        kind: 'held',
+        reason: 'handoff',
+        detail: ['media_unscreened', ...detail],
+        costUsd: 0,
+      };
+      await conversations.jobs.respond({ creatorId, conversationId: id, correlationId: 'test' }, NO_LOG);
+      expect(await state(id)).toBe('human');
+    };
+    const setMode = (id: ConversationId, mode: 'auto' | 'copilot') =>
+      test.admin.db.update(schema.conversations).set({ mode }).where(eq(schema.conversations.id, id));
+    const held = async (
+      name: string,
+      stop: (id: ConversationId) => Promise<void>,
+      mode: 'auto' | 'copilot' = 'copilot',
+    ) => {
+      const id = await fanWrites(name, 'regarde');
+      await stop(id);
+      await setMode(id, mode);
+      return id;
+    };
+    const answered = async (name: string, id: ConversationId) => {
+      await chatterWrites(name, 'Ma propre réponse');
+      return state(id);
+    };
+
+    const photo = await held('c-back-photo', (id) => unseen(id, ['sense_failed']));
+    expect(await answered('c-back-photo', photo)).toBe('idle');
+    const outage = await held('c-back-outage', (id) => stops(id, 'llm_unavailable'));
+    expect(await answered('c-back-outage', outage)).toBe('idle');
+    const cap = await held('c-back-cap', (id) => stops(id, 'budget_reached'));
+    expect(await answered('c-back-cap', cap)).toBe('idle');
+
+    // What waits for a person still does: a guard, a doubt on his age, someone who took him, « Automatique ».
+    const guard = await held('c-keep-guard', (id) => stops(id, 'guard_blocked'));
+    expect(await answered('c-keep-guard', guard)).toBe('human');
+    const doubt = await held('c-keep-doubt', (id) => unseen(id, ['age_doubt']));
+    expect(await answered('c-keep-doubt', doubt)).toBe('human');
+    const taken = await held('c-keep-taken', (id) => unseen(id));
+    await conversations.takeover({
+      creatorId,
+      conversationId: taken,
+      userId: ownerId,
+      correlationId: 'test',
+    });
+    expect(await answered('c-keep-taken', taken)).toBe('human');
+    const automatic = await held('c-keep-auto', (id) => unseen(id), 'auto');
+    expect(await answered('c-keep-auto', automatic)).toBe('human');
   });
 });

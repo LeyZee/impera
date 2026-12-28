@@ -1,6 +1,7 @@
 import {
   ageOn,
   MIN_CREATOR_AGE,
+  normaliseWords,
   asPersonaV2,
   KYC_SLOT_LABELS,
   KycSlotSchema,
@@ -21,7 +22,7 @@ import {
 } from '@impera/contracts';
 import { parse, stringify } from 'yaml';
 
-import { DEFAULT_MIN_DESIRE_TO_OPEN, DEFAULT_SCRIPT_MIN_DESIRE } from '../domain/desire';
+import { DEFAULT_SCRIPT_MIN_DESIRE } from '../domain/desire';
 import { resolveForm } from '../domain/form';
 import { DEFAULT_GUARD_SETTINGS, type GuardSettings } from '../domain/guards';
 import { askableSlots, firstSaleLinesFirst } from '../domain/kyc';
@@ -39,6 +40,8 @@ export interface PersonaForModels {
   readonly creatorName: string;
   readonly personaSheet: string;
   readonly forbiddenTerms: readonly string[];
+  /** Her disgusts among `forbiddenTerms`: named to push them away, they block nothing (`GuardSettings.disgusts`). */
+  readonly disgusts?: readonly string[];
   /** What she never does (`never_do`): a custom order that asks for one is declined, never taken (audit du 16/11, M3). */
   readonly neverDo?: readonly string[];
   /** The degrading insults she never writes (`agent.rules.degrading_words`, Charles 26/11): a guard blocks them. */
@@ -85,7 +88,7 @@ export interface PersonaForModels {
   readonly kycSlots: readonly KycSlot[];
   /** A fan resumed (`strategies.kyc.resumed_*`, « fan repris »): what she may seek a day, and her detour's form. */
   readonly resumedKyc: ResumedKycSettings;
-  /** Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): off unless her persona sets it. */
+  /** Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): on unless her persona turns it off (Charles 23/12/2026). */
   readonly ageGame?: boolean;
   /** Her age on the day read, from her sheet's birth date: what she answers when he takes her for a minor. */
   readonly herAge?: number;
@@ -211,6 +214,7 @@ export function personaForModels(
   const name = sheet.identity.nickname;
   const strategies = approach(agent.strategies);
   const rules = agent.rules;
+  const neverSaid = new Set(rules.never_say.map(normaliseWords));
   // Only what she may ask (ADR 0085 § 2): `desires` stays in a stored persona, never in what the brain may name.
   const asked = askableSlots(agent.strategies.kyc.collect ?? KycSlotSchema.options);
   // With active selling on, what holds the first sale is learnt first (ADR 0196, lot 2); off, her order as she set it.
@@ -242,6 +246,8 @@ export function personaForModels(
     creatorName: isPlaceholder(name) ? fallbackName : name,
     personaSheet: stringify(forModels).trim(),
     forbiddenTerms: [...rules.disgusts, ...rules.never_say].filter((term) => !isPlaceholder(term)),
+    // A word she also never says blocks as a word, even refused.
+    disgusts: rules.disgusts.filter((term) => !isPlaceholder(term) && !neverSaid.has(normaliseWords(term))),
     neverDo: rules.never_do.filter((term) => !isPlaceholder(term)),
     degradingWords: (rules.degrading_words ?? []).filter((term) => !isPlaceholder(term)),
     ...ownAccountsOf(rules.own_accounts),
@@ -257,12 +263,6 @@ export function personaForModels(
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,
       minHoursBeforeFollowing: agent.strategies.kyc.min_hours_before_following,
-      // She never sells before she would open it herself (audit du 16/11, B3): her opening threshold is read at most
-      // at her script threshold, whatever a version saved before says.
-      minDesireToOpen: Math.min(
-        agent.strategies.sexualization.min_desire_to_open ?? DEFAULT_MIN_DESIRE_TO_OPEN,
-        scriptMinDesire,
-      ),
       ...switchPauseOf(agent.strategies.sexualization),
     },
     followUps: {
@@ -293,7 +293,7 @@ export function personaForModels(
           detour: agent.strategies.kyc.resumed_detour.trim(),
         }),
     },
-    ...(agent.strategies.kyc.age_game === true && { ageGame: true }),
+    ...(agent.strategies.kyc.age_game !== false && { ageGame: true }),
     ...herAgeOf(sheet.identity.birth_date, today),
     objectionReplies: agent.objection_replies,
     spokenLanguages: spokenOf(sheet.identity.spoken_languages),
@@ -360,6 +360,7 @@ export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormS
     ...(bubbleCharsMax !== undefined && { maxBubbleChars: bubbleCharsMax }),
     ...(bubbleCharsTarget !== undefined && { bubbleCharsTarget }),
     forbiddenTerms: persona.forbiddenTerms,
+    ...(persona.disgusts !== undefined && persona.disgusts.length > 0 && { disgusts: persona.disgusts }),
     forbiddenEmojis: persona.forbiddenEmojis,
     ...(persona.neverDo !== undefined && persona.neverDo.length > 0 && { neverDo: persona.neverDo }),
     ...(persona.petNames.length > 0 && { petNames: persona.petNames }),

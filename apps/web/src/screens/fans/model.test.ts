@@ -8,8 +8,8 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import {
-  boughtWords,
   answerGroupOf,
+  boughtWords,
   answerOrder,
   paidLines,
   shortWhen,
@@ -175,5 +175,13 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     expect(
       boughtWords({ lastPurchase, scripts: { played: 2, bought: 1 } }, NOW).replaceAll('\u00a0', ' '),
     ).toBe('Dernier achat : 25 € · il y a 2 j, 1 script acheté sur 2');
+  });
+
+  it('says a fan not entrusted to Lyah is the chatters’', () => {
+    const chatters = { ...base, holder: 'chatters', waitingSince: ago(5) } as const;
+    expect(whoLine(chatters, NOW).text).toBe('Pas confié à Lyah');
+    expect(waitOf(chatters, NOW).tone).toBe('bad');
+    expect(answerGroupOf(chatters, NOW)).toBe('nobody');
+    expect(answerGroupOf(chatters, NOW, { todo: 'awaiting_approval' })).toBe('ready');
   });
 });

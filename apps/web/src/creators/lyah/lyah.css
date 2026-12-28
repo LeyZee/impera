@@ -82,6 +82,11 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-faint);
 }
+.ly-folds .nv-seg__opt {
+  min-height: var(--nv-target-min);
+  height: auto;
+  white-space: normal;
+}
 .ly-folds {
   display: flex;
   flex-direction: column;

@@ -124,9 +124,14 @@ describe('worker (Graphile, ADR 0006)', () => {
       headers: { cookie, origin: DASHBOARD_ORIGIN, 'x-request-id': 'req-corr-1' },
     });
     expect(response.statusCode, response.body).toBe(204);
-    // No connector yet (P0-06): the send fails, and its log line carries the request id.
+    // Writes are off by default. A refusal at the live check still carries the original request id.
     const lines = await sink.waitFor('send: failed');
-    expect(lines.at(-1)).toMatchObject({ correlationId: 'req-corr-1', task: 'conversation.send' });
+    expect(lines.at(-1)).toMatchObject({
+      correlationId: 'req-corr-1',
+      task: 'conversation.send',
+      code: 'connector_writes_disabled',
+      isFinal: true,
+    });
     await server.close();
   });
 

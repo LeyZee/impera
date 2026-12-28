@@ -466,6 +466,38 @@
 .ps-fold__body > .ps-field > .ps-number {
   max-width: 260px;
 }
+.ps-rhythm {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.ps-rhythm .ps-number {
+  width: 100%;
+  max-width: 100%;
+}
+.ps-rhythm-help p {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.ps-rhythm-help p + p {
+  margin-top: var(--nv-space-2);
+}
+.ps-fold:has(.ps-rhythm) > summary > .nv-disclosure__sum {
+  white-space: normal;
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .ps-rhythm .ps-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(144px, 40%);
+    align-items: center;
+  }
+  .ps-rhythm .ps-error {
+    grid-column: 1 / -1;
+  }
+}
 .ps-number:focus-within {
   box-shadow: var(--nv-shadow-glass), var(--nv-shadow-focus);
 }

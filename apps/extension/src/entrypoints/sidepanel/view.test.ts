@@ -1257,6 +1257,25 @@ describe('a sale paid (maquette v4, cadre 9; Charles 27/11)', () => {
     expect(text(at({ sold: sold(now.getTime(), null) }), '.cp-sold')).toBe('Vendu, 15\u00a0€');
   });
 
+  it('shows a recent purchase without inferring a pause, then follows the server on redraw', () => {
+    const money = { tier: null, spentMinor: 1_500, lastPurchaseAt: now.toISOString() };
+    const screen = (assist: CopilotAssist | null): PanelScreen =>
+      onCard(card({}), { draft: ready(), standing: standingOf({}, 'hot'), money, assist });
+    const { root, actions } = draw(screen(null));
+    const gauge = (): HTMLElement | null => root.querySelector('.cp-heat__fill');
+    expect(gauge()).not.toBeNull();
+    expect(gauge()?.dataset['rest']).toBeUndefined();
+    const paused = assistOf({
+      nextMove: { kind: 'no_sale', label: 'Ne rien vendre', priceMinor: null, block: 'after_purchase' },
+    });
+    render(root, screen(paused), actions);
+    expect(gauge()?.dataset['rest']).toBe('true');
+    expect(text(root, '.cp-heat__word')).toBe('en pause');
+    render(root, screen(assistOf()), actions);
+    expect(gauge()?.dataset['rest']).toBeUndefined();
+    expect(text(root, '.cp-heat__word')).not.toBe('en pause');
+  });
+
   it('is never celebrated under a cut', () => {
     const root = at({
       sold: sold(now.getTime()),
@@ -1581,8 +1600,33 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
       }),
     ).root;
     expect(text(cut, '.cp-move__what')).toBe('Reste neutre avec lui');
-    expect(cut.querySelector('[data-gesture="place"]')).not.toBeNull();
+    expect(text(cut, '.cp-move[data-cut="age_check"] .cp-move__why')).toContain(
+      'Vérifie son âge dans Reveal',
+    );
+    expect(cut.querySelectorAll('.cp-move .nv-btn--neon')).toHaveLength(0);
+    expect(cut.querySelector('[data-gesture="place"].nv-btn--soft')).not.toBeNull();
+    expect(cut.querySelector('.cp-main.nv-btn--neon')).toBeNull();
     expect(cut.textContent).not.toContain('Âge contesté');
+  });
+
+  it('updates copy emphasis when an age signal changes on a visible draft', () => {
+    const draft = ready();
+    const clear = onCard(card({}), { draft, standing: standingOf({}, null) });
+    const { root, actions } = draw(clear);
+    expect(root.querySelector('.cp-main.nv-btn--neon')).not.toBeNull();
+    render(
+      root,
+      onCard(card({}), {
+        draft,
+        standing: { ...standingOf({}, null), ageCheck: { level: 'weak', at: null, sign: null } },
+      }),
+      actions,
+    );
+    expect(root.querySelector('.cp-main.nv-btn--soft')).not.toBeNull();
+    expect(root.querySelector('.cp-alert__cut')).not.toBeNull();
+    render(root, clear, actions);
+    expect(root.querySelector('.cp-main.nv-btn--neon')).not.toBeNull();
+    expect(root.querySelector('.cp-main.nv-btn--soft')).toBeNull();
   });
 
   // Audit du 06/12: the kind of sign in words, never his words.
@@ -1614,6 +1658,7 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     expect(band?.textContent).toContain('Levé sur son message de 22\u00a0h\u00a041');
     expect(text(root, '.cp-move__what')).toBe('Refuse ce brouillon');
     expect(root.querySelector('[data-doubt]')).toBeNull();
+    expect(root.querySelector('.cp-main')).toBeNull();
     // One red for one thing (Design 10/12).
     expect(root.querySelector('.cp-said')).toBeNull();
   });

@@ -95,6 +95,7 @@ export function wireConversations(
     mediaDescriptions: deps.media.descriptions,
     copilot: deps.copilot,
     customOrders: deps.customOrders.orders,
+    audience: deps.fans.audience,
   });
   return {
     module,

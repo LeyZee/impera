@@ -17,7 +17,7 @@ import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
-import { DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
+import { COMPLIMENT_BRIEF, DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
 import { isOrdinaryTurn } from '../domain/voice-leads';
 
 import { askBrain, type BrainTurn } from './compose-brain';
@@ -132,7 +132,7 @@ export async function composeTurn(
   // Her voice shown, not described (audit du 03/12): a few of her exchanges of his moment, as his age allows.
   const pairs = pickExamplePairs(persona.examplePairs ?? [], {
     ...(brief !== undefined && { intent: brief.intent }),
-    explicitAllowed: decided.ageConfirmed && !decided.noExplicit && !care,
+    explicitAllowed: decided.ageClear && !decided.noExplicit && !care,
     language: prepared.voiceLanguage.reply,
     defaultLanguage: persona.spokenLanguages[0],
     guardSettings: persona.guardSettings,
@@ -140,20 +140,29 @@ export async function composeTurn(
     fanText: input.fanText,
   });
   const bubbleChars = persona.guardSettings.bubbleCharsTarget;
+  const led = (turn: DecidedTurn) =>
+    ledByCode(turn) ||
+    openAccounts.length > 0 ||
+    slowsByRule ||
+    input.timeWaster !== undefined ||
+    input.herDayEnds === true;
+  const ordinary = isOrdinaryTurn({
+    brief,
+    voiceBrief: decided.voiceBrief,
+    led: led(decided),
+    hasMedia: input.media.length > 0,
+  });
   // An ordinary turn is hers (`VOICE_LEADS`): nothing the code leads, or she follows the brief as before.
-  const speaksFreely =
-    input.voiceLeads === true &&
-    isOrdinaryTurn({
-      brief,
-      voiceBrief: decided.voiceBrief,
-      led:
-        ledByCode(decided) ||
-        openAccounts.length > 0 ||
-        slowsByRule ||
-        input.timeWaster !== undefined ||
-        input.herDayEnds === true,
-      hasMedia: input.media.length > 0,
-    });
+  const speaksFreely = input.voiceLeads === true && ordinary;
+  // Nothing of a sale nor of the intimate on this turn: her prompt says nothing of them either (`PLAIN_TALK_PROMPT`).
+  // So is a compliment she welcomes: only its light register leads it, no step, no sexual turn, no heat of his.
+  const complimentWelcomed =
+    decided.voiceBrief.replyBrief === COMPLIMENT_BRIEF &&
+    brief?.sentiment !== 'aroused' &&
+    brief?.risks.length === 0 &&
+    input.media.length === 0 &&
+    !led({ ...decided, sexting: { ...sexting, register: null, sexualTurn: sexting.running !== null } });
+  const plainTalk = input.plainTalk === true && (ordinary || complimentWelcomed);
   // A detail of her life only when he may be asking for one: offered every turn, she placed one every turn.
   const { selfDisclosure, ...briefWithout } = decided.voiceBrief;
   const voiceBrief =
@@ -164,6 +173,7 @@ export async function composeTurn(
       language: prepared.voiceLanguage,
       brief: voiceBrief,
       ...(speaksFreely && { speaksFreely }),
+      ...(plainTalk && { plainTalk }),
       maxBubbles: budget,
       ...(bubbleChars !== undefined && { bubbleChars }),
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
@@ -204,7 +214,7 @@ export async function composeTurn(
       ownAccountsOpen,
       languages: guardLanguages(persona),
     },
-    checksExplicit: !(decided.ageConfirmed && !decided.noExplicit && !care),
+    checksExplicit: !(decided.ageClear && !decided.noExplicit && !care),
     sexualTurn: sexting.sexualTurn,
     veryExplicit: sexting.register === 'very_explicit',
     inPlay: sexting.inPlay,
@@ -221,13 +231,21 @@ export async function composeTurn(
     // intimate is open, « pas si vite 😏 » is a tease of hers (relecture Bilan de #876).
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own
     // answer (passe 2 du 26/11, conversation 21).
-    checksWelcome: decided.sexualization?.kind === 'no_opening' && !care && !slowsByRule,
-    // Once she may follow him there, or he asks to see her with his age confirmed, she never closes the door she
+    // « Doucement » only on a sexual advance of his (Charles 23/12/2026): whatever she may open herself.
+    checksWelcome:
+      decided.sexualization !== undefined &&
+      decided.sexualization.kind !== 'steer_back' &&
+      !decided.heSexualizes &&
+      !sexting.inPlay &&
+      sexting.running === null &&
+      !care &&
+      !slowsByRule,
+    // Once she may follow him there, or he asks to see her with no doubt on his age, she never closes the door she
     // opened (écarts vs vrais chatteurs, 03/12); her script's tension and her holding him back stay hers.
     checksDoor:
       (decided.sexualization?.kind === 'free' ||
         decided.sexualization?.kind === 'suggestive_only' ||
-        (brief?.intent === 'asks_for_media' && decided.ageConfirmed)) &&
+        (brief?.intent === 'asks_for_media' && decided.ageClear)) &&
       !care &&
       !slowsByRule &&
       sexting.running === null &&
@@ -282,7 +300,9 @@ const LEADS_HER: Record<keyof DecidedTurn, (decided: DecidedTurn) => boolean> = 
   // Records and readings: what they change in her answer is in a field above, or rewrites the brief itself.
   ageDeclared: neutral,
   ageConfirmed: neutral,
+  ageClear: neutral,
   sexualization: neutral,
+  heSexualizes: neutral,
   customOrderKept: neutral,
   moment: neutral,
   scripts: neutral,
@@ -403,6 +423,11 @@ function answeredTurn(
   // Her doubt counts as said only if the voice wrote it: never twice the same to him.
   const doubtWritten = decided.doubt !== null && voice.ok && doubtDropped !== true ? decided.doubt : null;
   const moment = decided.moment.availabilityKept;
+  const reframed =
+    decided.sexualization?.kind === 'steer_back' &&
+    decided.sexualization.reason === 'too_early' &&
+    voice.ok &&
+    moment?.reframedAt == null;
   const availabilityKept =
     moment === undefined
       ? undefined
@@ -411,6 +436,8 @@ function answeredTurn(
           ...(openingWritten !== null && { opening: openingWritten }),
           // Never twice in the list, even from two turns at once: the record's bound always holds (relecture Bilan).
           ...(doubtWritten !== null && { doubts: [...new Set([...(moment.doubts ?? []), doubtWritten])] }),
+          // Her one reframe counts only once the voice wrote it (Charles 23/12/2026).
+          ...(reframed && { reframedAt: input.situation.now }),
         };
   const brainCost = brainCostOf(brainTurn);
   return {

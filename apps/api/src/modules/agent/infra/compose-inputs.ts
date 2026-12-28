@@ -102,10 +102,11 @@ export function prepareTurn(persona: ComposerPersona, input: ComposeTurnInput): 
   const notes = { kept: fanNotes.kept, dropped: [...fanNotes.dropped, ...memories.dropped] };
   // Her bio is the platform's text: a line of it shaped like an order never reaches a prompt (ADR 0154 § 3).
   const bio = screenNotes(persona.profileBio ?? '');
-  // Her examples for this fan, as his age allows (ADR 0102): a follow-up carries no age, so nothing explicit.
+  // Her examples for this fan, unless his age is in doubt (ADR 0102, Charles 23/12/2026): a follow-up carries no
+  // reading of his age, so nothing explicit.
   const examples = examplesForTurn(
     persona.voiceExamples ?? [],
-    input.sexualization?.ageConfirmed === true && !input.sexualization.noExplicit,
+    input.sexualization !== undefined && !input.sexualization.ageInDoubt && !input.sexualization.noExplicit,
   );
   const exampleIds = examples.map((e) => e.id);
   const language = languageOfTurn(persona, input);

@@ -4,7 +4,7 @@ import {
   ConversationStateSchema,
   HandoffCauseSchema,
 } from '@impera/contracts';
-import { sql, withTenantMember, type Database, type Transaction } from '@impera/db';
+import { agentHas, sql, withTenantMember, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
 import type { LyahOverviewFacts, LyahOverviewReader } from '../../domain/lyah-overview';
@@ -136,6 +136,7 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
             state: ConversationStateSchema,
             mode: ConversationModeSchema,
             held: z.boolean(),
+            entrusted: z.boolean(),
             flags: z.unknown(),
             count,
           }),
@@ -145,11 +146,11 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
                          where e.conversation_id = c.id
                            and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
                          order by e.seq desc limit 1), false))) as held,
-                     f.flags, count(*) as count
+                     ${agentHas(sql`f`)} as entrusted, f.flags, count(*) as count
                 from conversations c join fans f on f.id = c.fan_id
                where c.creator_id = ${creatorId}::uuid
                  and c.last_inbound_at >= ${fromAt}::timestamptz and c.last_inbound_at < ${toAt}::timestamptz
-               group by 1, 2, 3, 4`,
+               group by 1, 2, 3, 4, 5`,
         );
 
         const nights = new Map<
@@ -197,6 +198,7 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
             state: row.state,
             mode: row.mode,
             held: row.held,
+            entrusted: row.entrusted,
             ageMuted: ageMutedOf(row.flags),
             count: row.count,
           })),

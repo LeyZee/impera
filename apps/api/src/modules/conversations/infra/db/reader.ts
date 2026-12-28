@@ -42,6 +42,8 @@ import {
   inArray,
   schema,
   SNAPSHOT_READ,
+  agentHas,
+  shownState,
   sql,
   withTenant,
   type Database,
@@ -178,7 +180,7 @@ async function summaries(
       id: schema.conversations.id,
       fanId: schema.conversations.fanId,
       fanDisplayName: schema.fans.displayName,
-      state: schema.conversations.state,
+      state: shownState(sql`${schema.conversations.state}`, sql`${schema.conversations.fanId}`),
       mode: schema.conversations.mode,
       // When he wrote, on the platform's clock: `conversations.last_inbound_at` is when Impera read it, which a capture
       // reading back his history puts hours late. The column keeps its own use, the order of arrival (message-flow.md).
@@ -190,9 +192,10 @@ async function summaries(
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
       fanFlags: schema.fans.flags,
+      entrusted: sql<boolean>`${agentHas(sql`${schema.fans}`)}`,
       touched: sql<boolean>`${touchedOnlySql({
         conversationId: sql`${schema.conversations.id}`,
-        state: sql`${schema.conversations.state}`,
+        state: shownState(sql`${schema.conversations.state}`, sql`${schema.conversations.fanId}`),
         flags: sql`${schema.fans.flags}`,
       })} and not ${blockedSql(sql`${schema.fans.id}`)}`,
       blocked: sql<boolean>`${blockedSql(sql`${schema.fans.id}`)}`,
@@ -232,6 +235,7 @@ async function summaries(
       careSince: row.careSince?.toISOString() ?? null,
       ageMuted: ageMutedOf(row.fanFlags),
       ageState: ageStateOf(row.fanFlags),
+      entrusted: row.entrusted,
       standing: standings.get(FanIdSchema.parse(row.fanId)) ?? null,
       lastMessage: latest.get(ConversationIdSchema.parse(row.id)) ?? null,
       touched: row.touched,

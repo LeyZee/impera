@@ -14,13 +14,17 @@ const TALKATIVE_WORDS = 25;
 /** An emoji in each of her last turns is a tic: she leaves it out this time. */
 const EMOJI_STREAK = 2;
 
-export const QUIET_FAN_HINT =
-  'il écrit peu : elle écrit court aussi ; une question ouverte sur ce qu’il vient de dire seulement si la conversation ne repart pas d’elle-même';
-/** Her last answer asked him something: no question this time (Charles 21/11). */
+export const QUIET_FAN_HINT = 'il écrit peu : elle écrit court aussi';
+/**
+ * Her last answer asked him something: not a second question in a row (Charles 21/11), unless it bounces on what he just
+ * said (Charles 25/12/2026: « j'ai repris la guitare » answered without a word asked made her sound absent).
+ */
+export const BOUNCING_QUESTION_HINT =
+  'elle lui a posé une question à son dernier message : elle réagit d’abord à ce qu’il vient de dire ou le taquine ; une nouvelle question seulement si elle rebondit là-dessus, jamais pour changer de sujet';
+/** Her last two answers both asked him something: none this time. */
 export const NO_QUESTION_HINT =
-  'elle lui a posé une question à son dernier message : pas de question cette fois, elle réagit à ce qu’il vient de dire ou le taquine';
-export const TALKATIVE_FAN_HINT =
-  'il raconte volontiers : rebondis sur ce qu’il dit, une question seulement si elle vient toute seule';
+  'elle lui a posé une question à ses deux derniers messages : pas de question cette fois, elle réagit à ce qu’il vient de dire ou le taquine';
+export const TALKATIVE_FAN_HINT = 'il raconte volontiers : rebondis sur ce qu’il dit';
 
 const EMOJI = /\p{Extended_Pictographic}/gu;
 
@@ -42,16 +46,19 @@ export function paceHints(
 ): string[] {
   const words = wordsOf(fanText);
   const asked = (turn: readonly string[] | undefined) => turn?.some((text) => text.includes('?')) === true;
-  // Her natural form (Charles 10/12/2026): a question at her last message is no reason to ask none now; two in a row
-  // is the motif he would notice.
-  const herLastAsked = natural ? asked(herTurns.at(-1)) && asked(herTurns.at(-2)) : asked(herTurns.at(-1));
-  const asking = herLastAsked
-    ? [NO_QUESTION_HINT]
-    : words <= QUIET_WORDS
-      ? [QUIET_FAN_HINT]
-      : words >= TALKATIVE_WORDS
-        ? [TALKATIVE_FAN_HINT]
-        : [];
+  // Two in a row is the motif he would notice; one alone only asks that the next bounces on his words, and nothing at
+  // all in her natural form (Charles 10/12/2026).
+  const herLastAsked = asked(herTurns.at(-1));
+  const asking =
+    herLastAsked && asked(herTurns.at(-2))
+      ? [NO_QUESTION_HINT]
+      : herLastAsked && !natural
+        ? [BOUNCING_QUESTION_HINT]
+        : words <= QUIET_WORDS
+          ? [QUIET_FAN_HINT]
+          : words >= TALKATIVE_WORDS
+            ? [TALKATIVE_FAN_HINT]
+            : [];
   const last = herTurns.slice(-EMOJI_STREAK);
   if (last.length < EMOJI_STREAK) return asking;
   const [first, ...rest] = last.map(emojisOf);
