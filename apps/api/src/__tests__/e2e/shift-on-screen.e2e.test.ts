@@ -43,16 +43,20 @@ describe('a shift, played on the screens', () => {
   const shows = (locator: Locator): Promise<void> => locator.first().waitFor({ timeout: SOON });
 
   it('signs the owner in with his password, then the code of his phone', async () => {
-    const context = await openWindow(world.browser, null);
-    const page = await context.newPage();
-    await page.goto('/');
-    await page.getByLabel('E-mail').fill('owner@example.test');
-    await page.getByLabel('Mot de passe', { exact: true }).fill('correct horse battery');
-    await page.keyboard.press('Enter');
-    await page.getByLabel('Code à 6 chiffres').fill(codeFor('owner@example.test'));
-    await page.keyboard.press('Enter');
-    await shows(page.getByRole('heading', { name: 'Dashboard', level: 1 }));
-    await context.close();
+    await as(null, '/', async (page) => {
+      await page.getByLabel('E-mail').fill('owner@example.test');
+      await page.getByLabel('Mot de passe', { exact: true }).fill('correct horse battery');
+      await page.keyboard.press('Enter');
+      await page.getByLabel('Code à 6 chiffres').fill(codeFor('owner@example.test'));
+      await page.keyboard.press('Enter');
+
+      // Only a device with a platform authenticator offers a passkey after the second factor.
+      const later = page.getByRole('button', { name: 'Plus tard', exact: true });
+      const dashboard = page.getByRole('heading', { name: 'Dashboard', level: 1 });
+      await shows(later.or(dashboard));
+      if (await later.isVisible()) await later.click();
+      await shows(dashboard);
+    });
   });
 
   it('lets the chatter take his post, correct a draft of Lyah and send it once', async () => {
