@@ -17,7 +17,7 @@
  * the run measures her sheet alone, which understates her real drafts (étalonnage, Charles 11/12/2026).
  * `--natural-form`: her natural form, as `NATURAL_FORM=on` gives her real drafts.
  */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -185,6 +185,10 @@ const { config, isIndependent } = evalsConfig(DEFAULT_LLM_CONFIG, credentials, j
 // Each conversation's own cost, though several run at once: what the next ones are held at (`createWorstCase`).
 const callLog = createInMemoryCallLog(50_000);
 const meter = createCostMeter(callLog, config.dailyBudget.usdPerEur);
+// The final cost is needed on failed passes too. Only the aggregate leaves this process.
+process.once('exit', () => {
+  writeSync(process.stdout.fd, `\nCoût estimé de la passe : ${meter.spentEur().toFixed(6)} €\n`);
+});
 const runStartedAt = new Date();
 // One judge call at a time, `EVALS_JUDGE_GAP_MS` apart at least: a judge on a free quota refuses a burst (10/12/2026).
 const judgeGap = z.coerce
@@ -714,7 +718,7 @@ const scheduled = await runScheduled<Job, Played>({
   jobs,
   concurrency,
   capEur,
-  spentEur: () => gateway.health().budget.spentEur,
+  spentEur: meter.spentEur,
   // A card is one read; a scenario, each turn of each draw.
   reserveEur: (job) =>
     job.kind === 'unreadable'
