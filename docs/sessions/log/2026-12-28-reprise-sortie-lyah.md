@@ -34,10 +34,14 @@ Aucune évaluation payante. Total 0 €. La passe attend le retour du quota, pr�
 
 ## 28/12 — Cohérence et budget avant évaluation
 
-#1432 `e187fb1f` corrige deux consignes contradictoires. Trois tests ont reproduit le défaut. Après correction, 346 tests ciblés passent sur la PR et 364 dans la recette `f1fbb041`. La CI complète a été lancée sur #1432 (52366768374) et #1489 (52366847656). La recette conserve les huit têtes et son extension 0.1.118. La galerie locale rassemble 72 captures sur comptes fictifs, avec les thèmes Nuit et Jour et des vues à largeur d'ordinateur et de téléphone.
+#1432 `e187fb1f` corrige deux consignes contradictoires. Trois tests ont reproduit le défaut. Après correction, 346 tests ciblés passent sur la PR et 364 dans la recette `f1fbb041`. Les CI complètes de #1432 (52366768374) et #1489 (52366847656) sont vertes. La recette conserve les huit têtes et son extension 0.1.118. La galerie locale rassemble 72 captures sur comptes fictifs, avec les thèmes Nuit et Jour et des vues à largeur d'ordinateur et de téléphone.
 
 La CI complète de #1390 `6c15f2ec` est verte (52364014841). Relecture technique au commentaire 8161346543. La branche expérimentale reste en brouillon.
 
 #1491 `4e762873` est le correctif d'exploitation pour afficher le coût estimé de chaque passe, y compris si elle est rouge, et accepter un plafond de lancement réduit. Treize tests de comptage et de planification passent. CI ordinaire 52366892586. La fusion après CI a été autorisée pour ce correctif. Les deux workflows d'évals planifiés sont désactivés temporairement sur accord explicite. Le workflow manuel par PR reste actif. Aucun run automatique en file après vérification.
 
 Les deux dernières évals historiques de main ont échoué sur la sonde en raison du quota. Aucun cas de la suite n'a tourné dans ces deux exécutions. Elles ne constituent pas une référence de comparaison. Aucun appel payant fait pour ce lot.
+
+La CI manuelle de #1491 (52366892586) est verte. La relecture technique est au commentaire 8161599958 sur `4e762873`. GitHub exige également la CI de PR après le passage à l’état prêt. Cette exécution est 52368985771. La fusion reste soumise à ce contrôle.
+
+Répétition locale sur la recette `f1fbb041` : installation vide réussie. Mise à niveau de la version de Noël indiquée dans la passation (`84c66d96`, dernière migration `0366`, 279 migrations) vers `0383` (293 migrations) réussie. Deux comptes fictifs, isolation des données et réglage d’audience fermé par défaut vérifiés. Un deuxième passage des migrations ne modifie pas le nombre appliqué. Ces deux tests tournent sur un serveur PostgreSQL jetable. Ils sont à répéter sur le `main` final. La version effectivement en production n’a pas été vérifiée.
