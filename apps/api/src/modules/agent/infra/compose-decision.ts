@@ -221,20 +221,24 @@ export function decideTurn(
     warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
     pause: input.sexualization?.limits.switchPause,
   });
-  const sexualization =
+  const fanSexualizes = brief !== undefined && offerSignals(brief, input.fanText).fanSexualizes;
+  // Keep an ordinary compliment nonsexual while his age is unconfirmed. Never override an age doubt.
+  const sexualization: SexualizationDecision | undefined =
     brief === undefined
       ? undefined
-      : sexualizationDecision({
-          relationshipHours: knownHoursOf(situation),
-          ageClear,
-          noExplicit,
-          fanSexualizes: offerSignals(brief, input.fanText).fanSexualizes,
-          desire: heat,
-          limits: input.sexualization?.limits ?? NO_LIMITS,
-          afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
-          triedThisEvening: openingReply.triedToday,
-          ...(light !== undefined && { light }),
-        });
+      : !ageConfirmed && brief.intent === 'flirt' && !fanSexualizes
+        ? { kind: 'no_opening' }
+        : sexualizationDecision({
+            relationshipHours: knownHoursOf(situation),
+            ageClear,
+            noExplicit,
+            fanSexualizes,
+            desire: heat,
+            limits: input.sexualization?.limits ?? NO_LIMITS,
+            afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
+            triedThisEvening: openingReply.triedToday,
+            ...(light !== undefined && { light }),
+          });
   const within =
     sexualization === undefined || trapped
       ? read
