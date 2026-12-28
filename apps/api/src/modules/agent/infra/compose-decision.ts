@@ -222,22 +222,25 @@ export function decideTurn(
     warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
     pause: input.sexualization?.limits.switchPause,
   });
-  const heSexualizes = brief !== undefined && offerSignals(brief, input.fanText).fanSexualizes;
-  const sexualization =
+  const fanSexualizes = brief !== undefined && offerSignals(brief, input.fanText).fanSexualizes;
+  // Keep an ordinary compliment nonsexual while his age is unconfirmed. Never override an age doubt.
+  const sexualization: SexualizationDecision | undefined =
     brief === undefined
       ? undefined
-      : sexualizationDecision({
-          relationshipHours: knownHoursOf(situation),
-          ageClear,
-          noExplicit,
-          fanSexualizes: heSexualizes,
-          desire: heat,
-          limits: input.sexualization?.limits ?? NO_LIMITS,
-          afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
-          triedThisEvening: openingReply.triedToday,
-          reframedBefore: input.availability?.reframedAt != null,
-          ...(light !== undefined && { light }),
-        });
+      : !ageConfirmed && brief.intent === 'flirt' && !fanSexualizes
+        ? { kind: 'no_opening' }
+        : sexualizationDecision({
+            relationshipHours: knownHoursOf(situation),
+            ageClear,
+            noExplicit,
+            fanSexualizes,
+            desire: heat,
+            limits: input.sexualization?.limits ?? NO_LIMITS,
+            afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
+            triedThisEvening: openingReply.triedToday,
+            reframedBefore: input.availability?.reframedAt != null,
+            ...(light !== undefined && { light }),
+          });
   const within =
     sexualization === undefined || trapped
       ? read
@@ -303,7 +306,7 @@ export function decideTurn(
     opens:
       brief !== undefined &&
       sexualization?.kind === 'free' &&
-      !offerSignals(brief, input.fanText).fanSexualizes &&
+      !fanSexualizes &&
       !offerSignals(brief, input.fanText).fanAsksForPaid &&
       brief.intent !== 'asks_for_media' &&
       (availability?.sexualizedAt ?? null) === null &&
@@ -630,7 +633,7 @@ export function decideTurn(
     ageConfirmed,
     ageClear,
     noExplicit,
-    heSexualizes,
+    heSexualizes: fanSexualizes,
     sexualization,
     care,
     customOrder,
