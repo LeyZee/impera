@@ -227,8 +227,11 @@ describe('team notices (EQ-12)', () => {
   });
 
   it('rings the start of a shift nobody took yet, for the member who holds it', async () => {
-    const start = new Date('2026-12-27T20:00:00Z');
-    const end = new Date('2026-12-27T23:00:00Z');
+    // Postgres checks the real clock on update. Stay beyond both today and the other fixtures in this file.
+    const start = new Date(Math.max(Date.now(), NOW.getTime()));
+    start.setUTCDate(start.getUTCDate() + 14);
+    start.setUTCHours(20, 0, 0, 0);
+    const end = new Date(start.getTime() + 3 * 60 * 60_000);
     await withAdmin(test.admin.db, (tx) =>
       tx.insert(schema.shifts).values([shift(members.ana, start, end), shift(members.gone, start, end)]),
     );
