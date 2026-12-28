@@ -346,6 +346,10 @@ describe('voice guards', () => {
         'forbidden_term',
       );
     }
+    expect(
+      disgustCodes(['Les exemples, non merci.', 'On peut faire des exem', 'ples si tu veux.'], ['exemples']),
+    ).toContain('forbidden_term');
+
     // A word she never says blocks as a word, even refused; with no disgusts given, every entry does.
     expect(disgustCodes(['pas de capote'], [], ['capote'])).toEqual(['forbidden_term']);
     expect(codes(['Les insultes, tu les gardes'], ['Insultes'])).toEqual(['forbidden_term']);
