@@ -2836,23 +2836,31 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect(written(seen)?.replyBrief).toBe('Le suivre.');
   });
 
-  it('welcomes a compliment, never slows it down, before his age is known (Charles, 16/11)', async () => {
-    const COMPLIMENT: Brief = {
-      ...BRIEF,
-      intent: 'flirt',
-      sentiment: 'positive',
-      desireSignals: ['body_compliment'],
-    };
-    const { draftComposer, seen } = composer({ brief: COMPLIMENT }, undefined, limitsOf({}).limits, cursor);
-    await draftComposer.compose(INPUT);
-    expect(written(seen)?.replyBrief).not.toContain('ralentit');
-    expect(written(seen)?.toneHints).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('le reçoit avec plaisir'),
-        expect.stringContaining('aucune allusion sexuelle'),
-      ]),
-    );
-  });
+  it.each([
+    ['before her delay', cursor.sexualizationLimits],
+    ['when she could open', { initiateAfterHours: 0, minHoursBeforeFollowing: 0 }],
+  ] as const)(
+    'welcomes a compliment, never slows it down, before his age is known (%s)',
+    async (_case, sexualizationLimits) => {
+      const COMPLIMENT: Brief = {
+        ...BRIEF,
+        intent: 'flirt',
+        sentiment: 'positive',
+        desireSignals: ['body_compliment'],
+      };
+      const { draftComposer, seen } = composer({ brief: COMPLIMENT }, undefined, limitsOf({}).limits, {
+        sexualizationLimits,
+      });
+      await draftComposer.compose(INPUT);
+      expect(written(seen)?.replyBrief).not.toContain('ralentit');
+      expect(written(seen)?.toneHints).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('le reçoit avec plaisir'),
+          expect.stringContaining('aucune allusion sexuelle'),
+        ]),
+      );
+    },
+  );
 
   it('never confirms an age an opener he chose carries: not his words (ADR 0110 § 1)', async () => {
     const AGE: Brief = {

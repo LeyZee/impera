@@ -86,6 +86,16 @@ export function pushedAway(text: string, term: string): boolean {
 }
 
 /**
+ * Remove the individual mentions already accepted as refusals so a joined reading can still check other mentions.
+ */
+export function withoutRefusedDisgust(text: string, term: string): string {
+  const reading = normalise(text);
+  if (!forbiddenMatch(reading, term) || !pushedAway(reading, term)) return text;
+  const mentions = new RegExp(`(?<![\\p{L}\\p{N}])${termBody(term)}(?=$|[^\\p{L}\\p{N}])`, 'gu');
+  return reading.replace(mentions, ' ');
+}
+
+/**
  * Whether `text` touches one of her entries (`never_say`, `disgusts`, `never_do`, `never_show`) as the guards read it:
  * both normalised, whole words, plurals folded. The one reading of a persona's limits, for the agent and for any
  * module that checks a text against them (ADR 0052 § 2, ADR 0056 § 1).

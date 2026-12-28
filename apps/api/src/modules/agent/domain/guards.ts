@@ -33,7 +33,7 @@ import {
 } from './guard-minors';
 import { amountMinorOf, priceOutsideOffer } from './guard-prices';
 import type { GuardContext, GuardSettings, GuardViolation } from './guard-settings';
-import { forbiddenMatch, pushedAway, touchesTerm } from './guard-terms';
+import { forbiddenMatch, pushedAway, touchesTerm, withoutRefusedDisgust } from './guard-terms';
 import { asksHisDay } from './his-day';
 import { detectLanguage, isMostlyLatin, latinWordCount, OUTPUT_UNKNOWN_FROM_WORDS } from './language';
 import { asksWhatSheIs } from './obeyed';
@@ -791,9 +791,11 @@ function wholeMessage(
   }
   const named = new Set(found.filter((v) => v.code === 'forbidden_term').map((v) => v.match));
   for (const term of forbidden) {
-    // A disgust one bubble already reads was judged there, refusal included: only one split across bubbles is left.
-    const judged = disgusts.has(term) && bubbles.some((bubble) => forbiddenMatch(normalise(bubble), term));
-    if (!named.has(term) && !judged && readings.some((text) => takesUp(text, term, disgusts))) {
+    if (named.has(term)) continue;
+    const remaining = disgusts.has(term)
+      ? readingsOf(bubbles.map((bubble) => withoutRefusedDisgust(bubble, term)))
+      : readings;
+    if (remaining.some((text) => takesUp(text, term, disgusts))) {
       violations.push({ code: 'forbidden_term', severity: 'blocking', match: term });
     }
   }
