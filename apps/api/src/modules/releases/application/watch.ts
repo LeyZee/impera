@@ -1,13 +1,9 @@
-import type { CreatorId, ReleasePartKind } from '@impera/contracts';
+import type { CreatorId } from '@impera/contracts';
 
 import { ownerHearsOf } from '../domain/parts';
 import type { WatchDeps } from '../domain/ports';
 
-const PART_NAMES: Readonly<Record<ReleasePartKind, string>> = {
-  story: 'la story',
-  post: 'le post',
-  mass_dm: 'le Mass DM',
-};
+import { PART_NAMES } from './part-names';
 
 export interface WatchOutcome {
   /** Parts taken back because their session left her drops. */
@@ -18,7 +14,8 @@ export interface WatchOutcome {
 
 /**
  * `releases.watch` for one creator (ADR 0205 § 4): a session taken out of her drops takes back the parts it goes out
- * with, then the owners hear of a part still in Reveal that nobody deleted, before its hour when there is time.
+ * with, what Impera programs at Reveal takes its turn when that is open, then the owners hear of a part still in Reveal
+ * that nobody deleted, before its hour when there is time.
  */
 export async function watchReleases(deps: WatchDeps, creatorId: CreatorId, now: Date): Promise<WatchOutcome> {
   let takenBack = 0;
@@ -30,6 +27,14 @@ export async function watchReleases(deps: WatchDeps, creatorId: CreatorId, now: 
       drop.byHer ? 'withdrawn' : 'media_gone',
       now,
     );
+
+  // What fails at Reveal never keeps the owners from hearing of a removal: it is thrown last.
+  let failure: { readonly error: unknown } | null = null;
+  try {
+    await deps.publish?.(creatorId, now);
+  } catch (error) {
+    failure = { error };
+  }
 
   let waiting = 0;
   for (const removal of await deps.book.dueRemovals(creatorId)) {
@@ -49,5 +54,6 @@ export async function watchReleases(deps: WatchDeps, creatorId: CreatorId, now: 
       now,
     );
   }
+  if (failure !== null) throw failure.error;
   return { takenBack, waiting };
 }

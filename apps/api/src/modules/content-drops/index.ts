@@ -9,6 +9,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { describeBacklog } from './application/backlog';
 import { describeFile, type DescribeOutcome } from './application/describe';
+import { openMedium, type OpenedMedium } from './application/open-medium';
 import {
   creatorDrops,
   creatorScripts,
@@ -153,6 +154,12 @@ export interface ContentDropsModule {
       creatorId: string,
       due: { readonly from: string; readonly before: string },
     ): Promise<boolean>;
+    /** Runs on a photo or a video of a live drop of hers, brought to this machine for that time only. */
+    openMedium<T>(
+      creatorId: string,
+      mediaAssetId: string,
+      run: (medium: OpenedMedium) => Promise<T>,
+    ): Promise<T | 'gone' | 'no_room'>;
     withdrawnAmong(
       creatorId: string,
       dropIds: readonly string[],
@@ -388,6 +395,13 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
       sessions: (creatorId) => releasableSessions(deps.db, creatorId),
       sessionAsked: (creatorId, due) => sessionAsked(deps.db, creatorId, due),
       withdrawnAmong: (creatorId, dropIds) => withdrawnAmong(deps.db, creatorId, dropIds),
+      openMedium: (creatorId, mediaAssetId, run) =>
+        openMedium(
+          { storage, queue: createDrizzleDescriptionQueue(deps.db), scratchDir, room: receipt.room },
+          creatorId,
+          mediaAssetId,
+          run,
+        ),
     },
     describedDrops: async (creatorId, mediaAssetId) => {
       const description = (await deps.describer?.detailed([mediaAssetId]))?.get(mediaAssetId);

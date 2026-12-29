@@ -28,6 +28,7 @@ import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
 import { createPollJob } from './application/poll';
+import { createRevealPublications, type RevealPublications } from './application/publish-reveal';
 import { createReadByKeyJob } from './application/read-by-key';
 import {
   createAskConversationRead,
@@ -122,7 +123,9 @@ import {
   type SaleToFind,
 } from './infra/reveal-crm/export-sales';
 import { lookAtRevealExport, type ExportLook } from './infra/reveal-crm/export-shape';
+import { createRevealPublisher } from './infra/reveal-crm/publishing';
 import { createRevealScripts } from './infra/reveal-crm/scripts';
+import { createFileSender, createRevealVault, type FileSender } from './infra/reveal-crm/vault';
 import { createSessionVault } from './infra/session-vault';
 import type { XFetch } from './infra/x/x-api';
 import { createXAuth } from './infra/x/x-auth';
@@ -235,10 +238,17 @@ export async function checkSalesFeedKeys(
  * Reveal's sales feed (ADR 0050): its CRM API, at `baseUrl` (Reveal's own by default; FakeReveal in the tests). No
  * call is made until the owner pastes a key.
  */
-export function revealSalesFeed(fetch: SalesFeedFetch, baseUrl?: string): SalesFeedFactory {
+export function revealSalesFeed(
+  fetch: SalesFeedFetch,
+  baseUrl?: string,
+  sendFile: FileSender = createFileSender(),
+): SalesFeedFactory {
   return {
+    vault: (key) =>
+      createRevealVault({ key, fetch, sendFile, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     create: (key) => createRevealSalesFeed({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     scripts: (key) => createRevealScripts({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
+    publisher: (key) => createRevealPublisher({ key, fetch, ...(baseUrl === undefined ? {} : { baseUrl }) }),
     conversations: (key, modelId, context) =>
       createRevealConversations({
         key,
@@ -306,6 +316,11 @@ export interface ConnectorsModule {
    * account is there. `no_key`: none saved, or none that opens; `not_linked`: the key knows no model for this account.
    */
   scriptsWriterOf(platformAccountId: string): Promise<AccountScriptsWriter>;
+  /**
+   * Her posts, stories and Mass DM on Reveal, with the agency's key (ADR 0205). `null`: no key usable now, or not
+   * exactly one account of hers is linked to a model there.
+   */
+  publicationsOf(creatorId: CreatorId): Promise<RevealPublications | null>;
   /** Mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** Handlers of the module's jobs; the composition root registers them with Graphile Worker. */
@@ -693,6 +708,22 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
           : { kind: 'ready', writer: scripts(key), platformModelId: link[0] };
       }
       return { kind: 'not_linked' };
+    },
+    publicationsOf: async (creatorId) => {
+      const { publisher, vault } = deps.salesFeeds.reveal ?? {};
+      const kept = (await salesFeedKeys?.find('reveal')) ?? null;
+      if (publisher === undefined || vault === undefined || kept?.key == null || kept.state !== 'connected')
+        return null;
+      const links = [...(await ledger.modelLinks('reveal'))].filter(([, to]) => to.creatorId === creatorId);
+      const [link, another] = links;
+      if (link === undefined || another !== undefined) return null;
+      const [modelId, to] = link;
+      const id = PlatformAccountIdSchema.parse(to.platformAccountId);
+      return createRevealPublications(id, publisher(kept.key)(modelId), {
+        vault: vault(kept.key)(modelId),
+        link: (file, ref, now) =>
+          vaultStore.link({ creatorId, id, platform: 'reveal' }, { ...file, ref }, now),
+      });
     },
     routes: createConnectorRoutes({ sessions, accounts, linkUser: deps.linkUser }),
     jobs: {

@@ -32,6 +32,10 @@ export interface FakePublications {
    * another shape (`odd`), or done at another hour (`moved`).
    */
   nextCreation(answers: 'lost' | 'dropped' | 'odd' | 'moved'): void;
+  /** Her lists of fans there. */
+  lists: { readonly id: string; readonly name: string; readonly type: string }[];
+  /** Deleted by hand at Reveal. */
+  drop(id: string): void;
   /** Its fans are receiving it: it can no longer be taken back. */
   leave(id: string): void;
 }
@@ -70,6 +74,13 @@ export function createFakePublications(
     id: one.id,
     content: one.content,
     [HOURS[one.kind]]: one.at,
+  });
+
+  const lists: FakePublications['lists'] = [];
+  app.get('/v1/fan-lists', (request, reply) => {
+    const { modelId } = z.object({ modelId: z.string() }).parse(request.query);
+    if (!world.inScope(modelId)) return reply.code(403).send({ code: 'generic/not-authorized' });
+    return lists;
   });
 
   for (const kind of ['post', 'story', 'mass_dm'] as const) {
@@ -152,10 +163,14 @@ export function createFakePublications(
   }
 
   return {
+    lists,
     all: () => publications,
     add,
     nextCreation(answers) {
       next = answers;
+    },
+    drop(id) {
+      publications = publications.filter((one) => one.id !== id);
     },
     leave(id) {
       left.add(id);

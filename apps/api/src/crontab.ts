@@ -353,6 +353,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['releases.watch'] },
   },
+  // The media of the parts Impera will program go into her vault at Reveal, apart from the minute's watch: a video takes
+  // its time. No backfill: the next run finds what is left.
+  {
+    task: 'releases.shelve',
+    match: '*/5 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['releases.shelve'] },
+  },
   // The owners (ADR 0096): a removal whose 72 hours ended is applied within the minute, and each change among the
   // owners is told to them in the app. No backfill: the next minute reads everything again.
   {

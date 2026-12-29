@@ -15,6 +15,7 @@ import {
   trackingDay,
   type FakeTrackingLink,
 } from './crm-tracking';
+import { createFakeVault, type FakeVault } from './crm-vault';
 
 /**
  * FakeReveal's CRM API (docs/reference/fake-reveal.md § API CRM, ADR 0050 § 9): the documented routes of
@@ -145,6 +146,7 @@ export interface FakeCrm {
   readonly scripts: FakeScripts;
   /** Her posts, stories and Mass DM at Reveal, and how the next creation misbehaves. */
   readonly publications: FakePublications;
+  readonly vault: FakeVault;
   /** Her conversations as the export gives them. */
   readonly conversations: FakeConversations;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
@@ -641,7 +643,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
             ? 'export'
             : /^\/v1\/(posts|stories)/u.test(path)
               ? 'content:write'
-              : path.startsWith('/v1/mass-dms')
+              : /^\/v1\/(mass-dms|fan-lists)/u.test(path)
                 ? 'massdm:manage'
                 : 'stats';
     if (state.withheld.has(access)) return answer(403, { error: 'forbidden' });
@@ -1229,6 +1231,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
 
   const scripts = createFakeScripts(app, { inScope, now });
   const publications = createFakePublications(app, { inScope, now });
+  const vault = createFakeVault(app, { inScope });
   const conversations = createFakeConversations(app, { inScope });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
@@ -1408,6 +1411,7 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
       register.find((line) => line.sale.id === saleId && line.event === 'sale_created')?.cursor ?? null,
     scripts,
     publications,
+    vault,
     conversations,
     calls,
     webhooks,

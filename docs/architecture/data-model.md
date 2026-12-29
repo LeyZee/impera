@@ -685,6 +685,19 @@ release_parts            (release_id, kind : story, post, mass_dm), creator_id, 
                          her_words?, said_by? → user, said_at? ; l'agence change l'heure, le texte et l'état ; la créatrice
                          ne peut que retirer une partie et proposer ses mots, et une partie qu'elle a retirée ne repart
                          jamais (trigger `guard_release_part_change`)
+release_publishing       creator_id (clé) → creators, story, post, mass_dm (ce qu'Impera programme seule dans Reveal),
+                         per_day? (le plafond sur 24 heures, obligatoire dès qu'un geste est allumé), updated_by → user ;
+                         lue et écrite par le propriétaire seul, lue par la tâche ; sans ligne, rien (ADR 0205, avenant
+                         du 26/12, migration 0383 provisoire)
+release_sendings         (release_id, kind) → release_parts, creator_id, platform_account_id?, step (waiting, programming,
+                         accepted, programmed, out, missing, failed, removed), reason?, ref? (le numéro chez Reveal), at,
+                         text, media_refs, list_refs, is_public (ce qui a été demandé), asked_at?, since ; une ligne par
+                         partie, écrite par la tâche avant l'appel ; l'équipe la lit et dit seulement qu'elle est
+                         supprimée ; aucune suppression (ADR 0205, avenant du 26/12, migration 0383 provisoire)
+release_shelvings        (media_asset_id → media_assets, platform_account_id), creator_id, name (son nom dans le Vault), step
+                         (waiting, sending, adding, kept, failed), reason?, ref? (le numéro dans le Vault de Reveal), since ; une ligne par média et par
+                         compte, écrite et lue par la tâche seule, avant l'appel ; aucune suppression (ADR 0205, dernier
+                         avenant, migration 0384 provisoire)
 ```
 
 ## Commercial (phase 6, réservé)

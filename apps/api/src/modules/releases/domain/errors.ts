@@ -21,6 +21,16 @@ export class ReleasePartMoved extends DomainError {
   }
 }
 
+/** Impera is asking Reveal for it right now: its text and hour are held until it knows. */
+export class ReleasePartBeingProgrammed extends DomainError {
+  constructor() {
+    super(
+      'release_part_programming_conflict',
+      'Impera est en train de la programmer dans Reveal, réessaie dans quelques minutes',
+    );
+  }
+}
+
 /** Without the post, the Mass DM announces nothing (ADR 0205 § 1). */
 export class MassDmWithoutPost extends DomainError {
   constructor() {

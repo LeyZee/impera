@@ -1,7 +1,7 @@
 /**
  * Publishing on Reveal with the agency's key (ADR 0205, avenant du 26/12/2026): what can be programmed there, and where
  * it stands between two passes of the worker. Pure. Nothing here writes a text, chooses a media or decides that
- * something may go out: the caller does, and nothing calls it yet. Reveal holds the hour and publishes by itself.
+ * something may go out: the caller does, and `releases` calls it. Reveal holds the hour and publishes by itself.
  */
 
 /** Why Reveal did not answer, or refused. Never carries its words, a text or the key. */
@@ -77,6 +77,11 @@ export interface ProgrammedInReveal {
   readonly at: Date | null;
 }
 
+interface FanList {
+  readonly ref: string;
+  readonly name: string;
+}
+
 export interface RevealPublisherPort {
   /** Programs it for its hour. Reveal has no idempotency key here: once asked, it is never asked again blindly. */
   program(publication: RevealPublication): Promise<string>;
@@ -84,8 +89,12 @@ export interface RevealPublisherPort {
   read(kind: RevealPublicationKind, ref: string): Promise<ProgrammedInReveal | null>;
   /** What Reveal shows around this hour, to find one whose answer was lost. */
   around(kind: RevealPublicationKind, at: Date): Promise<readonly ProgrammedInReveal[]>;
+  /** Whether Reveal shows it out at `now`, its hour passed. */
+  isOut(kind: RevealPublicationKind, ref: string, now: Date): Promise<boolean>;
   /** Takes it back; one already gone counts as done. */
   remove(kind: RevealPublicationKind, ref: string): Promise<void>;
+  /** Her lists of fans, as they are named there. */
+  fanLists(): Promise<readonly FanList[]>;
 }
 
 /** One key, one model of Reveal. */

@@ -4,6 +4,7 @@ import {
   PlatformAccountIdSchema,
   PlatformSchema,
   PlatformScriptMomentSchema,
+  VAULT_FOLDER_NAME_MAX,
 } from '@impera/contracts';
 import {
   and,
@@ -156,6 +157,32 @@ export function createDrizzleVaultStore(db: Database): VaultStore {
           .set({ vaultSyncedAt: now })
           .where(eq(schema.platformAccounts.id, account.id));
         return { listed: read.length, written: plan.upserts.length, removed: plan.removals.length };
+      }),
+
+    link: (account, media, now) =>
+      withTenant(db, account.creatorId, async (tx) => {
+        await tx
+          .insert(schema.mediaPlatformRefs)
+          .values({
+            id: newId(MediaPlatformRefIdSchema),
+            creatorId: account.creatorId,
+            platform: account.platform,
+            platformAccountId: account.id,
+            platformMediaId: media.ref,
+            mediaAssetId: media.mediaAssetId,
+            kind: media.kind,
+            folderRef: media.folder.ref,
+            folderName: media.folder.name.slice(0, VAULT_FOLDER_NAME_MAX),
+            folderPosition: 0,
+            platformCreatedAt: now,
+            lastSyncedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [schema.mediaPlatformRefs.platformAccountId, schema.mediaPlatformRefs.platformMediaId],
+            set: {
+              mediaAssetId: sql`coalesce(${schema.mediaPlatformRefs.mediaAssetId}, ${media.mediaAssetId}::uuid)`,
+            },
+          });
       }),
 
     read: (creatorId, userId) =>

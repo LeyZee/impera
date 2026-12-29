@@ -6,6 +6,11 @@ import {
   RELEASE_QUIET_DAYS_MAX,
   RELEASE_REMOVAL_REASONS,
   RELEASE_REVIEW_DAYS_MAX,
+  RELEASE_SENDING_FAILURES,
+  RELEASE_SENDING_STEPS,
+  RELEASE_SENDINGS_PER_DAY_MAX,
+  RELEASE_SHELVING_FAILURES,
+  RELEASE_SHELVING_STEPS,
   RELEASE_TEXT_MAX,
   RELEASE_TITLE_MAX,
 } from '@impera/contracts';
@@ -29,7 +34,8 @@ import {
 import { user } from './auth';
 import { createdAt, enumCheck, enumText, id, notCreatorAccount, timestampTz, updatedAt } from './columns';
 import { contentDrops } from './content-drops';
-import { creators } from './tenancy';
+import { mediaAssets } from './media';
+import { creators, platformAccounts } from './tenancy';
 
 /*
  * Her releases (« sorties », ADR 0205): a session of hers going out on Reveal as a story, a post and a Mass DM. Written
@@ -165,6 +171,12 @@ export const releaseParts = pgTable(
       using: preparing(t.creatorId),
       withCheck: sql`${preparing(t.creatorId)} and ${t.state} in ('removal_due', 'removed') and ${t.removalReason} in ('withdrawn', 'media_gone')`,
     }),
+    // What Impera programmed itself, it says where it stands (avenant du 26/12); a post that missed takes its Mass DM.
+    pgPolicy('publishing_move', {
+      for: 'update',
+      using: preparing(t.creatorId),
+      withCheck: sql`${preparing(t.creatorId)} and ((${t.kind} = 'mass_dm' and ${t.state} = 'removal_due' and ${t.removalReason} = 'post_not_online') or exists (select 1 from "release_sendings" s where s.release_id = ${t.releaseId} and s.kind = ${t.kind}))`,
+    }),
   ],
 );
 
@@ -235,6 +247,166 @@ export const releaseAttempts = pgTable(
       foreignColumns: [contentDrops.id, contentDrops.creatorId],
     }),
     check('release_attempts_tries_check', sql`${t.tries} >= 0`),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+    pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
+    pgPolicy('preparing_update', {
+      for: 'update',
+      using: preparing(t.creatorId),
+      withCheck: preparing(t.creatorId),
+    }),
+  ],
+);
+
+/**
+ * What Impera programs at Reveal by itself for a creator (ADR 0205, avenant du 26/12 au soir): one switch by gesture and
+ * a ceiling over 24 hours, the owner's to write, read by the job. No row: nothing.
+ */
+export const releasePublishing = pgTable(
+  'release_publishing',
+  {
+    creatorId: uuid('creator_id')
+      .primaryKey()
+      .references(() => creators.id),
+    story: boolean('story').notNull(),
+    post: boolean('post').notNull(),
+    massDm: boolean('mass_dm').notNull(),
+    perDay: integer('per_day'),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => user.id),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'release_publishing_per_day_check',
+      sql`coalesce(${t.perDay} between 1 and ${upTo(RELEASE_SENDINGS_PER_DAY_MAX)}, not (${t.story} or ${t.post} or ${t.massDm}))`,
+    ),
+    pgPolicy('owner_read', { for: 'select', using: ownerHere(t.creatorId) }),
+    pgPolicy('owner_insert', { for: 'insert', withCheck: ownerHere(t.creatorId) }),
+    pgPolicy('owner_update', {
+      for: 'update',
+      using: ownerHere(t.creatorId),
+      withCheck: ownerHere(t.creatorId),
+    }),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+  ],
+);
+
+/**
+ * A part Impera programmed at Reveal, or tried to: one row a part, for ever, so that it is never sent twice. What was
+ * asked is kept as it was asked, to be found again after a lost answer. Written by the job; her team may only say it is
+ * deleted there.
+ */
+export const releaseSendings = pgTable(
+  'release_sendings',
+  {
+    releaseId: uuid('release_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    kind: enumText('kind').notNull(),
+    platformAccountId: uuid('platform_account_id'),
+    step: enumText('step').notNull(),
+    reason: enumText('reason'),
+    /** Its id at Reveal, while something of it may be there. */
+    ref: text('ref'),
+    at: timestampTz('at').notNull(),
+    text: text('text').notNull(),
+    mediaRefs: text('media_refs').array().notNull(),
+    listRefs: text('list_refs').array().notNull(),
+    isPublic: boolean('is_public').notNull(),
+    /** When Reveal was asked: what the day's ceiling counts. */
+    askedAt: timestampTz('asked_at'),
+    /** Since when it stands at this step. */
+    since: timestampTz('since').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'release_sendings_pk', columns: [t.releaseId, t.kind] }),
+    foreignKey({
+      name: 'release_sendings_part_fk',
+      columns: [t.releaseId, t.kind],
+      foreignColumns: [releaseParts.releaseId, releaseParts.kind],
+    }),
+    foreignKey({
+      name: 'release_sendings_release_fk',
+      columns: [t.releaseId, t.creatorId],
+      foreignColumns: [releases.id, releases.creatorId],
+    }),
+    foreignKey({
+      name: 'release_sendings_account_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    // Two parts are never the same thing at Reveal.
+    unique('release_sendings_ref_unique').on(t.platformAccountId, t.kind, t.ref),
+    index('release_sendings_step_idx').on(t.creatorId, t.step),
+    enumCheck('release_sendings', t.kind, RELEASE_PARTS),
+    enumCheck('release_sendings', t.step, RELEASE_SENDING_STEPS),
+    enumCheck('release_sendings', t.reason, RELEASE_SENDING_FAILURES),
+    check('release_sendings_failed_check', sql`(${t.step} = 'failed') = (${t.reason} is not null)`),
+    check(
+      'release_sendings_ref_check',
+      sql`${t.step} not in ('accepted', 'programmed', 'out', 'missing') or ${t.ref} is not null`,
+    ),
+    check(
+      'release_sendings_asked_check',
+      sql`${t.step} in ('waiting', 'failed') or (${t.askedAt} is not null and ${t.platformAccountId} is not null)`,
+    ),
+    pgPolicy('hers_read', { for: 'select', using: hers(t.creatorId) }),
+    pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
+    pgPolicy('team_deleted', {
+      for: 'update',
+      using: ofHerTeam(t.creatorId),
+      withCheck: sql`${ofHerTeam(t.creatorId)} and ${t.step} = 'removed'`,
+    }),
+    pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
+    pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
+    pgPolicy('preparing_update', {
+      for: 'update',
+      using: preparing(t.creatorId),
+      withCheck: preparing(t.creatorId),
+    }),
+  ],
+);
+
+/**
+ * A photo or a video of a release on its way into her vault at Reveal (ADR 0205, « rangement »): one row a medium and an
+ * account, for ever, so that none is put there twice. Written and read by the job alone.
+ */
+export const releaseShelvings = pgTable(
+  'release_shelvings',
+  {
+    mediaAssetId: uuid('media_asset_id')
+      .notNull()
+      .references(() => mediaAssets.id),
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    /** Its name there, never changed: a lost one is found by it. */
+    name: text('name').notNull(),
+    step: enumText('step').notNull(),
+    reason: enumText('reason'),
+    /** Its id in the vault. */
+    ref: text('ref'),
+    /** Since when it stands at this step. */
+    since: timestampTz('since').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'release_shelvings_pk', columns: [t.mediaAssetId, t.platformAccountId] }),
+    foreignKey({
+      name: 'release_shelvings_account_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    enumCheck('release_shelvings', t.step, RELEASE_SHELVING_STEPS),
+    enumCheck('release_shelvings', t.reason, RELEASE_SHELVING_FAILURES),
+    check('release_shelvings_failed_check', sql`(${t.step} = 'failed') = (${t.reason} is not null)`),
+    check('release_shelvings_kept_check', sql`(${t.step} = 'kept') = (${t.ref} is not null)`),
     pgPolicy('preparing_read', { for: 'select', using: preparing(t.creatorId) }),
     pgPolicy('preparing_insert', { for: 'insert', withCheck: preparing(t.creatorId) }),
     pgPolicy('preparing_update', {
