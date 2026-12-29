@@ -11,6 +11,8 @@ import { ArrivalPage } from './arrival/ArrivalPage';
 import { ContentTab } from './content/ContentTab';
 import { LyahNow } from './lyah/LyahNow';
 import { LyahTab } from './lyah/LyahTab';
+import { OnlinePage } from './online/OnlinePage';
+import { ONLINE_TITLE } from './online/model';
 import { ApercuSheet } from './overview/ApercuSheet';
 import { CreatorsList } from './overview/CreatorsList';
 import { PersonaSection } from './persona/PersonaSection';
@@ -256,6 +258,8 @@ export function CreatorsPage({
     // One page of her Aperçu, opened from its tile (« ok maquette », 24/12): it takes the sheet's place, never a tab more.
     if (shown === 'arrival' && current !== undefined)
       return <ArrivalPage key={current.id} creatorId={current.id} />;
+    if (shown === 'online' && current !== undefined)
+      return <OnlinePage key={current.id} creator={current} isOwner={isOwner} />;
     if (shownTab === 'week' && current !== undefined) {
       return (
         <WeekTab
@@ -372,7 +376,7 @@ export function CreatorsPage({
             ) : undefined
           }
         />
-      ) : shown === 'arrival' ? (
+      ) : shown === 'arrival' || shown === 'online' ? (
         <PageHeader
           eyebrow={
             <Link
@@ -384,7 +388,7 @@ export function CreatorsPage({
               {current.displayName}
             </Link>
           }
-          title="L’arrivée d’un fan"
+          title={shown === 'arrival' ? 'L’arrivée d’un fan' : ONLINE_TITLE}
         />
       ) : (
         <PageHeader

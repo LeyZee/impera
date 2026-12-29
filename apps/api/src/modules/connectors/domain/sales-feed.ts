@@ -122,6 +122,8 @@ export interface SalesFeedFactory {
   readonly scripts?: (key: string) => PlatformScriptsWriter;
   /** Her conversations read there with the key (ADR 0050); absent for a platform whose key reads none. */
   readonly conversations?: (key: string, modelId: string, context: KeyReadContext) => KeyConversationReader;
+  /** How many of a model's fans are online now; absent for a platform whose key does not say. */
+  readonly onlineFans?: (key: string, modelId: string) => Promise<SalesFeedResult<number>>;
 }
 
 /** One factory per platform that has a sales feed (Reveal's CRM API only, today). */

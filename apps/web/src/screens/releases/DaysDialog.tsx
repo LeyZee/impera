@@ -1,6 +1,7 @@
 import type { ReleaseDays } from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
+import { BestHour } from './BestHour';
 import { saveReleaseSettings, useDaysGesture } from './api';
 import { draftOf, verdictOf, type SettingsDraft } from './days';
 import { PART_WORDS } from './model';
@@ -78,6 +79,17 @@ export function DaysDialog({ creator, onClose }: { creator: ReleaseDays; onClose
             ))}
           </div>
         </div>
+        {/* Her hours are all there and read well: only then is another one worth saying. */}
+        {settings === null || settings.days.length === 0 ? null : (
+          <BestHour
+            creatorId={creator.creatorId}
+            days={settings.days}
+            massDmMinute={settings.massDmMinute}
+            onTake={(massDmMinute) => {
+              set({ massDmMinute });
+            }}
+          />
+        )}
         <div role="group" aria-labelledby={`${id}-review`}>
           <span className="nv-field__label" id={`${id}-review`}>
             Bilan d’une sortie

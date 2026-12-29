@@ -3,7 +3,7 @@ import { JOB_PAYLOADS } from '@impera/contracts';
 import { defineTask } from '../jobs';
 import { salesFeedReadsForPay } from '../modules/connectors';
 import { enqueuePayoutCertificateLock } from '../modules/contractors';
-import { ppvSendsForPay } from '../modules/conversations';
+import { ppvSendsForPay, saleTrailForPay } from '../modules/conversations';
 import { invoicesAfterValidation, payoutGate } from '../modules/invoicing';
 import { createPayrollModule, type PayInputReads, type PayrollModule } from '../modules/payroll';
 import type { PersonaModule } from '../modules/persona';
@@ -47,6 +47,8 @@ export function payInputReadsOf(modules: {
       accessMarginMinutes: scheduling.pay.accessMarginMinutes,
       ...salesFeedReadsForPay,
       ppvSends: ppvSendsForPay,
+      saleTrail: saleTrailForPay,
+      writersOf: team.pay.writersOf,
     },
   };
 }

@@ -34,7 +34,8 @@ export interface CreatorsSearch {
     | 'tournage'
     | 'idees'
     | 'demandes'
-    | 'arrivee';
+    | 'arrivee'
+    | 'en-ligne';
   readonly creatrice?: CreatorId;
   /**
    * The vault folder opened in Médias (`dossier`, its platform id, `racine` for the vault's root): one the last sync no
@@ -77,6 +78,7 @@ export type CreatorTabName = (typeof CREATOR_TABS)[number];
 export type CreatorSheet =
   | 'overview'
   | 'arrival'
+  | 'online'
   | 'fans'
   | 'shoot'
   | 'persona'
@@ -102,6 +104,7 @@ export type CreatorSheet =
 const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
   overview: 'overview',
   arrival: 'overview',
+  online: 'overview',
   fans: 'fans',
   shoot: 'week',
   persona: 'persona',
@@ -141,6 +144,7 @@ const TAB_SLUGS = {
 /** The view a sheet is inside its tab, in the address; a tab's first view, and a tab of one page, have none. */
 const VIEW_SLUGS: Partial<Readonly<Record<CreatorSheet, NonNullable<CreatorsSearch['vue']>>>> = {
   arrival: 'arrivee',
+  online: 'en-ligne',
   vault: 'coffre',
   stock: 'impera',
   scripts: 'scripts',
@@ -170,6 +174,7 @@ export const accountCardId = (sheet: CreatorSheet): string | undefined => ACCOUN
 const ALL_SHEETS: readonly CreatorSheet[] = [
   'overview',
   'arrival',
+  'online',
   'fans',
   'hours',
   'content',
@@ -209,6 +214,7 @@ export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly Creato
     ? [
         'overview',
         'arrival',
+        'online',
         'fans',
         'content',
         'vault',
@@ -238,7 +244,7 @@ const isTabSlug = (value: unknown): value is NonNullable<CreatorsSearch['onglet'
 const VIEWS_OF: Partial<
   Readonly<Record<NonNullable<CreatorsSearch['onglet']>, readonly NonNullable<CreatorsSearch['vue']>[]>>
 > = {
-  apercu: ['arrivee'],
+  apercu: ['arrivee', 'en-ligne'],
   contenu: ['coffre', 'impera', 'scripts', 'a-copier', 'resultats', 'structures', 'commandes', 'envies'],
   semaine: ['tournage', 'idees', 'demandes'],
 };
@@ -275,6 +281,7 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
 /** The sheet each view of the address opens. */
 const SHEET_OF_VIEW: Readonly<Record<NonNullable<CreatorsSearch['vue']>, CreatorSheet>> = {
   arrivee: 'arrival',
+  'en-ligne': 'online',
   coffre: 'vault',
   impera: 'stock',
   scripts: 'scripts',

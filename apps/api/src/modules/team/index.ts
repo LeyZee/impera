@@ -41,7 +41,7 @@ import {
   createSentRemarkSource,
   type ReviewOffers,
 } from './infra/seen-remark-store';
-import { createDrizzleSenderLabelStore } from './infra/sender-label-store';
+import { createDrizzleSenderLabelStore, writersForPay } from './infra/sender-label-store';
 import {
   createDrizzleTeamInvites,
   createDrizzleTeamStore,
@@ -74,7 +74,11 @@ export interface TeamModule {
    * What pay reads of the team (EQ-04), in pay's own transaction, given by the composition root: every member with
    * the rate in force on a day (pay's job on the admin connection, or a validation as its member).
    */
-  readonly pay: { readonly members: (tx: Transaction, day: string) => Promise<MemberForPay[]> };
+  readonly pay: {
+    readonly members: (tx: Transaction, day: string) => Promise<MemberForPay[]>;
+    /** Whom the owner's links give the names on messages to, for the proof of a sale (ADR 0101 § 32). */
+    readonly writersOf: typeof writersForPay;
+  };
   /**
    * The invitation of a member from a link proposal (ADR 0076 § 3), for `connectors`' route: given the link
    * writes of `connectors` by the composition root, it creates the member and links his account in one transaction,
@@ -201,7 +205,7 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
         await app.register(leaving);
       };
     },
-    pay: { members: membersForPay },
+    pay: { members: membersForPay, writersOf: writersForPay },
     invites: (links) => {
       const invites = createDrizzleTeamInvites(deps.db, links);
       return { fromPlatform: (actor, input) => service.inviteFromPlatform(actor, input, invites) };

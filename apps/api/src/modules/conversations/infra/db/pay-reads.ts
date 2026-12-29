@@ -1,4 +1,12 @@
-import { type Currency, type PlatformAccountId } from '@impera/contracts';
+import {
+  ConversationIdSchema,
+  CurrencySchema,
+  ExternalMediaSchema,
+  type ConversationId,
+  type Currency,
+  type ExternalMedia,
+  type PlatformAccountId,
+} from '@impera/contracts';
 import { sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
@@ -108,4 +116,144 @@ export async function ppvSendsForPay(
     facts.set(one.key, { sends: sends.get(one.key) ?? [], humanWritesAt: writes.get(one.key) ?? [] });
   }
   return facts;
+}
+
+/** A sale whose conversation pay tells the validator (ADR 0101 §§ 31 to 35). */
+interface SaleTrailQuery {
+  readonly platformAccountId: PlatformAccountId;
+  /** The fan's id at the platform, never his pseudo. */
+  readonly platformFanId: string;
+  readonly paidAt: Date;
+  /** What the fan paid, VAT included, as a paid message shows it; `null`: the sale is not one of a paid message. */
+  readonly price: { readonly minor: number; readonly currency: Currency } | null;
+}
+
+interface Written {
+  readonly author: 'ai' | 'human';
+  readonly senderLabel: string | null;
+}
+
+/** What his conversation says of the sale: who wrote to him the day before, and the last message at its price. */
+interface SaleTrailRead {
+  readonly conversationId: ConversationId;
+  readonly fanName: string;
+  readonly talks: readonly (Written & {
+    readonly messages: number;
+    readonly from: Date;
+    readonly to: Date;
+  })[];
+  readonly send:
+    | (Written & {
+        readonly at: Date;
+        readonly priceMinor: number;
+        readonly currency: Currency;
+        readonly media: readonly ExternalMedia['kind'][];
+      })
+    | null;
+  readonly candidates: number;
+}
+
+/** How far a proof looks back: bounds of the reading, not rules of pay, which has its own window (ADR 0101 § 26). */
+const TALK_HOURS = 24;
+const SEND_DAYS = 31;
+
+const author = z.enum(['ai', 'human']);
+const FanRowsSchema = z.array(z.object({ conversation_id: ConversationIdSchema, fan_name: z.string() }));
+const TrailSendRowsSchema = z.array(
+  z.object({
+    id: z.string(),
+    at: instant,
+    author,
+    sender_label: z.string().nullable(),
+    price_minor: z.number().int(),
+    currency: CurrencySchema,
+    media: z.array(ExternalMediaSchema),
+    candidates: z.number().int(),
+  }),
+);
+const TalkRowsSchema = z.array(
+  z.object({
+    author,
+    sender_label: z.string().nullable(),
+    messages: z.number().int(),
+    first_at: instant,
+    last_at: instant,
+  }),
+);
+
+/**
+ * @public
+ * What pay tells the validator of one sale (ADR 0101 §§ 31 to 35), in the caller's transaction and under the creator it
+ * entered: who wrote to the fan in the day before he paid, and the paid message at the sale's price. Read only, and
+ * no word of a message leaves: names of senders, counts and instants. `null` without a conversation.
+ */
+export async function saleTrailForPay(
+  tx: Transaction,
+  { platformAccountId, platformFanId, paidAt, price }: SaleTrailQuery,
+): Promise<SaleTrailRead | null> {
+  const paid = sql`${paidAt.toISOString()}::timestamptz`;
+  const [fan] = FanRowsSchema.parse(
+    (
+      await tx.execute(sql`
+        select c.id as conversation_id, f.display_name as fan_name
+          from fans f join conversations c on c.fan_id = f.id and c.platform_account_id = f.platform_account_id
+         where f.platform_account_id = ${platformAccountId}::uuid and f.platform_fan_id = ${platformFanId}
+         order by c.id limit 1`)
+    ).rows,
+  );
+  if (fan === undefined) return null;
+  const [send] =
+    price === null
+      ? []
+      : TrailSendRowsSchema.parse(
+          (
+            await tx.execute(sql`
+              select m.id, m.platform_created_at as at, m.author, m.sender_label, m.price_minor, m.currency,
+                     m.platform_media as media, (count(*) over ())::int as candidates
+                from messages m
+               where m.conversation_id = ${fan.conversation_id}::uuid and m.direction = 'outbound'
+                 and m.origin is null and m.author in ('ai', 'human')
+                 and m.price_minor = ${price.minor}::int and m.currency = ${price.currency}
+                 and m.platform_created_at <= ${paid}
+                 and m.platform_created_at >= ${paid} - make_interval(days => ${SEND_DAYS}::int)
+               order by m.platform_created_at desc, m.id limit 1`)
+          ).rows,
+        );
+  const talks = TalkRowsSchema.parse(
+    (
+      await tx.execute(sql`
+        select m.author, m.sender_label, count(*)::int as messages,
+               min(m.platform_created_at) as first_at, max(m.platform_created_at) as last_at
+          from messages m
+         where m.conversation_id = ${fan.conversation_id}::uuid and m.direction = 'outbound'
+           and m.origin is null and m.author in ('ai', 'human')
+           and m.platform_created_at <= ${paid}
+           and m.platform_created_at >= ${paid} - make_interval(hours => ${TALK_HOURS}::int)
+           and m.id is distinct from ${send?.id ?? null}::uuid
+         group by m.author, m.sender_label`)
+    ).rows,
+  );
+  return {
+    conversationId: fan.conversation_id,
+    fanName: fan.fan_name,
+    talks: talks.map((one) => ({
+      author: one.author,
+      senderLabel: one.sender_label,
+      messages: one.messages,
+      from: one.first_at,
+      to: one.last_at,
+    })),
+    send:
+      send === undefined
+        ? null
+        : {
+            at: send.at,
+            author: send.author,
+            senderLabel: send.sender_label,
+            priceMinor: send.price_minor,
+            currency: send.currency,
+            media: send.media.map((one) => one.kind),
+          },
+    candidates: send?.candidates ?? 0,
+  };
 }

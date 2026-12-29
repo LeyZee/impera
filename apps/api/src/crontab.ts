@@ -56,6 +56,12 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '37 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.read_fan_notes'] },
   },
+  // How many fans are online (« Ses fans en ligne », 26/12/2026). No backfill: a moment gone is not counted any more.
+  {
+    task: 'connector.count_online_fans',
+    match: '*/15 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['connector.count_online_fans'] },
+  },
   // Her Instagram numbers (ADR 0120 § 2): hourly, so that the step of one hour is filled without knowing when she
   // publishes. No backfill: the next hour reads what is still due.
   {

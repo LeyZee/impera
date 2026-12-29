@@ -268,6 +268,16 @@ export interface FanNoteStore {
   ): Promise<void>;
 }
 
+/** What the `fans-online` module keeps of the count of a quarter of an hour (« Ses fans en ligne », 26/12/2026), injected. */
+export interface OnlineCountStore {
+  /** `null`: the platform refused the key. */
+  keepOnlineCount(
+    account: Pick<PlatformFanKey, 'creatorId' | 'platformAccountId'>,
+    quarter: Date,
+    online: number | null,
+  ): Promise<void>;
+}
+
 /**
  * The fans' seniority as read once on the platform (« fan repris », 03/12/2026), kept by the `fans` module and injected
  * by the composition root, as `ingest` is.

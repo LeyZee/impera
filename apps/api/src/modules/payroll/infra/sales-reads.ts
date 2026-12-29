@@ -16,6 +16,7 @@ import {
   type PayPeriod,
   type Platform,
   type PlatformAccountId,
+  type SaleProofWriter,
   type SaleStatus,
   type SaleType,
   type TeamMemberId,
@@ -23,6 +24,7 @@ import {
 import { enterCreator, eq, schema, sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
+import type { SaleTrail } from '../domain/sale-proof';
 import {
   NO_SALES,
   saleIdOf,
@@ -119,6 +121,22 @@ export interface PaySalesReads {
     sales: readonly PpvSaleAsked[],
     afterSendHours: number,
   ) => Promise<ReadonlyMap<string, PpvSaleFacts>>;
+  /** What a fan's conversation says of one sale (ADR 0101 §§ 31 to 35); `null` when Impera has not read it. */
+  readonly saleTrail: (tx: Transaction, sale: SaleTrailAsked) => Promise<SaleTrail | null>;
+  /** Whom the owner's links give each name to, for a reader they are open to: the owner alone (ADR 0170 § 7). */
+  readonly writersOf: (
+    tx: Transaction,
+    platform: Platform,
+    senderLabels: readonly string[],
+  ) => Promise<ReadonlyMap<string, SaleProofWriter>>;
+}
+
+/** A sale whose conversation is told (conversations' `SaleTrailQuery`); no price, no paid message is looked for. */
+interface SaleTrailAsked {
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformFanId: string;
+  readonly paidAt: Date;
+  readonly price: { readonly minor: number; readonly currency: Currency } | null;
 }
 
 /** A member's PPV pay asks the conversations about (conversations' `PpvSaleQuery`). */

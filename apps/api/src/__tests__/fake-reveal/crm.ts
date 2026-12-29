@@ -147,6 +147,11 @@ export interface FakeCrm {
   readonly publications: FakePublications;
   /** Her conversations as the export gives them. */
   readonly conversations: FakeConversations;
+  /**
+   * How many of a model's fans are online (`/v1/models/:id/online-fans`). The documentation names the route and not its
+   * answer: the page of Reveal's other lists is a guess, never seen.
+   */
+  setOnlineFans(modelId: string, count: number): void;
   readonly calls: { readonly method: string; readonly path: string; readonly status: number }[];
   /** The webhooks registered, by id: what Reveal would post to. */
   readonly webhooks: ReadonlyMap<
@@ -501,6 +506,9 @@ const COLUMN_OF_TYPE: Record<string, string> = {
   boudoir: 'boudoir',
   paid_message: 'paidMessages',
 };
+
+/** Small, so that a test reads two pages. */
+const ONLINE_FANS_PAGE = 20;
 
 export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const acceptKey = options.acceptKey ?? ((key: string) => key === FAKE_CRM_KEY);
@@ -1230,6 +1238,21 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
   const scripts = createFakeScripts(app, { inScope, now });
   const publications = createFakePublications(app, { inScope, now });
   const conversations = createFakeConversations(app, { inScope });
+  const onlineFans = new Map<string, number>();
+  app.get('/v1/models/:id/online-fans', (request, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(request.params);
+    if (!inScope(id)) return reply.code(403).send({ error: 'forbidden' });
+    const { cursor } = z.object({ cursor: z.string().regex(/^\d+$/u).default('0') }).parse(request.query);
+    const count = onlineFans.get(id) ?? 0;
+    const from = Number(cursor);
+    const to = Math.min(count, from + ONLINE_FANS_PAGE);
+    return {
+      data: Array.from({ length: Math.max(0, to - from) }, (_, index) => ({
+        memberId: `member_test_${String(from + index)}`,
+      })),
+      pageInfo: { hasNextPage: to < count, endCursor: count === 0 ? null : String(to) },
+    };
+  });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 
@@ -1409,6 +1432,9 @@ export function createFakeCrm(options: FakeCrmOptions = {}): FakeCrm {
     scripts,
     publications,
     conversations,
+    setOnlineFans: (modelId, count) => {
+      onlineFans.set(modelId, count);
+    },
     calls,
     webhooks,
     deliveries,

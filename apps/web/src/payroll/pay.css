@@ -1517,6 +1517,146 @@
     justify-content: space-between;
   }
 }
+/* « D'où elle vient » reads, it decides nothing: at the head of the gestures, and on a phone a quiet link at the end of
+   the amount's line, so that only what decides stays under the sale. */
+.py-held__row--told {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.py-held__row--told > .py-held__main {
+  grid-column: 1 / 3;
+}
+.nv-btn.py-held__told {
+  margin-top: var(--nv-space-1);
+}
+.py-held__told > svg {
+  display: none;
+}
+.py-held__told + .py-held__acts {
+  grid-column: 2 / -1;
+}
+@media (max-width: 640px) {
+  .py-held__row--told {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .py-held__row--told > .py-held__main {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .py-held__row--told > .py-held__side {
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: var(--nv-space-1) var(--nv-space-3);
+  }
+  .nv-btn.py-held__told {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0 calc(-1 * var(--nv-space-2)) 0 0;
+    padding-inline: var(--nv-space-2);
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--nv-ink-muted);
+  }
+  .py-held__told > svg {
+    display: block;
+  }
+  .py-held__told + .py-held__acts {
+    grid-column: 1 / -1;
+    column-gap: 0;
+  }
+  /* Plain gestures have no box: their words start where the amount does. */
+  .py-held__told + .py-held__acts:not(:has(.nv-btn--neon)) {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+  /* The amount is as tall as the link beside it, which stays on its line when a decision goes under it. */
+  .py-held__row--told .py-held__amount {
+    line-height: 32px;
+  }
+}
+
+/* « D'où vient cette vente » (ADR 0101 §§ 31 to 35): its facts on one thread, the sale's own in ink. */
+.py-proof__amount {
+  margin: 0;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  font-weight: 600;
+}
+.py-proof__amount small {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-body);
+  font-weight: 400;
+}
+.py-proof {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.py-proof li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: calc(var(--nv-space-4) + var(--nv-space-3));
+  padding-bottom: var(--nv-space-4);
+}
+.py-proof li:last-child {
+  padding-bottom: 0;
+}
+.py-proof__clock {
+  color: var(--nv-ink-muted);
+  text-align: end;
+  white-space: nowrap;
+}
+.py-proof li::before,
+.py-proof li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(4.5rem + (var(--nv-space-4) + var(--nv-space-3)) / 2);
+  transform: translateX(-50%);
+}
+.py-proof li::before {
+  top: 0.4em;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nv-ink-muted);
+}
+.py-proof li[data-strong]::before {
+  background: var(--nv-ink);
+}
+.py-proof li:not(:last-child)::after {
+  top: 0.8em;
+  bottom: -0.6em;
+  width: 1px;
+  background: var(--nv-hairline);
+}
+.py-proof b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.py-proof small {
+  display: block;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.py-proof__stand {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding-top: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
+  color: var(--nv-ink-muted);
+}
+.py-proof__stand span {
+  flex: none;
+}
+.py-proof__stand b {
+  color: var(--nv-ink);
+  font-weight: 600;
+  text-align: end;
+}
 
 /* A sale given or shared (ADR 0101): who it went to stands out, why follows in the line's own voice. */
 /* Who gave or received the sale, on its own line above the why. */

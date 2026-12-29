@@ -216,6 +216,8 @@ const configSchema = z
      * hand alone. Turned on in production on Charles's written word only.
      */
     REVEAL_SCRIPT_CREATION: z.enum(['on', 'off']).default('off'),
+    /** Counts her fans online at Reveal each quarter of an hour (ADR 0050, 26/12/2026): off until Charles's word. */
+    REVEAL_FANS_ONLINE: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

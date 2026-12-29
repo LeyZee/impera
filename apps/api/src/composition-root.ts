@@ -118,6 +118,7 @@ import { wireCustomOrders } from './wiring/custom-orders';
 import { wireFanArrival } from './wiring/fan-arrival';
 import { wireFanSources } from './wiring/fan-sources';
 import { wireFans } from './wiring/fans';
+import { wireFansOnline } from './wiring/fans-online';
 import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
 import { wireInvoicing } from './wiring/invoicing';
@@ -425,6 +426,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   // Each module is built by its own `wiring/` file (ADR 0047 § 3); this file keeps the order and what they share.
   const fans = wireFans(shared);
   const fanArrival = wireFanArrival(shared);
+  const fansOnline = wireFansOnline(shared, options.connectorsClock);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
     // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
@@ -433,6 +435,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     seniority: fans.module,
     // The team's note about each fan on the platform, copied beside him (ADR 0018, avenant du 25/12/2026).
     fanNotes: fans.module,
+    // How many of her fans are online, a number each quarter of an hour (`fans-online`).
+    ...(config.REVEAL_FANS_ONLINE === 'on' && { onlineCounts: fansOnline.module }),
     // Her welcome's second and third messages, which the platform does not give (`fan-arrival`).
     welcomeTexts: (creatorId) => fanArrival.module.reads.welcomeTexts(creatorId),
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
@@ -1080,6 +1084,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...redirectLinks.routes,
       ...creatorLimits.routes,
       ...fanArrival.routes,
+      ...fansOnline.routes,
       ...inbox.routes,
       ...screenUsage.routes,
       ...creatorMessages.routes,

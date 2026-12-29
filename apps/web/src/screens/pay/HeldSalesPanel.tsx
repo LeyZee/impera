@@ -12,6 +12,7 @@ import { useQueries } from '@tanstack/react-query';
 import { Fragment, useId, useState, type JSX } from 'react';
 
 import { GiveDialog } from './GiveDialog';
+import { SaleProofDialog } from './SaleProofDialog';
 import type { PayNames } from './data';
 import { Unreachable } from './parts';
 
@@ -43,6 +44,7 @@ import { useSchedulingSettings } from '@/reports/api';
 import { accountLine } from '@/scheduling/model';
 import { fetchTeamImport, teamImportKey } from '@/settings/sales-feed/api';
 import { Dialog } from '@/shell/Dialog';
+import { Icon } from '@/shell/Icon';
 import { Panel } from '@/shell/layout';
 
 /** The longest note pay keeps on a decision (`PayReasonSchema`). */
@@ -175,7 +177,7 @@ export function SaleCards({
   const uid = useId();
   const [asked, setAsked] = useState<{
     readonly sale: HeldSale;
-    readonly outcome: SaleDecisionOutcome;
+    readonly outcome: SaleDecisionOutcome | 'proof';
   } | null>(null);
   // The open sheet reads its sale in the list as it is now: after a refusal « la vente a bougé » the list is read
   // again, and the sheet shows the fresh sale and its recipients; one gone from the list stays as it was opened.
@@ -200,8 +202,9 @@ export function SaleCards({
             ? { lead: 'vendue par', name: 'Lyah' }
             : lineChatter(sale, member, teamOf(sale.platform));
           const shown = outcomesShown(sale);
+          const decides = member?.own !== true && shown.length > 0;
           return (
-            <li key={saleKey(sale)} className="py-held__row">
+            <li key={saleKey(sale)} className="py-held__row py-held__row--told">
               <div className="py-held__main">
                 <p className="py-held__who" id={about('who')}>
                   {account === null ? 'Un compte' : account.creatorName}
@@ -233,9 +236,23 @@ export function SaleCards({
               {reason === null ? null : <p className="py-held__reason">{reason}</p>}
               {signalled === null ? null : <p className="py-held__reason">{signalled}</p>}
               {why === null ? null : <p className="py-held__reason py-gift">{why}</p>}
+              {/* A refund older than the register names a sale nobody read: there is nothing to tell. */}
+              {!decides || sale.saleOccurredAt === null ? null : (
+                <button
+                  type="button"
+                  aria-describedby={`${about('who')} ${about('when')} ${about('amount')}`}
+                  className="nv-btn nv-btn--soft nv-btn--sm py-held__told"
+                  onClick={() => {
+                    setAsked({ sale, outcome: 'proof' });
+                  }}
+                >
+                  D’où elle vient
+                  <Icon name="next" />
+                </button>
+              )}
               {member?.own === true ? (
                 <p className="py-held__own">{ownLineText(sale)}</p>
-              ) : shown.length === 0 ? null : (
+              ) : !decides ? null : (
                 <div className="py-held__acts">
                   {shown.map((outcome, place) => (
                     <Fragment key={outcome}>
@@ -266,7 +283,26 @@ export function SaleCards({
           );
         })}
       </ul>
-      {asked === null || opened === null ? null : asked.outcome === 'give' ? (
+      {asked === null || opened === null ? null : asked.outcome === 'proof' ? (
+        <SaleProofDialog
+          key={`${saleKey(asked.sale)}:proof`}
+          period={period}
+          sale={opened}
+          member={saleMemberOf(opened, names, me)}
+          names={names}
+          zone={zone}
+          onGive={
+            opened.outcomes.includes('give') && opened.recipients.length > 0
+              ? () => {
+                  setAsked({ sale: opened, outcome: 'give' });
+                }
+              : null
+          }
+          onClose={() => {
+            setAsked(null);
+          }}
+        />
+      ) : asked.outcome === 'give' ? (
         <GiveDialog
           key={`${saleKey(asked.sale)}:give`}
           period={period}
