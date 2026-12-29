@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import { cn, initialOf } from '@/lib/utils';
 import './face.css';
@@ -15,11 +15,18 @@ export const creatorAvatarUrl = (creatorId: string): string =>
   `/v1/creators/${encodeURIComponent(creatorId)}/avatar`;
 
 /**
- * Her face where her initial stood (CRM-07 b2, ADR 0069 § 3): the photo copied at her import when there is one, her
- * initial otherwise, and her initial again if the photo does not load (removed since, the server silent). Decoration:
- * her name is always written beside it.
+ * Her photo (CRM-07 b2, ADR 0069 § 3), with the caller's fallback or her initial when the photo is missing or fails.
+ * Decoration: her name is always written beside it.
  */
-export function CreatorFace({ creator, className }: { creator: Face; className: string }): JSX.Element {
+export function CreatorFace({
+  creator,
+  className,
+  fallback,
+}: {
+  creator: Face;
+  className: string;
+  fallback?: ReactNode;
+}): JSX.Element {
   // Which photo failed, so that another creator's is tried again.
   const [failed, setFailed] = useState<string | null>(null);
   const photo = creator.hasAvatar === true && failed !== creator.id;
@@ -35,7 +42,7 @@ export function CreatorFace({ creator, className }: { creator: Face; className: 
           }}
         />
       ) : (
-        initialOf(creator.displayName)
+        (fallback ?? initialOf(creator.displayName))
       )}
     </span>
   );

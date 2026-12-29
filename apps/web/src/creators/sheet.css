@@ -42,12 +42,16 @@
   }
 }
 
-/* Her name on her sheet, her avatar in her tint before it (maquette du 21/12). */
+/* Her photo and the illustrated fallback share the same space in the sheet title. */
 .cr-sheet-name {
   display: flex;
   align-items: center;
   gap: var(--nv-space-3);
 }
-.cr-sheet-name > svg {
+.cr-sheet-name__avatar {
+  display: block;
   flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--nv-radius-full);
 }

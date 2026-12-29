@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 
 import { AccountTab } from './AccountTab';
 import { ArchivedCreators } from './ArchivedCreators';
+import { CreatorFace } from './CreatorFace';
 import { LeaveConfirm } from './LeaveConfirm';
 import { NewCreatorForm } from './NewCreatorForm';
 import { useCreators } from './api';
@@ -401,7 +402,13 @@ export function CreatorsPage({
           }
           title={
             <span className="cr-sheet-name">
-              <Avatar kind="creator" name={current.displayName} size={48} tint={current.tint ?? null} />
+              <CreatorFace
+                creator={current}
+                className="cr-sheet-name__avatar"
+                fallback={
+                  <Avatar kind="creator" name={current.displayName} size={48} tint={current.tint ?? null} />
+                }
+              />
               {current.displayName}
             </span>
           }
