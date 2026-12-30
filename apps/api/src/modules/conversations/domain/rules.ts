@@ -4,6 +4,7 @@ import type {
   FanAvailabilityRecord,
   FanAvailabilitySignal,
   FanFlags,
+  MessageOrigin,
 } from '@impera/contracts';
 
 import type { LastVisit } from './ports';
@@ -109,6 +110,11 @@ export function answersHisLastMessage(
   sentAt: Date,
 ): boolean {
   return !history.some((message) => message.direction === 'inbound' && message.at > sentAt);
+}
+
+/** A message the platform sent by itself in her name (ADR 0110): it is nobody's answer to what he wrote. */
+export function isAutomation(origin: MessageOrigin | null | undefined): boolean {
+  return origin === 'welcome' || origin === 'expiration_reminder';
 }
 
 /** One key per bubble, so a retried send never posts the same bubble twice (invariant 4). */

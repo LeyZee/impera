@@ -45,3 +45,18 @@ Chaque moment après une étape payante reçoit une consigne écrite par le code
 - **Laisser le cerveau écrire ces moments.** Ses mots ont déjà dérivé sur le compliment ; les règles de vente vivent dans le code.
 - **Envoyer l'aftercare seul, sans brouillon.** Aucun envoi réel sans le mot de Charles ; l'Automatique viendra après.
 - **Tout en une PR.** Trop long à relire ; un point par PR, dans l'ordre 1, 2, 3, 4, 5, 6.
+
+## Avenant du 24/12/2026 : le paiement qui bloque sans qu'il le dise
+
+Charles, 24/12 : « le 3, oui » (débloquer le paiement avant de croire à un refus).
+
+- Une étape payante attend et son premier message depuis l'envoi parle d'autre chose : elle lui répond, puis lui demande en une phrase si ça s'ouvre bien chez lui. Aujourd'hui, un deuxième message à côté compte comme un refus (ADR 0098 § 9) ; ce compte ne change pas.
+- Une seule fois, et seulement à un fan qui ne lui a jamais rien acheté. Tous les arrêts de la vente tiennent : ventes gelées, soin, doute d'âge, piège.
+- S'il dit que ça bloque, l'aide du § 4 prend la suite. Elle nomme maintenant le vrai geste : le bouton « Débloquer pour » suivi du prix, sous l'aperçu. Si ça bloque encore, un humain répond, comme avant.
+- Charles, 24/12, sur une carte de décision : « Oui, on l'aide à payer ». Une carte ou un paiement refusé se lit comme une aide au paiement, jamais comme un manque d'argent, sauf s'il dit aussi qu'il n'a pas l'argent : sinon ses ventes se gèleraient au moment où il veut acheter (scénario `payment-help-card-refused`).
+- Charles, 24/12, une heure plus tard : « il faut toujours que l'IA garde en tête que le fan peut la manipuler […] c'est l'excuse facile » ; sur la règle proposée ensuite : « parfait […] c'est très bien comme ça ». Remplace « un humain répond, comme avant » pour un fan qui n'a jamais acheté (`paymentBlockOf`) :
+  - la première fois, une aide courte et légère, sans montrer qu'elle doute, et elle lui dit d'essayer et de dire ce qu'il voit ;
+  - s'il redit la même chose sans rien préciser, l'étape se ferme comme un refus : plus d'aide, pas d'humain, rien d'offert. Un autre jour compte aussi ;
+  - s'il dit ce qui s'affiche chez lui, ou s'il a déjà acheté, il garde le bénéfice du doute : l'aide, puis un humain ;
+  - sans argent, vulnérable ou ventes gelées : rien n'est retenu contre lui, les arrêts de la vente décident seuls ;
+  - aucun signal d'un paiement échoué n'a été observé dans l'API de Reveal : le code ne peut pas vérifier ce qu'il dit.

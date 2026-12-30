@@ -115,3 +115,11 @@ Négatives :
 > Avenant du 03/12/2026 (règle 8 bis, dépôt public) : le plancher et la part du stock n'ont plus de valeur par défaut dans le code ni ici. Le propriétaire les saisit dans l'écran de la cadence ; plancher vide, personne n'est compté à court ; part vide, les acheteurs à court sont comptés et affichés mais ne déclenchent rien. Dans les deux cas, seule l'absence de tout script jouable dans ses langues avance la demande, et rien n'est compté tant qu'aucun de ses comptes n'a de script synchronisé. Les colonnes sont nullables (migration 0295).
 
 > Avenant du 03/12/2026 (bis) : la durée qui fait un acheteur actif n'est plus écrite ici ni dans le code. Le propriétaire la saisit (`stock_active_days`) ; tant qu'elle est vide, aucun acheteur n'est actif, personne n'est à court, et seule l'absence de tout script jouable avance la demande.
+
+## Avenant du 24/12/2026 : elle peut ouvrir dès le premier soir avec un fan vraiment chaud
+
+Charles, 24/12 : « Oui, s'il est vraiment chaud ».
+
+- Avant le délai d'ouverture de la fiche, elle tente quand même le switch si trois choses sont vraies ensemble : son message drague (pas un simple emoji, ni une question rendue), il a dit qu'il est seul, et qu'il est libre (`readyTonightOf`).
+- Un seul essai dans la soirée, qui commence à l'allusion ; elle ne monte que s'il répond chaud, comme pour tout switch. S'il esquive, plus d'essai anticipé avec lui : le délai de la fiche reprend.
+- Seul le délai saute. Âge confirmé, « rien d'explicite », désir minimum, feux, pause après achat et arrêts de la vente ne changent pas. Aucun réglage nouveau.

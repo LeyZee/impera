@@ -62,6 +62,7 @@ import {
   answersHisLastMessage,
   boundFanText,
   fanAwaitsAnswer,
+  isAutomation,
   respondAt,
   stepCutBy,
 } from '../domain/rules';
@@ -331,7 +332,9 @@ async function answersOnPlatform(
 ): Promise<boolean> {
   const history = await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES);
   if (!answersHisLastMessage(history, sentAt)) return false;
-  const lastReply = history.findLastIndex((message) => message.author !== 'fan');
+  const lastReply = history.findLastIndex(
+    (message) => message.author !== 'fan' && !isAutomation(message.origin),
+  );
   return !history.slice(lastReply + 1).some((message) => safetySigns(message.text).length > 0);
 }
 
@@ -457,12 +460,14 @@ export function createConversationCommands({
         // the send job did not record it (a script step, a send whose answer was lost); else someone on the platform
         // wrote it.
         const author = isInbound ? 'fan' : message.author === 'ai' ? 'ai' : 'human';
-        // Answered on the platform (ADR 0110 § 2): a chatter, the creator or an automation wrote while he waited for
-        // the agent. Her open draft falls and nothing of hers goes over it, unless his words carry a sign the safety
+        // An automation the connector recognised (her welcome, the expiration reminder) answers nothing he wrote: he
+        // still waits for her (avenant du 24/12/2026 à l'ADR 0110).
+        const byTeam = author === 'human' && !isAutomation(message.origin);
+        // Answered on the platform (ADR 0110 § 2): a chatter or the creator wrote while he waited for the agent. Her open draft falls and nothing of hers goes over it, unless his words carry a sign the safety
         // net answers, or a care episode is open (ADR 0088): then the agent's draft still reaches a human. Read before
         // the message is stored: his words since her last one are the same.
         const answered =
-          author === 'human' &&
+          byTeam &&
           AWAITING_AGENT.includes(conversation.state) &&
           conversation.careSince === null &&
           (await answersOnPlatform(tx, conversation, new Date(message.createdAt)));
@@ -471,9 +476,7 @@ export function createConversationCommands({
         // bubbles are that draft too.
         const byHand =
           (answered ||
-            (author === 'human' &&
-              conversation.careSince === null &&
-              !AWAITING_AGENT.includes(conversation.state))) &&
+            (byTeam && conversation.careSince === null && !AWAITING_AGENT.includes(conversation.state))) &&
           message.text.trim() !== ''
             ? placedDraftFor(await tx.drafts.openFor(conversation.id), new Date(message.createdAt))
             : null;
@@ -481,7 +484,7 @@ export function createConversationCommands({
         // the hand comes back to Lyah, who drafts for the fan's next message. A takeover, a handoff, a conversation
         // routed to someone or « Automatique » keep waiting for « Rendre la main ».
         const answeredAfterRefusal =
-          author === 'human' &&
+          byTeam &&
           conversation.state === 'human' &&
           conversation.mode === 'copilot' &&
           conversation.routedToUserId === null &&

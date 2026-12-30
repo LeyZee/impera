@@ -579,7 +579,22 @@ export const leverHint = (lever: FlirtLever): string =>
 
 /** He asks how to pay for her step waiting (ADR 0156 § 4): she helps him plainly, the price in the voice's block. */
 export const PAYMENT_HELP_HINT =
-  'il veut ouvrir ce qu’elle lui a envoyé et ne sait pas comment : elle l’aide simplement et gentiment, avec le prix exact du bloc, sans le presser ni rien proposer d’autre';
+  'il veut ouvrir ce qu’elle lui a envoyé et ne sait pas comment : elle l’aide simplement et gentiment, avec le prix exact du bloc et le geste (sous l’aperçu, il appuie sur le bouton « Débloquer pour » suivi du prix ; une fois payé, tout s’ouvre au même endroit, dans la conversation), sans le presser ni rien proposer d’autre ; elle n’invente aucun autre bouton ni réglage, et s’il dit que ça ne marche pas, elle lui demande ce qui s’affiche chez lui';
+
+/**
+ * He never bought and says his payment fails (Charles 24/12/2026: often the easy excuse): one short help, never an
+ * accusation. One who really wants to pay tries, and tells what he sees.
+ */
+export const PAYMENT_BLOCKED_HINT =
+  'il dit que le paiement ne passe pas, et il ne lui a encore rien pris : c’est peut-être vrai, c’est souvent une excuse ; elle l’aide une seule fois, en une phrase courte et légère (sous l’aperçu, le bouton « Débloquer pour » suivi du prix, c’est tout simple), lui dit d’essayer et de lui dire ce qu’il voit, et le laisse faire ; elle ne montre jamais qu’elle doute, ne l’accuse pas, ne s’inquiète pas, n’explique rien sur sa carte ni sa banque, ne lui demande aucun numéro, ne propose ni autre moyen de payer, ni prix plus bas, ni rien d’offert';
+
+/** The same excuse again: she moves on, his step closed as a no. */
+export const PAYMENT_EXCUSE_HINT =
+  'il redit que le paiement ne passe pas, elle l’a déjà aidé : elle n’explique plus rien et n’y revient pas ; une réaction courte et légère, sans dire qu’elle doute ni l’accuser, sans prix, sans rien offrir ni reproposer, puis elle passe à autre chose avec lui';
+
+/** He wrote of something else right after her paid step: it may not open for him, and he does not say so. */
+export const CHECKS_OPENING_HINT =
+  'elle répond d’abord à ce qu’il dit, puis, en une petite phrase simple, elle lui demande si ce qu’elle lui a envoyé s’ouvre bien chez lui ; une vraie question pour l’aider, sans prix, sans insister, sans reproche ni supposer qu’il n’en veut pas';
 
 /** What he paid for, as she sees it: never a price, never the word « achat ». */
 export const AFTERCARE_WHAT: Readonly<Record<AfterSaleType, string>> = {

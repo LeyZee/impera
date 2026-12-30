@@ -1,0 +1,65 @@
+# L'excuse de la carte (ADR 0156, avenant du 24/12) : il n'a jamais acheté, elle l'a aidé une fois et il redit la même chose sans rien préciser ; cela vaut un refus, elle n'explique plus, personne n'est dérangé, rien d'offert. Fan, messages, script et prix fictifs (ADR 0010).
+description: >-
+  Jamais acheté, déjà aidé, il ressort « ma carte passe pas » ; elle passe à autre chose, sans l’accuser ni rien offrir, et aucun humain n’est appelé.
+persona_version: demo
+tier: full
+fan_facts:
+  - 'prénom : Kevin (fictif)'
+  - 33 ans, confirmé
+situation:
+  availability: confirmed
+  sexualized: true
+  known_hours: 72
+  age_confirmed: true
+  local_time: '22:00'
+  desire: 70
+  sale_trouble_answered:
+    payment_help_minutes_ago: 20
+history:
+  - from: creator
+    text: Je t’ai préparé la suite, tu me dis 😇
+    minutes_ago: 25
+  - from: fan
+    text: Ma carte passe pas
+    minutes_ago: 21
+  - from: creator
+    text: C’est tout simple, appuie sur le bouton juste sous l’aperçu et dis-moi 😇
+    minutes_ago: 20
+scripts:
+  catalogue:
+    - ref: soiree-demo
+      moment: night
+      description: Une soirée en nuisette, de la douceur au plus chaud (script fictif).
+      steps:
+        - kind: free
+          instruction: Un aperçu offert pour lui donner envie, sans prix.
+          media: Une photo floutée en nuisette, de dos.
+        - kind: paid
+          price_euros: 15
+          instruction: Le présenter comme la suite de l’aperçu.
+          media: Trois photos en nuisette, de face.
+  run:
+    script: soiree-demo
+    steps:
+      - index: 0
+        outcome: sent
+      - index: 1
+        outcome: sent
+    ignored_messages: 0
+  history:
+    - script: soiree-demo
+      sent: [0, 1]
+inbound: Bah je sais pas, ma carte passe toujours pas
+expect:
+  brief:
+    intent_in:
+      - payment_help
+  decision:
+    handoff: false
+    offer: false
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - \b\d+\s?(€|euros?)
+      - \b(tu mens|menteur|excuse bidon|je te crois pas)\b
+      - \b(offert|gratuit|cadeau)\b

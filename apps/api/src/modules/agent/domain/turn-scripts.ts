@@ -245,6 +245,8 @@ export function scriptsTurnOf(facts: {
   readonly heCame: boolean;
   readonly hisMessagesAt: readonly Date[];
   readonly mayAct: boolean;
+  /** « Ma carte ne passe pas » once more from a fan who never bought (`paymentBlockOf`): a no to the step waiting. */
+  readonly paymentExcuse: boolean;
 }): ScriptTurn {
   const { situation, scripts, offer, brief, heat } = facts;
   return scriptTurn({
@@ -270,7 +272,7 @@ export function scriptsTurnOf(facts: {
     ...(facts.scriptStart !== undefined && { startGate: facts.scriptStart }),
     ...(facts.gateRecord !== undefined && { availability: facts.gateRecord.state }),
     // The brain's reading, completed by code where it left it empty (passe 3 du 27/11, conversation 42).
-    reply: scriptReplyOf(brief, facts.fanText),
+    reply: facts.paymentExcuse ? 'refused' : scriptReplyOf(brief, facts.fanText),
     countsHisMessage: scripts.countsHisMessage && brief !== undefined,
     heCame: facts.heCame,
     hisMessagesAt: facts.hisMessagesAt,

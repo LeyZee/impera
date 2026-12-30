@@ -928,6 +928,24 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
   });
 
+  it.each(['welcome', 'expiration_reminder'] as const)(
+    'still answers a fan who picked an opener when only an automation wrote after him (%s)',
+    async (origin) => {
+      const thread = `c-automated-${origin}`;
+      const { conversationId } = await ingest(thread, {
+        ...fanMessage(thread, 'Salut, ton profil'),
+        origin: 'hook',
+      });
+      clock.advance(5);
+      await ingest(thread, { ...teamMessage(thread, 'Bienvenue'), origin });
+      expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+      // A chatter who writes then does answer him.
+      clock.advance(5);
+      await ingest(thread, teamMessage(thread, 'Coucou toi'));
+      expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    },
+  );
+
   it('keeps what an automation wrote, and a reply to a story, on the message (ADR 0110)', async () => {
     const { conversationId } = await ingest('c-origin', {
       ...fanMessage('c-origin', 'Salut, ton profil'),
