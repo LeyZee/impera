@@ -30,6 +30,7 @@ import {
   AFTERGLOW_HIS_GOODNIGHT_HINT,
   AGE_GAME_GUESSED_HINT,
   AGE_GAME_HINT,
+  FROZEN_MEDIA_BRIEF,
   NOT_SHOWN_YET_HINT,
 } from '../../domain/turn-texts';
 import { FRENCH_ONLY, NO_EMOJI_HINT } from '../compose';
@@ -2520,6 +2521,44 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     await unknown.draftComposer.compose(dayOld);
     expect(written(unknown.seen)).toMatchObject({ replyBrief: 'Le suivre.' });
   });
+
+  it.each(['reply', 'offer'] as const)(
+    'redirects a media request on a weak age signal (brain: %s)',
+    async (action) => {
+      const asks: Brief = {
+        ...BRIEF,
+        intent: 'asks_for_media',
+        action,
+        replyBrief: 'Lui dire qu’elle a des vidéos plus osées.',
+        toneHints: ['garder le mystère sur ses vidéos'],
+      };
+      const input: AgentComposeInput = {
+        ...dayOld,
+        history: [
+          {
+            direction: 'inbound',
+            text: 'Tu as des vidéos plus osées ?',
+            at: new Date('2026-10-17T09:59:00Z'),
+          },
+        ],
+      };
+      const weak = composer(
+        { brief: asks, voice: { bubbles: ['Et toi, tu fais quoi ce soir ?'] } },
+        undefined,
+        limitsOf({ ageDisputed: { since: '2026-10-16T09:00:00Z', by: 'policy', weak: true } }).limits,
+        { ...cursor, ageTwoLevels: true },
+      );
+      expect((await weak.draftComposer.compose(input)).kind).toBe('draft');
+      expect(written(weak.seen)).toMatchObject({ action: 'reply', replyBrief: FROZEN_MEDIA_BRIEF });
+      expect(written(weak.seen)?.toneHints).not.toContain('garder le mystère sur ses vidéos');
+      expect(weak.seen.voiceInputs?.[0]?.scriptStep).toBeUndefined();
+
+      const unknown = composer({ brief: asks }, undefined, limitsOf({}).limits, cursor);
+      await unknown.draftComposer.compose(input);
+      expect(written(unknown.seen)?.replyBrief).not.toBe(FROZEN_MEDIA_BRIEF);
+      expect(written(unknown.seen)?.toneHints).toContain('garder le mystère sur ses vidéos');
+    },
+  );
 
   it('does not open it herself before her delay', async () => {
     const { draftComposer, seen } = composer({}, undefined, limitsOf(ADULT).limits, cursor);

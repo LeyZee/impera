@@ -91,7 +91,7 @@ import {
   type WaitingStep,
 } from '../domain/turn-scripts';
 import { runFactsOf, salesOpenOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
-import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
+import { FROZEN_MEDIA_BRIEF, hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
 import type { BrainTurn } from './compose-brain';
@@ -390,13 +390,18 @@ export function decideTurn(
     offer: offer,
     heat,
   });
-  const offered = offeredBrief(
-    cursored,
-    scriptStep?.kind,
-    offerRefused !== undefined,
-    salesHeld(offer?.flags),
-    cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
-  );
+  const ageInDoubt = input.sexualization?.ageInDoubt === true || input.offer?.flags.ageDisputed !== undefined;
+  // A media request under an age doubt gets a neutral reply even when the brain made no offer.
+  const offered: Brief =
+    ageInDoubt && cursored.intent === 'asks_for_media' && !trapped
+      ? { ...cursored, action: 'reply', replyBrief: FROZEN_MEDIA_BRIEF, toneHints: [] }
+      : offeredBrief(
+          cursored,
+          scriptStep?.kind,
+          offerRefused !== undefined,
+          salesHeld(offer?.flags),
+          cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
+        );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
   // Not when he asks for the hour of a cam he paid: « on se voit à quelle heure » is about that cam.
   const meeting: MeetingAnswer | undefined =
