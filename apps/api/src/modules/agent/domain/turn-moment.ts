@@ -34,11 +34,11 @@ export function scriptsBoughtOf(scriptHistory: ScriptHistoryView | null | undefi
   return scriptHistory?.scripts.filter((sent) => sent.boughtStepIndexes.length > 0).length ?? 0;
 }
 
-/** Anything sexual may be offered him: his adult age confirmed, nothing explicit not asked, no care, no trap, no risk. */
+/** Anything sexual may be offered him: no doubt on his age (Charles 23/12/2026), nothing explicit not asked, no care, no trap, no risk. */
 export function sexAllowedOf(
   brief: TurnReading | undefined,
   facts: {
-    readonly ageConfirmed: boolean;
+    readonly ageClear: boolean;
     readonly noExplicit: boolean;
     readonly care: boolean;
     readonly trapped: boolean;
@@ -46,7 +46,7 @@ export function sexAllowedOf(
 ): boolean {
   return (
     brief !== undefined &&
-    facts.ageConfirmed &&
+    facts.ageClear &&
     !facts.noExplicit &&
     !facts.care &&
     !facts.trapped &&

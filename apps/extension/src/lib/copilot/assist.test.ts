@@ -182,7 +182,7 @@ describe('what the agent computed, said to the chatter (ADR 0141, lot a)', () =>
     expect(cutOf(assist({ cuts: ['age_doubt', 'do_not_contact'] }), weak)).toBe('do_not_contact');
     expect(CUT_LINES.age_check(true)).toEqual({
       what: 'Reste neutre avec lui',
-      why: 'Rien d’intime, aucune vente avant d’avoir vérifié.',
+      why: 'Vérifie son âge dans Reveal. Rien d’intime, aucune vente.',
     });
   });
 
@@ -294,7 +294,7 @@ describe('the moment to sell (ADR 0141 § 4 bis)', () => {
     expect(conditionWords({ code: 'cooldown', met: true })).toBe('Pas d’offre trop récente');
     expect(conditionWords({ code: 'no_budget', met: true })).toBe('Pas de frein d’argent connu');
     expect(conditionWords({ code: 'step_waiting', met: true })).toBe('Pas d’offre en attente');
-    expect(conditionWords({ code: 'age_unconfirmed', met: true })).toBe('Âge confirmé');
+    expect(conditionWords({ code: 'age_unconfirmed', met: true })).toBe('Aucun doute sur son âge');
     expect(conditionWords({ code: 'fan_messages', met: true, remaining: null })).toBe('Il a assez écrit');
   });
 

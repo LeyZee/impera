@@ -186,7 +186,7 @@ export function sextingMomentOf(facts: {
   readonly heat: number;
   readonly care: boolean;
   readonly trapped: boolean;
-  readonly ageConfirmed: boolean;
+  readonly ageClear: boolean;
   readonly noExplicit: boolean;
   readonly sexualization: SexualizationDecision | undefined;
   readonly boughtOut: boolean;
@@ -217,7 +217,7 @@ export function sextingMomentOf(facts: {
 }): SextingMoment {
   const { brief, scripts, scriptsIn, care, run } = facts;
   const { heCame, storedRun } = run;
-  const { ageConfirmed, noExplicit } = facts;
+  const { ageClear, noExplicit } = facts;
   const eveningRun =
     (scripts?.opened ?? scripts?.moved ?? scripts?.followed)?.run ?? scriptsIn?.latest ?? null;
   const heCameUnpaid =
@@ -237,7 +237,7 @@ export function sextingMomentOf(facts: {
   const register: Register | null =
     brief === undefined || care || !HEATED_INTENTS.includes(brief.intent)
       ? null
-      : run.warm && ageConfirmed && !noExplicit
+      : run.warm && ageClear && !noExplicit
         ? 'explicit'
         : registerOf({
             // What he has seen: a step going with this very answer is not seen yet.
@@ -246,13 +246,13 @@ export function sextingMomentOf(facts: {
             hot: desireBandOf(facts.heat) === 'hot',
             afterFinale: facts.boughtOut || (heCame && eveningRun?.status === 'bought_out'),
             heIsCrude: brief.desireSignals?.includes('explicit_language') === true,
-            ageConfirmed,
+            ageClear,
             noExplicit,
             boughtBefore: facts.situation.spentCents > 0,
           });
   // His fantasy (Charles 26/11), only once his adult age is confirmed and unless he asked for nothing explicit, never in
   // care: the one the script running with him meets, to play on; on a heated turn, those no script meets, never promised.
-  const fantasyAllowed = ageConfirmed && !noExplicit && !care && !facts.trapped;
+  const fantasyAllowed = ageClear && !noExplicit && !care && !facts.trapped;
   const running = eveningRun?.status === 'open' ? eveningRun : null;
   const runningScript: PlatformScriptView | undefined =
     running === null ? undefined : scriptsIn?.catalogue.find((one) => one.scriptRef === running.scriptRef);

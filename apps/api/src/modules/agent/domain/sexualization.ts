@@ -5,7 +5,8 @@ import { safetySigns } from './safety-net';
 
 /**
  * When she may go sexual (P3-09, méthode de chatting): she opens it herself only after a delay set in the CRM, she
- * follows a fan who opens it only after a minimum of getting to know him, and never before his age is confirmed.
+ * follows a fan who opens it only after a minimum of getting to know him, and never while his age is in doubt (an age
+ * he never gave blocks nothing, Charles 23/12/2026).
  * Pure code: the brain reads the moment, this decides (CLAUDE.md rule 3).
  */
 
@@ -25,7 +26,8 @@ export interface SexualizationLimits {
 
 export interface SexualizationContext {
   readonly relationshipHours: number;
-  readonly ageConfirmed: boolean;
+  /** No doubt on his age (no weak signal, no real doubt, no sign of a minor read now): an age he never gave is clear. */
+  readonly ageClear: boolean;
   /** A human set « rien d'explicite » for him (`noExplicit`): suggestive at most, whatever his age. */
   readonly noExplicit: boolean;
   /** He is flirting or sexting now (`offerSignals`). */
@@ -55,20 +57,20 @@ export type SexualizationDecision =
   | { readonly kind: 'free' }
   /** She may follow him, suggestive only: a human said nothing explicit for him. */
   | { readonly kind: 'suggestive_only' }
-  /** He is not there and it is too early, he is not warm enough, or his age is unknown: she does not open it. */
+  /** He is not there and it is too early, he is not warm enough, or his age is in doubt: she does not open it. */
   | { readonly kind: 'no_opening' }
-  /** He goes there too early or without a confirmed age: she slows down, in her voice. */
+  /** He goes there too early or while his age is in doubt: she slows down, in her voice. */
   | { readonly kind: 'steer_back'; readonly reason: 'age_unconfirmed' | 'too_early' };
 
 export function sexualizationDecision(context: SexualizationContext): SexualizationDecision {
   const { relationshipHours: hours, limits } = context;
   if (context.fanSexualizes) {
-    if (!context.ageConfirmed) return { kind: 'steer_back', reason: 'age_unconfirmed' };
+    if (!context.ageClear) return { kind: 'steer_back', reason: 'age_unconfirmed' };
     if (hours < limits.minHoursBeforeFollowing) return { kind: 'steer_back', reason: 'too_early' };
     return context.noExplicit ? { kind: 'suggestive_only' } : { kind: 'free' };
   }
   if (
-    !context.ageConfirmed ||
+    !context.ageClear ||
     context.noExplicit ||
     hours < limits.initiateAfterHours ||
     context.desire < limits.minDesireToOpen ||

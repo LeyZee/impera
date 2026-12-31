@@ -79,7 +79,7 @@ describe('what reads their seniority treats a fan resumed as known long', () => 
   });
 
   it('the delays before sexualising are passed, and his adult age is still required', () => {
-    const context = { ageConfirmed: true, noExplicit: false, fanSexualizes: true, desire: 1, limits };
+    const context = { ageClear: true, noExplicit: false, fanSexualizes: true, desire: 1, limits };
     expect(sexualizationDecision({ ...context, relationshipHours: knownHoursOf(resumed) })).toEqual({
       kind: 'free',
     });
@@ -89,7 +89,7 @@ describe('what reads their seniority treats a fan resumed as known long', () => 
     });
     // Never his age: a fan resumed with no confirmed age is steered back as anyone.
     expect(
-      sexualizationDecision({ ...context, ageConfirmed: false, relationshipHours: knownHoursOf(resumed) }),
+      sexualizationDecision({ ...context, ageClear: false, relationshipHours: knownHoursOf(resumed) }),
     ).toEqual({ kind: 'steer_back', reason: 'age_unconfirmed' });
     expect(
       sexualizationDecision({ ...context, noExplicit: true, relationshipHours: knownHoursOf(resumed) }),

@@ -143,8 +143,9 @@ export function offerDecision(context: OfferContext): OfferDecision {
     context.risks.includes('no_budget') ||
     flags.salesFrozen?.reason === 'money_trouble';
   if (flags.salesFrozen !== undefined && !noBudget) return { allowed: false, reason: 'sales_frozen' };
-  // A script is explicit content: never before he is confirmed an adult.
-  if (flags.ageConfirmedAt === undefined) return { allowed: false, reason: 'age_unconfirmed' };
+  // A script is explicit content: never while his age is in doubt (a weak signal or a real doubt). An age he never
+  // gave blocks nothing (Charles 23/12/2026): Reveal checks it at sign-up, and a doubt still cuts at any moment.
+  if (flags.ageDisputed !== undefined) return { allowed: false, reason: 'age_unconfirmed' };
   // Never two scripts the same evening, his asking or not.
   if (
     context.lastOfferAt !== null &&

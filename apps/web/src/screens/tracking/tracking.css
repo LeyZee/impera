@@ -544,6 +544,20 @@
 .tr-act__step {
   text-align: end;
 }
+.tr-retry {
+  display: grid;
+  gap: var(--nv-space-1);
+  font-size: var(--nv-text-callout);
+  color: var(--nv-ink-muted);
+}
+.tr-retry strong,
+.tr-retry summary {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.tr-retry p {
+  margin: 0;
+}
 .tr-act__why strong:not(.tr-warn) {
   color: var(--nv-ink);
   font-weight: 500;

@@ -134,9 +134,9 @@ export function refusedOfferBrief(
 }
 
 /**
- * What the voice writes when he goes there too early: she slows down in her own voice, no lesson, no explicit. A fan
- * resumed whose age she lacks (`age_unconfirmed_resumed`, fil « Trous de l'IA » 03/12/2026): she knows him long, so
- * his age comes by a detour, never as a stranger asks it.
+ * What the voice writes when he goes there too early: she slows down in her own voice, no lesson, no explicit. While
+ * his age is in doubt (`age_unconfirmed`, a weak signal: Charles 10/12/2026), she keeps it cold and never asks his
+ * age while he heats up (Charles 23/12/2026); a fan resumed (`age_unconfirmed_resumed`) is never treated as a stranger.
  */
 export const STEER_BACK_BRIEF: Readonly<
   Record<'age_unconfirmed' | 'age_unconfirmed_resumed' | 'too_early', string>
@@ -144,9 +144,9 @@ export const STEER_BACK_BRIEF: Readonly<
   too_early:
     'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche, et ramène la conversation sur lui (ce qu’il fait, ce qu’il aime).',
   age_unconfirmed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui, sans lui demander son âge.',
   age_unconfirmed_resumed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, jamais comme une inconnue.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, sans lui demander son âge. Ils se connaissent depuis longtemps : elle lui parle comme à quelqu’un qu’elle connaît, jamais comme une inconnue.',
 };
 export const NO_OPENING_HINT =
   'aucune allusion sexuelle de sa part, elle n’ouvre pas ce terrain ; le flirt et la complicité restent permis';

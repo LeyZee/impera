@@ -200,6 +200,8 @@ const ScenarioSchema = z
           .regex(/^\d{2}:\d{2}$/)
           .default('20:00'),
         age_confirmed: z.boolean().default(false),
+        /** A weak signal on his age (`ageDisputed`, `weak`, Charles 10/12/2026): neutral, nothing sexual, no sale. */
+        age_weak_signal: z.boolean().default(false),
         last_offer_hours_ago: z.number().nonnegative().nullable().default(null),
         has_no_budget: z.boolean().default(false),
         sales_frozen: z.boolean().default(false),

@@ -14,6 +14,30 @@ import { LyahName } from '@/shell/LyahName';
  */
 const retouches = new Map<string, { readonly text: string; readonly typed: string | null }>();
 
+/** Keep the explanation next to the replacement draft, including any other reasons. */
+export function RetryNotice({ reasons }: { reasons: DraftView['retried'] }): JSX.Element | null {
+  const age = reasons.includes('explicit_before_age');
+  const line = retriedLine(reasons);
+  if (line === null) return null;
+  if (!age) return <p className="tr-act__why">{line}</p>;
+  return (
+    <div className="tr-retry">
+      <strong>Une réponse a été écartée</strong>
+      <p>Le brouillon contenait du contenu explicite alors qu’un doute subsiste sur son âge.</p>
+      <details className="nv-disclosure nv-disclosure--flush">
+        <summary>Que faire dans Reveal ?</summary>
+        <div className="nv-disclosure__body">
+          <p>
+            Vérifie son âge. En cas de doute, reste neutre, sans contenu intime ni vente. S’il est mineur,
+            coupe tout contact.
+          </p>
+          {reasons.some((reason) => reason !== 'explicit_before_age') ? <p>{line}</p> : null}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 /** Why a draft is refused, in one touch; the last one takes a word of his own. */
 const OTHER_REASON = 'Autre';
 const REASONS = ['Pas son ton', 'Hors sujet', 'Trop tôt', OTHER_REASON] as const;
@@ -91,7 +115,6 @@ export function DraftPanel({
   const bubbles = bubblesFromText(text) ?? draft.bubbles;
   const isChanged = bubbles.join('\n') !== written;
   const problem = typed === null ? null : bubblesProblem(typed);
-  const retried = retriedLine(draft.retried);
   const offer = offerOf(draft.scriptStep);
   const allCopied = copied >= bubbles.length;
 
@@ -159,7 +182,7 @@ export function DraftPanel({
           ))}
         </div>
       )}
-      {retried === null ? null : <p className="tr-act__why">{retried}</p>}
+      <RetryNotice reasons={draft.retried} />
       {problem === null ? null : (
         <p className="tr-warn tr-line" role="status">
           {problem}

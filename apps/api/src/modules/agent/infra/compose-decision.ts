@@ -4,7 +4,7 @@ import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import { afterglowMove } from '../domain/afterglow';
-import { guessedBefore } from '../domain/age-game';
+import { dodgedLastTurn, guessedBefore } from '../domain/age-game';
 import { sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
 import { freshCallback } from '../domain/callback';
@@ -91,7 +91,7 @@ import {
   type WaitingStep,
 } from '../domain/turn-scripts';
 import { runFactsOf, salesOpenOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
-import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
+import { FROZEN_MEDIA_BRIEF, hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
 import type { BrainTurn } from './compose-brain';
@@ -123,12 +123,28 @@ function desireOf(brief: Brief, input: ComposeTurnInput): DesireReading | undefi
   });
 }
 
+/**
+ * No doubt on his age (Charles 23/12/2026): Reveal checks it at sign-up, so an age he never gave blocks nothing; a weak
+ * signal or a real doubt on his limits (`ageDisputed`), or a sign of a minor the brain reads now, does. Without her
+ * limits (no sexualization setting), only an adult age he states now clears it.
+ */
+function ageClearOf(
+  sexualization: ComposeTurnInput['sexualization'],
+  ageDeclared: number | null,
+  brief: Brief | undefined,
+): boolean {
+  if (brief?.risks.includes('minor_suspected') === true) return false;
+  return sexualization === undefined ? ageDeclared !== null : !sexualization.ageInDoubt;
+}
+
 /** What code decided on his message, for the voice's input, its guards and what the turn returns. */
 export interface DecidedTurn {
   readonly trap: TrapAssessment;
   /** An adult age he stated himself in this message; `null`, none. */
   readonly ageDeclared: number | null;
   readonly ageConfirmed: boolean;
+  /** No doubt on his age (`ageClearOf`): what opens anything sexual, a sale and a custom order. */
+  readonly ageClear: boolean;
   readonly noExplicit: boolean;
   readonly sexualization: SexualizationDecision | undefined;
   readonly care: boolean;
@@ -192,6 +208,7 @@ export function decideTurn(
   const counted = brief === undefined ? undefined : desireOf(brief, input);
   const heat = counted?.score ?? desireNow(input.desire?.previous, situation.now);
   const ageConfirmed = input.sexualization?.ageConfirmed === true || ageDeclared !== null;
+  const ageClear = ageClearOf(input.sexualization, ageDeclared, brief);
   const noExplicit = input.sexualization?.noExplicit === true;
   // Her switch of the day (méthode « Switch »): his lights, and his answer to her last notch.
   const light = brief === undefined ? undefined : openingLightOf(brief);
@@ -204,20 +221,24 @@ export function decideTurn(
     warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
     pause: input.sexualization?.limits.switchPause,
   });
-  const sexualization =
+  const fanSexualizes = brief !== undefined && offerSignals(brief, input.fanText).fanSexualizes;
+  // Keep an ordinary compliment nonsexual while his age is unconfirmed. Never override an age doubt.
+  const sexualization: SexualizationDecision | undefined =
     brief === undefined
       ? undefined
-      : sexualizationDecision({
-          relationshipHours: knownHoursOf(situation),
-          ageConfirmed,
-          noExplicit,
-          fanSexualizes: offerSignals(brief, input.fanText).fanSexualizes,
-          desire: heat,
-          limits: input.sexualization?.limits ?? NO_LIMITS,
-          afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
-          triedThisEvening: openingReply.triedToday,
-          ...(light !== undefined && { light }),
-        });
+      : !ageConfirmed && brief.intent === 'flirt' && !fanSexualizes
+        ? { kind: 'no_opening' }
+        : sexualizationDecision({
+            relationshipHours: knownHoursOf(situation),
+            ageClear,
+            noExplicit,
+            fanSexualizes,
+            desire: heat,
+            limits: input.sexualization?.limits ?? NO_LIMITS,
+            afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
+            triedThisEvening: openingReply.triedToday,
+            ...(light !== undefined && { light }),
+          });
   const within =
     sexualization === undefined || trapped
       ? read
@@ -244,13 +265,13 @@ export function decideTurn(
     input,
     brief,
     kept: brainTurn.kept,
-    ageConfirmed,
+    ageClear,
     trapped,
     care,
     proofRelayed,
   });
   const objectionReply = objectionReplyOf(brief, care, trapped, input.objections);
-  const sexAllowed = sexAllowedOf(brief, { ageConfirmed, noExplicit, care, trapped });
+  const sexAllowed = sexAllowedOf(brief, { ageClear, noExplicit, care, trapped });
   // Her card on him holds what she asks of every fan: the brain names nothing missing (avenant du 03/12).
   const knowsHim = brief?.kycMissing.length === 0;
   // His explicit photo, from a payer she knows, sexualizes like his words: it may start her script (avenant du 03/12).
@@ -369,13 +390,18 @@ export function decideTurn(
     offer: offer,
     heat,
   });
-  const offered = offeredBrief(
-    cursored,
-    scriptStep?.kind,
-    offerRefused !== undefined,
-    salesHeld(offer?.flags),
-    cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
-  );
+  const ageInDoubt = input.sexualization?.ageInDoubt === true || input.offer?.flags.ageDisputed !== undefined;
+  // A media request under an age doubt gets a neutral reply even when the brain made no offer.
+  const offered: Brief =
+    ageInDoubt && cursored.intent === 'asks_for_media' && !trapped
+      ? { ...cursored, action: 'reply', replyBrief: FROZEN_MEDIA_BRIEF, toneHints: [] }
+      : offeredBrief(
+          cursored,
+          scriptStep?.kind,
+          offerRefused !== undefined,
+          salesHeld(offer?.flags),
+          cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
+        );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
   // Not when he asks for the hour of a cam he paid: « on se voit à quelle heure » is about that cam.
   const meeting: MeetingAnswer | undefined =
@@ -458,6 +484,7 @@ export function decideTurn(
     brief !== undefined &&
     offer !== undefined &&
     maySuggestCustom({ risks: brief.risks, flags: offer.flags });
+  const herTexts = input.history.filter((turn) => turn.from === 'creator').map((turn) => turn.text);
   const sexting = sextingMomentOf({
     brief,
     fanText: input.fanText,
@@ -469,7 +496,7 @@ export function decideTurn(
     heat,
     care,
     trapped,
-    ageConfirmed,
+    ageClear,
     noExplicit,
     sexualization,
     boughtOut,
@@ -563,18 +590,21 @@ export function decideTurn(
         inSexting: sexting.inPlay || sexting.running !== null,
         ...(persona.guardSettings.ageGame === true && {
           ageGame: {
-            // While they get to know each other (Sécurité 04/12, point 4): never in a script, a sexting, care, nor
-            // once a doubt on his age is read.
+            // Never in a script, a sexting, care, nor once a doubt on his age is read (Sécurité 04/12, point 4); his
+            // age confirmed no longer closes it. Its dose (Charles 23/12/2026): never twice in a row, so she answers
+            // when he asks again; never on « t'es un robot ? », a complaint or any risk he carries.
             open:
-              !ageConfirmed &&
+              ageClear &&
               !hasScriptStep &&
               !care &&
+              !complaint &&
               !sexting.inPlay &&
               sexting.running === null &&
-              !(brief?.risks.includes('minor_suspected') ?? false),
-            guessed: guessedBefore(
-              input.history.filter((turn) => turn.from === 'creator').map((turn) => turn.text),
-            ),
+              brief !== undefined &&
+              brief.intent !== 'asks_if_bot' &&
+              brief.risks.length === 0 &&
+              !dodgedLastTurn(herTexts),
+            guessed: guessedBefore(herTexts),
           },
         }),
       }),
@@ -609,6 +639,7 @@ export function decideTurn(
     trap,
     ageDeclared,
     ageConfirmed,
+    ageClear,
     noExplicit,
     sexualization,
     care,
