@@ -1,9 +1,15 @@
 /*
- * Lyah › « Selon le fan » › « Photos et vidéos des fans » (ADR 0199): one switch, its row being the whole card. The rest
+ * Lyah › « Selon le fan » › « Analyse des photos et vidéos » (ADR 0199): one switch, its row being the whole card. The rest
  * is the copilot card's (`cc-`). Tokens only.
  */
+/* As tall as the card when off, so the page does not jump when it loads. */
 .ms-skeleton {
-  min-height: 108px;
+  min-height: 143px;
+}
+@media (max-width: 480px) {
+  .ms-skeleton {
+    min-height: 196px;
+  }
 }
 .ms-row,
 .ms-row:hover {
@@ -20,12 +26,9 @@
   margin: 0;
   max-width: 64ch;
 }
-.ms-cost {
-  padding-top: var(--nv-space-3);
-  border-top: 1px solid var(--nv-hairline);
-}
-.ms-cost strong {
-  font-weight: 600;
+/* Kept mounted so that a screen reader hears the save; out of the flow while it has nothing to say. */
+.ms-status:empty {
+  position: absolute;
 }
 /* On a phone the switch stays on the title's line: the words below grow without moving it (Design 25/12). */
 @media (max-width: 720px) {

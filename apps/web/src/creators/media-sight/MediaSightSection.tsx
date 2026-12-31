@@ -99,11 +99,9 @@ export function MediaSightSection({ creatorId }: { creatorId: string }): JSX.Ele
             Un chatteur prend le relais pour un vocal ou un média verrouillé, trop lourd ou illisible.
           </p>
         ) : null}
-        <p className="ms-cost">
-          <strong>Budget IA</strong> · {words.note}
-        </p>
-        <p className="cc-muted" role="status">
-          {busy ? 'Enregistrement…' : 'Ce réglage s’enregistre immédiatement.'}
+        <p className="cc-muted">{words.note}</p>
+        <p className="cc-muted ms-status" role="status">
+          {busy ? 'Enregistrement…' : ''}
         </p>
       </div>
       {failed === null ? null : (

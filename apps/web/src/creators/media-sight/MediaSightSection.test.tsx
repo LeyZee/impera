@@ -49,7 +49,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Lyah › Selon le fan › Photos et vidéos des fans (ADR 0199)', () => {
+describe('Lyah › Selon le fan › Analyse des photos et vidéos (ADR 0199)', () => {
   it('says off that a chatter must answer and what turning it on costs, then saves at once', async () => {
     const puts = serve(false);
     show();
@@ -59,11 +59,13 @@ describe('Lyah › Selon le fan › Photos et vidéos des fans (ADR 0199)', () =
     expect(document.getElementById(details ?? '')?.textContent).toContain(
       'compte dans ton plafond IA du jour',
     );
-    expect(screen.getByRole('status').textContent).toContain('immédiatement');
+    expect(screen.getByRole('status').textContent).toBe('');
     expect(puts).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('switch', OFF));
+    expect(screen.getByRole('status').textContent).toBe('Enregistrement…');
     expect(checked(await screen.findByRole('switch', ON))).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe('');
     expect(puts).toEqual([{ enabled: true }]);
     expect(screen.getByText(/média verrouillé, trop lourd ou illisible/u)).toBeTruthy();
     expect(screen.getByText(/compte dans ton plafond IA du jour/u)).toBeTruthy();

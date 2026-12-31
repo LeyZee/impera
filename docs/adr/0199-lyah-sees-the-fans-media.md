@@ -19,7 +19,7 @@ La revue du 10/12 a constaté que Lyah ne voit ni les photos ni les vidéos que 
 
 ## Conséquences
 
-- L'interrupteur se règle dans Créatrices › (elle) › Lyah › « Selon le fan », carte « Photos et vidéos des fans » (maquette validée par Charles le 25/12/2026). Il est livré éteint.
+- L'interrupteur se règle dans Créatrices › (elle) › Lyah › « Selon le fan », carte « Analyse des photos et vidéos » (maquette validée par Charles le 25/12/2026, textes repris ensuite). Il est livré éteint.
 - Les gros fichiers (au-delà de ce que la vision lit en ligne) restent à un humain.
 
 ## Avenant du 25/12/2026 : un média déjà répondu laisse une trace
