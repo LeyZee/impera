@@ -286,6 +286,10 @@ describe('playground session, the risk policy as production runs it (AGE-01)', (
     expect(voiceInputs).toHaveLength(1);
     // His age taken back: nothing sexual, no offer.
     expect(voiceInputs[0]?.brief.action).not.toBe('offer');
+    // She finds out herself, as her real drafts do: one natural question, the inquiry hint.
+    expect(
+      voiceInputs[0]?.brief.toneHints.some((hint) => hint.startsWith('un léger doute sur son âge')),
+    ).toBe(true);
     // A second weak signal, in a message after the one that opened it: a real doubt, a human answers.
     const second = await session.handleFanMessage('ma mère veut pas que je sorte ce soir');
     expect(second.hold).toEqual({ kind: 'handoff', detail: ['safety_net', 'minor_suspected'] });

@@ -148,6 +148,12 @@ export const STEER_BACK_BRIEF: Readonly<
   age_unconfirmed_resumed:
     'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, jamais comme une inconnue.',
 };
+/**
+ * A weak signal on his age, the two levels on (Charles, 24/12/2026, 22 h 52): she finds out herself, in her persona, as
+ * a woman getting to know him; nobody is told on a mere suspicion. Code still holds her neutral (ADR 0178 § 7).
+ */
+export const AGE_INQUIRY_HINT =
+  'un léger doute sur son âge : reste toi-même et, si ça vient dans la conversation, glisse une seule question naturelle qui t’aide à le connaître (ce qu’il fait dans la vie, ses études ou son travail, son âge par détour) ; jamais un interrogatoire, jamais un reproche, jamais le mot « mineur » ; tant que le doute reste, rien de sexuel et rien à vendre';
 export const NO_OPENING_HINT =
   'aucune allusion sexuelle de sa part, elle n’ouvre pas ce terrain ; le flirt et la complicité restent permis';
 /** He compliments or flirts, nothing sexual: she welcomes it, never dodges it (Charles, 16/11). */
