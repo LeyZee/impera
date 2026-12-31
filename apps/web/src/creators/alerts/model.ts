@@ -85,6 +85,10 @@ export const ALERT_TEXT: Readonly<
   },
 };
 
+/** Her session expired while the sending key works: her approved answers leave all the same. */
+export const SESSION_RELAYED =
+  'La connexion à Reveal a expiré. Les réponses validées partent par la clé, Lyah n’envoie plus seule.';
+
 export const FAMILY_TITLES: Readonly<Record<CreatorAlertFamily, string>> = {
   safety: 'Sécurité',
   sales: 'Ventes',

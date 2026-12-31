@@ -249,6 +249,9 @@ describe('RevealApiConnector: sending (spec § 5)', () => {
       find: (key) => journal.find(key),
       begin: (send) => journal.begin(send),
       settle: () => Promise.reject(new Error('killed')),
+      refuse: (key) => journal.refuse(key),
+      stepsIn: (conversationId) => journal.stepsIn(conversationId),
+      countByKey: (since) => journal.countByKey(since),
       ownIds: (conversationId, ids) => journal.ownIds(conversationId, ids),
     };
     await expect(
@@ -677,5 +680,33 @@ describe('RevealApiConnector: a whole visit on FakeReveal (P2-03, critère d’a
     expect(await connector.getFanNote(fanRef)).toEqual({ text: 'Prénom : Prénom02' });
     const recorded: ConnectorSend[] = [...sends.rows.values()];
     expect(recorded.map((send) => send.platformMessageId)).toEqual(read.slice(1).map((m) => m.ref.id));
+  });
+
+  it('counts a step sent with the agency key as sent, though Reveal does not name it', async () => {
+    const fake = world();
+    const spied = spy(fake);
+    const sends = new MemorySendJournal();
+    const attempt = {
+      platformConversationId: 'conv_02',
+      fingerprint: 'f',
+      scriptRef: 'script_1_3',
+      startedAt: fake.now(),
+    };
+    await sends.begin({ ...attempt, idempotencyKey: 'by-key', via: 'key' });
+    const connector = connect(fake, { fetch: spied.fetch, sends });
+    await expect(
+      connector.sendScriptStep(ref('conv_02'), ref('sequence_1'), ref('script_1_3'), eur(3000), 'k'),
+    ).rejects.toBeInstanceOf(ScriptStepAlreadySent);
+    expect(posts(spied)).toEqual([]);
+    expect(await connector.getScriptHistory(ref('fan_02'))).toContainEqual({
+      stepRef: ref('script_1_3'),
+      purchased: false,
+    });
+    await sends.settle('by-key', 'message_by_key', fake.now());
+    sends.paid.add('message_by_key');
+    expect(await connector.getScriptHistory(ref('fan_02'))).toContainEqual({
+      stepRef: ref('script_1_3'),
+      purchased: true,
+    });
   });
 });

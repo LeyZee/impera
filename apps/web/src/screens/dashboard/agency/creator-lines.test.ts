@@ -16,6 +16,7 @@ const card = (
   resumesAs: 'copilot',
   hasActivePersona: true,
   expiredSessions: [],
+  keyAnswers: false,
   revealSession: 'valid',
   agentStatus: 'auto',
   sales: null,

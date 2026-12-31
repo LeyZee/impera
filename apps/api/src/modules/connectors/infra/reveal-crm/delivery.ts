@@ -42,7 +42,7 @@ function standard(headers: DeliveryRequest['headers'], secret: string): Signed |
 /** The first documentation (02/11/2026): `X-Reveal-Signature: t=<seconds>,v1=<hex>`, over `"<t>.<raw body>"`. */
 function first(headers: DeliveryRequest['headers'], secret: string): Signed | null {
   const header = headers['x-reveal-signature'];
-  if (header === undefined || header.length > MAX_HEADER) return null;
+  if (header === undefined || header.length > MAX_HEADER || secret === '') return null;
   let at: number | null = null;
   const signatures: Buffer[] = [];
   for (const part of header.split(',')) {

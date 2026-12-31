@@ -15,6 +15,7 @@ const card = (over: Partial<CreatorOverview> = {}): CreatorOverview => ({
   resumesAs: 'copilot',
   hasActivePersona: true,
   expiredSessions: [],
+  keyAnswers: false,
   revealSession: 'valid',
   agentStatus: null,
   sales: null,

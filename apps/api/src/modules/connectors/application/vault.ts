@@ -33,6 +33,7 @@ import {
 } from '../domain/vault-sync';
 
 import { recordConnectorFailure } from './failures';
+import type { KeyOffers, ReadKeyOffers } from './key-offers';
 import { loadActiveAccount } from './poll';
 import type { ConnectorResolver } from './resolver';
 
@@ -256,7 +257,25 @@ export function lastPurchaseOf(stats: Pick<FanPpvStats, 'bundles'>): Date | null
   return bought === null ? null : new Date(bought);
 }
 
-export function createPlatformReads(deps: Omit<VaultDeps, 'store'>): PlatformReads {
+export function createPlatformReads(
+  deps: Omit<VaultDeps, 'store'> & {
+    /** Where the agency key may sell while the session is dead; absent, nothing is sold then. */
+    readonly byKey?: ReadKeyOffers;
+  },
+): PlatformReads {
+  /** What the key says of his offers when the session is dead; `null`: ask the session. */
+  async function offersByKey(
+    platformAccountId: PlatformAccountId,
+    platformFanId: string,
+  ): Promise<KeyOffers | null> {
+    if (deps.byKey === undefined) return null;
+    const owner = await deps.accounts.creatorOf(platformAccountId);
+    if (owner === null) return null;
+    const offers = await deps.byKey({ creatorId: owner.creatorId, platformAccountId }, platformFanId);
+    if (offers === 'failed') throw new PlatformReadUnavailable('failed');
+    return offers;
+  }
+
   async function connectorOf(platformAccountId: PlatformAccountId): Promise<{
     readonly account: ConnectorAccount;
     readonly connector: PlatformConnector;
@@ -296,6 +315,8 @@ export function createPlatformReads(deps: Omit<VaultDeps, 'store'>): PlatformRea
       return read(async () => z.array(PlatformScriptSchema).parse(await list()));
     },
     async scriptHistory(platformAccountId, platformFanId) {
+      const byKey = await offersByKey(platformAccountId, platformFanId);
+      if (byKey !== null) return [...byKey.history];
       const { account, connector } = await connectorOf(platformAccountId);
       if (!connector.capabilities.scriptHistory || connector.getScriptHistory === undefined) {
         throw new PlatformReadUnavailable('unsupported');
@@ -305,6 +326,8 @@ export function createPlatformReads(deps: Omit<VaultDeps, 'store'>): PlatformRea
       return read(async () => z.array(SentScriptStepSchema).parse(await history(fanRef)));
     },
     async lastOfferAt(platformAccountId, platformFanId) {
+      const byKey = await offersByKey(platformAccountId, platformFanId);
+      if (byKey !== null) return byKey.lastOfferAt;
       const { account, connector } = await connectorOf(platformAccountId);
       if (!connector.capabilities.ppvStats || connector.getFanPpvStats === undefined) {
         throw new PlatformReadUnavailable('unsupported');
@@ -315,6 +338,8 @@ export function createPlatformReads(deps: Omit<VaultDeps, 'store'>): PlatformRea
       return lastOfferAt === null ? null : new Date(lastOfferAt);
     },
     async lastPurchaseAt(platformAccountId, platformFanId) {
+      const byKey = await offersByKey(platformAccountId, platformFanId);
+      if (byKey !== null) return byKey.lastPurchaseAt;
       const { account, connector } = await connectorOf(platformAccountId);
       if (!connector.capabilities.ppvStats || connector.getFanPpvStats === undefined) {
         throw new PlatformReadUnavailable('unsupported');

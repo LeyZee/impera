@@ -102,6 +102,11 @@ export const platformAccounts = pgTable(
     keyReadAt: timestampTz('key_read_at'),
     keyReadProvedAt: timestampTz('key_read_proved_at'),
     /**
+     * Until when the sending key is known to write for this account (ADR 0213 § 24), set by the reading of the two
+     * keys' rights and cleared at the least doubt; `null`: it does not. The send asks the keys themselves again.
+     */
+    keySendsUntil: timestampTz('key_sends_until'),
+    /**
      * Impera's first read of the account (« fan repris », 03/12/2026): a conversation that started before it was
      * followed by people first. Set by the first poll that went through, never moved after.
      */
@@ -142,8 +147,14 @@ export const platformAccounts = pgTable(
   ],
 );
 
-/** States of a `connector_sends` row: the outcome is unknown until the platform's message id is known. */
-const CONNECTOR_SEND_STATES = ['pending', 'sent'] as const;
+/**
+ * States of a `connector_sends` row: the outcome is unknown until the platform's message id is known; `refused`, the
+ * platform said no to an attempt made with the agency key, and nothing left.
+ */
+const CONNECTOR_SEND_STATES = ['pending', 'sent', 'refused'] as const;
+
+/** The ways a send leaves by: the captured session, or the agency key (ADR 0213 § 7). */
+const CONNECTOR_SEND_WAYS = ['session', 'key'] as const;
 
 /**
  * The connector's own sends (reveal-connector-spec.md § 5, P2-03): a platform without a nonce (Reveal) makes two
@@ -167,6 +178,8 @@ export const connectorSends = pgTable(
     /** The platform's script step of a step send, with which the fingerprint was computed; `null` otherwise. */
     scriptRef: text('script_ref'),
     state: enumText('state').notNull().default('pending'),
+    /** Which way it was asked: a pending attempt of the agency key may be asked again under its own idempotency key. */
+    via: enumText('via').notNull().default('session'),
     attemptStartedAt: timestampTz('attempt_started_at').notNull(),
     platformMessageId: text('platform_message_id'),
     sentAt: timestampTz('sent_at'),
@@ -174,6 +187,7 @@ export const connectorSends = pgTable(
   },
   (t) => [
     enumCheck('connector_sends', t.state, CONNECTOR_SEND_STATES),
+    enumCheck('connector_sends', t.via, CONNECTOR_SEND_WAYS),
     check('connector_sends_fingerprint_check', sql`${t.fingerprint} ~ '^[0-9a-f]{64}$'`),
     check(
       'connector_sends_sent_check',

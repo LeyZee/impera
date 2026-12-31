@@ -91,6 +91,8 @@ function overview(patch: Partial<SalesFeedOverview> = {}): SalesFeedOverview {
     listError: null,
     candidates: [],
     dismissed: [],
+    keyRights: null,
+    sendingKey: null,
     ...patch,
   };
 }

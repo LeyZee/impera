@@ -45,6 +45,9 @@ const bodiesFor = (
   ids: Readonly<Record<Seeded, string>>,
 ): Readonly<Record<string, Record<string, unknown>>> => ({
   'POST /v1/conversations/:id/mode': { mode: 'auto' },
+  // What a person saw on the platform (ADR 0213 §§ 25-26): refused before any read of B's conversation.
+  'POST /v1/conversations/:id/drafts/:draftId/settle': { left: true },
+  'POST /v1/conversations/:id/messages/:messageId/withdrawal': { gone: true },
   // Her rhythm (audit du 03/12): turning it off is the smallest valid body, refused before any write.
   'PUT /v1/creators/:creatorId/rhythm': { rhythm: null },
   'PUT /v1/creators/:creatorId/fan-wishes/setting': {
@@ -157,6 +160,7 @@ type Seeded =
   | 'conversation'
   | 'fan'
   | 'draft'
+  | 'message'
   | 'version'
   | 'member'
   | 'shift'
@@ -349,6 +353,7 @@ function seededFor(path: string, name: string): Seeded | undefined {
   if (name === 'id' && path.startsWith('/v1/fans/:id')) return 'fan';
   const byName: Readonly<Record<string, Seeded>> = {
     draftId: 'draft',
+    messageId: 'message',
     versionId: 'version',
     memberId: 'member',
     shiftId: 'shift',
@@ -528,6 +533,11 @@ describe('no route lets the people of one creator reach another one (audit des t
       .from(schema.personaVersions)
       .where(eq(schema.personaVersions.creatorId, bea));
     if (fan === undefined || version === undefined) throw new Error('B was not seeded');
+    const [message] = await admin
+      .select({ id: schema.messages.id })
+      .from(schema.messages)
+      .where(eq(schema.messages.creatorId, bea));
+    if (message === undefined) throw new Error('B’s message was not seeded');
     const draft = newId(DraftIdSchema);
     await admin.insert(schema.drafts).values({
       id: draft,
@@ -574,6 +584,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       conversation: conversationId,
       fan: fan.id,
       draft,
+      message: message.id,
       version: version.id,
       member: chatterOfB.id,
       shift: shift.id,

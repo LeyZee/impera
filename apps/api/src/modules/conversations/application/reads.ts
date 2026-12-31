@@ -199,12 +199,12 @@ export function createConversationReads(reader: ConversationReader): Conversatio
       return found(await reader.get(creatorId, conversationId, userId));
     },
     async messages(viewer, creatorId, conversationId, page, origin) {
-      await readerOn(viewer, creatorId, conversationId, origin, 'messages');
-      return found(await reader.messages(creatorId, conversationId, page));
+      const userId = await readerOn(viewer, creatorId, conversationId, origin, 'messages');
+      return found(await reader.messages(creatorId, conversationId, page, userId));
     },
     async messagesAround(viewer, creatorId, conversationId, at) {
       if (!readsWholeCreator(viewer, creatorId)) throw new CreatorForbidden();
-      return found(await reader.messagesAround(creatorId, conversationId, at, AROUND_SPAN));
+      return found(await reader.messagesAround(creatorId, conversationId, at, AROUND_SPAN, viewer.userId));
     },
     async events(viewer, creatorId, conversationId, page, origin) {
       await readerOn(viewer, creatorId, conversationId, origin, 'events');

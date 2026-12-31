@@ -11,7 +11,7 @@ import type {
   FanPurchase,
 } from '@impera/contracts';
 
-import { BLOCKED_LABEL, taskOf, type Task } from '@/screens/tracking/view';
+import { BLOCKED_LABEL, MAYBE_SENT, taskOf, type Task } from '@/screens/tracking/view';
 
 /** The filters, « Tous » first, as the chips say them (ADR 0124 § 2). */
 export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
@@ -212,11 +212,12 @@ export function answerOrder<T extends Pick<FanListItem, 'waitingSince' | 'lastMe
 }
 
 /** Who takes care of a line of « À répondre »: the group it is under (« ok maquette », Charles 23/12). */
-export type AnswerGroup = 'failed' | 'ready' | 'mine' | 'nobody' | 'lyah' | 'human' | 'calm';
+export type AnswerGroup = 'failed' | 'unsure' | 'ready' | 'mine' | 'nobody' | 'lyah' | 'human' | 'calm';
 
 /** The groups of a chatter's list, in the same order: one fan never stands in two places (Design, 24/12). */
 export const ANSWER_GROUPS: readonly { readonly key: AnswerGroup; readonly title: string }[] = [
   { key: 'failed', title: 'Pas parti' },
+  { key: 'unsure', title: MAYBE_SENT },
   { key: 'ready', title: 'Une réponse est prête' },
   { key: 'mine', title: 'Tu as la main' },
   { key: 'nobody', title: 'Personne ne répond' },
@@ -227,6 +228,7 @@ export const ANSWER_GROUPS: readonly { readonly key: AnswerGroup; readonly title
 
 const GROUP_OF_TASK: Readonly<Record<Task, AnswerGroup | null>> = {
   failed: 'failed',
+  unsure: 'unsure',
   ready: 'ready',
   mine: 'mine',
   nobody: 'nobody',
@@ -252,7 +254,7 @@ export function answerGroupOf(
   }: {
     readonly summary?: ConversationSummary | undefined;
     /** What « À traiter » says of him. */
-    readonly todo?: CreatorTodo['kind'] | undefined;
+    readonly todo?: Pick<CreatorTodo, 'kind' | 'isUnsure'> | undefined;
     /** No model answers: she takes care of nobody. */
     readonly outage?: boolean;
   } = {},
@@ -260,8 +262,8 @@ export function answerGroupOf(
   if (item.waitingSince === null) return 'calm';
   const said = summary === undefined ? null : GROUP_OF_TASK[taskOf(summary, outage)];
   if (said !== null) return said;
-  if (todo === 'send_failed') return 'failed';
-  if (todo === 'awaiting_approval') return 'ready';
+  if (todo?.kind === 'send_failed') return todo.isUnsure === true ? 'unsure' : 'failed';
+  if (todo?.kind === 'awaiting_approval') return 'ready';
   if (item.touched || waitOf(item, now).tone === 'bad') return 'nobody';
   if (item.holder === 'human') return 'human';
   return outage ? 'nobody' : 'lyah';

@@ -14,11 +14,17 @@ export interface FakeScript {
   readonly mediaIds: readonly string[];
   readonly price: number;
   readonly createdAt: string;
+  readonly teasingMediaIds?: readonly string[];
+  readonly discountedPrice?: number;
+  /** Its shape is not documented: anything here means one. */
+  readonly gif?: unknown;
 }
 
 export interface FakeScripts {
   /** Every script standing, oldest first. */
   all(): readonly FakeScript[];
+  /** A script changed by hand at Reveal. */
+  change(id: string, to: Partial<FakeScript>): void;
   /** A script made by hand at Reveal. */
   add(script: Partial<FakeScript> & Pick<FakeScript, 'name'>): FakeScript;
   /** Her vault: any other media is refused (`null`: every media is hers). */
@@ -134,6 +140,16 @@ export function createFakeScripts(
     };
   });
 
+  app.get('/v1/scripts/:id', (request, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(request.params);
+    const query = z.object({ modelId: z.string() }).safeParse(request.query);
+    if (!query.success) return reply.code(400).send({ error: 'invalid_query' });
+    if (!world.inScope(query.data.modelId)) return forbidden(reply);
+    const found = scripts.find((script) => script.id === id && script.modelId === query.data.modelId);
+    if (found === undefined) return reply.code(404).send({ error: 'not_found' });
+    return { discountedPrice: null, teasingMediaIds: [], gif: null, active: true, ...found };
+  });
+
   app.delete('/v1/scripts/:id', (request, reply) => {
     const { id } = z.object({ id: z.string() }).parse(request.params);
     const query = z.object({ modelId: z.string() }).safeParse(request.query);
@@ -149,6 +165,9 @@ export function createFakeScripts(
   return {
     all: () => scripts,
     add,
+    change(id, to) {
+      scripts = scripts.map((script) => (script.id === id ? { ...script, ...to } : script));
+    },
     setVault(mediaIds) {
       vault = mediaIds === null ? null : new Set(mediaIds);
     },

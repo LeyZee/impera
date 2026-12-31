@@ -91,9 +91,12 @@ export function apercuTodos({
   if ((card?.expiredSessions ?? []).length > 0)
     lines.push({
       key: 'session',
-      urgent: true,
+      urgent: card?.keyAnswers !== true,
       title: 'Session Reveal expirée',
-      detail: 'Lyah n’envoie rien : reconnecte-la depuis l’extension',
+      detail:
+        card?.keyAnswers === true
+          ? 'Tes réponses validées partent par la clé : reconnecte-la pour que Lyah reprenne'
+          : 'Lyah n’envoie rien : reconnecte-la depuis l’extension',
       place: null,
       gesture: 'Reconnecter',
     });

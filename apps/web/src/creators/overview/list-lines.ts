@@ -25,7 +25,8 @@ export function underOf({
   /** Her fans without an answer; null while they are not read, or not the reader's. */
   waiting: number | null;
 }): UnderName {
-  if (lyah?.kind === 'expired' || lyah?.kind === 'outage') return { text: lyah.label, tone: 'bad' };
+  if (lyah?.kind === 'expired' || lyah?.kind === 'outage')
+    return { text: lyah.label, tone: lyah.tone === 'warn' ? 'warn' : 'bad' };
   const fans =
     waiting === null || waiting === 0
       ? null

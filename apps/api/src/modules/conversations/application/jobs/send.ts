@@ -9,7 +9,7 @@ import {
   type SendResult,
 } from '@impera/contracts';
 
-import { BLOCKED_EXPIRY_REASONS, SendRefused, stepCutExpiryReason } from '../../domain/errors';
+import { BLOCKED_EXPIRY_REASONS, SendRefused, stepCutExpiryReason, TEXT_REFUSED } from '../../domain/errors';
 import type {
   Clock,
   Conversation,
@@ -18,6 +18,7 @@ import type {
   FollowUpPlan,
   JobLogger,
   OutboundSender,
+  Reread,
   ScriptTextsPlan,
   Transaction,
   TypingRhythm,
@@ -36,11 +37,14 @@ import {
 import { MAX_SEND_ATTEMPTS } from '../../domain/state-machine';
 import { scheduleFollowUp } from '../follow-ups';
 import { appendEvent, lockConversation, setDraftStatus } from '../journal';
+import { sendBlockedBy } from '../send-gate';
 
 export interface SendDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
   readonly sender: OutboundSender;
+  /** Read again before each part leaves; without it, a send trusts what the last reading stored. */
+  readonly reread?: Reread;
   /** Her follow-up delays (P3-10); without it, no follow-up is scheduled. */
   readonly followUps?: FollowUpPlan;
   /** Her typing rhythm: before each bubble after the first, the time to type it. Without it, none. */
@@ -57,6 +61,11 @@ interface Sendable {
   readonly draft: Draft;
 }
 
+/** The mark fades by itself within a few seconds: shown again at this pace while she types. */
+const TYPING_MARK_MS = 3_000;
+/** Before her first bubble, whose time already passed while she thought: long enough for him to see her type. */
+const FIRST_TYPING_MS = 3_000;
+
 const SENDABLE: readonly DraftStatus[] = ['approved', 'edited'];
 /** Reveal sells in euros: a step's price is in cents (ADR 0098 § 5). */
 const STEP_CURRENCY = 'EUR';
@@ -67,7 +76,7 @@ const STEP_CURRENCY = 'EUR';
  * fan message or a takeover since the approval expires the draft and stops the send. A retry resumes after the
  * bubbles already recorded; an unknown outcome is checked with `verifySent` before trying again.
  */
-export function createSendJob({ uow, clock, sender, followUps, typing, scriptTexts }: SendDeps) {
+export function createSendJob({ uow, clock, sender, reread, followUps, typing, scriptTexts }: SendDeps) {
   const meta = (payload: JobPayload<'conversation.send'>): EventMeta => ({
     actor: 'system',
     correlationId: payload.correlationId,
@@ -94,7 +103,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       conversationState: conversation.state,
       lastInboundAt: conversation.lastInboundAt,
     };
-    const blocked = beforeSending ? await tx.gate.blockedReason(conversation) : null;
+    const blocked = beforeSending ? await sendBlockedBy(tx, conversation, clock.now()) : null;
     // His age in doubt: nothing leaves, whoever approved it (ADR 0178 § 2); a person decides, the agent does not resume.
     const muted = beforeSending && blocked === null && ageMuted(await tx.gate.fanFlags(conversation));
     if (blocked === null && !muted && canSend(check)) return { conversation, draft };
@@ -161,6 +170,38 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
         'send: follow-up delays unreadable',
       );
       return [];
+    }
+  }
+
+  /** The time she takes to type a bubble, « en train d'écrire » shown meanwhile where it is switched on. */
+  async function type(conversation: Conversation, ms: number): Promise<void> {
+    if (typing === undefined) return;
+    const { show } = typing;
+    if (show === undefined) {
+      if (ms > 0) await typing.wait(ms);
+      return;
+    }
+    for (let left = ms; left > 0; left -= TYPING_MARK_MS) {
+      // Not waited for: a slow platform must not slow her down.
+      show(conversation).catch(() => undefined);
+      await typing.wait(Math.min(left, TYPING_MARK_MS));
+    }
+  }
+
+  /**
+   * What he or a chatter wrote since the draft, stored before the check that follows: a word of either stops it. A
+   * platform that does not answer must not hold an approved message back: the last reading then decides.
+   */
+  async function readAgain({ conversation, draft }: Sendable, correlationId: string, logger: JobLogger) {
+    if (reread === undefined) return;
+    try {
+      if (!(await reread(conversation, draft.createdAt, correlationId)))
+        logger.info({ draftId: draft.id }, 'send: conversation not read again');
+    } catch (error) {
+      logger.warn(
+        { draftId: draft.id, err: error instanceof Error ? error.name : 'unknown' },
+        'send: conversation not read again',
+      );
     }
   }
 
@@ -237,7 +278,11 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     const start = await uow.inTenant(payload.creatorId, async (tx) => {
       const sendable = await lockSendable(tx, payload, true);
       if (sendable === null) return null;
-      return { ...sendable, alreadySent: await tx.messages.countForDraft(sendable.draft.id) };
+      return {
+        ...sendable,
+        alreadySent: await tx.messages.countForDraft(sendable.draft.id),
+        refused: await tx.events.refusedTexts(sendable.conversation.id),
+      };
     });
     if (start === null) {
       logger.info({ draftId: payload.draftId }, 'send: draft no longer sendable');
@@ -257,8 +302,10 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       const isStep = step !== null && index === bubbles.length;
       const idempotencyKey = isStep ? step.idempotencyKey : bubbleIdempotencyKey(payload.draftId, index);
       const text = isStep ? '' : (bubbles[index] ?? '');
-      const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
-      if (pause > 0 && typing !== undefined) await typing.wait(pause);
+      const typed = isStep ? 0 : (typingMs[index] ?? 0);
+      const first = typing?.show === undefined ? 0 : Math.min(typed, FIRST_TYPING_MS);
+      await type(start.conversation, index === 0 ? first : typed);
+      await readAgain(start, payload.correlationId, logger);
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);
         if (sendable === null) return null;
@@ -289,6 +336,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       let result: SendResult | null;
       let failure: unknown = null;
       try {
+        // Refused once in this conversation: the same words are not asked again, whoever approved them.
+        if (!isStep && start.refused.has(text))
+          throw new SendRefused(TEXT_REFUSED, 'La plateforme a déjà refusé ce texte');
         result = isStep
           ? await sender.sendStep(
               conversation,

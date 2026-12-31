@@ -1,4 +1,5 @@
 import type {
+  ConversationId,
   ConnectorConfig,
   CreatorId,
   CreatorProfile,
@@ -45,6 +46,8 @@ export interface ConnectorSend {
   readonly fingerprint: string;
   /** The platform's step, for a script step: what the fingerprint was computed with. */
   readonly scriptRef: string | null;
+  /** By the captured session or the agency key (ADR 0213 § 7). */
+  readonly via: 'session' | 'key';
   /** When the first attempt started, by our clock. */
   readonly startedAt: Date;
   /** `null` while the outcome is unknown (`pending`). */
@@ -53,12 +56,28 @@ export interface ConnectorSend {
 }
 
 /** `connector_sends` of one account, under its creator's RLS. */
+/** One script step of ours in a conversation. */
+export interface SentStep extends Pick<ConnectorSend, 'idempotencyKey' | 'platformMessageId' | 'via'> {
+  readonly stepRef: string;
+  readonly isPaid: boolean;
+}
+
 export interface SendJournal {
+  /** The attempt of this key; `null` when none was made, or when the platform refused it: nothing left. */
   find(idempotencyKey: string): Promise<ConnectorSend | null>;
-  /** Records the attempt before the call; an existing row of this key is left as it is and returned. */
+  /** Records the attempt before the call; an existing row of this key is returned as it is, one refused starts again. */
   begin(send: Omit<ConnectorSend, 'platformMessageId' | 'sentAt'>): Promise<ConnectorSend>;
   /** The platform took it: its message id, once. */
   settle(idempotencyKey: string, platformMessageId: string, sentAt: Date): Promise<void>;
+  /** The platform said no to its only attempt: he never had it. */
+  refuse(idempotencyKey: string): Promise<void>;
+  /**
+   * The script steps we sent, or may have sent, in this conversation; the platform does not say of a message sent with the
+   * key which step it was. `isPaid`: bought, as the conversation last said.
+   */
+  stepsIn(platformConversationId: string): Promise<readonly SentStep[]>;
+  /** How many sends of this account were asked with the agency key since then, taken or not. */
+  countByKey(since: Date): Promise<number>;
   /** Which of these platform message ids are sends of ours, in this conversation. */
   ownIds(platformConversationId: string, platformMessageIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
@@ -241,7 +260,19 @@ export type IngestMessage = (input: {
    */
   catchUp: boolean;
   correlationId: string;
-}) => Promise<{ isNew: boolean }>;
+}) => Promise<{
+  isNew: boolean;
+  conversationId?: ConversationId;
+  /** Someone may have written in the agent's place where she answers alone: who it was is asked (ADR 0213 § 17). */
+  mayStepBack?: true;
+}>;
+
+/** A conversation of one of her accounts, as the platform names it. */
+export interface PlatformConversationKey {
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformConversationId: string;
+}
 
 /** A fan of one of her accounts, as the platform names him. */
 export interface PlatformFanKey {

@@ -179,6 +179,49 @@ export class ConnectorError extends Error {
   }
 }
 
+/** The step carries something the agency key cannot send (a GIF): a person sends it from the platform. */
+export class ScriptStepByHand extends ConnectorError {
+  constructor() {
+    super('fatal', 'script_step_by_hand');
+    this.name = 'ScriptStepByHand';
+  }
+}
+
+/** The platform read the request and said no (an HTTP 4xx): nothing was done, and the same request gets the same answer. */
+export class RequestRefused extends ConnectorError {
+  constructor(message: string) {
+    super('fatal', message);
+    this.name = 'RequestRefused';
+  }
+}
+
+/** The platform's moderation refuses these words (a link, another network, a payment outside): never retried as they are. */
+export class MessageTextRefused extends ConnectorError {
+  constructor() {
+    super('fatal', 'message_text_refused');
+    this.name = 'MessageTextRefused';
+  }
+}
+
+/**
+ * The platform may have the message, and nobody can tell yet: tried again while attempts remain, and looked for first.
+ * The last one leaves a person to look before writing to him again.
+ */
+export class SendOutcomeUnknown extends ConnectorError {
+  constructor(message: string, options: { retryAfterSeconds?: number } = {}) {
+    super('transient', message, options);
+    this.name = 'SendOutcomeUnknown';
+  }
+}
+
+/** The ceiling of the agency key's sends over 24 hours (ADR 0213 § 7): nothing was asked of the platform. */
+export class KeySendsCeilingReached extends ConnectorError {
+  constructor() {
+    super('fatal', 'key_sends_ceiling');
+    this.name = 'KeySendsCeilingReached';
+  }
+}
+
 /**
  * A definitive refusal from the platform's own history (ADR 0018 § 5): the step was already sent in this conversation,
  * so it never goes again. `fatal`, never retried; the guarded writer turns it into a `SendRefused`.

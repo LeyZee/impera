@@ -39,6 +39,7 @@ const FACTS: DashboardFacts = {
     sessionSince: minutesAgo(90),
     pollEverySeconds: 80,
     outage: null,
+    keyAnswers: false,
     conversations: 4,
   },
   voice: { medianWriteMs: 1412.5, outageHoursLast7d: 0 },
@@ -242,6 +243,7 @@ describe('revealLate (recette 28/10, G8)', () => {
       sessionSince: minutesAgo(90),
       pollEverySeconds: 80,
       outage: null,
+      keyAnswers: false,
       conversations: 4,
     };
     expect(assemble({ reveal: { connected: true, ...stale } }).reveal).toMatchObject({

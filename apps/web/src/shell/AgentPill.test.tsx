@@ -87,7 +87,14 @@ describe('AgentPill', () => {
       status: 200,
       body: apiDashboard({
         mode: 'copilot',
-        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: null,
+          late: false,
+          outage: null,
+          keyAnswers: false,
+          conversations: 0,
+        },
       }),
     });
     const pill = await renderPill();
@@ -101,6 +108,29 @@ describe('AgentPill', () => {
     );
   });
 
+  it('says in amber that the key takes over an expired session (ADR 0213 § 27)', async () => {
+    serveDashboard({
+      status: 200,
+      body: apiDashboard({
+        mode: 'copilot',
+        reveal: {
+          connected: false,
+          lastReadAt: '2026-10-19T11:00:00Z',
+          late: false,
+          outage: null,
+          keyAnswers: true,
+          conversations: 0,
+        },
+      }),
+    });
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Session expirée, clé active');
+    });
+    expect(pill.dataset['tone']).toBe('warn');
+    expect(pill.dataset['urgent']).not.toBe('true');
+  });
+
   it('says in red a session that read then dropped, not « not linked yet » (27/11/2026)', async () => {
     serveDashboard({
       status: 200,
@@ -111,6 +141,7 @@ describe('AgentPill', () => {
           lastReadAt: '2026-10-19T11:00:00Z',
           late: false,
           outage: null,
+          keyAnswers: false,
           conversations: 0,
         },
       }),
@@ -350,6 +381,7 @@ describe('AgentPill', () => {
           lastReadAt: '2026-10-19T11:00:00Z',
           late: true,
           outage: null,
+          keyAnswers: false,
           conversations: 12,
         },
       }),
@@ -373,6 +405,7 @@ describe('AgentPill', () => {
           lastReadAt: '2026-10-19T11:50:00Z',
           late: false,
           outage: { reason: 'format_changed', since: '2026-10-19T11:52:00Z' },
+          keyAnswers: false,
           conversations: 12,
         },
       }),
@@ -397,6 +430,7 @@ describe('AgentPill', () => {
                 lastReadAt: '2026-10-19T11:50:00Z',
                 late: false,
                 outage: { reason: 'format_changed', since: '2026-10-19T11:52:00Z' },
+                keyAnswers: false,
                 conversations: 12,
               },
             }),
@@ -431,6 +465,7 @@ describe('AgentPill', () => {
           lastReadAt: '2026-10-19T11:50:00Z',
           late: false,
           outage: { reason: 'unreachable', since: '2026-10-19T11:52:00Z' },
+          keyAnswers: false,
           conversations: 12,
         },
       }),

@@ -223,6 +223,7 @@ describe('fromApi', () => {
           lastReadAt: '2026-10-19T11:13:00Z',
           late: false,
           outage: null,
+          keyAnswers: false,
           conversations: 0,
         },
       }),
@@ -233,6 +234,30 @@ describe('fromApi', () => {
     );
   });
 
+  it('says in amber that the key takes over an expired session, what still leaves first (ADR 0213 § 27)', () => {
+    const relayed = fromApi(
+      apiDashboard({
+        reveal: {
+          connected: false,
+          lastReadAt: '2026-10-19T11:13:00Z',
+          late: false,
+          outage: null,
+          keyAnswers: true,
+          conversations: 0,
+        },
+      }),
+    );
+    expect(relayed.agent).toMatchObject({
+      tone: 'warn',
+      headline: 'Session **expirée**, la clé prend le relais',
+      promise: 'Tes réponses validées partent quand même.',
+      action: 'Reconnecter Reveal',
+    });
+    expect(card('reveal', relayed)?.tone).toBe('warn');
+    // Its sentence leads whatever waits in the list.
+    expect(heroState(relayed.agent, relayed.todos, 'copilot').promise).toBe(relayed.agent.promise);
+  });
+
   it('writes a best fan’s line short enough for a phone (DASH-27)', () => {
     expect(fromApi(apiDashboard()).fans[0]?.line).toMatch(/^depuis /u);
   });
@@ -240,7 +265,14 @@ describe('fromApi', () => {
   it('says a Reveal never linked is a step to come, in no colour, not an outage', () => {
     const unlinked = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: null,
+          late: false,
+          outage: null,
+          keyAnswers: false,
+          conversations: 0,
+        },
         voice: { ok: false, keyMissing: false, medianWriteMs: null, outagesLast7d: 0 },
       }),
     );
@@ -269,7 +301,14 @@ describe('fromApi', () => {
     };
     const salesOnly = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: null,
+          late: false,
+          outage: null,
+          keyAnswers: false,
+          conversations: 0,
+        },
         revealSales: {
           platforms: ['reveal'],
           from: '2026-11-03',
@@ -297,7 +336,14 @@ describe('fromApi', () => {
     };
     const refused = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: null,
+          late: false,
+          outage: null,
+          keyAnswers: false,
+          conversations: 0,
+        },
         revealSales: {
           platforms: ['reveal'],
           from: '2026-11-03',
@@ -354,7 +400,14 @@ describe('fromApi', () => {
     // Never linked and no key: Reveal leads, the key is said in the same lead.
     const both = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: null,
+          late: false,
+          outage: null,
+          keyAnswers: false,
+          conversations: 0,
+        },
         voice: { ok: false, keyMissing: true, medianWriteMs: null, outagesLast7d: 0 },
       }),
     );
@@ -420,6 +473,7 @@ describe('fromApi', () => {
           lastReadAt: '2026-10-19T11:30:00Z',
           late: true,
           outage: null,
+          keyAnswers: false,
           conversations: 12,
         },
       }),
@@ -448,6 +502,7 @@ describe('fromApi', () => {
             lastReadAt: '2026-10-19T11:50:00Z',
             late: false,
             outage: { reason, since: '2026-10-19T11:52:00Z' },
+            keyAnswers: false,
             conversations: 12,
           },
         }),
@@ -483,6 +538,7 @@ describe('fromApi', () => {
         lastReadAt: '2026-10-19T11:00:00Z',
         late: false,
         outage: null,
+        keyAnswers: false,
         conversations: 0,
       },
     });

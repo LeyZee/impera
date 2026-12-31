@@ -216,6 +216,27 @@ const configSchema = z
      * hand alone. Turned on in production on Charles's written word only.
      */
     REVEAL_SCRIPT_CREATION: z.enum(['on', 'off']).default('off'),
+    /**
+     * Answers by the agency key (ADR 0213 § 7): `on`, a text a person approved in Copilote leaves with it while the
+     * captured session is dead. `off` (default), nothing leaves until the next « Sync ». Turned on in production on
+     * Charles's written word only.
+     */
+    REVEAL_KEY_SENDS: z.enum(['on', 'off']).default('off'),
+    /** The most an account sends that way in 24 hours, set by Charles; empty, nothing leaves even when it is `on`. */
+    REVEAL_KEY_SENDS_PER_DAY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(10_000).optional(),
+    ),
+    /**
+     * « En train d'écrire » at the fan's while her bubbles are typed (ADR 0213 § 19). `off` (default), nothing is shown.
+     * Turned on in production on Charles's written word only.
+     */
+    REVEAL_TYPING: z.enum(['on', 'off']).default('off'),
+    /**
+     * The story a fan answers, looked at by the vision model so that she answers about it (ADR 0213 § 20). `off`
+     * (default), she knows it is a story and not which. Costs a vision call per story: on Charles's written word.
+     */
+    REVEAL_STORY_SIGHT: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,
@@ -569,6 +590,12 @@ function isNetworkDatabaseHost(hostname: string): boolean {
   const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (host === 'localhost' || host === '::1' || host.startsWith('127.')) return false;
   return host.includes('.') || host.includes(':');
+}
+
+/** Answers by the agency key (ADR 0213 § 14); `null` unless both the switch and the day's ceiling are set. */
+export function keySendsOf(config: Config): { readonly perDay: number } | null {
+  const perDay = config.REVEAL_KEY_SENDS_PER_DAY;
+  return config.REVEAL_KEY_SENDS === 'on' && perDay !== undefined ? { perDay } : null;
 }
 
 /** Parses the environment; throws with every invalid variable listed when the configuration is wrong. */

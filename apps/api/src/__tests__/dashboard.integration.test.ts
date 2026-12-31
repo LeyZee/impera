@@ -319,6 +319,19 @@ describe('GET /v1/dashboard', () => {
       ['Leo', 'minor', 'bad'],
       ['Marc', 'send_failed', 'warn'],
     ]);
+    expect(dashboard.todos[1]?.why).toContain('un humain doit le renvoyer');
+
+    // It may have left: look in Reveal first, never « renvoyer » straight away.
+    await test.admin.db.execute(sql`
+      insert into conversation_events (id, creator_id, conversation_id, seq, type, payload, actor, correlation_id)
+      select ${newId(EventIdSchema)}::uuid, ${creatorId}::uuid, ${marc}::uuid, max(seq) + 1, 'send_failed',
+             ${JSON.stringify({ draftId: newId(DraftIdSchema), idempotencyKey: 'seed-2', attempt: 1, isFinal: true, error: 'send_outcome_unknown' })}::jsonb,
+             'system', 'seed'
+      from conversation_events where conversation_id = ${marc}::uuid`);
+    const unsure = DashboardSchema.parse(
+      (await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json(),
+    );
+    expect(unsure.todos[1]?.why).toContain('regarder dans Reveal avant de le renvoyer');
   });
 
   it('shows a message left with nothing under way for 30 minutes, except while Reveal is unread (P3-11)', async () => {

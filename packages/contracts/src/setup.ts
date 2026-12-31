@@ -113,7 +113,12 @@ export const SetupNoteSchema = z.discriminatedUnion('kind', [
    * The agent's platform session of her accounts (synced from the extension's popup): `warning`, it ends soon;
    * `expired`, the agent reads and writes nothing for her until an owner syncs it again.
    */
-  z.object({ kind: z.literal('agent_session'), session: z.enum(['warning', 'expired']) }),
+  z.object({
+    kind: z.literal('agent_session'),
+    session: z.enum(['warning', 'expired']),
+    /** Expired, the answers a person approves still leave with the sending key (ADR 0213 § 27). */
+    keyAnswers: z.boolean().default(false),
+  }),
   /** Her media in the CRM whose description waits on a person, out of all of them. */
   z.object({
     kind: z.literal('media'),

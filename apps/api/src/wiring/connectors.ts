@@ -1,7 +1,7 @@
 import { JOB_PAYLOADS } from '@impera/contracts';
 import { parseEncryptionKeys, withAdmin } from '@impera/db';
 
-import { linkServiceOriginOf, mediaBucket, secretOrNull } from '../config';
+import { keySendsOf, linkServiceOriginOf, mediaBucket, secretOrNull } from '../config';
 import { createConnectionStatePublisher } from '../connection-state';
 import { defineTask } from '../jobs';
 import {
@@ -37,6 +37,8 @@ export function wireConnectors(
   deps: {
     /** Called by the jobs only, once `conversations` exists (the two modules need each other's port). */
     readonly ingest: ConnectorsDeps['ingest'];
+    /** `conversations`' step back from a conversation a person wrote in, late bound (ADR 0213 § 17). */
+    readonly stepBack?: NonNullable<ConnectorsDeps['stepBack']>['run'];
     /** `fans`' keeping of each fan's seniority, read once by the poll (« fan repris », 03/12/2026). */
     readonly seniority?: ConnectorsDeps['seniority'];
     /** `fans`' copy of the team's note about each fan (ADR 0018, avenant du 25/12/2026). */
@@ -88,6 +90,7 @@ export function wireConnectors(
     db,
     adminDb,
     ingest: deps.ingest,
+    ...(deps.stepBack !== undefined && { stepBack: { run: deps.stepBack, logger } }),
     ...(deps.seniority !== undefined && { seniority: deps.seniority }),
     ...(deps.fanNotes !== undefined && { fanNotes: deps.fanNotes }),
     ...(deps.handOffUnreadable !== undefined && { handOffUnreadable: deps.handOffUnreadable }),
@@ -104,6 +107,7 @@ export function wireConnectors(
     },
     sessionKeys: sessionKeys === null ? null : parseEncryptionKeys(sessionKeys, 'SESSION_ENCRYPTION_KEYS'),
     linkUser: deps.linkUser,
+    keySends: keySendsOf(config),
     // The AI keys' encryption (ADR 0050 § 4): without it no sales feed key is kept, nothing is read.
     credentialKeys:
       credentialKeys === null ? null : parseEncryptionKeys(credentialKeys, 'CREDENTIALS_ENCRYPTION_KEYS'),
@@ -212,6 +216,12 @@ export function wireConnectors(
         JOB_PAYLOADS['connector.read_fan_notes'],
         logger,
         (_payload, context) => module.jobs.readFanNotes(context.logger),
+      ),
+      'connector.read_key_rights': defineTask(
+        'connector.read_key_rights',
+        JOB_PAYLOADS['connector.read_key_rights'],
+        logger,
+        (_payload, context) => module.jobs.readKeyRights(context.logger),
       ),
       'connector.read_instagram': defineTask(
         'connector.read_instagram',

@@ -40,7 +40,7 @@ import { StopNotice, useStops } from '@/screens/tracking/StopNotice';
 import { fetchConversations, todosAcrossQuery } from '@/screens/tracking/api';
 import { todoLabel } from '@/screens/tracking/reader-model';
 import '@/screens/tracking/tracking.css';
-import { STOP_SITUATION, outageZone } from '@/screens/tracking/view';
+import { SEND_TODO, SEND_TONE, STOP_SITUATION, outageZone } from '@/screens/tracking/view';
 import { Icon } from '@/shell/Icon';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -54,7 +54,7 @@ export interface Open {
 }
 
 /** The groups whose fans wait for a person: « Fan suivant » never stops on one Lyah or someone else has. */
-const FOR_A_PERSON: ReadonlySet<AnswerGroup> = new Set(['failed', 'ready', 'nobody']);
+const FOR_A_PERSON: ReadonlySet<AnswerGroup> = new Set(['failed', 'unsure', 'ready', 'nobody']);
 
 /** The causes the group of a line already says, or the banner of an outage. */
 const SAID_BY_GROUP: ReadonlySet<string> = new Set([
@@ -141,7 +141,7 @@ export function AnswerPage({
   const groupOf = (item: FanWaitingItem): AnswerGroup =>
     answerGroupOf(item, now, {
       summary: item.conversationId === null ? undefined : summaries.get(item.conversationId),
-      todo: todoOf(item)?.kind,
+      todo: todoOf(item),
       outage: aiOutage !== null,
     });
   const groups = ANSWER_GROUPS.map((group) => ({
@@ -167,7 +167,7 @@ export function AnswerPage({
   const viewOf = (item: FanWaitingItem, group: AnswerGroup): FanLineView => {
     const summary = item.conversationId === null ? undefined : summaries.get(item.conversationId);
     const todo = todoOf(item);
-    const isFailed = group === 'failed';
+    const send = group === 'failed' || group === 'unsure' ? group : null;
     const [state] = shownStates(item.states).shown;
     const stateTone = state === undefined ? null : STATE_WORDS[state].tone;
     const creator = creatorOf(item.creatorId);
@@ -178,7 +178,7 @@ export function AnswerPage({
       creator: { displayName: creator.displayName, tint: creator.tint ?? null },
       when: waitOf(item, now).text,
       tone:
-        isFailed || (todo !== undefined && toneOf(todo) === 'bad')
+        send === 'failed' || (todo !== undefined && toneOf(todo) === 'bad')
           ? 'bad'
           : group === 'nobody' || (group === 'human' && waitOf(item, now).tone === 'bad')
             ? 'strong'
@@ -186,8 +186,8 @@ export function AnswerPage({
       reason:
         state !== undefined
           ? STATE_WORDS[state].label
-          : isFailed
-            ? 'Pas parti'
+          : send !== null
+            ? SEND_TODO[send]
             : group === 'ready' && stops.isStopped(item.creatorId)
               ? STOP_SITUATION.label
               : item.touched && !touched
@@ -195,7 +195,16 @@ export function AnswerPage({
                 : todo !== undefined && !SAID_BY_GROUP.has(todo.kind)
                   ? todoLabel(todo)
                   : null,
-      reasonTone: stateTone === 'bad' ? 'danger' : stateTone === 'warn' ? 'warn' : null,
+      reasonTone:
+        state === undefined
+          ? send === null
+            ? null
+            : SEND_TONE[send]
+          : stateTone === 'bad'
+            ? 'danger'
+            : stateTone === 'warn'
+              ? 'warn'
+              : null,
       words: lastWords(summary?.lastMessage ?? null),
       spentMinor: item.paidEver.eurMinor,
     };

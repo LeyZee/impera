@@ -83,6 +83,7 @@ import type { TeamImportStore } from '../domain/team-import';
 import { trackingLinkDayRows, trackingLinkRows } from '../domain/tracking-links';
 
 import { copyAvatarFrom } from './avatar-copy';
+import type { KeyAccess } from './key-access';
 import { createTeamImport, type TeamImport } from './team-import';
 
 /**
@@ -165,6 +166,8 @@ export interface SalesFeedDeps {
    * reading then reads nothing, and the checks count nothing.
    */
   readonly dailyStats?: DailyStatsStore;
+  /** What the two keys may do (ADR 0213 § 23), read again when the first one changes. Absent, the lines are not shown. */
+  readonly access?: Pick<KeyAccess, 'refresh' | 'rightsOf' | 'sendingView'>;
 }
 
 export interface SalesFeeds {
@@ -725,7 +728,21 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         quarantined: quarantined.get(id) ?? 0,
       });
     }
-    return { status, models, accounts, chatters, listError, candidates, dismissed };
+    const [keyRights, sendingKey] = await Promise.all([
+      deps.access?.rightsOf(platform) ?? null,
+      deps.access?.sendingView(platform) ?? null,
+    ]);
+    return {
+      status,
+      models,
+      accounts,
+      chatters,
+      listError,
+      candidates,
+      dismissed,
+      keyRights,
+      sendingKey,
+    };
   }
 
   /** Links each listed model to the one account of the platform with the same handle, when nothing links them yet. */
@@ -1094,6 +1111,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       unreachable.delete(platform);
       await tell(platform, { state: 'back' }, `sales_feed_key:${platform}`);
       await linkByHandle(platform, feed);
+      await deps.access?.refresh(platform);
       return ok(await statusOf(platform));
     },
 
@@ -1102,6 +1120,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       // The webhook goes first, while the key can still remove it at the platform.
       if (deps.webhooks !== null) await dropWebhook(platform, by);
       await keysOrThrow().remove(platform, by);
+      await deps.access?.refresh(platform);
       return statusOf(platform);
     },
 

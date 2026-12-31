@@ -17,6 +17,7 @@ import { rankFans, usdToEurMinor, type UsdRate } from '../../domain/fan-ranking'
 import { FRAGILE_PROPOSAL, fragileProposal, fragileWhy } from '../../domain/fragile';
 
 import { herHours } from './her-hours';
+import { keyAnswers } from './key-answers';
 
 /**
  * The Dashboard's SQL views (docs/architecture/modules.md: read only, aggregates, the documented exception to
@@ -232,9 +233,11 @@ async function facts(
       session_updated_at: timestamp.nullable(),
       paused_until: timestamp.nullable(),
       connector_config: z.unknown(),
+      key_answers: z.boolean(),
     }),
     // The session's read or, while it is expired, the agency key's (ADR 0050): the latest is the last read.
-    sql`select session_state, last_poll_at, greatest(last_poll_at, key_read_at) as last_read_at, session_updated_at, paused_until, connector_config from platform_accounts
+    sql`select session_state, last_poll_at, greatest(last_poll_at, key_read_at) as last_read_at, session_updated_at, paused_until, connector_config,
+               ${keyAnswers(new Date(now))} as key_answers from platform_accounts
         where platform = 'reveal' order by created_at limit 1`,
   );
   // The read cut (27/11/2026): the breaker's events since the last good read, the first one says since when.
@@ -343,14 +346,17 @@ async function facts(
   // A send that failed for good leaves the conversation in `error`: nothing retries it, a human must look.
   const failed = await rows(
     tx,
-    z.object(waitRow),
+    z.object({ ...waitRow, unsure: z.boolean() }),
     sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name,
-               coalesce(s.created_at, c.updated_at) as since, ${FAN_WAITS}
+               coalesce(s.at, c.updated_at) as since,
+               coalesce(s.error = 'send_outcome_unknown', false) as unsure, ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         left join lateral (
-          select created_at from conversation_events e
-          where e.conversation_id = c.id and e.type = 'send_failed'
+          -- Once someone looked and it had not left, it is a send that failed like any other.
+          select coalesce((payload->>'sentAt')::timestamptz, created_at) as at, payload->>'error' as error
+          from conversation_events e
+          where e.conversation_id = c.id and e.type in ('send_failed', 'send_settled')
           order by e.seq desc limit 1) s on true
         where c.state = 'error' and ${MAY_BE_ANSWERED}`,
   );
@@ -483,6 +489,7 @@ async function facts(
                   : 'unreachable',
                 since: breakerErrors[0].created_at,
               },
+      keyAnswers: account?.key_answers ?? false,
       conversations: counts.total,
     },
     voice: { medianWriteMs: voice.median_ms, outageHoursLast7d: voice.outage_hours },
@@ -522,6 +529,7 @@ async function facts(
         fanId: f.fan_id,
         fanName: f.fan_name,
         kind: 'send_failed' as const,
+        isUnsure: f.unsure,
         since: f.since,
         fanWaitingSince: f.fan_waiting_since,
       })),

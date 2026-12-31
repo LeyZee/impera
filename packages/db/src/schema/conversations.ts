@@ -10,6 +10,7 @@ import {
   MessageAuthorSchema,
   MessageOriginSchema,
   MessageDirectionSchema,
+  MessageWithdrawalSchema,
   SCRIPT_RUN_STATUSES,
   SENDER_LABEL_MAX,
   type ExternalMedia,
@@ -264,8 +265,17 @@ export const messages = pgTable(
     platformCreatedAt: timestampTz('platform_created_at').notNull(),
     createdAt: createdAt(),
     draftId: uuid('draft_id').references((): AnyPgColumn => drafts.id),
+    /** Taken back from the platform by a person (ADR 0213 § 25): `asked` until it is known to be gone; null otherwise. */
+    withdrawal: enumText('withdrawal'),
+    withdrawnAt: timestampTz('withdrawn_at'),
+    withdrawnBy: text('withdrawn_by').references(() => user.id),
   },
   (t) => [
+    enumCheck('messages', t.withdrawal, MessageWithdrawalSchema.shape.state.options),
+    check(
+      'messages_withdrawal_whole_check',
+      sql`(${t.withdrawal} is null) = (${t.withdrawnAt} is null) and (${t.withdrawal} is null) = (${t.withdrawnBy} is null) and (${t.withdrawal} is null or ${t.direction} = 'outbound')`,
+    ),
     enumCheck('messages', t.direction, MessageDirectionSchema.options),
     enumCheck('messages', t.author, MessageAuthorSchema.options),
     enumCheck('messages', t.origin, MessageOriginSchema.options),

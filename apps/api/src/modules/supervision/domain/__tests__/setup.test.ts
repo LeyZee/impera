@@ -16,6 +16,7 @@ const ready: CreatorSetupFacts = {
   accountsWithPayRules: 1,
   hasActivePersona: true,
   agentSession: 'valid',
+  keyAnswers: false,
   hasAlertKeywords: true,
   hasVaultImported: true,
   media: { total: 4, waiting: 0 },
@@ -87,6 +88,7 @@ describe('creatorSetup', () => {
       accountsWithPayRules: 0,
       hasActivePersona: false,
       agentSession: 'none',
+      keyAnswers: false,
       hasAlertKeywords: false,
       hasVaultImported: false,
       media: { total: 0, waiting: 0 },
@@ -116,13 +118,18 @@ describe('creatorSetup', () => {
     expect(session('warning')).toEqual({
       key: 'agent_session',
       state: 'done',
-      note: { kind: 'agent_session', session: 'warning' },
+      note: { kind: 'agent_session', session: 'warning', keyAnswers: false },
     });
     expect(session('expired')).toEqual({
       key: 'agent_session',
       state: 'todo',
-      note: { kind: 'agent_session', session: 'expired' },
+      note: { kind: 'agent_session', session: 'expired', keyAnswers: false },
     });
+    expect(
+      creatorSetup({ ...ready, agentSession: 'expired', keyAnswers: true }).find(
+        (step) => step.key === 'agent_session',
+      ),
+    ).toMatchObject({ state: 'todo', note: { session: 'expired', keyAnswers: true } });
     expect(session('none')).toEqual({ key: 'agent_session', state: 'todo', note: null });
   });
 

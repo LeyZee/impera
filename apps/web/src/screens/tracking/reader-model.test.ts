@@ -298,22 +298,31 @@ describe('draftsOf', () => {
 
   it('never says « Envoi en cours » and the failure at once: the final failure wins', () => {
     const read = draftsOf({
-      detail: { state: 'sending', openDrafts: [draft('approved')], failedDraft: null },
+      detail: { state: 'sending', openDrafts: [draft('approved')], failedDraft: null, failedSend: null },
       events: [finalFailure],
     });
-    expect(read).toEqual({ state: 'error', sending: [], failed: draft('approved') });
+    expect(read).toEqual({
+      state: 'error',
+      sending: [],
+      failed: draft('approved'),
+      failure: null,
+      failedAt: finalFailure.createdAt,
+    });
   });
 
   it('keeps a draft on its way while nothing says it failed, and the failed one the server gives', () => {
     expect(
       draftsOf({
-        detail: { state: 'sending', openDrafts: [draft('edited')], failedDraft: null },
+        detail: { state: 'sending', openDrafts: [draft('edited')], failedDraft: null, failedSend: null },
         events: [],
       }),
-    ).toEqual({ state: 'sending', sending: [draft('edited')], failed: null });
+    ).toEqual({ state: 'sending', sending: [draft('edited')], failed: null, failure: null, failedAt: null });
     expect(
-      draftsOf({ detail: { state: 'error', openDrafts: [], failedDraft: draft('failed') }, events: [] }),
-    ).toEqual({ state: 'error', sending: [], failed: draft('failed') });
+      draftsOf({
+        detail: { state: 'error', openDrafts: [], failedDraft: draft('failed'), failedSend: null },
+        events: [],
+      }),
+    ).toEqual({ state: 'error', sending: [], failed: draft('failed'), failure: null, failedAt: null });
   });
 });
 

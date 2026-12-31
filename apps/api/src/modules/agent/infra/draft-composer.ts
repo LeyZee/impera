@@ -65,7 +65,7 @@ import { withoutOrders } from '../domain/injection';
 import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
-import { originNote } from '../domain/origin';
+import { originNote, storyNote } from '../domain/origin';
 import { offerSignals, type OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
@@ -347,6 +347,9 @@ export interface MediaSight {
   see(media: MediaToSee): Promise<Result<MediaDescription, string>>;
 }
 
+/** What the story he answers shows, in a sentence or two; `null` when it cannot be seen. */
+export type StorySight = (message: Omit<MediaToSee, 'platformMediaId' | 'kind'>) => Promise<string | null>;
+
 /** His desire score after his message, only when it changed (P3-12): `conversations` journals and projects it. */
 type ScoredDesire = Pick<DesireReading, 'before' | 'score' | 'signals' | 'weightsVersion'>;
 
@@ -498,6 +501,8 @@ export interface DraftComposerDeps {
   readonly voicePrompt: string;
   /** Without it, any media of his goes to a human: nothing is answered unseen. */
   readonly sight?: MediaSight;
+  /** The story he answers, seen; without it, she knows he answers one she does not see. */
+  readonly storySight?: StorySight;
   /** His limits: read before anything is written, set on a detected risk (P3-02). */
   readonly limits?: FanLimits;
   /** When she goes sexual (`PersonaForModels.sexualizationLimits`): without it, she never does. */
@@ -664,6 +669,35 @@ const UNSEEN = (detail: readonly string[] = []): AgentComposeResult => ({
   detail: ['media_unscreened', ...detail],
   costUsd: 0,
 });
+
+/**
+ * The story his latest reply since her last answer is about. Not seen, whatever the reason, she answers as before:
+ * she knows he answers a story she does not see.
+ */
+async function seeStory(
+  sight: StorySight | undefined,
+  input: AgentComposeInput,
+  sinceAnswer: AgentComposeInput['history'],
+): Promise<{ readonly of: AgentComposeInput['history'][number]; readonly seen: string } | null> {
+  const of = sinceAnswer.findLast((m) => m.origin === 'story_reply');
+  const { platformAccountId, platformConversationId, creatorId, conversationId } = input;
+  if (
+    sight === undefined ||
+    of?.platformMessageId === undefined ||
+    platformAccountId === undefined ||
+    platformConversationId === undefined
+  )
+    return null;
+  const { platformMessageId } = of;
+  const seen = await sight({
+    creatorId,
+    conversationId,
+    platformAccountId,
+    platformConversationId,
+    platformMessageId,
+  }).catch(() => null);
+  return seen === null ? null : { of, seen };
+}
 
 /**
  * Every media he sent since her last answer, described before anything is written (minor, consent, weapon:
@@ -1662,13 +1696,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         if (careForced) return careUnanswered(known.signs, ['no voice key'], 0);
         return { kind: 'held', reason: 'llm_unavailable', detail: ['no voice key'], costUsd: 0 };
       }
+      const story = await seeStory(ageDoubt ? undefined : deps.storySight, input, sinceAnswer);
       const history: ConversationTurn[] = input.history.map((m, i) => {
         const described = i > lastAnswer ? (looked.seen[i - lastAnswer - 1] ?? []) : [];
         return {
           from: m.direction === 'inbound' ? 'fan' : 'creator',
           text: m.text,
           at: m.at,
-          ...withOriginNote(m.origin),
+          ...(story?.of === m ? { originNote: storyNote(story.seen) } : withOriginNote(m.origin)),
           ...(described.length > 0 && { media: described.map((description) => ({ description })) }),
         };
       });

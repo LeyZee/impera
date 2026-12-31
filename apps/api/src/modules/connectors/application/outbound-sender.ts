@@ -1,19 +1,25 @@
 import type { ConnectorCapabilities, ExternalRef, Money, SendResult } from '@impera/contracts';
 
 import { SendRefused, type OutboundSender } from '../../conversations';
-import { ConnectorFailed, ConnectorUnavailable, PlatformAccountNotFound } from '../domain/errors';
+import { ConnectorFailed, ConnectorUnavailable, PlatformAccountNotFound, SendUnsure } from '../domain/errors';
 import {
   ConnectorError,
+  KeySendsCeilingReached,
+  MessageTextRefused,
+  RequestRefused,
+  SendOutcomeUnknown,
   ScriptStepAlreadySent,
+  ScriptStepByHand,
   ScriptStepDiscounted,
   ScriptStepMediaMissing,
   ScriptStepPriceChanged,
   type PlatformConnector,
 } from '../domain/platform-connector';
-import type { AccountStore, Clock } from '../domain/ports';
+import type { AccountStore, Clock, ConnectorAccount } from '../domain/ports';
 
 import type { KeySendCheck } from './key-send-check';
 import type { ConnectorResolver } from './resolver';
+import type { SendByKey } from './send-by-key';
 
 type ConversationKey = Parameters<OutboundSender['sendText']>[0];
 
@@ -82,20 +88,27 @@ export function createOutboundSender(deps: {
   readonly clock: Clock;
   /** Asked once the session is dead and cannot say what became of a send. */
   readonly checkByKey?: KeySendCheck;
+  /** Her messages with the agency key once the session is dead (ADR 0213 § 7); absent, nothing leaves without it. */
+  readonly sendByKey?: SendByKey;
 }): OutboundSender & ConnectorWrites {
   async function run<T>(
     conversation: ConversationKey,
     action: (connector: PlatformConnector, ref: ExternalRef) => Promise<T>,
     writes: boolean,
+    byKey?: (account: ConnectorAccount) => Promise<T | null>,
   ): Promise<T> {
     const account = await deps.accounts.get(conversation.creatorId, conversation.platformAccountId);
     if (account === null) throw new PlatformAccountNotFound();
     if (writes && !account.config.writes) {
       throw new SendRefused('connector_writes_disabled', 'Envoi désactivé pour ce compte (garde d’écriture)');
     }
-    const connector = await deps.resolver.forAccount(account);
-    if (connector === null) throw new ConnectorUnavailable();
     try {
+      if (account.sessionState === 'expired' && byKey !== undefined) {
+        const sent = await byKey(account);
+        if (sent !== null) return sent;
+      }
+      const connector = await deps.resolver.forAccount(account);
+      if (connector === null) throw new ConnectorUnavailable();
       return await action(connector, { platform: account.platform, id: conversation.platformConversationId });
     } catch (error) {
       if (error instanceof ScriptStepAlreadySent) {
@@ -122,6 +135,22 @@ export function createOutboundSender(deps: {
           'L’étape payante n’a plus de média sur la plateforme : rien n’est parti',
         );
       }
+      if (error instanceof ScriptStepByHand) {
+        throw new SendRefused('script_step_by_hand', 'L’étape a un GIF : elle s’envoie depuis la plateforme');
+      }
+      if (error instanceof KeySendsCeilingReached) {
+        throw new SendRefused('key_sends_ceiling', 'Plafond d’envois par la clé atteint sur 24 heures');
+      }
+      if (error instanceof MessageTextRefused) {
+        throw new SendRefused(
+          'platform_text_refused',
+          'La plateforme refuse ce texte (lien, réseau ou paiement externe)',
+        );
+      }
+      if (error instanceof SendOutcomeUnknown) throw new SendUnsure({ cause: error });
+      // Said no: the same message would be refused again. A person rewrites it (ADR 0213 § 18).
+      if (writes && error instanceof RequestRefused)
+        throw new SendRefused('connector_fatal', 'La plateforme a refusé le message');
       if (!(error instanceof ConnectorError)) throw error;
       if (error.code === 'session_expired') {
         await deps.accounts.setSessionState(account.creatorId, account.id, 'expired', {
@@ -134,7 +163,15 @@ export function createOutboundSender(deps: {
   }
 
   return {
-    sendText: (conversation, text, key) => run(conversation, (c, ref) => c.sendText(ref, text, key), true),
+    sendText: (conversation, text, key) =>
+      run(
+        conversation,
+        (c, ref) => c.sendText(ref, text, key),
+        true,
+        (account) =>
+          deps.sendByKey?.text(account, conversation.platformConversationId, text, key) ??
+          Promise.resolve(null),
+      ),
     sendMedia: (conversation, media, key) =>
       run(conversation, (c, ref) => c.sendMedia(ref, media, key), true),
     async verifySent(conversation, key) {
@@ -169,6 +206,14 @@ export function createOutboundSender(deps: {
             ),
           ),
         true,
+        (account) =>
+          deps.sendByKey?.step(
+            account,
+            conversation.platformConversationId,
+            step.stepRef,
+            expectedPrice,
+            key,
+          ) ?? Promise.resolve(null),
       ),
     sendScriptStep: (conversation, scriptRef, stepRef, expectedPrice, key) =>
       run(
@@ -189,6 +234,16 @@ export function createOutboundSender(deps: {
     markRead: (conversation) =>
       run(conversation, (c, ref) => capable(c, 'markRead', (d) => d.markRead?.(ref)), true),
     setTyping: (conversation, on) =>
-      run(conversation, (c, ref) => capable(c, 'typing', (d) => d.setTyping?.(ref, on)), true),
+      run(
+        conversation,
+        (c, ref) => capable(c, 'typing', (d) => d.setTyping?.(ref, on)),
+        true,
+        async (account) => {
+          // Shown or not, the dead session is not asked: it could only say so again.
+          if (deps.sendByKey === undefined) return null;
+          if (on) await deps.sendByKey.typing(account, conversation.platformConversationId);
+          return undefined;
+        },
+      ),
   };
 }

@@ -1508,6 +1508,80 @@ describe('the reader of Suivi', () => {
     expect(writeText).toHaveBeenCalledWith('Coucou toi, tu es là ?');
   });
 
+  it.each([
+    {
+      error: 'send_outcome_unknown',
+      title: 'Regarde s’il est parti',
+      says: 'Reveal n’a pas confirmé. Ne le renvoie pas avant d’avoir regardé.',
+      bubble: 'Peut-être parti',
+      note: null,
+      first: 'Ouvrir Reveal',
+    },
+    {
+      error: 'platform_text_refused',
+      title: 'La réponse de Lyah n’est pas partie',
+      says: 'Reveal refuse ce texte. Change-le avant de l’envoyer.',
+      bubble: 'N’est pas parti',
+      note: 'L’envoi a échoué, rien n’est parti : Reveal refuse ce texte (lien, réseau ou paiement externe)',
+      first: 'Copier le texte',
+    },
+    {
+      error: 'key_sends_ceiling',
+      title: 'La réponse de Lyah n’est pas partie',
+      says: 'Copie le texte et envoie-le depuis Reveal.',
+      bubble: 'N’est pas parti',
+      note: 'L’envoi a échoué, rien n’est parti : le plafond d’envois par la clé Reveal sur 24 heures est atteint',
+      first: 'Copier le texte',
+    },
+  ])('says what to do after $error', async ({ error, title, says, bubble, note, first }) => {
+    serve({
+      ...withDraft,
+      detail: () => ({
+        status: 200,
+        body: waiting({
+          state: 'error',
+          openDrafts: [],
+          failedDraft: {
+            id: DRAFT,
+            status: 'failed',
+            bubbles: ['Coucou toi'],
+            finalBubbles: null,
+            createdAt: '2026-10-17T20:01:00Z',
+            retried: [],
+          },
+        }),
+      }),
+      events: [
+        {
+          seq: 4,
+          actor: 'system',
+          createdAt: '2026-10-17T20:02:00Z',
+          type: 'send_failed',
+          payload: {
+            conversationId: conversation('1').id,
+            draftId: DRAFT,
+            idempotencyKey: 'k',
+            attempt: 5,
+            error,
+            isFinal: true,
+          },
+        },
+      ],
+    });
+    renderPage(OPEN);
+    expect(await screen.findByRole('heading', { name: title })).toBeDefined();
+    expect(screen.getByText(says)).toBeDefined();
+    expect(screen.getAllByText(new RegExp(`^${bubble}`, 'u')).length).toBeGreaterThan(0);
+    if (note === null) expect(screen.queryByText(/rien n’est parti/u)).toBeNull();
+    else expect(screen.getByText(note)).toBeDefined();
+    // Nobody copies nor sends a text that may have left: Reveal is looked at first (ADR 0213 § 26).
+    if (error === 'send_outcome_unknown')
+      expect(screen.queryByRole('button', { name: 'Copier le texte' })).toBeNull();
+    const foot = screen.getByRole('heading', { name: title }).closest('.tr-reader__foot');
+    if (!(foot instanceof HTMLElement)) throw new Error('no foot');
+    expect(foot.querySelector('a, button')?.textContent).toContain(first);
+  });
+
   it('says a ceiling of 0 € or past 100 000 € cannot be saved, and why', async () => {
     const posted = serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);

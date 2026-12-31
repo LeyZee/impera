@@ -283,6 +283,8 @@ export const EVENT_TYPES = [
   'send_attempted',
   'send_failed',
   'send_verified',
+  'send_settled',
+  'message_withdrawn',
   'media_described',
   'draft_created',
   'draft_approved',
@@ -451,6 +453,25 @@ export const EVENT_PAYLOADS = {
   send_attempted: sendPayload,
   send_failed: sendPayload,
   send_verified: sendPayload,
+  /**
+   * A person looked on the platform whether a send nobody could tell about had left, or the message was read there since:
+   * `left`, and when it was sent. Not left, it is a send that failed like any other.
+   */
+  send_settled: z.object({
+    conversationId: ConversationIdSchema,
+    draftId: DraftIdSchema,
+    left: z.boolean(),
+    sentAt: z.iso.datetime(),
+  }),
+  /**
+   * A message of hers taken back from the platform by a person. `lastOutboundAt`: her latest message still there, as the
+   * command saw it (ADR 0007), so that a fan left without an answer waits again; `null` when none is.
+   */
+  message_withdrawn: z.object({
+    conversationId: ConversationIdSchema,
+    messageId: MessageIdSchema,
+    lastOutboundAt: z.iso.datetime().nullable(),
+  }),
   media_described: z.object({
     mediaAssetId: MediaAssetIdSchema,
     mediaDescriptionId: z.uuid(),
@@ -1006,6 +1027,8 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('send_attempted'),
   typedEvent('send_failed'),
   typedEvent('send_verified'),
+  typedEvent('send_settled'),
+  typedEvent('message_withdrawn'),
   typedEvent('media_described'),
   typedEvent('draft_created'),
   typedEvent('draft_approved'),

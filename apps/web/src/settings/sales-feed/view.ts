@@ -2,8 +2,11 @@ import type {
   SalesFeedAccountChoice,
   SalesFeedCapability,
   SalesFeedChatterLink,
+  SalesFeedKeyRights,
   SalesFeedModelLink,
   SalesFeedStatus,
+  SendingKeyBlock,
+  SendingKeyView,
 } from '@impera/contracts';
 
 /** Small view rules of Réglages › Plateformes, kept out of the components so they are tested. */
@@ -134,3 +137,96 @@ export function accountOptionsOf(
 
 export const chatterName = (chatter: SalesFeedChatterLink): string =>
   `${chatter.firstName} ${chatter.lastName}`.trim() || chatter.platformChatterId;
+
+/** What Impera reads with the key, by what it is for rather than by box of the platform's window. */
+const NEEDS = [
+  { name: 'Statistiques et ventes', rights: ['stats', 'sales'] },
+  { name: 'Lire les conversations', rights: ['conversations'] },
+  { name: 'Médias du coffre', rights: ['vault'] },
+  { name: 'Scripts', rights: ['scripts', 'scripts_create'] },
+] as const;
+
+interface KeyRightRow {
+  readonly name: string;
+  readonly isOpen: boolean;
+  readonly says: string;
+}
+
+const COUNTS = ['', 'un', 'deux', 'trois', 'quatre'] as const;
+const LIST = new Intl.ListFormat('fr-FR');
+const counted = (names: readonly string[], one: string, many: string): string =>
+  names.length === 0
+    ? ''
+    : `${COUNTS[names.length] ?? String(names.length)} ${names.length === 1 ? one : many}, ${LIST.format(names)}`;
+
+/** « Il manque un accès, « Médias du coffre », et un modèle, Inès. », or that all is there; the missing ones first. */
+export function keyRightsOf(
+  { needed, missingModels, readAt }: SalesFeedKeyRights,
+  now: Date,
+): { readonly line: string; readonly rows: readonly KeyRightRow[]; readonly isMissing: boolean } {
+  const shut = new Set(needed.filter(({ open }) => !open).map(({ right }) => right));
+  const needs = NEEDS.map(({ name, rights }) => ({ name, isOpen: !rights.some((right) => shut.has(right)) }));
+  const closed = needs.filter((need) => !need.isOpen);
+  const rows = [
+    ...missingModels.map(({ displayName, handle }) => ({
+      name: `${displayName} (@${handle})`,
+      isOpen: false,
+      says: 'Modèle pas dans la clé',
+    })),
+    ...closed.map((need) => ({ ...need, says: 'Pas coché' })),
+    ...needs.filter((need) => need.isOpen).map((need) => ({ ...need, says: 'Oui' })),
+  ];
+  const missing = [
+    counted(
+      closed.map(({ name }) => `« ${name} »`),
+      'accès',
+      'accès',
+    ),
+    counted(
+      missingModels.map(({ displayName }) => displayName),
+      'modèle',
+      'modèles',
+    ),
+  ].filter((part) => part !== '');
+  return missing.length === 0
+    ? { line: `Tout ce dont Impera a besoin. Vérifié ${ago(readAt, now)}.`, rows, isMissing: false }
+    : { line: `Il manque ${missing.join(', et ')}.`, rows, isMissing: true };
+}
+
+/** Why nothing leaves though the key is kept, and what to do about it. */
+const SENDING_BLOCKS: Readonly<Record<SendingKeyBlock, { readonly line: string; readonly hint: string }>> = {
+  cannot_send: {
+    line: 'Elle ne peut plus écrire aux fans. Rien ne part avec elle.',
+    hint: 'Crée-en une avec « Envoi de messages » coché, puis remplace-la.',
+  },
+  too_wide: {
+    line: 'Elle peut faire plus qu’écrire aux fans. Rien ne part avec elle.',
+    hint: 'Crée-en une qui ne sait qu’écrire, puis remplace-la.',
+  },
+  reading_key_sends: {
+    line: 'L’autre clé peut écrire aux fans aussi. Rien ne part.',
+    hint: 'Remplace celle de la lecture des ventes par une clé qui n’écrit pas aux fans.',
+  },
+  unread: {
+    line: 'Impera n’a pas pu vérifier ce que tes clés peuvent faire. Rien ne part.',
+    hint: 'Il redemande tout seul dans l’heure.',
+  },
+};
+
+export function sendingKeyWords(
+  key: SendingKeyView,
+  platform: string,
+): { readonly line: string; readonly hint: string | undefined; readonly tone: 'quiet' | 'warn' } {
+  if (key.state === 'none')
+    return {
+      line: `Aucune. Quand la session ${platform} expire, rien ne part.`,
+      hint: undefined,
+      tone: 'quiet',
+    };
+  if (key.state === 'blocked') return { ...SENDING_BLOCKS[key.why], tone: 'warn' };
+  return {
+    line: 'Prête, gardée chiffrée à part.',
+    hint: `Elle sert seulement quand la session ${platform} a expiré.`,
+    tone: 'quiet',
+  };
+}

@@ -42,6 +42,8 @@ export interface WaitingConversation {
   readonly fanWaitingSince?: Date | null;
   /** Its own sentence, where the kind's is not enough (the signs of a « fragile » proposal). */
   readonly why?: string;
+  /** A failed send that may have left all the same. */
+  readonly isUnsure?: boolean;
 }
 
 interface TopFan {
@@ -86,6 +88,8 @@ export interface DashboardFacts {
       readonly reason: 'format_changed' | 'unreachable' | 'session_expired';
       readonly since: Date;
     } | null;
+    /** The answers a person approves still leave with the sending key. */
+    readonly keyAnswers: boolean;
     readonly conversations: number;
   };
   readonly voice: { readonly medianWriteMs: number | null; readonly outageHoursLast7d: number };
@@ -197,6 +201,8 @@ export interface CreatorOverviewFacts {
   readonly hasActivePersona: boolean;
   /** The platforms where a session of one of her accounts expired (recette REV-05). */
   readonly expiredSessions: readonly Platform[];
+  /** Each of them still sends the answers a person approves, with the sending key. */
+  readonly keyAnswers: boolean;
   /** Her Reveal session, read over her accounts there (`revealSessionOf`). */
   readonly revealSession: SessionState;
   /**

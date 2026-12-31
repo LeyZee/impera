@@ -32,7 +32,7 @@ export async function ingestConversation(
   connector: Pick<PlatformConnector, 'fetchMessages'>,
   ingest: IngestMessage,
   account: ConnectorAccount,
-  snapshot: ConversationSnapshot,
+  snapshot: Pick<ConversationSnapshot, 'ref' | 'fanRef' | 'fanDisplayName'>,
   opts: {
     readonly since?: Date;
     readonly limit?: number;

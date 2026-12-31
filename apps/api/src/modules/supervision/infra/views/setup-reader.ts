@@ -12,6 +12,8 @@ import { z } from 'zod';
 import { modeOf } from '../../domain/dashboard';
 import type { AgencySetupFacts, CreatorSetupFacts, Invitation, MemberSetupFacts } from '../../domain/setup';
 
+import { keyAnswers } from './key-answers';
+
 /** Whether this server sends notifications (a push key is set): without it, nobody is woken at night. */
 export type PushOn = () => boolean;
 
@@ -41,6 +43,7 @@ const AccountRow = z.object({
   creator_id: CreatorIdSchema,
   platform: z.string(),
   session_state: z.string(),
+  key_answers: z.boolean(),
   with_rules: z.boolean(),
   linked: z.boolean(),
   made_on: day,
@@ -121,7 +124,7 @@ export function createSetupReader(
         if (creators.length === 0) return [];
         const accounts = await read(
           AccountRow,
-          sql`select pa.creator_id, pa.platform, pa.session_state, pa.created_at::date as made_on,
+          sql`select pa.creator_id, pa.platform, pa.session_state, pa.created_at::date as made_on, ${keyAnswers(new Date())} as key_answers,
                 exists (select 1 from account_pay_rules r where r.platform_account_id = pa.id) as with_rules,
                 exists (select 1 from sales_feed_models m where m.platform_account_id = pa.id) as linked
               from platform_accounts pa`,
@@ -239,6 +242,7 @@ export function createSetupReader(
             accountsWithPayRules: hers.filter((a) => a.with_rules).length,
             hasActivePersona: withPersona.has(id),
             agentSession: sessionOf(hers),
+            keyAnswers: hers.some((account) => account.key_answers),
             hasAlertKeywords: withAlerts.has(id),
             hasVaultImported: withVault.has(id),
             media: { total: described?.total ?? 0, waiting: described?.waiting ?? 0 },

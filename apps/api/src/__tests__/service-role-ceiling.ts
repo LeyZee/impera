@@ -23,7 +23,11 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // +10 on 25/12/2026 (ADR 0177 § 1) for her X account, for the same reason: tables closed to the app role (9: read
   // and keep the application, keep and use a consent once, read, connect, disconnect, hold and end a renewal), and
   // their re-sealing by the ops command (1).
-  'modules/connectors': 62,
+  // +7 on 26/12/2026 (ADR 0213 §§ 23-24), for the security review to read before the PR leaves its draft: the agency's
+  // sending key lives in a table closed to the app role (5: read, keep, note its rights, remove, re-seal after a
+  // rotation of the encryption keys); the rights of the reading key are noted beside it, in a table closed the same way
+  // (1); until when the key writes is told to every account of the platform, over every creator, a date only (1).
+  'modules/connectors': 69,
   // +1 for the cadence's hourly job (ADR 0128 § 16), which asks, creator by creator, whether a script asked of her still
   // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
   'modules/content-drops': 15,
@@ -157,6 +161,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * cam (ADR 0211), the free parts of one creator's dispos cam, read only (+1), then 315 with the two passes over every
  * creator's orders (ADR 0211 § 7), ids and hours read only, each written under its creator's tenant: what is not paid in
  * time closes, and a cam she has said nothing of is told to the agency (+2), then 325 with her X account (ADR 0177 § 1),
- * three tables closed to the app role (+10).
+ * three tables closed to the app role (+10), then 332 with the agency's sending key (ADR 0213 §§ 23-24), a table closed to
+ * the app role, the rights of both keys and the date told to each account (+7).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 325;
+export const SERVICE_ROLE_TOTAL_AT_START = 332;

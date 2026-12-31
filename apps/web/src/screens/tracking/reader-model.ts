@@ -28,7 +28,7 @@ import { addDays, clockAt, dayMonth, dayOf, daysFrom, longDay, weekdayOf } from 
 /** A line of « À traiter », in the words of the todo the server computed. */
 export function todoLabel(todo: DashboardTodo): string {
   if (todo.kind === 'awaiting_approval') return 'Réponse prête';
-  if (todo.kind === 'send_failed') return 'Envoi échoué';
+  if (todo.kind === 'send_failed') return todo.isUnsure === true ? 'Peut-être parti' : 'Envoi échoué';
   if (todo.kind === 'unanswered') return 'Sans réponse';
   if (todo.kind === 'fragile_proposed') return 'Le marquer fragile ?';
   // The outage is over (IA-07): never « IA indisponible » above « L’IA répond de nouveau ».
@@ -54,6 +54,10 @@ export type ThreadItem =
       }[];
       /** A paid media: its price, and whether he bought it. */
       readonly ppv: { readonly price: string; readonly isPaid: boolean } | null;
+      /** Taken back from the platform, or asked and nobody knows yet; `null` for any other message. */
+      readonly withdrawal: MessageView['withdrawal'];
+      /** One of ours he has not bought: the platform can still take it back. */
+      readonly isOurs: boolean;
       /** When it was written on the platform (ISO): the reader says it under a run of bubbles (CHAT-24). */
       readonly at: string;
     }
@@ -91,7 +95,11 @@ function openingWords(until: string, written: string, timeZone: string): string 
 
 /** The codes a send keeps: a refusal of the write guard, no connector, or the connector's own failure. */
 type SendFailureCode =
-  'connector_writes_disabled' | 'connector_unavailable' | `connector_${ConnectorErrorCode}`;
+  | 'connector_writes_disabled'
+  | 'connector_unavailable'
+  | 'platform_text_refused'
+  | 'key_sends_ceiling'
+  | `connector_${ConnectorErrorCode}`;
 
 /**
  * Why a send failed for good, from the code the send job keeps (`send_failed.payload.error`): what a person can act
@@ -100,12 +108,31 @@ type SendFailureCode =
 const SEND_FAILURES: Readonly<Record<SendFailureCode, string>> = {
   connector_writes_disabled: 'l’envoi est désactivé pour ce compte Reveal',
   connector_unavailable: 'aucun connecteur n’est branché pour cette plateforme',
+  key_sends_ceiling: 'le plafond d’envois par la clé Reveal sur 24 heures est atteint',
+  platform_text_refused: 'Reveal refuse ce texte (lien, réseau ou paiement externe)',
   connector_session_expired: 'la session Reveal a expiré',
   connector_rate_limited: 'Reveal a limité les envois',
   connector_not_found: 'Reveal ne trouve plus cette conversation',
   connector_transient: 'Reveal n’a pas répondu',
   connector_fatal: 'Reveal a refusé le message',
 };
+
+/** A step of her script the platform must not get as it stands: the bubbles before it may have left. */
+const STEP_REFUSALS: ReadonlyMap<string, string> = new Map([
+  ['script_step_already_sent', 'ce fan l’a déjà reçue'],
+  ['script_price_changed', 'son prix a changé dans Reveal'],
+  ['script_step_discounted', 'elle a un prix réduit dans Reveal'],
+  ['script_step_media_missing', 'elle n’a plus de média dans Reveal'],
+  ['script_step_by_hand', 'elle a un GIF, elle s’envoie depuis Reveal'],
+]);
+
+/** The platform may have the message: a person looks there before writing it again. */
+const UNSURE_CODE = 'send_outcome_unknown';
+/** The note of a send nobody could tell about: left out while the bubble itself says it. */
+export const isUnsureSend = (event: ConversationEventView): boolean =>
+  event.type === 'send_failed' && event.payload.isFinal === true && event.payload.error === UNSURE_CODE;
+
+export const SEND_UNSURE = 'On ne sait pas si le message est parti';
 
 const isSendFailureCode = (code: string): code is SendFailureCode => Object.hasOwn(SEND_FAILURES, code);
 
@@ -134,13 +161,19 @@ function noteOf(event: ConversationEventView, timeZone: string): string | null {
   if (event.type === 'takeover_ended') return 'La main revient à Lyah';
   if (event.type === 'draft_rejected') return withReason('Brouillon refusé', event.payload.reason);
   if (event.type === 'draft_expired') return withReason('Brouillon abandonné', event.payload.reason);
-  if (event.type === 'send_failed' && event.payload.isFinal === true)
+  if (event.type === 'send_failed' && event.payload.isFinal === true) {
+    if (isUnsureSend(event)) return SEND_UNSURE;
+    const step = STEP_REFUSALS.get(event.payload.error ?? '');
+    if (step !== undefined) return withReason('L’étape du script n’est pas partie', step);
     return withReason(
       'L’envoi a échoué, rien n’est parti',
       event.payload.error === undefined || !isSendFailureCode(event.payload.error)
         ? undefined
         : SEND_FAILURES[event.payload.error],
     );
+  }
+  if (event.type === 'send_settled')
+    return event.payload.left ? 'Le message est bien parti' : 'Le message n’est pas parti';
   if (event.type === 'reply_skipped')
     return event.payload.reason === 'llm_unavailable'
       ? 'Aucune IA n’a répondu : pas de brouillon pour ce message'
@@ -182,6 +215,8 @@ export function threadOf(
         })),
         ppv:
           message.priceMinor === null ? null : { price: euros(message.priceMinor), isPaid: message.isPaid },
+        withdrawal: message.withdrawal,
+        isOurs: message.direction === 'outbound' && !message.isPaid && message.withdrawal === null,
         at: message.platformCreatedAt,
       },
     });
@@ -232,6 +267,8 @@ export function endsRun(items: readonly ThreadItem[], index: number): boolean {
   if (item?.kind !== 'message') return false;
   const next = items[index + 1];
   if (next?.kind !== 'message' || next.from !== item.from || next.author !== item.author) return true;
+  // Taken back, a bubble has its own line: who did it, and when.
+  if (item.withdrawal !== null || next.withdrawal !== null) return true;
   return Date.parse(next.at) - Date.parse(item.at) > 10 * 60_000;
 }
 
@@ -290,6 +327,10 @@ export interface DraftsRead {
   readonly sending: readonly DraftView[];
   /** What did not leave, to send again in Reveal. */
   readonly failed: DraftView | null;
+  /** When it was tried. */
+  readonly failedAt: string | null;
+  /** What changes the gesture: it may have left, or these very words are refused; `null` otherwise. */
+  readonly failure: 'unsure' | 'text_refused' | null;
 }
 
 /**
@@ -297,7 +338,7 @@ export interface DraftsRead {
  * detail still says « Envoi en cours ». The final failure wins, so that one screen never says both.
  */
 export function draftsOf(read: {
-  readonly detail: Pick<ConversationDetail, 'state' | 'openDrafts' | 'failedDraft'>;
+  readonly detail: Pick<ConversationDetail, 'state' | 'openDrafts' | 'failedDraft' | 'failedSend'>;
   readonly events: readonly ConversationEventView[];
 }): DraftsRead {
   const { detail } = read;
@@ -312,7 +353,14 @@ export function draftsOf(read: {
   const failed = detail.failedDraft ?? failedNow ?? null;
   const state =
     failedNow !== undefined && sending.length === 0 && detail.state === 'sending' ? 'error' : detail.state;
-  return { state, sending, failed };
+  const last = read.events.find(
+    (e) => e.type === 'send_failed' && e.payload.isFinal === true && e.payload.draftId === failed?.id,
+  );
+  const code = last?.type === 'send_failed' ? last.payload.error : undefined;
+  // The detail knows what a person said since of a send nobody could tell about; the events do not.
+  const unsure = detail.failedSend === null ? code === UNSURE_CODE : detail.failedSend.isUnsure;
+  const failure = unsure ? 'unsure' : code === 'platform_text_refused' ? 'text_refused' : null;
+  return { state, sending, failed, failedAt: detail.failedSend?.at ?? last?.createdAt ?? null, failure };
 }
 
 /** The refusal of a send while the emergency stop is on: the reader says it at its top, in the reader's words. */
@@ -407,6 +455,8 @@ export function decisionError(status: number, body: unknown): string {
     return 'La session Reveal a expiré : rien ne part tant qu’elle n’est pas reconnectée depuis l’extension.';
   if (code === 'draft_conflict' || code === 'transition_conflict')
     return 'La conversation a changé entre-temps : ce brouillon n’attend plus de décision.';
+  if (code === 'message_withdraw_conflict') return 'Ce message ne peut plus être retiré d’ici.';
+  if (code === 'send_settled_conflict') return 'On sait déjà si ce message est parti.';
   if (status === 400)
     return 'Ce message ne peut pas partir tel quel : une bulle est vide ou trop longue (2 000 caractères au plus, 10 bulles au plus).';
   if (status === 401) return 'Ta session a expiré : reconnecte-toi.';
@@ -417,6 +467,14 @@ export function decisionError(status: number, body: unknown): string {
   return 'Le serveur ne répond pas : rien n’a changé. Réessaie dans un instant.';
 }
 
+/** The refusals of a gesture someone else, or the conversation itself, settled first. */
+const MOVED_ON: ReadonlySet<string> = new Set([
+  'draft_conflict',
+  'transition_conflict',
+  'message_withdraw_conflict',
+  'send_settled_conflict',
+]);
+
 /**
  * The decision came too late: the draft was decided elsewhere, the conversation moved on or is gone. What shows is
  * out of date, and the reader reads it again at once.
@@ -424,7 +482,7 @@ export function decisionError(status: number, body: unknown): string {
 export function isOutdated(status: number, body: unknown): boolean {
   const error = ApiErrorSchema.safeParse(body);
   const code = error.success ? error.data.error.code : null;
-  return code === 'draft_conflict' || code === 'transition_conflict' || status === 404;
+  return (code !== null && MOVED_ON.has(code)) || status === 404;
 }
 
 /**

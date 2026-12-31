@@ -58,12 +58,17 @@ class TestClock implements Clock {
 class FakeSender implements OutboundSender {
   readonly sent: { key: string; text: string }[] = [];
   failures = 0;
+  /** The platform's moderation refuses these words. */
+  refusedText = '';
+  asked = 0;
 
   sendText(_conversation: unknown, text: string, key: string): Promise<SendResult> {
     if (this.failures > 0) {
       this.failures -= 1;
       return Promise.reject(new DomainError('connector_timeout', 'timeout'));
     }
+    this.asked += 1;
+    if (text === this.refusedText) return Promise.reject(new SendRefused('platform_text_refused', 'refused'));
     this.sent.push({ key, text });
     return Promise.resolve({
       messageRef: { platform: 'reveal', id: `out-${key}` },
@@ -126,6 +131,8 @@ describe('conversations module (P0-05)', () => {
   let creatorId: CreatorId;
   let platformAccountId: PlatformAccountId;
   let messageCounter = 0;
+  /** What the platform holds and Impera has not read yet, given when a send reads the conversation again. */
+  let unread: (() => Promise<unknown>) | null = null;
 
   function fanMessage(
     conversation: string,
@@ -233,16 +240,79 @@ describe('conversations module (P0-05)', () => {
   beforeEach(() => {
     clock = new TestClock();
     sender = new FakeSender();
+    unread = null;
     conversations = createConversationsModule({
       db: test.app.db,
       adminDb: test.service.db,
       fans: createFansModule({ db: test.app.db, adminDb: test.service.db }),
       sender,
+      reread: async () => {
+        await unread?.();
+        return true;
+      },
       requireRole: () => () => Promise.resolve(),
       recentLogin: () => Promise.resolve(),
       voice: { voicePrompt: 'voice@test', voiceModel: 'model-test' },
       guard: PASS_GUARD,
       clock,
+    });
+  });
+
+  it('stops what is left of a draft when a chatter wrote meanwhile, and not for its own bubble read early', async () => {
+    const { conversationId } = await ingest('c-over');
+    clock.advance(20);
+    const draftId = await respond(conversationId);
+    await conversations.approveDraft({
+      ...command(conversationId),
+      draftId,
+      bubbles: ['Un', 'Deux', 'Trois'],
+    });
+    clock.advance(5);
+    let reads = 0;
+    unread = async () => {
+      reads += 1;
+      // Before the second: her own first bubble, listed under an id nobody recorded yet. Before the third: a chatter.
+      if (reads === 2) await ingest('c-over', teamMessage('c-over', 'Un'));
+      if (reads === 3) await ingest('c-over', teamMessage('c-over'));
+    };
+    await conversations.jobs.send({ creatorId, conversationId, draftId, correlationId: 'test' }, NO_LOG, 1);
+    expect(sender.sent.map((bubble) => bubble.text)).toEqual(['Un', 'Deux']);
+    const [draft] = await test.admin.db.select().from(schema.drafts).where(eq(schema.drafts.id, draftId));
+    expect(draft?.status).toBe('expired');
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+  });
+
+  it('steps back behind a person where she answers alone, until the hand comes back', async () => {
+    const alone = async (conversation: string) => {
+      const { conversationId } = await ingest(conversation);
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ mode: 'auto' })
+        .where(eq(schema.conversations.id, conversationId));
+      clock.advance(20);
+      return conversationId;
+    };
+    const conversationId = await alone('c-alone');
+    const written = await ingest('c-alone', teamMessage('c-alone'));
+    expect(written.mayStepBack).toBe(true);
+    const back = { creatorId, conversationId, correlationId: 'test' };
+    expect(await conversations.stepBack(back)).toEqual({ changed: true });
+    expect(await conversations.stepBack(back)).toEqual({ changed: false });
+    clock.advance(20);
+    await ingest('c-alone');
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
+    await conversations.release(command(conversationId));
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+
+    // Reveal's own welcome is nobody's hand, and in Copilote a person already decides each message.
+    await alone('c-welcome');
+    const welcome = await ingest('c-welcome', { ...teamMessage('c-welcome'), origin: 'welcome' });
+    expect(welcome.mayStepBack).toBeUndefined();
+    const copilot = await ingest('c-copilot');
+    clock.advance(20);
+    expect((await ingest('c-copilot', teamMessage('c-copilot'))).mayStepBack).toBeUndefined();
+    expect(await conversations.stepBack({ ...back, conversationId: copilot.conversationId })).toEqual({
+      changed: false,
     });
   });
 
@@ -736,6 +806,27 @@ describe('conversations module (P0-05)', () => {
     expect(draft?.status).toBe('failed');
   });
 
+  it('never asks the platform again for the words it refused in this conversation (ADR 0213 § 18)', async () => {
+    const { conversationId } = await ingest('c-refused');
+    sender.refusedText = 'Viens sur mon autre réseau';
+    const send = async (bubbles: string[]) => {
+      clock.advance(20);
+      const draftId = await respond(conversationId);
+      await conversations.approveDraft({ ...command(conversationId), draftId, bubbles });
+      clock.advance(5);
+      await conversations.jobs.send({ creatorId, conversationId, draftId, correlationId: 'test' }, NO_LOG, 1);
+      return conversationRow(conversationId);
+    };
+    expect(await send(['Coucou', sender.refusedText])).toMatchObject({ state: 'error' });
+    expect(sender.asked).toBe(2);
+    await ingest('c-refused');
+    expect(await send([sender.refusedText])).toMatchObject({ state: 'error' });
+    expect(sender.asked).toBe(2);
+    await ingest('c-refused');
+    expect(await send(['Reste avec moi ici'])).toMatchObject({ state: 'idle' });
+    expect(sender.sent.map((bubble) => bubble.text)).toEqual(['Coucou', 'Reste avec moi ici']);
+  });
+
   /** One of his limits, set by a human or by the code after the draft was written. */
   async function limit(
     conversationId: ConversationId,
@@ -831,6 +922,47 @@ describe('conversations module (P0-05)', () => {
     expect(sender.sent).toEqual([]);
     expect((await events(conversationId)).slice(-2)).toEqual(['message_received', 'draft_expired']);
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+  });
+
+  it('shows « en train d’écrire » while she types, and sends all the same when it cannot (ADR 0213 § 19)', async () => {
+    const seen: string[] = [];
+    conversations = createConversationsModule({
+      db: test.app.db,
+      adminDb: test.service.db,
+      fans: createFansModule({ db: test.app.db, adminDb: test.service.db }),
+      sender,
+      requireRole: () => () => Promise.resolve(),
+      recentLogin: () => Promise.resolve(),
+      voice: { voicePrompt: 'voice@test', voiceModel: 'model-test' },
+      guard: PASS_GUARD,
+      clock,
+      typing: {
+        delaysMs: (bubbles) => bubbles.map(() => 9_000),
+        wait: (ms) => {
+          seen.push(`wait ${String(ms)}`);
+          return Promise.resolve();
+        },
+        show: ({ platformConversationId }) => {
+          seen.push(platformConversationId);
+          return Promise.reject(new Error('no answer'));
+        },
+      },
+    });
+    const { conversationId } = await ingest('c-mark');
+    const draftId = await respond(conversationId);
+    await conversations.approveDraft({ ...command(conversationId), draftId, bubbles: ['Un', 'Deux'] });
+    await conversations.jobs.send({ creatorId, conversationId, draftId, correlationId: 'test' }, NO_LOG, 1);
+    expect(sender.sent.map((bubble) => bubble.text)).toEqual(['Un', 'Deux']);
+    expect(seen).toEqual([
+      'c-mark',
+      'wait 3000',
+      'c-mark',
+      'wait 3000',
+      'c-mark',
+      'wait 3000',
+      'c-mark',
+      'wait 3000',
+    ]);
   });
 
   it('waits the time she takes to type each next bubble, and stops when he writes meanwhile (Charles 16/11)', async () => {

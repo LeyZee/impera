@@ -27,6 +27,8 @@ import {
   searchLines,
   sharedMode,
   situationOf,
+  SEND_TODO,
+  SEND_TONE,
   STOP_SITUATION,
   storeListOrder,
   type Line,
@@ -766,14 +768,17 @@ function lineView({
   const aged = conversation.ageState !== null || conversation.ageMuted;
   const { blocked } = conversation;
   const failed = conversation.state === 'error' && !blocked;
+  const send = conversation.isSendUnsure ? 'unsure' : 'failed';
   const reason =
-    aged || blocked || failed || situation === STOP_SITUATION
-      ? situation.label
-      : todo !== undefined && !SAID_BY_LINE.has(todo.kind)
-        ? todoLabel(todo)
-        : conversation.state === 'paused' && !fanWaits(conversation)
-          ? situation.label
-          : null;
+    failed && !aged
+      ? SEND_TODO[send]
+      : aged || blocked || situation === STOP_SITUATION
+        ? situation.label
+        : todo !== undefined && !SAID_BY_LINE.has(todo.kind)
+          ? todoLabel(todo)
+          : conversation.state === 'paused' && !fanWaits(conversation)
+            ? situation.label
+            : null;
   const waits = fanWaits(conversation);
   const nobody =
     situation.hand === 'touched' ||
@@ -801,13 +806,21 @@ function lineView({
           : duration(minutes),
     tone: isNow
       ? 'strong'
-      : failed || (todo !== undefined && toneOf(todo) === 'bad')
+      : (failed && send === 'failed') || (todo !== undefined && toneOf(todo) === 'bad')
         ? 'bad'
         : nobody
           ? 'strong'
           : null,
     reason,
-    reasonTone: aged ? (conversation.ageState === 'disputed' ? 'danger' : 'warn') : blocked ? 'danger' : null,
+    reasonTone: aged
+      ? conversation.ageState === 'disputed'
+        ? 'danger'
+        : 'warn'
+      : blocked
+        ? 'danger'
+        : failed
+          ? SEND_TONE[send]
+          : null,
     words: lastWords(conversation.lastMessage) ?? (minutes === null ? 'Pas encore écrit' : null),
     spentMinor: conversation.standing?.spentMinor ?? 0,
     tier: conversation.standing?.spentMinor === null ? tierWords(conversation.standing.tier) : null,

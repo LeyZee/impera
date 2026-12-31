@@ -78,6 +78,8 @@ export const CreatorOverviewSchema = z.object({
    * until the session is captured again from the extension. Every reader gets it; empty from an older server.
    */
   expiredSessions: z.array(PlatformSchema).default([]),
+  /** On each of them, the answers a person approves still leave with the sending key (ADR 0213 § 27). */
+  keyAnswers: z.boolean().default(false),
   /**
    * Her Reveal session as the connector knows it: `none` when it was never linked, which is no session « à jour »
    * (audit des dashboards, 21/12). Its state alone, never the session. `null` from an older server: nothing is claimed.

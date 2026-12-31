@@ -6,6 +6,7 @@ import { revealSessionOf } from '../../domain/creators-overview';
 import type { CreatorOverviewView } from '../../domain/dashboard-ports';
 
 import { herHours } from './her-hours';
+import { keyAnswers } from './key-answers';
 
 const CreatorSchema = z.object({
   timezone: z.string().min(1),
@@ -65,18 +66,28 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
           ).rows,
         );
         const sessions = z
-          .array(z.object({ platform: PlatformSchema, session_state: SessionStateSchema }))
+          .array(
+            z.object({
+              platform: PlatformSchema,
+              session_state: SessionStateSchema,
+              key_answers: z.boolean(),
+            }),
+          )
           .parse(
             (
               await tx.execute(
-                sql`select distinct platform, session_state from platform_accounts
+                sql`select distinct platform, session_state, ${keyAnswers(new Date())} as key_answers from platform_accounts
                     where creator_id = ${creatorId}::uuid`,
               )
             ).rows,
           );
         const expiredSessions = sessions
           .filter((row) => row.session_state === 'expired')
-          .map((row) => row.platform);
+          .map((row) => row.platform)
+          .filter((platform, index, all) => all.indexOf(platform) === index);
+        const keyed =
+          expiredSessions.length > 0 &&
+          sessions.every((row) => row.session_state !== 'expired' || row.key_answers);
         const revealSession = revealSessionOf(
           sessions.filter((row) => row.platform === 'reveal').map((row) => row.session_state),
         );
@@ -98,6 +109,7 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
             autoConversations: counts?.auto ?? 0,
             hasActivePersona: counts?.persona ?? false,
             expiredSessions,
+            keyAnswers: keyed,
             revealSession,
             // Her scripts are the agency's to read (RLS `team_read`): unknown here, never « none ».
             scripts: null,
@@ -140,6 +152,7 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
           autoConversations: counts?.auto ?? 0,
           hasActivePersona: counts?.persona ?? false,
           expiredSessions,
+          keyAnswers: keyed,
           revealSession,
           scripts: scripts ?? { day: 0, night: 0 },
           requests: requests.map((row) => ({ category: row.category, dueOn: row.due_on })),

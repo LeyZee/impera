@@ -8,6 +8,7 @@ import {
   DesireCurveSchema,
   DomainError,
   DraftIdSchema,
+  MessageIdSchema,
   MessageViewSchema,
   MessagesAroundQuerySchema,
   MessagesAroundSchema,
@@ -21,10 +22,13 @@ import {
   SetAgentModeBodySchema,
   SendingStopSchema,
   SetModeBodySchema,
+  SettleSendBodySchema,
+  SettleWithdrawalBodySchema,
   CloseCareBodySchema,
   ReleaseBodySchema,
   TakeoverBodySchema,
   ToTalkSchema,
+  WithdrawResultSchema,
   UserIdSchema,
   type CreatorId,
   type CurrentUser,
@@ -43,6 +47,8 @@ import {
   viewerOf,
   type ConversationViewer,
 } from '../../application/reads';
+import type { SettleSend } from '../../application/settle-send';
+import type { Withdrawals } from '../../application/withdraw';
 import { CareCloseForbidden, ConversationForbidden, CreatorForbidden } from '../../domain/errors';
 import type { ConversationReader } from '../../domain/ports';
 
@@ -52,6 +58,7 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
 const CreatorQuerySchema = z.object({ creatorId: CreatorIdSchema });
 const ConversationParamsSchema = z.object({ id: ConversationIdSchema });
 const DraftParamsSchema = ConversationParamsSchema.extend({ draftId: DraftIdSchema });
+const MessageParamsSchema = ConversationParamsSchema.extend({ messageId: MessageIdSchema });
 const CreatorParamsSchema = z.object({ id: CreatorIdSchema });
 
 function signedIn(request: FastifyRequest): CurrentUser {
@@ -97,6 +104,8 @@ export function createConversationRoutes(
     readonly recentLogin: preValidationAsyncHookHandler;
     /** The copilot's `placed` gesture (ADR 0086 § 4), for a draft copied from Suivi into Reveal (L03-23). */
     readonly place?: (gesture: CopilotGesture) => Promise<unknown>;
+    readonly settleSend: SettleSend;
+    readonly withdrawals: Withdrawals;
   },
 ): FastifyPluginAsyncZod {
   const { requireRole } = guards;
@@ -326,6 +335,61 @@ export function createConversationRoutes(
           ...(await command(request, request.query.creatorId, request.params.id)),
           draftId: request.params.draftId,
           ...(request.body.reason === undefined ? {} : { reason: request.body.reason }),
+        });
+        return reply.code(204).send();
+      },
+    );
+
+    // « Il est parti » or « Il n'est pas parti »: whoever may answer him looked on the platform.
+    app.post(
+      '/conversations/:id/drafts/:draftId/settle',
+      {
+        ...act,
+        schema: { params: DraftParamsSchema, querystring: CreatorQuerySchema, body: SettleSendBodySchema },
+      },
+      async (request, reply) => {
+        await guards.settleSend({
+          ...(await command(request, request.query.creatorId, request.params.id)),
+          draftId: request.params.draftId,
+          left: request.body.left,
+        });
+        return reply.code(204).send();
+      },
+    );
+
+    app.post(
+      '/conversations/:id/messages/:messageId/withdraw',
+      {
+        ...act,
+        schema: {
+          params: MessageParamsSchema,
+          querystring: CreatorQuerySchema,
+          response: { 200: WithdrawResultSchema },
+        },
+      },
+      async (request) => ({
+        outcome: await guards.withdrawals.ask({
+          ...(await command(request, request.query.creatorId, request.params.id)),
+          messageId: request.params.messageId,
+        }),
+      }),
+    );
+
+    app.post(
+      '/conversations/:id/messages/:messageId/withdrawal',
+      {
+        ...act,
+        schema: {
+          params: MessageParamsSchema,
+          querystring: CreatorQuerySchema,
+          body: SettleWithdrawalBodySchema,
+        },
+      },
+      async (request, reply) => {
+        await guards.withdrawals.settle({
+          ...(await command(request, request.query.creatorId, request.params.id)),
+          messageId: request.params.messageId,
+          gone: request.body.gone,
         });
         return reply.code(204).send();
       },

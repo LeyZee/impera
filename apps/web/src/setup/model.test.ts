@@ -32,8 +32,16 @@ describe('« Mise en route » words', () => {
 
   it('says an expired agent session as an avertissement, and how many media wait for a description', () => {
     const [expired, soon] = creatorLines(ANNA, [
-      { key: 'agent_session', state: 'todo', note: { kind: 'agent_session', session: 'expired' } },
-      { key: 'agent_session', state: 'done', note: { kind: 'agent_session', session: 'warning' } },
+      {
+        key: 'agent_session',
+        state: 'todo',
+        note: { kind: 'agent_session', session: 'expired', keyAnswers: false },
+      },
+      {
+        key: 'agent_session',
+        state: 'done',
+        note: { kind: 'agent_session', session: 'warning', keyAnswers: false },
+      },
     ]);
     expect(expired?.warning).toBe(true);
     // Red, not amber: nothing reaches her fans, as her header says it (Design, 12/12).

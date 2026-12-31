@@ -67,6 +67,36 @@ export function createKeyReadStore(db: Database): KeyReadStore {
     linked: ({ creatorId, id }) => find(creatorId, id, linked),
     readable: ({ creatorId, platformAccountId }) => find(creatorId, platformAccountId, readable),
 
+    conversationOf: (account, platformFanId) =>
+      withTenant(db, account.creatorId, async (tx) => {
+        const [row] = await tx
+          .select({ id: schema.conversations.platformConversationId })
+          .from(schema.conversations)
+          .innerJoin(schema.fans, eq(schema.fans.id, schema.conversations.fanId))
+          .where(
+            and(
+              eq(schema.conversations.platformAccountId, account.id),
+              eq(schema.fans.platformFanId, platformFanId),
+            ),
+          );
+        return row?.id ?? null;
+      }),
+
+    fanOf: ({ creatorId, platformAccountId, platformConversationId }) =>
+      withTenant(db, creatorId, async (tx) => {
+        const [row] = await tx
+          .select({ platformFanId: schema.fans.platformFanId, displayName: schema.fans.displayName })
+          .from(schema.conversations)
+          .innerJoin(schema.fans, eq(schema.fans.id, schema.conversations.fanId))
+          .where(
+            and(
+              eq(schema.conversations.platformAccountId, platformAccountId),
+              eq(schema.conversations.platformConversationId, platformConversationId),
+            ),
+          );
+        return row ?? null;
+      }),
+
     storedConversations: (account) =>
       withTenant(db, account.creatorId, async (tx) => {
         const conversations = await tx

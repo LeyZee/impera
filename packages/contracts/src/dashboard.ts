@@ -120,6 +120,8 @@ export const DashboardTodoSchema = z.object({
    * longer an outage, a person gives these fans back to the agent. Absent otherwise, and all through the outage.
    */
   voiceBack: z.literal(true).optional(),
+  /** A `send_failed` line whose message may have left: a person looks on the platform before anything else. */
+  isUnsure: z.literal(true).optional(),
 });
 export type DashboardTodo = z.infer<typeof DashboardTodoSchema>;
 
@@ -269,6 +271,8 @@ export const DashboardSchema = z.object({
      * and since when, or `null` while it reads.
      */
     outage: z.object({ reason: ConnectionDownReasonSchema, since: at }).nullable().default(null),
+    /** Her session expired, and the answers a person approves still leave with the sending key (ADR 0213 § 27). */
+    keyAnswers: z.boolean().default(false),
     conversations: count,
   }),
   voice: z.object({

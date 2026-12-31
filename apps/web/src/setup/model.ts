@@ -146,12 +146,14 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
           return {
             ...line(
               'La session Reveal de Lyah',
-              'Expirée : Lyah ne répond plus à ses fans. Resynchronise depuis la popup de l’extension.',
+              note.keyAnswers
+                ? 'Expirée : les réponses validées partent par la clé, Lyah n’envoie plus seule. Resynchronise depuis la popup de l’extension.'
+                : 'Expirée : Lyah ne répond plus à ses fans. Resynchronise depuis la popup de l’extension.',
               { kind: 'page', to: '/aide/extension' },
               'Le guide',
             ),
             warning: true,
-            urgent: true,
+            ...(note.keyAnswers ? {} : { urgent: true as const }),
           };
         }
         return line(

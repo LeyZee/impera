@@ -204,6 +204,8 @@ export interface Hero {
   readonly tone: Tone;
   readonly headline: string;
   readonly lead: string;
+  /** What still holds in a trouble, said first and in full ink. */
+  readonly promise?: string;
   readonly action?: string;
   readonly actionTo?: AgentState['actionTo'];
   readonly actionStrong?: AgentState['actionStrong'];

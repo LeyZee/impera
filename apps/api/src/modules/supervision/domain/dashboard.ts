@@ -33,6 +33,10 @@ export interface BudgetReading {
 
 const MINUTE_MS = 60_000;
 
+/** `send_failed` whose message may have left: sending it again without looking would write to him twice. */
+const SEND_UNSURE_WHY =
+  'On ne sait pas si un message est parti. Un humain doit regarder dans Reveal avant de le renvoyer.';
+
 /** Why it waits for a human, and what the agent does meanwhile: one sentence per kind (revue 08, Clarté). */
 const WHY: Readonly<Record<WaitingConversation['kind'], string>> = {
   minor: 'Il a peut-être moins de 18 ans. Lyah ne lui écrit plus.',
@@ -186,12 +190,13 @@ export function todos(
             ? VOICE_BACK_UNREAD_WHY
             : w.kind === 'llm_unavailable' && agent.voice?.keyMissing === true
               ? KEY_MISSING_WHY
-              : (w.why ?? WHY[w.kind]),
+              : (w.why ?? (w.isUnsure === true ? SEND_UNSURE_WHY : WHY[w.kind])),
         at: start.toISOString(),
         waitingMinutes: Math.max(0, Math.floor((now.getTime() - start.getTime()) / MINUTE_MS)),
         conversationId: ConversationIdSchema.parse(w.conversationId),
         fanId: FanIdSchema.parse(w.fanId),
         ...(back && { voiceBack: true as const }),
+        ...(w.isUnsure === true && { isUnsure: true as const }),
       };
     });
 }
@@ -356,6 +361,7 @@ export function assembleDashboard(input: {
         facts.reveal.outage === null
           ? null
           : { reason: facts.reveal.outage.reason, since: facts.reveal.outage.since.toISOString() },
+      keyAnswers: facts.reveal.keyAnswers,
       conversations: facts.reveal.conversations,
     },
     voice: {

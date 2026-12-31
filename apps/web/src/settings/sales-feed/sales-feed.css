@@ -36,6 +36,31 @@
   font-weight: 600;
 }
 
+.sf-rights {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--nv-text-footnote);
+  line-height: 20px;
+}
+.sf-rights li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+  padding: 10px 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.sf-rights li:first-child {
+  border-top: 0;
+}
+.sf-rights li > span:last-child {
+  color: var(--nv-ink-muted);
+  text-align: end;
+}
+.sf-rights li[data-missing] > span:last-child {
+  color: var(--nv-warning);
+}
+
 .sf-warn {
   margin: 0;
   font-size: var(--nv-text-footnote);

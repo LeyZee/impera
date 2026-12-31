@@ -59,6 +59,8 @@ import type {
   JobPayload,
   MessageAuthor,
   MessageDirection,
+  MessageWithdrawal,
+  WithdrawResult,
   MessageId,
   MessageOrigin,
   MessageView,
@@ -308,7 +310,16 @@ interface MessageRepository {
   countForDraft(draftId: DraftId): Promise<number>;
   /** The texts of the messages that left for this draft, in the order they were sent (ADR 0086 § 5). */
   textsForDraft(draftId: DraftId): Promise<readonly string[]>;
-  /** The conversation's last `limit` messages, oldest first: what the engine reads. */
+  /** One message, to take it back; the caller holds the conversation's lock. */
+  find(id: MessageId): Promise<WithdrawableMessage | null>;
+  /** `null` forgets it was asked: the message is still there. */
+  setWithdrawal(
+    id: MessageId,
+    withdrawal: { readonly state: MessageWithdrawal['state']; readonly at: Date; readonly by: UserId } | null,
+  ): Promise<void>;
+  /** When the latest message of hers still there left, as the projection counts it; `null` when none is. */
+  lastOutboundAt(conversationId: ConversationId): Promise<Date | null>;
+  /** The conversation's last `limit` messages, oldest first, those taken back left out: what the engine reads. */
   history(conversationId: ConversationId, limit: number): Promise<readonly HistoryMessage[]>;
   /** The newest `limit` messages as the age watch reads them, oldest first: text and dates only. */
   forAgeWatch(conversationId: ConversationId, limit: number): Promise<readonly AgeWatchMessage[]>;
@@ -410,6 +421,12 @@ interface EventWriter {
    * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.
    */
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
+  /** The bubbles written in this conversation that the platform's moderation refused: never asked again as they are. */
+  refusedTexts(conversationId: ConversationId): Promise<ReadonlySet<string>>;
+  /** The last send, when it failed for good and nobody can tell whether it left; `null` once someone said. */
+  unsureSend(
+    conversationId: ConversationId,
+  ): Promise<{ readonly draftId: DraftId; readonly at: Date } | null>;
   /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
   fanSignsSince(
     conversationId: ConversationId,
@@ -501,6 +518,8 @@ interface RespondGate {
   blockedReason(conversation: ConversationKey): Promise<BlockedReason | null>;
   /** The account is read with the agency key and up to date at `now`: a draft written now knows his last words. */
   isReadByKey(conversation: ConversationKey, now: Date): Promise<boolean>;
+  /** The same, and a text may leave with that key too (`REVEAL_KEY_SENDS`, ADR 0213 § 7). */
+  canSendByKey(conversation: ConversationKey, now: Date): Promise<boolean>;
   /** His limits as they are now (`fans.flags`), read in the transaction; `null` when they cannot be read. */
   fanFlags(conversation: ConversationKey): Promise<FanFlags | null>;
 }
@@ -860,6 +879,33 @@ export interface OutboundSender {
     idempotencyKey: string,
     ref: ExternalRef | null,
   ): Promise<VerifyResult>;
+}
+
+/**
+ * His conversation read again on the platform and ingested, from `since` on, just before something leaves (ADR 0213
+ * § 17), implemented by the `connectors` module. `false`: it could not be read, what is stored decides.
+ */
+export type Reread = (conversation: ConversationKey, since: Date, correlationId: string) => Promise<boolean>;
+
+/**
+ * A message of hers taken back from the platform, implemented by the `connectors` module (ADR 0213 § 25): gone, refused
+ * (still there), or nobody knows. `null`: this account's messages cannot be taken back, nothing was asked.
+ */
+export type Withdraw = (
+  conversation: ConversationKey,
+  platformMessageId: string,
+) => Promise<WithdrawResult['outcome'] | null>;
+
+/** A message as taking it back needs it. */
+interface WithdrawableMessage {
+  readonly id: MessageId;
+  readonly conversationId: ConversationId;
+  readonly platformMessageId: string;
+  readonly direction: MessageDirection;
+  readonly priceMinor: number | null;
+  readonly isPaid: boolean;
+  readonly draftId: DraftId | null;
+  readonly withdrawal: MessageWithdrawal['state'] | null;
 }
 
 /** A media of a message, as the platform listed it. */
@@ -1344,6 +1390,11 @@ export interface FollowUpPlan {
 export interface TypingRhythm {
   delaysMs(bubbles: readonly string[]): readonly number[];
   wait(ms: number): Promise<void>;
+  /**
+   * « En train d'écrire » at the fan's (ADR 0213 § 19), for a few seconds only: shown again while she types. Absent
+   * while the switch is off. Its failure is nobody's concern: the message leaves all the same.
+   */
+  readonly show?: (conversation: ConversationKey) => Promise<void>;
 }
 
 /** What a job handler logs through; the composition root passes the job's own logger. */
@@ -1464,7 +1515,12 @@ export interface ConversationReader {
   /** As the reader `userId` sees it: whether he holds it is his own. */
   get(creatorId: CreatorId, id: ConversationId, userId: UserId): Promise<ConversationDetail | null>;
   /** `null` when the creator has no such conversation, as for `get`: never an empty page that hides it. */
-  messages(creatorId: CreatorId, id: ConversationId, page: PageRequest): Promise<Page<MessageView> | null>;
+  messages(
+    creatorId: CreatorId,
+    id: ConversationId,
+    page: PageRequest,
+    userId: UserId,
+  ): Promise<Page<MessageView> | null>;
   /**
    * The messages around a date, newest first: `span` up to it (it included) and `span` after it, for the card of a
    * fan whose age is in doubt to open on the message that raised it (ADR 0178 § 2). `null` as for `messages`.
@@ -1474,6 +1530,7 @@ export interface ConversationReader {
     id: ConversationId,
     at: Date,
     span: number,
+    userId: UserId,
   ): Promise<MessageView[] | null>;
   events(
     creatorId: CreatorId,

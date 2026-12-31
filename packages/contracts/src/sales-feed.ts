@@ -254,6 +254,51 @@ export const TrackingLinkPlacementSchema = z.enum([
 ]);
 export type TrackingLinkPlacement = z.infer<typeof TrackingLinkPlacementSchema>;
 
+/** What an agency key may do on the platform, in our words; one the adapter does not know reads `unknown`. */
+export const PlatformKeyRightSchema = z.enum([
+  'stats',
+  'sales',
+  'conversations',
+  'vault',
+  'vault_add',
+  'scripts',
+  'scripts_create',
+  'promo_codes',
+  'webhooks',
+  'send_messages',
+  'publish',
+  'mass_dm',
+  'welcome',
+  'unknown',
+]);
+export type PlatformKeyRight = z.infer<typeof PlatformKeyRightSchema>;
+
+/**
+ * What the key may do, as the platform last said it (ADR 0213 § 23): what Impera needs of it, and the linked models it
+ * does not hold. `null` in the overview when the platform could not say: Impera asks again within the hour.
+ */
+export const SalesFeedKeyRightsSchema = z.object({
+  readAt: z.iso.datetime(),
+  needed: z.array(z.object({ right: PlatformKeyRightSchema, open: z.boolean() })),
+  missingModels: z.array(z.object({ displayName: z.string().min(1), handle: z.string().min(1) })),
+});
+export type SalesFeedKeyRights = z.infer<typeof SalesFeedKeyRightsSchema>;
+
+/**
+ * Why nothing leaves with the sending key though it is kept: it cannot write to fans, it may do more than write to
+ * them, the reading key may write to them too, or one of the two could not be read again.
+ */
+export const SendingKeyBlockSchema = z.enum(['cannot_send', 'too_wide', 'reading_key_sends', 'unread']);
+export type SendingKeyBlock = z.infer<typeof SendingKeyBlockSchema>;
+
+/** The second key, the only one that writes to fans (ADR 0213 § 8). Never the key, even masked. */
+export const SendingKeyViewSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('none') }),
+  z.object({ state: z.literal('ready') }),
+  z.object({ state: z.literal('blocked'), why: SendingKeyBlockSchema }),
+]);
+export type SendingKeyView = z.infer<typeof SendingKeyViewSchema>;
+
 /** Why the feed stopped or a key was refused; each kind has one French sentence (connectors, `sales-feed-messages.ts`). */
 export const SalesFeedErrorKindSchema = z.enum([
   'malformed',
@@ -383,6 +428,16 @@ export const SALES_FEED_PLATFORM_UNPROCESSABLE = 'sales_feed_platform_unprocessa
 export const SALES_FEED_PLATFORM_BAD_GATEWAY = 'sales_feed_platform_bad_gateway';
 export const SalesFeedRefusalBodySchema = refusalBodySchema(SalesFeedErrorKindSchema);
 
+/** Why a sending key was not kept: the platform's answer, or a key that is not a sending key (ADR 0213 § 8). */
+export const SendingKeyRefusalKindSchema = z.enum([
+  ...SalesFeedErrorKindSchema.options,
+  'cannot_send',
+  'too_wide',
+  'same_key',
+]);
+export type SendingKeyRefusalKind = z.infer<typeof SendingKeyRefusalKindSchema>;
+export const SendingKeyRefusalBodySchema = refusalBodySchema(SendingKeyRefusalKindSchema);
+
 export const LinkSalesFeedModelBodySchema = z.object({ platformAccountId: z.uuid().nullable() });
 export type LinkSalesFeedModelBody = z.infer<typeof LinkSalesFeedModelBodySchema>;
 
@@ -495,6 +550,9 @@ export const SalesFeedOverviewSchema = z.object({
   /** Models of the live list to import, empty when the list could not be read (`listError`). */
   candidates: z.array(SalesFeedImportCandidateSchema).default([]),
   dismissed: z.array(SalesFeedDismissedModelSchema).default([]),
+  keyRights: SalesFeedKeyRightsSchema.nullable().default(null),
+  /** `null` while sending with the key is off on this server: the line is not shown. */
+  sendingKey: SendingKeyViewSchema.nullable().default(null),
 });
 export type SalesFeedOverview = z.infer<typeof SalesFeedOverviewSchema>;
 

@@ -1,10 +1,12 @@
 import {
   ConversationIdSchema,
   CreatorIdSchema,
+  DraftIdSchema,
   FanIdSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  UserIdSchema,
 } from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
@@ -17,7 +19,15 @@ import { createLogger } from '../logger';
 import { revealSalesFeed } from '../modules/connectors';
 import { buildServer, type Server } from '../server';
 
-import { createFakeCrm, FAKE_CRM_BASE_URL, FAKE_CRM_KEY, type FakeCrm } from './fake-reveal/crm';
+import {
+  createFakeCrm,
+  FAKE_CRM_BASE_URL,
+  FAKE_CRM_KEY,
+  FAKE_SENDING_KEY,
+  READING_SCOPES,
+  SENDING_SCOPES,
+  type FakeCrm,
+} from './fake-reveal/crm';
 import type { FakeExportMessage } from './fake-reveal/crm-conversations';
 import { fixedComposer } from './support/composer';
 import { testConfig } from './support/config';
@@ -44,6 +54,8 @@ describe('reading by the agency key', () => {
   /** What each app gave her brain, last: `FAN_PLATFORM_NOTE` off, as by default, then on. */
   const received = { off: '', on: '' };
   let noted: App;
+  /** The server where `REVEAL_KEY_SENDS` is on. */
+  let writing: App;
   let now = new Date(LAST_POLL.getTime() + 60 * MINUTE);
   const sink = new LogSink();
 
@@ -122,19 +134,26 @@ describe('reading by the agency key', () => {
       CREDENTIALS_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32, 9).toString('base64')}`,
     });
     logger = createLogger(config, sink);
-    const appWith = (note: 'off' | 'on') =>
-      createApp({ ...config, FAN_PLATFORM_NOTE: note }, logger, {
-        composer: {
-          compose: (request) => {
-            received[note] = JSON.stringify(request);
-            return fixedComposer.compose(request);
+    const appWith = (note: 'off' | 'on', keySends: 'off' | 'on' = 'off') =>
+      createApp(
+        { ...config, FAN_PLATFORM_NOTE: note, REVEAL_KEY_SENDS: keySends, REVEAL_KEY_SENDS_PER_DAY: 50 },
+        logger,
+        {
+          composer: {
+            compose: (request) => {
+              received[note] = JSON.stringify(request);
+              return fixedComposer.compose(request);
+            },
           },
+          salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
+          connectorsClock: () => now,
         },
-        salesFeeds: { reveal: revealSalesFeed(crm.fetch, FAKE_CRM_BASE_URL) },
-        connectorsClock: () => now,
-      });
+      );
+    crm.grant(FAKE_CRM_KEY, READING_SCOPES);
+    crm.grant(FAKE_SENDING_KEY, SENDING_SCOPES);
     app = await appWith('off');
     noted = await appWith('on');
+    writing = await appWith('off', 'on');
     server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
     await createOwner(app.auth, app.db.db, OWNER);
     const connected = await server.inject({
@@ -144,12 +163,28 @@ describe('reading by the agency key', () => {
       payload: { key: FAKE_CRM_KEY },
     });
     expect(connected.statusCode, connected.body).toBe(200);
+    // Kept as the owner's paste does, on the server where sending is on.
+    const second = await buildServer({
+      config,
+      logger,
+      routes: writing.routes,
+      readiness: writing.readiness,
+    });
+    const sending = await second.inject({
+      method: 'PUT',
+      url: '/v1/settings/sales-feeds/reveal/sending-key',
+      headers: { cookie: await signIn(second, OWNER.email, OWNER.password), origin: DASHBOARD_ORIGIN },
+      payload: { key: FAKE_SENDING_KEY },
+    });
+    expect(sending.json()).toEqual({ state: 'ready' });
+    await second.close();
   });
 
   afterAll(async () => {
     await server.close();
     await app.shutdown();
     await noted.shutdown();
+    await writing.shutdown();
     await crm.app.close();
     await test.close();
   });
@@ -419,9 +454,149 @@ describe('reading by the agency key', () => {
     expect(await drafts()).toBe(1);
   });
 
+  it('sends an approved text with the key where the switch is on, and nothing where it is off', async () => {
+    await activateDemoPersona(app, creatorId);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, accountId));
+    now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    await run();
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, logger);
+    const [draft] = await test.admin.db
+      .select()
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    if (draft === undefined) throw new Error('no draft');
+    const { id: draftId } = draft;
+    const [owner] = await test.admin.db.select({ id: schema.user.id }).from(schema.user);
+    const approval = { ...job, draftId: DraftIdSchema.parse(draftId), userId: UserIdSchema.parse(owner?.id) };
+    const bubbles = ['Coucou toi, je pense à toi'];
+    await expect(app.modules.conversations.approveDraft({ ...approval, bubbles })).rejects.toMatchObject({
+      code: 'session_expired_conflict',
+    });
+    // Off, no path reaches the platform's writing address: the sender itself, asked straight, calls nothing there.
+    const [fanRow] = await test.admin.db
+      .select()
+      .from(schema.fans)
+      .where(eq(schema.fans.creatorId, creatorId));
+    const key = {
+      id: conversationId,
+      creatorId,
+      platformAccountId: accountId,
+      fanId: FanIdSchema.parse(fanRow?.id),
+      platformConversationId: 'conv_1',
+    };
+    await expect(app.modules.connectors.outboundSender.sendText(key, 'Coucou', 'k')).rejects.toMatchObject({
+      code: 'connector_session_expired',
+    });
+    expect(crm.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+    expect(crm.conversations.sent).toEqual([]);
+    await writing.modules.conversations.approveDraft({ ...approval, bubbles });
+    await writing.modules.conversations.jobs.send(approval, logger, 1);
+    expect(crm.conversations.sent.map((one) => one.body)).toEqual([{ message: { content: bubbles[0] } }]);
+    expect((await stored()).at(-1)).toMatchObject({ platformMessageId: 'sent_1', direction: 'outbound' });
+    // Read back by the key: the same message, not a second one.
+    const count = (await ids()).length;
+    await run(1);
+    expect(await ids()).toHaveLength(count);
+    expect(JSON.stringify(sink.lines)).not.toContain('je pense à toi');
+  });
+
+  it('sends the paid step of her script with the key after its bubble, once, at its price', async () => {
+    await activateDemoPersona(app, creatorId);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, accountId));
+    now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
+    atReveal([...known, fan('m_5', 40, 'Tu es là ?')]);
+    await run();
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, logger);
+    const step = crm.scripts.add({ name: 'Étape', content: 'Regarde', price: 700, mediaIds: ['media_1'] });
+    const [draft] = await test.admin.db
+      .update(schema.drafts)
+      .set({
+        policyTrace: {
+          scriptStep: {
+            scriptRef: 'sequence_1',
+            stepIndex: 0,
+            stepRef: step.id,
+            priceMinor: 700,
+            hasMedia: true,
+            idempotencyKey: `step:${conversationId}:0`,
+          },
+        },
+      })
+      .where(eq(schema.drafts.conversationId, conversationId))
+      .returning();
+    const [owner] = await test.admin.db.select({ id: schema.user.id }).from(schema.user);
+    const approval = {
+      ...job,
+      draftId: DraftIdSchema.parse(draft?.id),
+      userId: UserIdSchema.parse(owner?.id),
+    };
+    const before = crm.conversations.sent.length;
+    await writing.modules.conversations.approveDraft({ ...approval, bubbles: ['Coucou toi'] });
+    await writing.modules.conversations.jobs.send(approval, logger, 1);
+    await writing.modules.conversations.jobs.send(approval, logger, 2);
+    expect(crm.conversations.sent.slice(before).map((one) => one.body)).toEqual([
+      { message: { content: 'Coucou toi' } },
+      {
+        message: { content: 'Regarde' },
+        bundle: { type: 'media', price: 700, mediaIds: ['media_1'], teasingMediaIds: [] },
+      },
+    ]);
+    expect((await stored()).at(-1)).toMatchObject({ direction: 'outbound', priceMinor: 700, isPaid: false });
+    const count = (await ids()).length;
+    await run(1);
+    expect(await ids()).toHaveLength(count);
+  });
+
+  it('reads his conversation again before a send: a chatter’s word written meanwhile stops it', async () => {
+    await activateDemoPersona(app, creatorId);
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ connectorConfig: { writes: true } })
+      .where(eq(schema.platformAccounts.id, accountId));
+    now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
+    const asked = fan('m_5', 40, 'Tu es là ?');
+    atReveal([...known, asked]);
+    await run();
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await app.modules.conversations.jobs.respond(job, logger);
+    const [draft] = await test.admin.db
+      .select()
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    const [owner] = await test.admin.db.select({ id: schema.user.id }).from(schema.user);
+    const approval = {
+      ...job,
+      draftId: DraftIdSchema.parse(draft?.id),
+      userId: UserIdSchema.parse(owner?.id),
+    };
+    const before = crm.conversations.sent.length;
+    await writing.modules.conversations.approveDraft({ ...approval, bubbles: ['Coucou toi'] });
+    atReveal([
+      ...known,
+      asked,
+      { id: 'm_6', from: 'agencyMember', content: 'Oui je suis là', createdAt: new Date().toISOString() },
+    ]);
+    await writing.modules.conversations.jobs.send(approval, logger, 1);
+    expect(crm.conversations.sent).toHaveLength(before);
+    expect((await stored()).at(-1)).toMatchObject({ platformMessageId: 'm_6', author: 'human' });
+  });
+
   it('gives Lyah the team’s note the key read only once the switch is on', async () => {
     await activateDemoPersona(app, creatorId);
     now = new Date();
+    await writing.modules.connectors.jobs.readKeyRights(logger);
     atReveal([...known, fan('m_5', 40, 'Tu es là ?')], 'conv_1', 'fan_1', 'Métier : boulanger inventé');
     await run();
     expect(await keptNotes()).toEqual(['Métier : boulanger inventé']);

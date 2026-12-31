@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
 import { CheckPanel } from './CheckPanel';
 import { ImportPanel } from './ImportPanel';
+import { KeyRightsLine, SendingKeyLine } from './KeyAccess';
 import { KeyForm } from './KeyForm';
 import { ModelLinks, TeamLink } from './Links';
 import {
+  connectKey,
   connectWebhook,
   disconnect,
   disconnectWebhook,
@@ -239,7 +241,8 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
     );
   }
 
-  const { status, models, accounts, chatters, listError, candidates, dismissed } = load.value;
+  const { status, models, accounts, chatters, listError, candidates, dismissed, keyRights, sendingKey } =
+    load.value;
   const isConnected = status.state !== 'not_connected';
   const webhook = webhookViewOf(status.webhook, now);
   const canWebhook = status.state === 'connected';
@@ -264,8 +267,22 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
                 ) : null}
                 {isKeyOpen ? (
                   <KeyForm
-                    platform={platform}
-                    isReplace={isConnected}
+                    name={name}
+                    label={`Clé de l’API CRM de ${name}`}
+                    lead={`Pour ${isConnected ? 'remplacer' : 'connecter'} la clé de ${name}, confirme ton mot de passe et ton code.`}
+                    steps={[
+                      <>
+                        Dans {name}, ouvre <b>Paramètres › CRM / API</b> et crée une clé.
+                      </>,
+                      <>
+                        Coche tes modèles et tout le reste, <b>sauf</b> ce qui écrit aux fans : « Envoi de
+                        messages », « Publication », « Mass DM » et « Message de bienvenue ».
+                      </>,
+                      <>
+                        Colle-la ici : elle commence par «&nbsp;rvl_&nbsp;» et Impera la vérifie toute seule.
+                      </>,
+                    ]}
+                    connect={(key) => connectKey(platform, key)}
                     onSaved={(saved) => {
                       setIsKeyOpen(false);
                       setNotice(null);
@@ -346,6 +363,17 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
             </>
           )}
         </SettingLine>
+
+        <KeyRightsLine status={status} rights={keyRights} now={now} />
+        {sendingKey === null || !isConnected ? null : (
+          <SendingKeyLine
+            platform={platform}
+            sendingKey={sendingKey}
+            onChanged={() => {
+              void refresh();
+            }}
+          />
+        )}
 
         {canWebhook ? (
           <SettingLine

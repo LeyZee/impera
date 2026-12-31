@@ -9,6 +9,7 @@ import {
   SendingStopSchema,
   pageOf,
   TodosAcrossCreatorsSchema,
+  WithdrawResultSchema,
   type ConversationDetail,
   type ConversationEventView,
   type ConversationSummary,
@@ -17,6 +18,7 @@ import {
   type MessageView,
   type SetFanFlagBody,
   type TodosAcrossCreators,
+  type WithdrawResult,
 } from '@impera/contracts';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -206,6 +208,57 @@ export function rejectDraft(
     `drafts/${encodeURIComponent(draftId)}/reject`,
     reason === undefined ? {} : { reason },
   );
+}
+
+/** « Il est parti » or « Il n'est pas parti », of a send Reveal never confirmed. */
+export function settleSend(
+  creatorId: string,
+  conversationId: string,
+  draftId: string,
+  left: boolean,
+): Promise<Decision> {
+  return command(creatorId, conversationId, `drafts/${encodeURIComponent(draftId)}/settle`, { left });
+}
+
+/** « Il est retiré » or « Il est toujours là », of a message Reveal did not answer about. */
+export function settleWithdrawal(
+  creatorId: string,
+  conversationId: string,
+  messageId: string,
+  gone: boolean,
+): Promise<Decision> {
+  return command(creatorId, conversationId, `messages/${encodeURIComponent(messageId)}/withdrawal`, { gone });
+}
+
+/** Takes one of her messages back from Reveal. Without an answer nothing says it is still there: a person looks. */
+export async function withdrawMessage(
+  creatorId: string,
+  conversationId: string,
+  messageId: string,
+): Promise<({ readonly ok: true } & WithdrawResult) | Extract<Decision, { readonly ok: false }>> {
+  const query = new URLSearchParams({ creatorId });
+  const path = `/v1/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/withdraw?${query.toString()}`;
+  const lost = {
+    ok: false,
+    message: 'Le serveur n’a pas répondu. Regarde dans Reveal si le message est retiré.',
+    outdated: true,
+  } as const;
+  try {
+    const response = await fetch(path, { method: 'POST', credentials: 'include' });
+    if (response.status >= 500) return lost;
+    const answer: unknown = await response.json().catch(() => null);
+    if (response.ok) {
+      const result = WithdrawResultSchema.safeParse(answer);
+      return result.success ? { ok: true, ...result.data } : lost;
+    }
+    return {
+      ok: false,
+      message: decisionError(response.status, answer),
+      outdated: isOutdated(response.status, answer),
+    };
+  } catch {
+    return lost;
+  }
 }
 
 /** A person answers in Reveal from now on: the agent writes nothing more in this conversation. */

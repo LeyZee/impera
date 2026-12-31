@@ -72,6 +72,9 @@ export const salesFeedCredentials = pgTable(
     capabilities: jsonb('capabilities').notNull().default([]),
     lastErrorKind: enumText('last_error_kind'),
     verifiedAt: timestampTz('verified_at').notNull(),
+    /** What the key may do as the platform last said (ADR 0213 § 23); null when it could not be read. */
+    rights: jsonb('rights'),
+    rightsReadAt: timestampTz('rights_read_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -84,6 +87,23 @@ export const salesFeedCredentials = pgTable(
     ),
     enumCheck('sales_feed_credentials', t.lastErrorKind, SalesFeedErrorKindSchema.options),
   ],
+);
+
+/**
+ * The second key of a platform, the only one that writes to fans (ADR 0213 § 8): sealed under its own label
+ * (`sending_key:<platform>`), closed to the application role, kept only when it does nothing else.
+ */
+export const sendingKeys = pgTable(
+  'sending_keys',
+  {
+    platform: enumText('platform').primaryKey(),
+    keyCiphertext: bytea('key_ciphertext').notNull(),
+    keyVersion: text('key_version').notNull(),
+    rights: jsonb('rights'),
+    rightsReadAt: timestampTz('rights_read_at'),
+    savedAt: timestampTz('saved_at').notNull(),
+  },
+  (t) => [enumCheck('sending_keys', t.platform, PlatformSchema.options)],
 );
 
 /**

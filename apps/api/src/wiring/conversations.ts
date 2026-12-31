@@ -1,6 +1,7 @@
 import { JOB_PAYLOADS } from '@impera/contracts';
 import { DEFAULT_LLM_CONFIG, startOfLocalDay } from '@impera/llm';
 
+import { keySendsOf } from '../config';
 import { defineTask } from '../jobs';
 import { bubbleDelays } from '../modules/agent';
 import type { ConnectorsModule } from '../modules/connectors';
@@ -60,6 +61,8 @@ export function wireConversations(
     adminDb,
     fans: deps.fans,
     sender: deps.connectors.outboundSender,
+    reread: deps.connectors.reread,
+    ...(deps.connectors.withdraw !== undefined && { withdraw: deps.connectors.withdraw }),
     requireRole,
     recentLogin,
     voice: agent.activeVoice,
@@ -70,13 +73,20 @@ export function wireConversations(
     fanCardFullRead: shared.config.FAN_CARD_FULL_READ === 'on',
     memoryWriter: agent.memoryWriter,
     fanMemory: shared.config.FAN_MEMORY === 'on',
+    keySends: keySendsOf(shared.config) !== null,
     fanPlatformNote: shared.config.FAN_PLATFORM_NOTE === 'on',
     budgetDayStart: (now) => startOfLocalDay(now, DEFAULT_LLM_CONFIG.dailyBudget.timeZone),
     keywordWatch: agent.keywordWatch,
     ageWatch: agent.ageWatch,
     everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
     ...(agent.followUps !== undefined && { followUps: agent.followUps }),
-    typing: { delaysMs: bubbleDelays, wait: pause },
+    typing: {
+      delaysMs: bubbleDelays,
+      wait: pause,
+      ...(shared.config.REVEAL_TYPING === 'on' && {
+        show: (conversation) => deps.connectors.writes.setTyping(conversation, true),
+      }),
+    },
     ...(deps.answersAhead && { answerAhead: pause }),
     replyHours: {
       of: async (creatorId) => {

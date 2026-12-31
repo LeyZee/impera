@@ -92,6 +92,13 @@ export class ConnectorFailed extends DomainError {
   }
 }
 
+/** The platform may have taken the message without telling us: a person looks there before sending it again. */
+export class SendUnsure extends DomainError {
+  constructor(options: { readonly cause?: unknown }) {
+    super('send_outcome_unknown', 'On ne sait pas si le message est parti', options);
+  }
+}
+
 /** No sales feed for this platform (only Reveal's CRM API has one): 404. */
 export class SalesFeedNotFound extends DomainError {
   constructor() {
