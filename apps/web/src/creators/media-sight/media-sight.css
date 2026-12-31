@@ -1,0 +1,38 @@
+/*
+ * Lyah › « Selon le fan » › « Analyse des photos et vidéos » (ADR 0199): one switch, its row being the whole card. The rest
+ * is the copilot card's (`cc-`). Tokens only.
+ */
+/* As tall as the card when off, so the page does not jump when it loads. */
+.ms-skeleton {
+  min-height: 143px;
+}
+@media (max-width: 480px) {
+  .ms-skeleton {
+    min-height: 196px;
+  }
+}
+.ms-row,
+.ms-row:hover {
+  padding: 0;
+  background: none;
+}
+.ms-details {
+  display: grid;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-body);
+  overflow-wrap: anywhere;
+}
+.ms-details p {
+  margin: 0;
+  max-width: 64ch;
+}
+/* Kept mounted so that a screen reader hears the save; out of the flow while it has nothing to say. */
+.ms-status:empty {
+  position: absolute;
+}
+/* On a phone the switch stays on the title's line: the words below grow without moving it (Design 25/12). */
+@media (max-width: 720px) {
+  .ms-row[data-on] .nv-switch {
+    align-self: flex-start;
+  }
+}

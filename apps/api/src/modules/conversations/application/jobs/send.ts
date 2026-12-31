@@ -31,6 +31,7 @@ import {
   bubbleIdempotencyKey,
   canSend,
   fanAwaitsAnswer,
+  GUARD_HISTORY_MESSAGES,
   stepCutBy,
 } from '../../domain/rules';
 import { MAX_SEND_ATTEMPTS } from '../../domain/state-machine';
@@ -60,6 +61,8 @@ interface Sendable {
 const SENDABLE: readonly DraftStatus[] = ['approved', 'edited'];
 /** Reveal sells in euros: a step's price is in cents (ADR 0098 § 5). */
 const STEP_CURRENCY = 'EUR';
+/** Why a draft falls when the live look finds a message our copy did not have yet. */
+const OVERTAKEN = 'Quelqu’un a écrit sur la plateforme juste avant l’envoi';
 
 /**
  * `conversation.send` (message-flow.md §3), on the conversation's serial queue. Sends the approved bubbles one by
@@ -125,6 +128,82 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     return null;
   }
 
+  /**
+   * Whether someone wrote on the platform since the draft was made and our copy does not know it yet: a chatter who
+   * answered him there, or the fan himself. An automation is not an answer, and what we know was weighed at approval.
+   */
+  async function checkPlatform(
+    { conversation, draft }: Sendable,
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+  ): Promise<'current' | 'changed' | 'unreadable'> {
+    if (sender.messagesSince === undefined) return 'current';
+    try {
+      const live = (await sender.messagesSince(conversation, draft.createdAt)).filter(
+        (message) =>
+          message.direction === 'inbound' || (message.author === 'human' && message.origin === undefined),
+      );
+      if (live.length === 0) return 'current';
+      const known = await uow.inTenant(payload.creatorId, (tx) =>
+        tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES),
+      );
+      const ids = new Set(known.map((message) => message.platformMessageId));
+      return live.some((message) => !ids.has(message.ref.id)) ? 'changed' : 'current';
+    } catch (error) {
+      if (error instanceof SendRefused) throw error;
+      logger.warn(
+        { draftId: payload.draftId, err: error instanceof Error ? error.name : 'unknown' },
+        'send: platform not read again before the send',
+      );
+      return 'unreadable';
+    }
+  }
+
+  /** Check after the typing pause, outside the transaction. A failed read must never authorize a send. */
+  async function mayContinue(
+    start: Sendable,
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+    attempt: number,
+  ): Promise<boolean> {
+    const result = await checkPlatform(start, payload, logger);
+    if (result === 'current') return true;
+    // Allow one retry with the worker's backoff. On a resumed job, prefer a person to a late reply.
+    if (result === 'unreadable' && attempt === 1) throw new Error('Conversation read unavailable');
+
+    const reason =
+      result === 'changed'
+        ? OVERTAKEN
+        : 'Impossible de relire la conversation. Vérifie les derniers messages sur la plateforme avant de répondre.';
+    await uow.inTenant(payload.creatorId, async (tx) => {
+      const sendable = await lockSendable(tx, payload);
+      if (sendable === null) return;
+      const at = meta(payload);
+      const expired = await appendEvent(
+        tx,
+        sendable.conversation,
+        {
+          type: 'draft_expired',
+          payload: { draftId: sendable.draft.id, status: 'expired', reason },
+        },
+        at,
+      );
+      await setDraftStatus(tx, sendable.draft, 'expired', { decidedBy: null, at: at.at });
+      if (result === 'unreadable') {
+        await appendEvent(
+          tx,
+          expired,
+          {
+            type: 'handoff_requested',
+            payload: { conversationId: expired.id, cause: 'other', reason, detail: ['platform_unreadable'] },
+          },
+          at,
+        );
+      }
+    });
+    return false;
+  }
+
   /** Expires the draft when his limits now keep its paid step; `true` when they do. */
   async function expiredForStep(
     tx: Transaction,
@@ -175,12 +254,8 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     }
   }
 
-  /**
-   * The last attempt died outside the platform's answer (the database, a bug): no retry follows, so the send is closed
-   * as failed, the way a refused last send is, and the conversation leaves `sending` for `error`, where people see it
-   * (grande recette 04/12). Before, it stayed `sending` with its draft approved, and nobody was told.
-   */
-  async function closeAfterLastAttempt(
+  /** A definitive refusal or an exhausted job must leave `sending` so a person sees the failure. */
+  async function closeFailedSend(
     payload: JobPayload<'conversation.send'>,
     logger: JobLogger,
     attempt: number,
@@ -211,8 +286,9 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     } catch (closing) {
       logger.warn(
         { draftId: payload.draftId, err: closing instanceof Error ? closing.name : 'unknown' },
-        'send: last attempt not closed',
+        'send: failed send not closed',
       );
+      if (error instanceof SendRefused) throw closing;
     }
   }
 
@@ -224,7 +300,12 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     try {
       await sendDraft(payload, logger, attempt);
     } catch (error) {
-      if (attempt >= MAX_SEND_ATTEMPTS) await closeAfterLastAttempt(payload, logger, attempt, error);
+      if (error instanceof SendRefused) {
+        await closeFailedSend(payload, logger, attempt, error);
+        logger.warn({ draftId: payload.draftId, attempt, code: error.code, isFinal: true }, 'send: failed');
+        return;
+      }
+      if (attempt >= MAX_SEND_ATTEMPTS) await closeFailedSend(payload, logger, attempt, error);
       throw error;
     }
   };
@@ -259,6 +340,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       const text = isStep ? '' : (bubbles[index] ?? '');
       const pause = index > 0 && !isStep ? (typingMs[index] ?? 0) : 0;
       if (pause > 0 && typing !== undefined) await typing.wait(pause);
+      if (!(await mayContinue(start, payload, logger, attempt))) return;
       const conversation = await uow.inTenant(payload.creatorId, async (tx) => {
         const sendable = await lockSendable(tx, payload, true);
         if (sendable === null) return null;

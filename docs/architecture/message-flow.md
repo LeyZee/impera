@@ -86,6 +86,8 @@ rejectDraft(draftId, by, reason)          → status rejected, event ; raison st
 
 conversation.send :
   • relit le draft (encore valide ? conversation toujours en idle/awaiting ? pas de nouveau message inbound depuis ? sinon → expired + re-respond)
+  • avant la première bulle, la plateforme est relue en direct : un message du fan ou d'un chatteur que notre copie
+    n'a pas encore fait tomber le brouillon (25/12/2026) ; une plateforme qui ne répond pas ne retient rien
   • humanisation : délai de frappe ∝ longueur, jitter ; bulles envoyées une à une avec intervalle
   • pour chaque bulle : Connector.sendText(conversationId, text, idempotencyKey = draft.id + ':' + index)
   • puis, si le brouillon porte une étape de script (ADR 0098, `drafts.policy_trace.scriptStep`) : Connector.sendScriptStep(conversation, scriptRef, stepIndex, prix décidé, clé de l'étape) ; un refus de la plateforme (étape déjà envoyée, prix changé, écriture fermée) est définitif ; le message est enregistré avec son prix

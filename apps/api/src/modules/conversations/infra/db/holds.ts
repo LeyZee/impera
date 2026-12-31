@@ -1,4 +1,4 @@
-import { AGENT_STOP_CAUSES, NEVER_RESUMED_GUARD_CODES } from '@impera/contracts';
+import { AGENT_STOP_CAUSES, MEDIA_UNSEEN_DETAIL, NEVER_RESUMED_GUARD_CODES } from '@impera/contracts';
 import { schema, sql } from '@impera/db';
 
 import type { AgentStopDue } from '../../domain/ports';
@@ -58,6 +58,31 @@ export function refusalHolds(): SQL {
     order by e.seq desc
     limit 1
   ), false)`;
+}
+
+/**
+ * Whether Lyah could not answer the row of `conversations` in scope for want of sight or of a model (ADR 0195, avenant
+ * du 25/12/2026): a media of his she could not see, no model that answered, or the day's cap is the last word on the
+ * hand; nobody took it nor gave it back since. Never for a guard, whatever it held on, nor for a fan in doubt on his
+ * age, reported, or not to be written to.
+ */
+export function outageHolds(): SQL {
+  return sql`(coalesce((
+    select e.type = 'handoff_requested'
+      and (e.payload->>'cause' in ('llm_unavailable', 'budget')
+        or (e.payload->>'cause' = 'other' and coalesce(e.payload->'detail' ? ${MEDIA_UNSEEN_DETAIL}, false)))
+      and not coalesce(e.payload->'detail' ? 'age_doubt', false)
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false)
+  and not exists (
+    select 1 from ${fans} f
+    where f.id = ${conversations.fanId}
+      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
+  ))`;
 }
 
 /**
