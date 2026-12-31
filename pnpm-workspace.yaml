@@ -15,6 +15,9 @@ overrides:
   'fast-uri@>=4.0.0 <4.2.3': 4.2.3
   # TanStack Router's core takes seroval 1.6.9; 1.6.11 (18/10/2026) carries the fixes and has passed the quarantine.
   'seroval@>=1.5.5 <1.6.11': 1.6.11
+  # graphile-worker takes js-yaml 4.3.2 through cosmiconfig (GHSA-2xrw-5p2q-h55j, high); 4.3.3 (06/12/2026) has passed
+  # the quarantine. Remove once cosmiconfig's own range asks for it.
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   # Quarantine (14 days) for the passkey plugin's tree (ADR 0053): @simplewebauthn/server takes ^2.6 of these, whose
   # 2.11.1 is from 25/10/2026; 2.11.0 (12/10) has passed it. Remove once 2.11.1 is 14 days old.
   '@peculiar/asn1-android': 2.11.0
