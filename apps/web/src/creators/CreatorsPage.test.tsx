@@ -23,6 +23,7 @@ const asDraft = (persona: PersonaV2) => ({ draft: persona, moved: [] });
 const ANNA = { id: '0192f3a0-0000-7000-8000-0000000000a1', displayName: 'Anna', timezone: 'Europe/Paris' };
 const BEA = { id: '0192f3a0-0000-7000-8000-0000000000b2', displayName: 'Bea', timezone: 'Europe/Paris' };
 const CLEO = { id: '0192f3a0-0000-7000-8000-0000000000c3', displayName: 'Cleo', timezone: 'Europe/Paris' };
+type CreatorFixture = typeof ANNA & { hasAvatar?: boolean };
 const base = {
   id: 'u1',
   email: 'membre@example.test',
@@ -92,7 +93,7 @@ const HER_WEEK = {
 };
 
 /** The creators the list answers (`null`: the list fails), each with the demo persona as her stored one. */
-async function serve(creators: readonly (typeof ANNA)[] | null): Promise<void> {
+async function serve(creators: readonly CreatorFixture[] | null): Promise<void> {
   const persona = await parsePersonaYaml(demoYaml);
   const json = (body: unknown, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -236,6 +237,32 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     renderAt(owner, `/creatrices?creatrice=${CLEO.id}`);
     await lineOf('Bea');
     expect(await lineOf('Anna')).toBeDefined();
+  });
+
+  it('uses the selected creator’s photo in the title and falls back to her illustrated avatar', async () => {
+    await serve([{ ...ANNA, hasAvatar: true }, { ...BEA, hasAvatar: true }, CLEO]);
+    renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
+
+    const annaTitle = await screen.findByRole('heading', { level: 1, name: 'Anna' });
+    const annaPhoto = annaTitle.querySelector('img');
+    if (annaPhoto === null) throw new Error('missing photo in the title');
+    expect(annaPhoto.getAttribute('src')).toBe(`/v1/creators/${ANNA.id}/avatar`);
+    expect(annaTitle.querySelector('svg.avatar--creator')).toBeNull();
+
+    fireEvent.error(annaPhoto);
+    expect(annaTitle.querySelector('img')).toBeNull();
+    expect(annaTitle.querySelector('svg.avatar--creator')).not.toBeNull();
+
+    fireEvent.click(back());
+    fireEvent.click(await lineOf('Bea'));
+    const beaTitle = await screen.findByRole('heading', { level: 1, name: 'Bea' });
+    expect(beaTitle.querySelector('img')?.getAttribute('src')).toBe(`/v1/creators/${BEA.id}/avatar`);
+
+    fireEvent.click(back());
+    fireEvent.click(await lineOf('Cleo'));
+    const cleoTitle = await screen.findByRole('heading', { level: 1, name: 'Cleo' });
+    expect(cleoTitle.querySelector('img')).toBeNull();
+    expect(cleoTitle.querySelector('svg.avatar--creator')).not.toBeNull();
   });
 
   it('says what her agent actually does, not « Lyah active · Copilote » without a script (recette 27/11, G18, PRO-03)', async () => {
